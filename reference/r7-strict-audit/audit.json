@@ -1,0 +1,2245 @@
+{
+  "pass": true,
+  "source": "R7 local build verified against 34 remote hashes",
+  "browser": "158.0.8127.37",
+  "reports": [
+    {
+      "name": "01-empty",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 869,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Réglages",
+          "x": 329,
+          "y": 48,
+          "width": 47,
+          "height": 47,
+          "font": "23px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.72)",
+          "disabled": false
+        },
+        {
+          "label": "Clients & catalogue\nGérer vos fiches réutilisables\n›",
+          "x": 14,
+          "y": 170,
+          "width": 362,
+          "height": 60,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "Importer un devis",
+          "x": 14,
+          "y": 239,
+          "width": 362,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "+ Devis",
+          "x": 14,
+          "y": 289,
+          "width": 178,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Facture",
+          "x": 198,
+          "y": 289,
+          "width": 178,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Bon de livraison",
+          "x": 14,
+          "y": 339,
+          "width": 178,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Bon de commande",
+          "x": 198,
+          "y": 339,
+          "width": 178,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "▤\n0\nDevis\n0,00 MAD",
+          "x": 14,
+          "y": 447,
+          "width": 177,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▧\n0\nFacture\n0,00 MAD",
+          "x": 200,
+          "y": 447,
+          "width": 177,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▱\n0\nBon de livraison\n0,00 MAD",
+          "x": 14,
+          "y": 541,
+          "width": 177,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▣\n0\nBon de commande\n0,00 MAD",
+          "x": 200,
+          "y": 541,
+          "width": 177,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "Voir tout",
+          "x": 292,
+          "y": 638,
+          "width": 84,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(0, 139, 75)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        },
+        {
+          "label": "⌂\nAccueil",
+          "x": 17,
+          "y": 767,
+          "width": 146,
+          "height": 66,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        },
+        {
+          "label": "Nouveau document",
+          "x": 171,
+          "y": 776,
+          "width": 48,
+          "height": 48,
+          "font": "32px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "◷\nHistorique",
+          "x": 227,
+          "y": 766,
+          "width": 146,
+          "height": 67,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Tableau de bord",
+          "x": 14,
+          "y": 56,
+          "width": 191,
+          "height": 29
+        },
+        {
+          "text": "Vos documents",
+          "x": 14,
+          "y": 415,
+          "width": 130,
+          "height": 24
+        },
+        {
+          "text": "Documents récents",
+          "x": 14,
+          "y": 658,
+          "width": 162,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\nFACTEA\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\n⚙\nClients & catalogue\nGérer vos fiches réutilisables\n›\nImporter un devis\n+ Devis\n+ Facture\n+ Bon de livraison\n+ Bon de commande\nAPERÇU\nVos documents\nCette année\n▤\n0\nDevis\n0,00 MAD\n▧\n0\nFacture\n0,00 MAD\n▱\n0\nBon de livraison\n0,00 MAD\n▣\n0\nBon de commande\n0,00 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nAucun document\n\nCréez votre premier document.\n\n⌂\nAccueil\n+\n◷\nHistorique"
+    },
+    {
+      "name": "02-settings",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 3820,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Retour",
+          "x": 14,
+          "y": 36,
+          "width": 47,
+          "height": 47,
+          "font": "23px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.72)",
+          "disabled": false
+        },
+        {
+          "label": "Exporter la sauvegarde",
+          "x": 31,
+          "y": 3454,
+          "width": 328,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Lire et exporter l’ancienne base V2",
+          "x": 31,
+          "y": 3506,
+          "width": 328,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Fermer",
+          "x": 17,
+          "y": 786,
+          "width": 115,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Enregistrer les réglages",
+          "x": 137,
+          "y": 786,
+          "width": 115,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Réglages",
+          "x": 73,
+          "y": 57,
+          "width": 94,
+          "height": 26
+        },
+        {
+          "text": "Entreprise à configurer",
+          "x": 101,
+          "y": 132,
+          "width": 194,
+          "height": 24
+        },
+        {
+          "text": "Identité & coordonnées",
+          "x": 31,
+          "y": 224,
+          "width": 328,
+          "height": 24
+        },
+        {
+          "text": "Identifiants",
+          "x": 31,
+          "y": 869,
+          "width": 328,
+          "height": 24
+        },
+        {
+          "text": "Banque",
+          "x": 31,
+          "y": 1336,
+          "width": 328,
+          "height": 24
+        },
+        {
+          "text": "Partage",
+          "x": 31,
+          "y": 1649,
+          "width": 328,
+          "height": 24
+        },
+        {
+          "text": "Identité PDF",
+          "x": 31,
+          "y": 1808,
+          "width": 328,
+          "height": 24
+        },
+        {
+          "text": "Documents",
+          "x": 31,
+          "y": 2209,
+          "width": 328,
+          "height": 24
+        },
+        {
+          "text": "Messages de partage",
+          "x": 31,
+          "y": 2856,
+          "width": 328,
+          "height": 24
+        },
+        {
+          "text": "Sauvegarde locale",
+          "x": 31,
+          "y": 3380,
+          "width": 328,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\n‹\nFACTEA\nRéglages\nF\nIDENTITÉ ACTIVE\nEntreprise à configurer\n\nMarque à renseigner\n\nIdentité & coordonnées\nNom / raison sociale\nMarque\nAdresse\nVille\nTéléphone\nFax\nEmail\nIdentifiants\nICE\nIF\nRC\nPatente\nCNSS\nBanque\nBanque\nRIB\nMention libre\nPartage\nSignataire\nIdentité PDF\n\nImages traitées sur cet appareil. Aucun transfert externe.\n\nLogo\nSignature du gérant\nCachet (PNG/JPEG)\n\nLes images de signature et cachet ne sont pas appliquées aux documents annulés. Les brouillons restent explicitement identifiés.\n\nDocuments\nModèle PDF par défaut\nPremium\nOriginal\nTVA par défaut\nAnnée de reprise\nPréfixe Devis\nDernier numéro Devis\nPréfixe Facture\nDernier numéro Facture\nPréfixe Bon de livraison\nDernier numéro Bon de livraison\nPréfixe Bon de commande\nDernier numéro Bon de commande\nMessages de partage\nDevis\nFacture\nBon de livraison\nBon de commande\n\nVariables disponibles : {numero} · {document} · {objet} · {client} · {signataire} · {entreprise} · {telephone} · {email}\n\nSauvegarde locale\n\nExportez vos documents, fiches, réglages et compteurs. Aucun envoi externe.\n\nExporter la sauvegarde\nLire et exporter l’ancienne base V2\n\nMême origine uniquement. Lecture seule ; la restauration exige une confirmation séparée.\n\nChoisir une sauvegarde JSON\nFermer\nEnregistrer les réglages"
+    },
+    {
+      "name": "03-memory",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Retour",
+          "x": 14,
+          "y": 47,
+          "width": 47,
+          "height": 47,
+          "font": "23px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.72)",
+          "disabled": false
+        },
+        {
+          "label": "Clients 0",
+          "x": 14,
+          "y": 117,
+          "width": 177,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(23, 58, 43)",
+          "disabled": false
+        },
+        {
+          "label": "Catalogue 0",
+          "x": 199,
+          "y": 117,
+          "width": 177,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.706)",
+          "disabled": false
+        },
+        {
+          "label": "+ Ajouter",
+          "x": 14,
+          "y": 235,
+          "width": 362,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Clients & catalogue",
+          "x": 73,
+          "y": 56,
+          "width": 225,
+          "height": 26
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\n‹\nMÉMOIRE LOCALE\nClients & catalogue\n\nVos fiches réutilisables, sur cet appareil.\n\nClients 0\nCatalogue 0\n+ Ajouter\nAucune fiche enregistrée."
+    },
+    {
+      "name": "04-editor",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1749,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Retour",
+          "x": 14,
+          "y": 36,
+          "width": 47,
+          "height": 47,
+          "font": "23px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.72)",
+          "disabled": false
+        },
+        {
+          "label": "Adresse et identifiants client",
+          "x": 27,
+          "y": 303,
+          "width": 336,
+          "height": 20,
+          "font": "15px",
+          "color": "rgb(24, 51, 41)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Gras — Objet",
+          "x": 27,
+          "y": 427,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Italique — Objet",
+          "x": 75,
+          "y": 427,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Souligné — Objet",
+          "x": 123,
+          "y": 427,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Effacer le format — Objet",
+          "x": 171,
+          "y": 427,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Ajouter",
+          "x": 284,
+          "y": 639,
+          "width": 92,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Supprimer",
+          "x": 280,
+          "y": 708,
+          "width": 83,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": true
+        },
+        {
+          "label": "Gras — Désignation 1",
+          "x": 27,
+          "y": 856,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Italique — Désignation 1",
+          "x": 75,
+          "y": 856,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Souligné — Désignation 1",
+          "x": 123,
+          "y": 856,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Effacer le format — Désignation 1",
+          "x": 171,
+          "y": 856,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Mode HT",
+          "x": 200,
+          "y": 1030,
+          "width": 164,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Supprimer le brouillon",
+          "x": 27,
+          "y": 1527,
+          "width": 183,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Aperçu PDF",
+          "x": 17,
+          "y": 786,
+          "width": 115,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Enregistrer",
+          "x": 137,
+          "y": 786,
+          "width": 115,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Finaliser",
+          "x": 258,
+          "y": 786,
+          "width": 115,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Devis · Brouillon",
+          "x": 73,
+          "y": 57,
+          "width": 170,
+          "height": 26
+        },
+        {
+          "text": "Destinataire",
+          "x": 27,
+          "y": 120,
+          "width": 336,
+          "height": 24
+        },
+        {
+          "text": "Articles",
+          "x": 14,
+          "y": 659,
+          "width": 64,
+          "height": 24
+        },
+        {
+          "text": "Actions",
+          "x": 27,
+          "y": 1503,
+          "width": 336,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\n‹\nBROUILLON\nDevis · Brouillon\nDestinataire\nChoisir un client\nSaisie libre\nCLIENT TEST\nClient\nAdresse et identifiants client\nObjet\nB\nI\nU\nTx\nSélectionnez le texte, puis appliquez un style.\nDate\nAfficher la date sur le PDF\nCONTENU\nArticles\n+ Ajouter\nArticle 1\nSupprimer\nDésignation 1\nB\nI\nU\nTx\nSélectionnez le texte, puis appliquez un style.\nQuantité\nUnité\nPrix TTC\nMode HT\nTVA %\nRemise %\nTotal HT après remise\n65 454,55 MAD\nRemise globale %\nTotal HT\n65 454,55 MAD\nTVA\n6 545,45 MAD\nTotal TTC\n72 000,00 MAD\nActions\nSupprimer le brouillon\nTotal TTC\n72 000,00 MAD\nAperçu PDF\nEnregistrer\nFinaliser"
+    },
+    {
+      "name": "05-editor-line",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1749,
+      "viewport": 844,
+      "scrollY": 547,
+      "buttons": [
+        {
+          "label": "Retour",
+          "x": 14,
+          "y": -511,
+          "width": 47,
+          "height": 47,
+          "font": "23px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.72)",
+          "disabled": false
+        },
+        {
+          "label": "Adresse et identifiants client",
+          "x": 27,
+          "y": -244,
+          "width": 336,
+          "height": 20,
+          "font": "15px",
+          "color": "rgb(24, 51, 41)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Gras — Objet",
+          "x": 27,
+          "y": -120,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Italique — Objet",
+          "x": 75,
+          "y": -120,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Souligné — Objet",
+          "x": 123,
+          "y": -120,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Effacer le format — Objet",
+          "x": 171,
+          "y": -120,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Ajouter",
+          "x": 284,
+          "y": 92,
+          "width": 92,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Supprimer",
+          "x": 280,
+          "y": 161,
+          "width": 83,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": true
+        },
+        {
+          "label": "Gras — Désignation 1",
+          "x": 27,
+          "y": 309,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Italique — Désignation 1",
+          "x": 75,
+          "y": 309,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Souligné — Désignation 1",
+          "x": 123,
+          "y": 309,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Effacer le format — Désignation 1",
+          "x": 171,
+          "y": 309,
+          "width": 44,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Mode HT",
+          "x": 200,
+          "y": 483,
+          "width": 164,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Supprimer le brouillon",
+          "x": 27,
+          "y": 980,
+          "width": 183,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Aperçu PDF",
+          "x": 17,
+          "y": 786,
+          "width": 115,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Enregistrer",
+          "x": 137,
+          "y": 786,
+          "width": 115,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Finaliser",
+          "x": 258,
+          "y": 786,
+          "width": 115,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Devis · Brouillon",
+          "x": 73,
+          "y": -490,
+          "width": 170,
+          "height": 26
+        },
+        {
+          "text": "Destinataire",
+          "x": 27,
+          "y": -427,
+          "width": 336,
+          "height": 24
+        },
+        {
+          "text": "Articles",
+          "x": 14,
+          "y": 112,
+          "width": 64,
+          "height": 24
+        },
+        {
+          "text": "Actions",
+          "x": 27,
+          "y": 956,
+          "width": 336,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\n‹\nBROUILLON\nDevis · Brouillon\nDestinataire\nChoisir un client\nSaisie libre\nCLIENT TEST\nClient\nAdresse et identifiants client\nObjet\nB\nI\nU\nTx\nSélectionnez le texte, puis appliquez un style.\nDate\nAfficher la date sur le PDF\nCONTENU\nArticles\n+ Ajouter\nArticle 1\nSupprimer\nDésignation 1\nB\nI\nU\nTx\nSélectionnez le texte, puis appliquez un style.\nQuantité\nUnité\nPrix TTC\nMode HT\nTVA %\nRemise %\nTotal HT après remise\n65 454,55 MAD\nRemise globale %\nTotal HT\n65 454,55 MAD\nTVA\n6 545,45 MAD\nTotal TTC\n72 000,00 MAD\nActions\nSupprimer le brouillon\nTotal TTC\n72 000,00 MAD\nAperçu PDF\nEnregistrer\nFinaliser"
+    },
+    {
+      "name": "06-preview",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1345,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Retour à l'éditeur",
+          "x": 246,
+          "y": 105,
+          "width": 117,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Original",
+          "x": 27,
+          "y": 185,
+          "width": 105,
+          "height": 54,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Premium",
+          "x": 138,
+          "y": 185,
+          "width": 105,
+          "height": 54,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(228, 244, 234)",
+          "disabled": false
+        },
+        {
+          "label": "Majestic",
+          "x": 249,
+          "y": 185,
+          "width": 105,
+          "height": 54,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Lumière",
+          "x": 360,
+          "y": 185,
+          "width": 105,
+          "height": 54,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Terracotta",
+          "x": 471,
+          "y": 185,
+          "width": 105,
+          "height": 54,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Innova",
+          "x": 582,
+          "y": 185,
+          "width": 105,
+          "height": 54,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Platine",
+          "x": 693,
+          "y": 185,
+          "width": 105,
+          "height": 54,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Atlas Prestige",
+          "x": 804,
+          "y": 185,
+          "width": 105,
+          "height": 54,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Télécharger PDF",
+          "x": 198,
+          "y": 255,
+          "width": 165,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(22, 70, 44)",
+          "background": "rgb(227, 240, 231)"
+        },
+        {
+          "label": "Page précédente",
+          "x": 34,
+          "y": 776,
+          "width": 44,
+          "height": 44,
+          "font": "21px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(255, 255, 255)",
+          "disabled": true
+        },
+        {
+          "label": "Page suivante",
+          "x": 312,
+          "y": 776,
+          "width": 44,
+          "height": 44,
+          "font": "21px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(255, 255, 255)",
+          "disabled": true
+        },
+        {
+          "label": "Réinitialiser le message",
+          "x": 27,
+          "y": 1094,
+          "width": 188,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Partager PDF + texte",
+          "x": 27,
+          "y": 1146,
+          "width": 336,
+          "height": 48,
+          "font": "15px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "Copier le texte",
+          "x": 236,
+          "y": 1249,
+          "width": 127,
+          "height": 50,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Aperçu PDF",
+          "x": 27,
+          "y": 114,
+          "width": 110,
+          "height": 27
+        },
+        {
+          "text": "Partager le document",
+          "x": 27,
+          "y": 870,
+          "width": 336,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\nBrouillon enregistré\nAperçu PDF\nRetour à l'éditeur\nPremium\nGlissez pour changer de modèle →\nOriginal\nPremium\nMajestic\nLumière\nTerracotta\nInnova\nPlatine\nAtlas Prestige\nOuvrir le PDF\nTélécharger PDF\n‹\nPage 1 / 1\n›\nPour agrandir, ouvrez ou téléchargez le PDF original.\nPartager le document\nMessage de partage\nRéinitialiser le message\nPartager PDF + texte\n\nWhatsApp et e-mail : texte prérempli uniquement. Joignez le PDF téléchargé séparément.\n\nWhatsApp (texte)\nE-mail (texte)\nCopier le texte"
+    },
+    {
+      "name": "07-dashboard-filled",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1206,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Réglages",
+          "x": 329,
+          "y": 48,
+          "width": 47,
+          "height": 47,
+          "font": "23px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.72)",
+          "disabled": false
+        },
+        {
+          "label": "Clients & catalogue\nGérer vos fiches réutilisables\n›",
+          "x": 14,
+          "y": 170,
+          "width": 362,
+          "height": 60,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "Importer un devis",
+          "x": 14,
+          "y": 239,
+          "width": 362,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "+ Devis",
+          "x": 14,
+          "y": 289,
+          "width": 178,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Facture",
+          "x": 198,
+          "y": 289,
+          "width": 178,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Bon de livraison",
+          "x": 14,
+          "y": 339,
+          "width": 178,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Bon de commande",
+          "x": 198,
+          "y": 339,
+          "width": 178,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "▤\n1\nDevis\n5 500,00 MAD",
+          "x": 14,
+          "y": 447,
+          "width": 177,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▧\n2\nFacture\n22 000,00 MAD",
+          "x": 200,
+          "y": 447,
+          "width": 177,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▱\n1\nBon de livraison\n0,00 MAD",
+          "x": 14,
+          "y": 541,
+          "width": 177,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▣\n1\nBon de commande\n3 850,00 MAD",
+          "x": 200,
+          "y": 541,
+          "width": 177,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "Voir tout",
+          "x": 292,
+          "y": 638,
+          "width": 84,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(0, 139, 75)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        },
+        {
+          "label": "DEVIS\nDevis · ATLAS TEST\nDEV-2026-001 · 2026-11-26 · Finalisé\n5 500,00 MAD",
+          "x": 14,
+          "y": 690,
+          "width": 362,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "FACTURE\nFacture · RIVAGE TEST\nF-2026-002 · 2026-11-26 · Finalisé\n11 000,00 MAD",
+          "x": 14,
+          "y": 762,
+          "width": 362,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "FACTURE\nFacture · HORIZON TEST\nF-2026-003 · 2026-11-26 · Payé\n11 000,00 MAD",
+          "x": 14,
+          "y": 834,
+          "width": 362,
+          "height": 84,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "BL\nBon de livraison · NOVA TEST\nBL-2026-004 · 2026-11-26 · Finalisé\n—",
+          "x": 14,
+          "y": 926,
+          "width": 362,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "BC\nBon de commande · ALPHA TEST\nBC-2026-005 · 2026-11-26 · Finalisé\n3 850,00 MAD",
+          "x": 14,
+          "y": 998,
+          "width": 362,
+          "height": 84,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "⌂\nAccueil",
+          "x": 17,
+          "y": 767,
+          "width": 146,
+          "height": 66,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        },
+        {
+          "label": "Nouveau document",
+          "x": 171,
+          "y": 776,
+          "width": 48,
+          "height": 48,
+          "font": "32px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "◷\nHistorique",
+          "x": 227,
+          "y": 766,
+          "width": 146,
+          "height": 67,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Tableau de bord",
+          "x": 14,
+          "y": 56,
+          "width": 191,
+          "height": 29
+        },
+        {
+          "text": "Vos documents",
+          "x": 14,
+          "y": 415,
+          "width": 130,
+          "height": 24
+        },
+        {
+          "text": "Documents récents",
+          "x": 14,
+          "y": 658,
+          "width": 162,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\nFACTEA\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\n⚙\nClients & catalogue\nGérer vos fiches réutilisables\n›\nImporter un devis\n+ Devis\n+ Facture\n+ Bon de livraison\n+ Bon de commande\nAPERÇU\nVos documents\nCette année\n▤\n1\nDevis\n5 500,00 MAD\n▧\n2\nFacture\n22 000,00 MAD\n▱\n1\nBon de livraison\n0,00 MAD\n▣\n1\nBon de commande\n3 850,00 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nDEVIS\nDevis · ATLAS TEST\nDEV-2026-001 · 2026-11-26 · Finalisé\n5 500,00 MAD\nFACTURE\nFacture · RIVAGE TEST\nF-2026-002 · 2026-11-26 · Finalisé\n11 000,00 MAD\nFACTURE\nFacture · HORIZON TEST\nF-2026-003 · 2026-11-26 · Payé\n11 000,00 MAD\nBL\nBon de livraison · NOVA TEST\nBL-2026-004 · 2026-11-26 · Finalisé\n—\nBC\nBon de commande · ALPHA TEST\nBC-2026-005 · 2026-11-26 · Finalisé\n3 850,00 MAD\n⌂\nAccueil\n+\n◷\nHistorique"
+    },
+    {
+      "name": "07-dashboard-filled",
+      "width": 430,
+      "scrollWidth": 430,
+      "height": 1186,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Réglages",
+          "x": 369,
+          "y": 48,
+          "width": 47,
+          "height": 47,
+          "font": "23px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.72)",
+          "disabled": false
+        },
+        {
+          "label": "Clients & catalogue\nGérer vos fiches réutilisables\n›",
+          "x": 14,
+          "y": 170,
+          "width": 402,
+          "height": 60,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "Importer un devis",
+          "x": 14,
+          "y": 239,
+          "width": 402,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "+ Devis",
+          "x": 14,
+          "y": 289,
+          "width": 198,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Facture",
+          "x": 218,
+          "y": 289,
+          "width": 198,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Bon de livraison",
+          "x": 14,
+          "y": 339,
+          "width": 198,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Bon de commande",
+          "x": 218,
+          "y": 339,
+          "width": 198,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "▤\n1\nDevis\n5 500,00 MAD",
+          "x": 14,
+          "y": 447,
+          "width": 197,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▧\n2\nFacture\n22 000,00 MAD",
+          "x": 220,
+          "y": 447,
+          "width": 197,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▱\n1\nBon de livraison\n0,00 MAD",
+          "x": 14,
+          "y": 541,
+          "width": 197,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▣\n1\nBon de commande\n3 850,00 MAD",
+          "x": 220,
+          "y": 541,
+          "width": 197,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "Voir tout",
+          "x": 332,
+          "y": 638,
+          "width": 84,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(0, 139, 75)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        },
+        {
+          "label": "DEVIS\nDevis · ATLAS TEST\nDEV-2026-001 · 2026-11-26 · Finalisé\n5 500,00 MAD",
+          "x": 14,
+          "y": 690,
+          "width": 402,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "FACTURE\nFacture · RIVAGE TEST\nF-2026-002 · 2026-11-26 · Finalisé\n11 000,00 MAD",
+          "x": 14,
+          "y": 762,
+          "width": 402,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "FACTURE\nFacture · HORIZON TEST\nF-2026-003 · 2026-11-26 · Payé\n11 000,00 MAD",
+          "x": 14,
+          "y": 834,
+          "width": 402,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "BL\nBon de livraison · NOVA TEST\nBL-2026-004 · 2026-11-26 · Finalisé\n—",
+          "x": 14,
+          "y": 906,
+          "width": 402,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "BC\nBon de commande · ALPHA TEST\nBC-2026-005 · 2026-11-26 · Finalisé\n3 850,00 MAD",
+          "x": 14,
+          "y": 978,
+          "width": 402,
+          "height": 84,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "⌂\nAccueil",
+          "x": 17,
+          "y": 767,
+          "width": 166,
+          "height": 66,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        },
+        {
+          "label": "Nouveau document",
+          "x": 191,
+          "y": 776,
+          "width": 48,
+          "height": 48,
+          "font": "32px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "◷\nHistorique",
+          "x": 247,
+          "y": 766,
+          "width": 166,
+          "height": 67,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Tableau de bord",
+          "x": 14,
+          "y": 56,
+          "width": 191,
+          "height": 29
+        },
+        {
+          "text": "Vos documents",
+          "x": 14,
+          "y": 415,
+          "width": 130,
+          "height": 24
+        },
+        {
+          "text": "Documents récents",
+          "x": 14,
+          "y": 658,
+          "width": 162,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\nFACTEA\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\n⚙\nClients & catalogue\nGérer vos fiches réutilisables\n›\nImporter un devis\n+ Devis\n+ Facture\n+ Bon de livraison\n+ Bon de commande\nAPERÇU\nVos documents\nCette année\n▤\n1\nDevis\n5 500,00 MAD\n▧\n2\nFacture\n22 000,00 MAD\n▱\n1\nBon de livraison\n0,00 MAD\n▣\n1\nBon de commande\n3 850,00 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nDEVIS\nDevis · ATLAS TEST\nDEV-2026-001 · 2026-11-26 · Finalisé\n5 500,00 MAD\nFACTURE\nFacture · RIVAGE TEST\nF-2026-002 · 2026-11-26 · Finalisé\n11 000,00 MAD\nFACTURE\nFacture · HORIZON TEST\nF-2026-003 · 2026-11-26 · Payé\n11 000,00 MAD\nBL\nBon de livraison · NOVA TEST\nBL-2026-004 · 2026-11-26 · Finalisé\n—\nBC\nBon de commande · ALPHA TEST\nBC-2026-005 · 2026-11-26 · Finalisé\n3 850,00 MAD\n⌂\nAccueil\n+\n◷\nHistorique"
+    },
+    {
+      "name": "07-dashboard-filled",
+      "width": 768,
+      "scrollWidth": 768,
+      "height": 1022,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Réglages",
+          "x": 707,
+          "y": 48,
+          "width": 47,
+          "height": 47,
+          "font": "23px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.72)",
+          "disabled": false
+        },
+        {
+          "label": "Clients & catalogue\nGérer vos fiches réutilisables\n›",
+          "x": 14,
+          "y": 170,
+          "width": 740,
+          "height": 60,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "Importer un devis",
+          "x": 14,
+          "y": 239,
+          "width": 740,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "+ Devis",
+          "x": 14,
+          "y": 289,
+          "width": 181,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Facture",
+          "x": 201,
+          "y": 289,
+          "width": 181,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Bon de livraison",
+          "x": 387,
+          "y": 289,
+          "width": 181,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "+ Bon de commande",
+          "x": 574,
+          "y": 289,
+          "width": 181,
+          "height": 44,
+          "font": "13px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "▤\n1\nDevis\n5 500,00 MAD",
+          "x": 14,
+          "y": 397,
+          "width": 178,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▧\n2\nFacture\n22 000,00 MAD",
+          "x": 201,
+          "y": 397,
+          "width": 178,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▱\n1\nBon de livraison\n0,00 MAD",
+          "x": 389,
+          "y": 397,
+          "width": 178,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "▣\n1\nBon de commande\n3 850,00 MAD",
+          "x": 576,
+          "y": 397,
+          "width": 178,
+          "height": 85,
+          "font": "15px",
+          "color": "rgb(19, 39, 30)",
+          "background": "rgba(255, 255, 255, 0.71)",
+          "disabled": false
+        },
+        {
+          "label": "Voir tout",
+          "x": 670,
+          "y": 494,
+          "width": 84,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(0, 139, 75)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        },
+        {
+          "label": "DEVIS\nDevis · ATLAS TEST\nDEV-2026-001 · 2026-11-26 · Finalisé\n5 500,00 MAD",
+          "x": 14,
+          "y": 546,
+          "width": 740,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "FACTURE\nFacture · RIVAGE TEST\nF-2026-002 · 2026-11-26 · Finalisé\n11 000,00 MAD",
+          "x": 14,
+          "y": 618,
+          "width": 740,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "FACTURE\nFacture · HORIZON TEST\nF-2026-003 · 2026-11-26 · Payé\n11 000,00 MAD",
+          "x": 14,
+          "y": 690,
+          "width": 740,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "BL\nBon de livraison · NOVA TEST\nBL-2026-004 · 2026-11-26 · Finalisé\n—",
+          "x": 14,
+          "y": 762,
+          "width": 740,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "BC\nBon de commande · ALPHA TEST\nBC-2026-005 · 2026-11-26 · Finalisé\n3 850,00 MAD",
+          "x": 14,
+          "y": 834,
+          "width": 740,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "⌂\nAccueil",
+          "x": 17,
+          "y": 767,
+          "width": 335,
+          "height": 66,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        },
+        {
+          "label": "Nouveau document",
+          "x": 360,
+          "y": 776,
+          "width": 48,
+          "height": 48,
+          "font": "32px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "◷\nHistorique",
+          "x": 416,
+          "y": 766,
+          "width": 335,
+          "height": 67,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Tableau de bord",
+          "x": 14,
+          "y": 56,
+          "width": 191,
+          "height": 29
+        },
+        {
+          "text": "Vos documents",
+          "x": 14,
+          "y": 365,
+          "width": 130,
+          "height": 24
+        },
+        {
+          "text": "Documents récents",
+          "x": 14,
+          "y": 514,
+          "width": 162,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\nFACTEA\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\n⚙\nClients & catalogue\nGérer vos fiches réutilisables\n›\nImporter un devis\n+ Devis\n+ Facture\n+ Bon de livraison\n+ Bon de commande\nAPERÇU\nVos documents\nCette année\n▤\n1\nDevis\n5 500,00 MAD\n▧\n2\nFacture\n22 000,00 MAD\n▱\n1\nBon de livraison\n0,00 MAD\n▣\n1\nBon de commande\n3 850,00 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nDEVIS\nDevis · ATLAS TEST\nDEV-2026-001 · 2026-11-26 · Finalisé\n5 500,00 MAD\nFACTURE\nFacture · RIVAGE TEST\nF-2026-002 · 2026-11-26 · Finalisé\n11 000,00 MAD\nFACTURE\nFacture · HORIZON TEST\nF-2026-003 · 2026-11-26 · Payé\n11 000,00 MAD\nBL\nBon de livraison · NOVA TEST\nBL-2026-004 · 2026-11-26 · Finalisé\n—\nBC\nBon de commande · ALPHA TEST\nBC-2026-005 · 2026-11-26 · Finalisé\n3 850,00 MAD\n⌂\nAccueil\n+\n◷\nHistorique"
+    },
+    {
+      "name": "08-history-stat",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 881,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Tous",
+          "x": 14,
+          "y": 183,
+          "width": 66,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(23, 58, 43)",
+          "disabled": false
+        },
+        {
+          "label": "Factures",
+          "x": 88,
+          "y": 183,
+          "width": 66,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.706)",
+          "disabled": false
+        },
+        {
+          "label": "Devis",
+          "x": 162,
+          "y": 183,
+          "width": 66,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.706)",
+          "disabled": false
+        },
+        {
+          "label": "BL",
+          "x": 236,
+          "y": 183,
+          "width": 66,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.706)",
+          "disabled": false
+        },
+        {
+          "label": "BC",
+          "x": 310,
+          "y": 183,
+          "width": 66,
+          "height": 44,
+          "font": "12px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.706)",
+          "disabled": false
+        },
+        {
+          "label": "Filtres",
+          "x": 26,
+          "y": 251,
+          "width": 338,
+          "height": 20,
+          "font": "15px",
+          "color": "rgb(24, 51, 41)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "DEVIS\nDevis · ATLAS TEST\nDEV-2026-001 · 2026-11-26 · Finalisé\n5 500,00 MAD",
+          "x": 14,
+          "y": 293,
+          "width": 362,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "FACTURE\nFacture · RIVAGE TEST\nF-2026-002 · 2026-11-26 · Finalisé\n11 000,00 MAD",
+          "x": 14,
+          "y": 365,
+          "width": 362,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "FACTURE\nFacture · HORIZON TEST\nF-2026-003 · 2026-11-26 · Payé\n11 000,00 MAD",
+          "x": 14,
+          "y": 437,
+          "width": 362,
+          "height": 84,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "BL\nBon de livraison · NOVA TEST\nBL-2026-004 · 2026-11-26 · Finalisé\n—",
+          "x": 14,
+          "y": 529,
+          "width": 362,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "BC\nBon de commande · ALPHA TEST\nBC-2026-005 · 2026-11-26 · Finalisé\n3 850,00 MAD",
+          "x": 14,
+          "y": 601,
+          "width": 362,
+          "height": 84,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "DEVIS\nDevis · CLIENT TEST\nBrouillon · 2026-11-26 · Brouillon\n72 000,00 MAD",
+          "x": 14,
+          "y": 693,
+          "width": 362,
+          "height": 64,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(255, 255, 255, 0.74)",
+          "disabled": false
+        },
+        {
+          "label": "⌂\nAccueil",
+          "x": 17,
+          "y": 767,
+          "width": 146,
+          "height": 66,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        },
+        {
+          "label": "Nouveau document",
+          "x": 171,
+          "y": 776,
+          "width": 48,
+          "height": 48,
+          "font": "32px",
+          "color": "rgb(255, 255, 255)",
+          "background": "rgb(8, 127, 71)",
+          "disabled": false
+        },
+        {
+          "label": "◷\nHistorique",
+          "x": 227,
+          "y": 766,
+          "width": 146,
+          "height": 67,
+          "font": "22px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgba(0, 0, 0, 0)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Historique",
+          "x": 14,
+          "y": 56,
+          "width": 129,
+          "height": 26
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\nARCHIVES LOCALES\nHistorique\n\n6 document(s)\n\nTous\nFactures\nDevis\nBL\nBC\nFiltres\nDEVIS\nDevis · ATLAS TEST\nDEV-2026-001 · 2026-11-26 · Finalisé\n5 500,00 MAD\nFACTURE\nFacture · RIVAGE TEST\nF-2026-002 · 2026-11-26 · Finalisé\n11 000,00 MAD\nFACTURE\nFacture · HORIZON TEST\nF-2026-003 · 2026-11-26 · Payé\n11 000,00 MAD\nBL\nBon de livraison · NOVA TEST\nBL-2026-004 · 2026-11-26 · Finalisé\n—\nBC\nBon de commande · ALPHA TEST\nBC-2026-005 · 2026-11-26 · Finalisé\n3 850,00 MAD\nDEVIS\nDevis · CLIENT TEST\nBrouillon · 2026-11-26 · Brouillon\n72 000,00 MAD\n⌂\nAccueil\n+\n◷\nHistorique"
+    },
+    {
+      "name": "09-import",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Retour",
+          "x": 31,
+          "y": 56,
+          "width": 72,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Importer un devis",
+          "x": 31,
+          "y": 100,
+          "width": 328,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\nRetour\nImporter un devis\n\nLecture locale et vérification des montants avant création."
+    },
+    {
+      "name": "10-import-review",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 2060,
+      "viewport": 844,
+      "scrollY": 0,
+      "buttons": [
+        {
+          "label": "Retour",
+          "x": 31,
+          "y": 56,
+          "width": 72,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Texte extrait du document",
+          "x": 31,
+          "y": 236,
+          "width": 328,
+          "height": 20,
+          "font": "15px",
+          "color": "rgb(24, 51, 41)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Supprimer",
+          "x": 47,
+          "y": 557,
+          "width": 98,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Fusionner avec suivant",
+          "x": 145,
+          "y": 557,
+          "width": 184,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": true
+        },
+        {
+          "label": "Supprimer",
+          "x": 47,
+          "y": 1139,
+          "width": 98,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Fusionner avec suivant",
+          "x": 145,
+          "y": 1139,
+          "width": 184,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": true
+        },
+        {
+          "label": "Rétablir les lignes détectées",
+          "x": 31,
+          "y": 1673,
+          "width": 219,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Créer le devis",
+          "x": 31,
+          "y": 1883,
+          "width": 119,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Importer un devis",
+          "x": 31,
+          "y": 100,
+          "width": 328,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\nRetour\nImporter un devis\n\nLecture locale et vérification des montants avant création.\n\nTotaux concordants — vérifier les champs.\n\nTexte extrait du document\nOuvrir le PDF original local\nClient\nObjet\nDate\nArticle 1\nSupprimerFusionner avec suivant\nDésignation\nUnité\nQuantité\nPU HT\nTVA %\nRemise %\nArticle 2\nSupprimerFusionner avec suivant\nDésignation\nUnité\nQuantité\nPU HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nMontant\tSource\tCalcul\nHT\t297.00\t297.00\nTVA\t43.20\t43.20\nTTC\t340.20\t340.20\nCréer le devis"
+    },
+    {
+      "name": "11-import-review-bottom",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 2060,
+      "viewport": 844,
+      "scrollY": 1216,
+      "buttons": [
+        {
+          "label": "Retour",
+          "x": 31,
+          "y": -1160,
+          "width": 72,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Texte extrait du document",
+          "x": 31,
+          "y": -980,
+          "width": 328,
+          "height": 20,
+          "font": "15px",
+          "color": "rgb(24, 51, 41)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "label": "Supprimer",
+          "x": 47,
+          "y": -659,
+          "width": 98,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Fusionner avec suivant",
+          "x": 145,
+          "y": -659,
+          "width": 184,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": true
+        },
+        {
+          "label": "Supprimer",
+          "x": 47,
+          "y": -77,
+          "width": 98,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Fusionner avec suivant",
+          "x": 145,
+          "y": -77,
+          "width": 184,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": true
+        },
+        {
+          "label": "Rétablir les lignes détectées",
+          "x": 31,
+          "y": 457,
+          "width": 219,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        },
+        {
+          "label": "Créer le devis",
+          "x": 31,
+          "y": 667,
+          "width": 119,
+          "height": 44,
+          "font": "15px",
+          "color": "rgb(40, 72, 57)",
+          "background": "rgb(243, 248, 245)",
+          "disabled": false
+        }
+      ],
+      "heading": [
+        {
+          "text": "Importer un devis",
+          "x": 31,
+          "y": -1116,
+          "width": 328,
+          "height": 24
+        }
+      ],
+      "body": "FACTEA · DEV ISOLÉ — ne pas facturer\nRetour\nImporter un devis\n\nLecture locale et vérification des montants avant création.\n\nTotaux concordants — vérifier les champs.\n\nTexte extrait du document\nOuvrir le PDF original local\nClient\nObjet\nDate\nArticle 1\nSupprimerFusionner avec suivant\nDésignation\nUnité\nQuantité\nPU HT\nTVA %\nRemise %\nArticle 2\nSupprimerFusionner avec suivant\nDésignation\nUnité\nQuantité\nPU HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nMontant\tSource\tCalcul\nHT\t297.00\t297.00\nTVA\t43.20\t43.20\nTTC\t340.20\t340.20\nCréer le devis"
+    }
+  ],
+  "errors": []
+}
