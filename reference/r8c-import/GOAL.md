@@ -1,0 +1,1 @@
+﻿R8-C Goal: source vs calculation visible and CTA fixed before first viewport bottom, 44px source details, compact line review, same validation, cancel/retry, zero overflow. Reference Emerald: header / file selection / status + reconciliation / source / metadata / expandable article rows / fixed CTA. BEFORE/AFTER identical fixture 390/430/768, extra 320/360. No deploy.
