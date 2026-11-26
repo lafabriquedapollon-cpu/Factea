@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && node scripts/build-sw.mjs",
     "dev": "vite --host 127.0.0.1"
   },
   "dependencies": {

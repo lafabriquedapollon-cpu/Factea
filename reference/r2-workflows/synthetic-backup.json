@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "exportedAt": "2026-11-26T11:33:03.140Z",
+  "documents": [
+    {
+      "id": "a9639455-66af-4815-9776-9c1bf4af28ab",
+      "type": "DEVIS",
+      "number": "DEV-2026-041",
+      "date": "2026-11-26",
+      "showDateOnPdf": true,
+      "client": "BACKUP CLIENT",
+      "clientId": "",
+      "clientAddress": "",
+      "clientIce": "",
+      "clientIfNumber": "",
+      "object": "Sauvegarde test",
+      "blShowPrices": false,
+      "globalDiscountPercent": 0,
+      "dueDate": "",
+      "paymentMethod": "UNSPECIFIED",
+      "payments": [],
+      "status": "FINALIZED",
+      "finalizedAt": "2026-11-26T11:33:02.962Z",
+      "paidAt": "",
+      "cancelledAt": "",
+      "sourceDocumentId": "",
+      "lines": [
+        {
+          "id": "1cc98f71-44a3-4f7b-948f-565c29869749",
+          "designation": "ARTICLE TEST",
+          "unit": "Pièce",
+          "quantity": 1,
+          "unitPriceHT": 100,
+          "vatRate": 20,
+          "discountPercent": 0,
+          "designationMarks": []
+        }
+      ],
+      "createdAt": "2026-11-26T11:33:02.793Z",
+      "updatedAt": "2026-11-26T11:33:02.962Z",
+      "objectMarks": []
+    }
+  ],
+  "company": {
+    "name": "FACTEA BACKUP TEST",
+    "brand": "",
+    "address": "Adresse fictive",
+    "cityLabel": "",
+    "phone": "",
+    "fax": "",
+    "email": "",
+    "ice": "",
+    "ifNumber": "",
+    "rc": "",
+    "patente": "",
+    "cnss": "",
+    "bankName": "",
+    "rib": "",
+    "legalLine": "",
+    "defaultVatRate": 20,
+    "logoDataUrl": "",
+    "managerSignatureDataUrl": "",
+    "stampOriginalDataUrl": "",
+    "stampDataUrl": "",
+    "stampEnabled": false,
+    "stampRemoveBackground": true,
+    "stampThreshold": 45,
+    "shareSignatory": "",
+    "shareMessageTemplates": {},
+    "pdfTemplate": "premium",
+    "onboardingCompleted": true,
+    "numberingPrefixes": {
+      "DEVIS": "DEV",
+      "FACTURE": "F",
+      "BL": "BL",
+      "BC": "BC"
+    },
+    "numberingBaseline": {
+      "year": 2026,
+      "lastUsed": {
+        "DEVIS": 40,
+        "FACTURE": 0,
+        "BL": 0,
+        "BC": 0
+      }
+    }
+  },
+  "clients": [],
+  "catalog": [],
+  "counters": [
+    {
+      "key": "BC:2026",
+      "last": 0
+    },
+    {
+      "key": "BL:2026",
+      "last": 0
+    },
+    {
+      "key": "DEVIS:2026",
+      "last": 41
+    },
+    {
+      "key": "FACTURE:2026",
+      "last": 0
+    }
+  ]
+}

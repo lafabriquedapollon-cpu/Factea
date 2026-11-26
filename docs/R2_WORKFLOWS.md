@@ -1,0 +1,11 @@
+# R2 — parcours V2, sauvegarde et PWA
+Date : 2026-11-26
+Goal : rétablir les parcours métier et l’interface V2, sauvegarde atomique et fonctionnement PWA local.
+Référence : commit R1/P1 60a0251 ; branche feat/r2-workflows. Base DEV inchangée et séparée des données réelles.
+Parcours Chrome : réglages société/compteur de départ, création client/catalogue, réutilisation, mode TTC maintenu au changement TVA (3 × 240 MAD TTC), finalisation verrouillée DEV-2026-021, révision, facture F-2026-001, paiement 200 + 520 MAD, recherche et filtre, rechargement payé. 0 erreur JS. Modification/suppression mémoire implémentées mais pas testées dans ce scénario.
+Sauvegarde : JSON v3, import v1/v2 sur fixtures, validation doublons, lignes et marques, restauration transactionnelle, compteurs max existants/importés, confirmation explicite. Test navigateur : export du devis 041, refus doublon, restauration. Données synthétiques exclusivement.
+PWA : 35 ressources précachées, SHA256 vérifié à l’installation et après installation, SW spécifique au candidat DEV. Chrome serveur arrêté + réseau offline : reload, devis existant, import PDF mixte OCR, création/enregistrement brouillon, export PDF valide ; 0 requête serveur supplémentaire, 0 erreur JS. Migration depuis P0D et iPhone physique non testées pour nouveau projet.
+Non-régression : build/TS, 20/20 métier + 31/31 parseur, 9/9 fichiers, rich text/persistance, OCR et réimport propre PDF à 72000 MAD ; R2_FINAL_REGRESSION_PASS code 0.
+Visuel : référence V2 et BEFORE/AFTER dashboard à 390/430/768 inspectés ; autres vues après, absence de débordement horizontal. Score subjectif 8/10 dashboard, pas identité pixel-perfect ; barre de navigation masque une partie du contenu tant qu’on ne défile pas, raccourcis bas, icônes simplifiées.
+Limites : le prototype PDF P1 reste seul actif, identité/logo/cachet/signature, mentions légales, thèmes historiques et partage non reconstitués. Auto-mémorisation lors de la finalisation, qualification CRUD complète, audit sécurité/données réelles, migration SW et iPhone réel restent à faire. Aucune production, aucun Vercel, aucun push.
+Next : parité PDF (thèmes, identité, cachet, mentions légales et partage), puis test migration et données synthétiques élargies.
