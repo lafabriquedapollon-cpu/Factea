@@ -1,0 +1,1 @@
+﻿R8-B Goal: same fixture, Articles y<520, height reduction >=20%, touch 44px, no overflow, persistent TTC and full editor operations. Reference: compact recipient (chooser/client side-by-side), date/print option grouped, toolbar inline with label, clear article cards, footer TTC. BEFORE/AFTER 390/430/768, 320/360 check. No deploy.

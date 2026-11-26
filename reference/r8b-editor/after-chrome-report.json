@@ -1,0 +1,90 @@
+{
+  "pass": true,
+  "mode": "chrome",
+  "before": false,
+  "metrics": [
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1323,
+      "articles": 458.5,
+      "barTop": 746,
+      "barBottom": 839,
+      "summary": [
+        {
+          "text": "Adresse et identifiants client",
+          "h": 44
+        }
+      ],
+      "small": []
+    },
+    {
+      "width": 430,
+      "scrollWidth": 430,
+      "height": 1323,
+      "articles": 458.5,
+      "barTop": 746,
+      "barBottom": 839,
+      "summary": [
+        {
+          "text": "Adresse et identifiants client",
+          "h": 44
+        }
+      ],
+      "small": []
+    },
+    {
+      "width": 768,
+      "scrollWidth": 768,
+      "height": 1323,
+      "articles": 458.5,
+      "barTop": 746,
+      "barBottom": 839,
+      "summary": [
+        {
+          "text": "Adresse et identifiants client",
+          "h": 44
+        }
+      ],
+      "small": []
+    },
+    {
+      "width": 320,
+      "scrollWidth": 320,
+      "height": 1323,
+      "articles": 458.5,
+      "barTop": 746,
+      "barBottom": 839,
+      "summary": [
+        {
+          "text": "Adresse et identifiants client",
+          "h": 44
+        }
+      ],
+      "small": []
+    },
+    {
+      "width": 360,
+      "scrollWidth": 360,
+      "height": 1323,
+      "articles": 458.5,
+      "barTop": 746,
+      "barBottom": 839,
+      "summary": [
+        {
+          "text": "Adresse et identifiants client",
+          "h": 44
+        }
+      ],
+      "small": []
+    }
+  ],
+  "checks": [
+    "B/I/U/clear",
+    "draft/reload/dirty cancel/discard",
+    "locked/revision/conversion/partial/full payment",
+    "BL price toggle",
+    "25 lines/last fields/short viewport"
+  ],
+  "errors": []
+}

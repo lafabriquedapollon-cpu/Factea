@@ -1,0 +1,54 @@
+{
+  "pass": true,
+  "mode": "chrome",
+  "before": true,
+  "metrics": [
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1749,
+      "articles": 658.75,
+      "barTop": 739,
+      "barBottom": 839,
+      "summary": [
+        {
+          "text": "Adresse et identifiants client",
+          "h": 20
+        }
+      ],
+      "small": []
+    },
+    {
+      "width": 430,
+      "scrollWidth": 430,
+      "height": 1749,
+      "articles": 658.75,
+      "barTop": 739,
+      "barBottom": 839,
+      "summary": [
+        {
+          "text": "Adresse et identifiants client",
+          "h": 20
+        }
+      ],
+      "small": []
+    },
+    {
+      "width": 768,
+      "scrollWidth": 768,
+      "height": 1749,
+      "articles": 658.75,
+      "barTop": 739,
+      "barBottom": 839,
+      "summary": [
+        {
+          "text": "Adresse et identifiants client",
+          "h": 20
+        }
+      ],
+      "small": []
+    }
+  ],
+  "checks": [],
+  "errors": []
+}
