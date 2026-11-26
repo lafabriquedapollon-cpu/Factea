@@ -1,0 +1,27 @@
+{
+  "pass": true,
+  "version": "158.0.8127.37",
+  "evidence": [
+    "corrupt R6 precache rejected; R5 cache and five stores intact",
+    "R5 to R6 upgrade preserves all stores",
+    "R6 to R5 rollback preserves all stores",
+    "R5 to R6 re-upgrade preserves all stores",
+    "CSP blocks inline JavaScript and external fetch before network",
+    "real Office imports and fake PDF refusal under CSP",
+    "CSP plus server stopped OCR and PDF export"
+  ],
+  "errors": [],
+  "external": [],
+  "violations": [
+    {
+      "directive": "script-src-elem",
+      "blocked": "inline"
+    },
+    {
+      "directive": "connect-src",
+      "blocked": "https://example.invalid/factea-test"
+    }
+  ],
+  "servedCorrupt": 1,
+  "offlineRequests": 0
+}

@@ -1,0 +1,133 @@
+{
+  "cache": "factea-reconstruction-dev-5b0c1831915310c0e49efccc",
+  "manifest": [
+    {
+      "url": "/apple-touch-icon.png",
+      "sha256": "34ffea830c8da7fbb7ecc720f64efd395f34c6fa988ca7e7a28b5ee9abc9383c"
+    },
+    {
+      "url": "/assets/_commonjsHelpers-DsqdWQfm.js",
+      "sha256": "eff0f1a7acbfe3308ef59f9169007de8f58c632d94969de31045490429d55be8"
+    },
+    {
+      "url": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "sha256": "7b07a9ca175c614e8e7de447198d35b0d161dd50db2c63b5f7fd6ea0e1e876f2"
+    },
+    {
+      "url": "/assets/index-BBL5eUqg.js",
+      "sha256": "64452ea4b994da08ca93def9208a8bb0b9e8f9d63fe40bba31933993f5ab1266"
+    },
+    {
+      "url": "/assets/index-BEQGNY3V.js",
+      "sha256": "ef321853b96c4c8db1cf9c131d3bed12bfc42e726758bef75b6e3a3989b74e60"
+    },
+    {
+      "url": "/assets/index-DtpeiFDz.css",
+      "sha256": "246553064276890d150dd91aab639882752764c427eab5e91114913ab6625fe6"
+    },
+    {
+      "url": "/assets/index.es-D0MbHT3a.js",
+      "sha256": "018e79d0d6e4b5571f5506919172113567644428da8ac4e22d706e397c65d881"
+    },
+    {
+      "url": "/assets/pdf-engine-QogZxYcO.js",
+      "sha256": "b7ac51ca7d14b73965e6c6eee8dbf1fbd1b23aa60cd2fd8bf36c2759164f63c5"
+    },
+    {
+      "url": "/assets/purify.es-DxdA0B9h.js",
+      "sha256": "d47511346960b1210a33e678ff8cdb15777bc462404cb2c3a4eb6996f4e9ada2"
+    },
+    {
+      "url": "/assets/render-DBNxyS70.js",
+      "sha256": "6593c2bd2c7c85069337607ddf06359057fa0a3b028746e61cdf26faa53d136c"
+    },
+    {
+      "url": "/index.html",
+      "sha256": "265f85993979953091329b3ab93c1feace15b81eeb85f1cbc692646a75d83479"
+    },
+    {
+      "url": "/manifest.webmanifest",
+      "sha256": "13f4ba74fd37aa4b49bbd6d895abececd168eb3737f9980fdcd095274616f3df"
+    },
+    {
+      "url": "/ocr/eng.traineddata.gz",
+      "sha256": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"
+    },
+    {
+      "url": "/ocr/fra.traineddata.gz",
+      "sha256": "d611139672b3752c7097e671e4a1d9209dfd37f2aeb081ef6487fba3351e9255"
+    },
+    {
+      "url": "/ocr/manifest.json",
+      "sha256": "087265afb9f4bbbe3df814a7afaa1071b724b51bd72684f1f50a9c12255120a0"
+    },
+    {
+      "url": "/ocr/tesseract-core-lstm.wasm",
+      "sha256": "66b17df6e20c5329a17ffa9c202a47eaa3e32500b253d4c7f38e7f2bc01457c3"
+    },
+    {
+      "url": "/ocr/tesseract-core-lstm.wasm.js",
+      "sha256": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680"
+    },
+    {
+      "url": "/ocr/tesseract.js-7.0.0-LICENSE.md",
+      "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+    },
+    {
+      "url": "/ocr/tesseract.js-7.0.0-README.md",
+      "sha256": "ad7f6a92126e6995d8ce85f08b5010862e01d5938fb8539b7ed0711b687cda4b"
+    },
+    {
+      "url": "/ocr/tesseract.js-core-7.0.0-LICENSE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    {
+      "url": "/ocr/tesseract.js-core-7.0.0-README.md",
+      "sha256": "8b24e92f90bac34a54935305b1d99d5b007898d29b03992f605453232468c6fa"
+    },
+    {
+      "url": "/ocr/tesseract.js-data-eng-1.0.0-README.md",
+      "sha256": "adcb325473fe124291951a0a3d29fcb54b341828881570e45c42dc2a3a61a45d"
+    },
+    {
+      "url": "/ocr/tesseract.js-data-fra-1.0.0-README.md",
+      "sha256": "22298684801f0225788c1fa128cf90df49a383907ac71d5d2e3fe79601b1800a"
+    },
+    {
+      "url": "/ocr/worker.min.js",
+      "sha256": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d"
+    },
+    {
+      "url": "/pwa-192.png",
+      "sha256": "dca07d03a3496fba31091f7a9b67fc255f27775a05128ef7bf6127a92e9a954e"
+    },
+    {
+      "url": "/pwa-512.png",
+      "sha256": "57e5d4746d1157a79002f3c7c3025bb541f52d7cc7cdfb95cde467c8d5d6dd82"
+    },
+    {
+      "url": "/vendor/pdf-DMRcuM1e.js",
+      "sha256": "e0be3863c23c8af2305b16548febd58e7f8874a460253317d7771cddbc1c0f6d"
+    },
+    {
+      "url": "/vendor/pdf.worker.min-CHFwMXne.mjs",
+      "sha256": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3"
+    },
+    {
+      "url": "/vendor/pdfjs-LICENSE",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "url": "/vendor/sheetjs-LICENSE",
+      "sha256": "4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64"
+    },
+    {
+      "url": "/vendor/tesseract.esm.min.js",
+      "sha256": "64871d76c75609fd5413b88a8171e2ef40deedd77d5875ba23df104b2d05eb29"
+    },
+    {
+      "url": "/vendor/xlsx-YQ4lDkt_.js",
+      "sha256": "1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db"
+    }
+  ]
+}

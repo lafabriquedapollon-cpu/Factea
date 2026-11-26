@@ -1,0 +1,2 @@
+# Preserve the exact upstream bytes required by vendor-lock.json
+public/** -text

@@ -1,0 +1,216 @@
+{
+  "packages": [
+    {
+      "package": "pdfjs-dist",
+      "version": "6.2.108",
+      "license": "Apache-2.0",
+      "source": "npm registry",
+      "sha512": "sha512-YxFb+SQcodN2rnX9Tn3dHYlqfb7NjlzzfONPpJd+AKoKtUjEdevTfbC07d5TcczzOK6261auRkP/M8OBHs9vFQ=="
+    },
+    {
+      "package": "tesseract.js",
+      "version": "7.0.0",
+      "license": "Apache-2.0",
+      "source": "npm registry",
+      "sha512": "sha512-exPBkd+z+wM1BuMkx/Bjv43OeLBxhL5kKWsz/9JY+DXcXdiBjiAch0V49QR3oAJqCaL5qURE0vx9Eo+G5YE7mA=="
+    },
+    {
+      "package": "tesseract.js-core",
+      "version": "7.0.0",
+      "license": "Apache-2.0",
+      "source": "npm registry",
+      "sha512": "sha512-WnNH518NzmbSq9zgTPeoF8c+xmilS8rFIl1YKbk/ptuuc7p6cLNELNuPAzcmsYw450ca6bLa8j3t0VAtq435Vw=="
+    },
+    {
+      "package": "@tesseract.js-data/eng",
+      "version": "1.0.0",
+      "license": "MIT",
+      "source": "npm registry",
+      "sha512": "sha512-mbTumm6KQPUHyzTPQaF3ObXYnx0SqqfV2nabqFVQBwD6Kl7PhGSLSzOlfFTWy0P3BjghaSKA2W9GB19Jk+ZcTg=="
+    },
+    {
+      "package": "@tesseract.js-data/fra",
+      "version": "1.0.0",
+      "license": "MIT",
+      "source": "npm registry",
+      "sha512": "sha512-pp58gMaoyidoBBLd5y5rnf0WW0Y1994QrGqZrYatITqIU/AReUJMykD+YY3JDgvnmgz7uAx1UmhjjuyEmV8JEA=="
+    },
+    {
+      "package": "xlsx",
+      "version": "0.20.3",
+      "license": "Apache-2.0",
+      "source": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+      "sha512": "sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA=="
+    }
+  ],
+  "files": [
+    {
+      "path": "public/ocr/eng.traineddata.gz",
+      "bytes": 2952873,
+      "sha256": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91",
+      "source": "tesseract.js-data-eng-1.0.0.tgz",
+      "archiveMember": "package/4.0.0_best_int/eng.traineddata.gz",
+      "previousSHA256": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/fra.traineddata.gz",
+      "bytes": 707406,
+      "sha256": "d611139672b3752c7097e671e4a1d9209dfd37f2aeb081ef6487fba3351e9255",
+      "source": "tesseract.js-data-fra-1.0.0.tgz",
+      "archiveMember": "package/4.0.0_best_int/fra.traineddata.gz",
+      "previousSHA256": "d611139672b3752c7097e671e4a1d9209dfd37f2aeb081ef6487fba3351e9255",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/manifest.json",
+      "bytes": 1619,
+      "sha256": "087265afb9f4bbbe3df814a7afaa1071b724b51bd72684f1f50a9c12255120a0",
+      "source": "local OCR manifest verified against official packages"
+    },
+    {
+      "path": "public/ocr/tesseract-core-lstm.wasm",
+      "bytes": 2855361,
+      "sha256": "66b17df6e20c5329a17ffa9c202a47eaa3e32500b253d4c7f38e7f2bc01457c3",
+      "source": "tesseract.js-core-7.0.0.tgz",
+      "archiveMember": "package/tesseract-core-lstm.wasm",
+      "previousSHA256": "66b17df6e20c5329a17ffa9c202a47eaa3e32500b253d4c7f38e7f2bc01457c3",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/tesseract-core-lstm.wasm.js",
+      "bytes": 3896484,
+      "sha256": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680",
+      "source": "tesseract.js-core-7.0.0.tgz",
+      "archiveMember": "package/tesseract-core-lstm.wasm.js",
+      "previousSHA256": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/tesseract.js-7.0.0-LICENSE.md",
+      "bytes": 11357,
+      "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+      "source": "tesseract.js-7.0.0.tgz",
+      "archiveMember": "package/LICENSE.md",
+      "previousSHA256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/tesseract.js-7.0.0-README.md",
+      "bytes": 11163,
+      "sha256": "ad7f6a92126e6995d8ce85f08b5010862e01d5938fb8539b7ed0711b687cda4b",
+      "source": "tesseract.js-7.0.0.tgz",
+      "archiveMember": "package/README.md",
+      "previousSHA256": "ad7f6a92126e6995d8ce85f08b5010862e01d5938fb8539b7ed0711b687cda4b",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/tesseract.js-core-7.0.0-LICENSE",
+      "bytes": 11358,
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "source": "tesseract.js-core-7.0.0.tgz",
+      "archiveMember": "package/LICENSE",
+      "previousSHA256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/tesseract.js-core-7.0.0-README.md",
+      "bytes": 4562,
+      "sha256": "8b24e92f90bac34a54935305b1d99d5b007898d29b03992f605453232468c6fa",
+      "source": "tesseract.js-core-7.0.0.tgz",
+      "archiveMember": "package/README.md",
+      "previousSHA256": "8b24e92f90bac34a54935305b1d99d5b007898d29b03992f605453232468c6fa",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/tesseract.js-data-eng-1.0.0-README.md",
+      "bytes": 381,
+      "sha256": "adcb325473fe124291951a0a3d29fcb54b341828881570e45c42dc2a3a61a45d",
+      "source": "tesseract.js-data-eng-1.0.0.tgz",
+      "archiveMember": "package/README.md",
+      "previousSHA256": "adcb325473fe124291951a0a3d29fcb54b341828881570e45c42dc2a3a61a45d",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/tesseract.js-data-fra-1.0.0-README.md",
+      "bytes": 381,
+      "sha256": "22298684801f0225788c1fa128cf90df49a383907ac71d5d2e3fe79601b1800a",
+      "source": "tesseract.js-data-fra-1.0.0.tgz",
+      "archiveMember": "package/README.md",
+      "previousSHA256": "22298684801f0225788c1fa128cf90df49a383907ac71d5d2e3fe79601b1800a",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/ocr/worker.min.js",
+      "bytes": 111307,
+      "sha256": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d",
+      "source": "tesseract.js-7.0.0.tgz",
+      "archiveMember": "package/dist/worker.min.js",
+      "previousSHA256": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/vendor/pdf-DMRcuM1e.js",
+      "bytes": 454669,
+      "sha256": "e0be3863c23c8af2305b16548febd58e7f8874a460253317d7771cddbc1c0f6d",
+      "source": "pdfjs-dist-6.2.108.tgz",
+      "archiveMember": "package/build/pdf.min.mjs",
+      "previousSHA256": "5f3f37e5052c93a74549a9ab5c9c6e9c3c20fc4165bbba88f67af2186cfa9674",
+      "identicalToRecovered": false
+    },
+    {
+      "path": "public/vendor/pdf.worker.min-CHFwMXne.mjs",
+      "bytes": 1262398,
+      "sha256": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3",
+      "source": "pdfjs-dist-6.2.108.tgz",
+      "archiveMember": "package/build/pdf.worker.min.mjs",
+      "previousSHA256": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3",
+      "identicalToRecovered": true
+    },
+    {
+      "path": "public/vendor/pdfjs-LICENSE",
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "source": "pdfjs-dist-6.2.108.tgz",
+      "archiveMember": "package/LICENSE",
+      "previousSHA256": null,
+      "identicalToRecovered": false
+    },
+    {
+      "path": "public/vendor/sheetjs-LICENSE",
+      "bytes": 11355,
+      "sha256": "4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64",
+      "source": "xlsx-0.20.3.tgz",
+      "archiveMember": "package/LICENSE",
+      "previousSHA256": null,
+      "identicalToRecovered": false
+    },
+    {
+      "path": "public/vendor/tesseract.esm.min.js",
+      "bytes": 63220,
+      "sha256": "64871d76c75609fd5413b88a8171e2ef40deedd77d5875ba23df104b2d05eb29",
+      "source": "tesseract.js-7.0.0.tgz",
+      "archiveMember": "package/dist/tesseract.esm.min.js",
+      "previousSHA256": null,
+      "identicalToRecovered": false
+    },
+    {
+      "path": "public/vendor/xlsx-YQ4lDkt_.js",
+      "bytes": 1008308,
+      "sha256": "1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db",
+      "source": "xlsx-0.20.3.tgz",
+      "archiveMember": "package/xlsx.mjs",
+      "previousSHA256": "641458ad92d6b9c702268ddafc2acc96ebbd06f7bc0e851ee5384e32837ae630",
+      "identicalToRecovered": false
+    }
+  ],
+  "removed": [
+    "html2canvas.esm-DXEQVQnt.js",
+    "index-D5eN1MGw.js",
+    "index.es-CAvsNH4v.js",
+    "pdf.worker.min-CevBI0zc.js",
+    "purify.es-DlXLPG5w.js",
+    "_commonjs-dynamic-modules-TDtrdbi3.js",
+    "_commonjsHelpers-CE1G-McA.js"
+  ]
+}

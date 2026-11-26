@@ -62,3 +62,19 @@ Next : validation sur iPhone physique en environnement isolé, audit/provenance 
 Preuves : reference/r5-release, tests/browser-r5-release.mjs, tests/r5-import-security.test.mjs, vendor-lock.json.
 
 Archives vérifiées : [{"file":"C:\\Users\\lenovo\\FACTEA_R4_Rollback.zip","bytes":7525764,"sha256":"6148e9c1b745587c2f6991e102c92244fae0117f9c9893dd634f97b01c8b6395","entries":37},{"file":"C:\\Users\\lenovo\\FACTEA_R5_ReleaseCandidate.zip","bytes":7505331,"sha256":"3f670db4f24216a1ff9a5186987cf178c9f70fa5251d2e7e6742ec9e916d9daf","entries":39}]
+
+
+# R6 — provenance officielle et reproductibilité
+Date : 2026-11-26
+Goal : remplacer les artefacts récupérés non attestés par des distributions éditeur identifiées, garantir la reconstruction du candidat Git, préparer la recette iPhone physique.
+Statut : volet technique local validé ; recette physique et autorisation de preview ouvertes. Aucun push, aucune publication Vercel, aucune donnée réelle utilisée.
+Provenance : PDF.js 6.2.108, SheetJS 0.20.3 (CDN officiel), Tesseract.js/Core 7.0.0 et packages OCR eng/fra 1.0.0. Six archives contrôlées SHA-512 contre l'intégrité de npm pack, versions recoupées via éditeurs ; provenance.json identifie les membres et empreintes. 18 fichiers verrouillés (17 issus d'archives éditeur, 1 manifeste OCR local vérifié) ; 12 fichiers identiques aux artefacts récupérés. Sept fichiers devenus inutiles supprimés. Licences principales ajoutées pour PDF.js et SheetJS, notices OCR conservées. Ce contrôle ne vaut pas attestation exhaustive des licences transitives ni garantie d'absence de vulnérabilité.
+Audit : npm audit complet du projet et audit séparé des six distributions avec lockfile d'audit, chacun code 0 et zéro vulnérabilité signalée à la date du test. Les archives ne sont pas de nouvelles dépendances npm runtime de l'application ; l'audit séparé est un contrôle complémentaire.
+Régression : R6_FINAL_REGRESSION_PASS code 0. 32/32 tests métier + 31/31 parseur, 9/9 imports réels, 8/8 thèmes réimportables, multipage 25 articles/4 pages/41 470 MAD, Chrome et WebKit profil iPhone, OCR/PDF hors ligne sous CSP. R5→R6→R5→R6 réel sur origine locale et rejet du cache falsifié, cinq stores synthétiques intacts. 32 ressources précachées. Pas de test sur iPhone physique.
+Reproductibilité : Git autocrlf=true a initialement modifié le manifeste OCR et le manifeste PWA dans l'index. .gitattributes public/** -text + index exact ; 18/18 empreintes du vendor retrouvées dans un checkout propre, npm ci --ignore-scripts, build, 32/32 tests. Rebuild final identique 34/34 fichiers, aucune différence SHA-256 (R6_REPRODUCIBLE_BUILD_PASS). Le build testé est le même que celui reconstruit. Environnement Node 24.13.1 / npm 11.8.0.
+UI : aucun changement d'interface prévu dans ce lot ; captures de recette navigateur et précédentes preuves visuelles disponibles, pas de nouvelle certification visuelle.
+Limites : iPhone physique inaccessible (connecteur navigateur exige session d'origine), partage natif réel et installation standalone iOS non observés, configuration HTTPS/CSP Vercel non observée. La recette physique nécessite une URL HTTPS isolée et protégée, ou une autre méthode HTTPS locale approuvée par le propriétaire. Le candidat reste DEV et ne doit pas être promu directement sur l'origine de production. Validation juridique et sauvegarde réelle par le propriétaire avant bascule commerciale.
+Next : autorisation explicite de preview Vercel isolée/protégée uniquement, puis recette docs/R6_IPHONE_RECETTE.md ; si échec correctif local et requalification, si vert préparation séparée de migration/rollback de production et autorisation de production.
+Preuves : reference/r6-release ; tests/browser-r6-release.mjs ; vendor-lock.json ; .gitattributes.
+
+Archive vérifiée : {"file":"C:/Users/lenovo/FACTEA_R6_ReleaseCandidate.zip","bytes":7497331,"sha256":"0b3df92aa05ac19a4efed74ab5a2c0456a05f013e94bfd71329ded95c3d8b37a","entries":35}
