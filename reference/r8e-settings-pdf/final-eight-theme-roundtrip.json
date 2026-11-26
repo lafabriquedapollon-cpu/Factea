@@ -1,0 +1,507 @@
+{
+  "pass": true,
+  "baseline": {
+    "text": "FACTEA TEST   DEVIS  Brouillon — numéro à la finalisation  2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ   PU HT   TVA %   Remise %   TOTAL HT  ARTICLE TEST   Pièce   300   218,181818   10   0   65 454,55  Total lignes HT   65 454,55 MAD Remise globale %   0 % Remise globale (MAD)   0,00 MAD Total HT   65 454,55 MAD Total TVA   6 545,45 MAD  Total TTC   72 000,00 MAD  Le client   Le gérant  Adresse fictive Page 1 / 1",
+    "images": 0,
+    "bytes": 0
+  },
+  "results": [
+    {
+      "id": "original",
+      "text": "FACTEA TEST  MARQUE TEST  DEVIS  Brouillon — numéro à la finalisation 2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ   PU HT   TVA %   Remise %   TOTAL HT  ARTICLE TEST   Pièce   300   218,181818   10   0   65 454,55  Total lignes HT   65 454,55 MAD Remise globale %   0 % Remise globale (MAD)   0,00 MAD Total HT   65 454,55 MAD Total TVA   6 545,45 MAD  Total TTC   72 000,00 MAD  Le client   Le gérant  Coordonnées : Adresse fictive · RC : RC-TEST · ICE : ICE-TEST · RIB : RIB-TEST  Page 1 / 1",
+      "images": 3,
+      "bytes": 0,
+      "status": "READY",
+      "issues": [],
+      "lines": 1,
+      "unitPrice": 218.181818,
+      "layout": [
+        {
+          "page": 1,
+          "kind": "logo",
+          "y": 10,
+          "end": 32
+        },
+        {
+          "page": 1,
+          "kind": "client",
+          "y": 54,
+          "end": 60
+        },
+        {
+          "page": 1,
+          "kind": "object",
+          "y": 63,
+          "end": 69
+        },
+        {
+          "page": 1,
+          "kind": "article",
+          "y": 83,
+          "end": 89
+        },
+        {
+          "page": 1,
+          "kind": "totals",
+          "y": 97,
+          "end": 143
+        },
+        {
+          "page": 1,
+          "kind": "stamp",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signature",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signatures",
+          "y": 143,
+          "end": 178
+        }
+      ]
+    },
+    {
+      "id": "premium",
+      "text": "FACTEA TEST  MARQUE TEST  DEVIS  Brouillon — numéro à la finalisation 2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ   PU HT   TVA %   Remise %   TOTAL HT  ARTICLE TEST   Pièce   300   218,181818   10   0   65 454,55  Total lignes HT   65 454,55 MAD Remise globale %   0 % Remise globale (MAD)   0,00 MAD Total HT   65 454,55 MAD Total TVA   6 545,45 MAD  Total TTC   72 000,00 MAD  Le client   Le gérant  Coordonnées : Adresse fictive · RC : RC-TEST · ICE : ICE-TEST · RIB : RIB-TEST  Page 1 / 1",
+      "images": 3,
+      "bytes": 0,
+      "status": "READY",
+      "issues": [],
+      "lines": 1,
+      "unitPrice": 218.181818,
+      "layout": [
+        {
+          "page": 1,
+          "kind": "logo",
+          "y": 10,
+          "end": 32
+        },
+        {
+          "page": 1,
+          "kind": "client",
+          "y": 54,
+          "end": 60
+        },
+        {
+          "page": 1,
+          "kind": "object",
+          "y": 63,
+          "end": 69
+        },
+        {
+          "page": 1,
+          "kind": "article",
+          "y": 83,
+          "end": 89
+        },
+        {
+          "page": 1,
+          "kind": "totals",
+          "y": 97,
+          "end": 143
+        },
+        {
+          "page": 1,
+          "kind": "stamp",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signature",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signatures",
+          "y": 143,
+          "end": 178
+        }
+      ]
+    },
+    {
+      "id": "majestic",
+      "text": "FACTEA TEST  MARQUE TEST  DEVIS  Brouillon — numéro à la finalisation 2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ   PU HT   TVA %   Remise %   TOTAL HT  ARTICLE TEST   Pièce   300   218,181818   10   0   65 454,55  Total lignes HT   65 454,55 MAD Remise globale %   0 % Remise globale (MAD)   0,00 MAD Total HT   65 454,55 MAD Total TVA   6 545,45 MAD  Total TTC   72 000,00 MAD  Le client   Le gérant  Coordonnées : Adresse fictive · RC : RC-TEST · ICE : ICE-TEST · RIB : RIB-TEST  Page 1 / 1",
+      "images": 3,
+      "bytes": 0,
+      "status": "READY",
+      "issues": [],
+      "lines": 1,
+      "unitPrice": 218.181818,
+      "layout": [
+        {
+          "page": 1,
+          "kind": "logo",
+          "y": 10,
+          "end": 32
+        },
+        {
+          "page": 1,
+          "kind": "client",
+          "y": 54,
+          "end": 60
+        },
+        {
+          "page": 1,
+          "kind": "object",
+          "y": 63,
+          "end": 69
+        },
+        {
+          "page": 1,
+          "kind": "article",
+          "y": 83,
+          "end": 89
+        },
+        {
+          "page": 1,
+          "kind": "totals",
+          "y": 97,
+          "end": 143
+        },
+        {
+          "page": 1,
+          "kind": "stamp",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signature",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signatures",
+          "y": 143,
+          "end": 178
+        }
+      ]
+    },
+    {
+      "id": "lumiere",
+      "text": "FACTEA TEST  MARQUE TEST  DEVIS  Brouillon — numéro à la finalisation 2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ   PU HT   TVA %   Remise %   TOTAL HT  ARTICLE TEST   Pièce   300   218,181818   10   0   65 454,55  Total lignes HT   65 454,55 MAD Remise globale %   0 % Remise globale (MAD)   0,00 MAD Total HT   65 454,55 MAD Total TVA   6 545,45 MAD  Total TTC   72 000,00 MAD  Le client   Le gérant  Coordonnées : Adresse fictive · RC : RC-TEST · ICE : ICE-TEST · RIB : RIB-TEST  Page 1 / 1",
+      "images": 3,
+      "bytes": 0,
+      "status": "READY",
+      "issues": [],
+      "lines": 1,
+      "unitPrice": 218.181818,
+      "layout": [
+        {
+          "page": 1,
+          "kind": "logo",
+          "y": 10,
+          "end": 32
+        },
+        {
+          "page": 1,
+          "kind": "client",
+          "y": 54,
+          "end": 60
+        },
+        {
+          "page": 1,
+          "kind": "object",
+          "y": 63,
+          "end": 69
+        },
+        {
+          "page": 1,
+          "kind": "article",
+          "y": 83,
+          "end": 89
+        },
+        {
+          "page": 1,
+          "kind": "totals",
+          "y": 97,
+          "end": 143
+        },
+        {
+          "page": 1,
+          "kind": "stamp",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signature",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signatures",
+          "y": 143,
+          "end": 178
+        }
+      ]
+    },
+    {
+      "id": "terracotta",
+      "text": "FACTEA TEST  MARQUE TEST  DEVIS  Brouillon — numéro à la finalisation 2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ   PU HT   TVA %   Remise %   TOTAL HT  ARTICLE TEST   Pièce   300   218,181818   10   0   65 454,55  Total lignes HT   65 454,55 MAD Remise globale %   0 % Remise globale (MAD)   0,00 MAD Total HT   65 454,55 MAD Total TVA   6 545,45 MAD  Total TTC   72 000,00 MAD  Le client   Le gérant  Coordonnées : Adresse fictive · RC : RC-TEST · ICE : ICE-TEST · RIB : RIB-TEST  Page 1 / 1",
+      "images": 3,
+      "bytes": 0,
+      "status": "READY",
+      "issues": [],
+      "lines": 1,
+      "unitPrice": 218.181818,
+      "layout": [
+        {
+          "page": 1,
+          "kind": "logo",
+          "y": 10,
+          "end": 32
+        },
+        {
+          "page": 1,
+          "kind": "client",
+          "y": 54,
+          "end": 60
+        },
+        {
+          "page": 1,
+          "kind": "object",
+          "y": 63,
+          "end": 69
+        },
+        {
+          "page": 1,
+          "kind": "article",
+          "y": 83,
+          "end": 89
+        },
+        {
+          "page": 1,
+          "kind": "totals",
+          "y": 97,
+          "end": 143
+        },
+        {
+          "page": 1,
+          "kind": "stamp",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signature",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signatures",
+          "y": 143,
+          "end": 178
+        }
+      ]
+    },
+    {
+      "id": "innova",
+      "text": "FACTEA TEST  MARQUE TEST  DEVIS  Brouillon — numéro à la finalisation 2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ   PU HT   TVA %   Remise %   TOTAL HT  ARTICLE TEST   Pièce   300   218,181818   10   0   65 454,55  Total lignes HT   65 454,55 MAD Remise globale %   0 % Remise globale (MAD)   0,00 MAD Total HT   65 454,55 MAD Total TVA   6 545,45 MAD  Total TTC   72 000,00 MAD  Le client   Le gérant  Coordonnées : Adresse fictive · RC : RC-TEST · ICE : ICE-TEST · RIB : RIB-TEST  Page 1 / 1",
+      "images": 3,
+      "bytes": 0,
+      "status": "READY",
+      "issues": [],
+      "lines": 1,
+      "unitPrice": 218.181818,
+      "layout": [
+        {
+          "page": 1,
+          "kind": "logo",
+          "y": 10,
+          "end": 32
+        },
+        {
+          "page": 1,
+          "kind": "client",
+          "y": 54,
+          "end": 60
+        },
+        {
+          "page": 1,
+          "kind": "object",
+          "y": 63,
+          "end": 69
+        },
+        {
+          "page": 1,
+          "kind": "article",
+          "y": 83,
+          "end": 89
+        },
+        {
+          "page": 1,
+          "kind": "totals",
+          "y": 97,
+          "end": 143
+        },
+        {
+          "page": 1,
+          "kind": "stamp",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signature",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signatures",
+          "y": 143,
+          "end": 178
+        }
+      ]
+    },
+    {
+      "id": "platine",
+      "text": "FACTEA TEST  MARQUE TEST  DEVIS  Brouillon — numéro à la finalisation 2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ   PU HT   TVA %   Remise %   TOTAL HT  ARTICLE TEST   Pièce   300   218,181818   10   0   65 454,55  Total lignes HT   65 454,55 MAD Remise globale %   0 % Remise globale (MAD)   0,00 MAD Total HT   65 454,55 MAD Total TVA   6 545,45 MAD  Total TTC   72 000,00 MAD  Le client   Le gérant  Coordonnées : Adresse fictive · RC : RC-TEST · ICE : ICE-TEST · RIB : RIB-TEST  Page 1 / 1",
+      "images": 3,
+      "bytes": 0,
+      "status": "READY",
+      "issues": [],
+      "lines": 1,
+      "unitPrice": 218.181818,
+      "layout": [
+        {
+          "page": 1,
+          "kind": "logo",
+          "y": 10,
+          "end": 32
+        },
+        {
+          "page": 1,
+          "kind": "client",
+          "y": 54,
+          "end": 60
+        },
+        {
+          "page": 1,
+          "kind": "object",
+          "y": 63,
+          "end": 69
+        },
+        {
+          "page": 1,
+          "kind": "article",
+          "y": 83,
+          "end": 89
+        },
+        {
+          "page": 1,
+          "kind": "totals",
+          "y": 97,
+          "end": 143
+        },
+        {
+          "page": 1,
+          "kind": "stamp",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signature",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signatures",
+          "y": 143,
+          "end": 178
+        }
+      ]
+    },
+    {
+      "id": "atlas",
+      "text": "FACTEA TEST  MARQUE TEST  DEVIS  Brouillon — numéro à la finalisation 2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ   PU HT   TVA %   Remise %   TOTAL HT  ARTICLE TEST   Pièce   300   218,181818   10   0   65 454,55  Total lignes HT   65 454,55 MAD Remise globale %   0 % Remise globale (MAD)   0,00 MAD Total HT   65 454,55 MAD Total TVA   6 545,45 MAD  Total TTC   72 000,00 MAD  Le client   Le gérant  Coordonnées : Adresse fictive · RC : RC-TEST · ICE : ICE-TEST · RIB : RIB-TEST  Page 1 / 1",
+      "images": 3,
+      "bytes": 0,
+      "status": "READY",
+      "issues": [],
+      "lines": 1,
+      "unitPrice": 218.181818,
+      "layout": [
+        {
+          "page": 1,
+          "kind": "logo",
+          "y": 10,
+          "end": 32
+        },
+        {
+          "page": 1,
+          "kind": "client",
+          "y": 54,
+          "end": 60
+        },
+        {
+          "page": 1,
+          "kind": "object",
+          "y": 63,
+          "end": 69
+        },
+        {
+          "page": 1,
+          "kind": "article",
+          "y": 83,
+          "end": 89
+        },
+        {
+          "page": 1,
+          "kind": "totals",
+          "y": 97,
+          "end": 143
+        },
+        {
+          "page": 1,
+          "kind": "stamp",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signature",
+          "y": 150,
+          "end": 173
+        },
+        {
+          "page": 1,
+          "kind": "signatures",
+          "y": 143,
+          "end": 178
+        }
+      ]
+    }
+  ],
+  "cancelledImages": 0,
+  "blText": "FACTEA TEST  MARQUE TEST  BON DE LIVRAISON  Brouillon — numéro à la finalisation 2026-11-26  Client :   CLIENT TEST  Objet :   Installation garantie  DÉSIGNATION   UNITÉ   QTÉ  ARTICLE TEST   Pièce   300  Le client   Le gérant  Coordonnées : Adresse fictive · RC : RC-TEST · ICE : ICE-TEST · RIB : RIB-TEST  Page 1 / 1",
+  "settings": {
+    "logo": true,
+    "stamp": true,
+    "signature": true
+  },
+  "shared": {
+    "title": "Devis BROUILLON — MARQUE TEST",
+    "text": "Bonjour,\n\nVeuillez trouver ci-joint notre proposition commerciale n° BROUILLON.\n\nObjet : Installation garantie\nClient : CLIENT TEST\n\nNous restons à votre disposition pour toute information complémentaire.\n\nCordialement,\n\nSIGNATAIRE TEST\nMARQUE TEST",
+    "bytes": 10256,
+    "name": "document-brouillon.pdf",
+    "magic": "%PDF-"
+  },
+  "alpha": 0,
+  "errors": [],
+  "blocked": []
+}

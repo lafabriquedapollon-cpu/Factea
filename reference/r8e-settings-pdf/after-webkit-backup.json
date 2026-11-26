@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "exportedAt": "2026-11-26T23:00:32.158Z",
+  "documents": [
+    {
+      "id": "888cd4d9-8a9d-47a0-97fd-e12d6617bcb6",
+      "type": "DEVIS",
+      "number": "",
+      "date": "2026-11-27",
+      "showDateOnPdf": true,
+      "client": "CLIENT TEST",
+      "clientId": "",
+      "clientAddress": "",
+      "clientIce": "",
+      "clientIfNumber": "",
+      "object": "Aménagement et fournitures",
+      "blShowPrices": false,
+      "globalDiscountPercent": 0,
+      "dueDate": "",
+      "paymentMethod": "UNSPECIFIED",
+      "payments": [],
+      "status": "DRAFT",
+      "finalizedAt": "",
+      "paidAt": "",
+      "cancelledAt": "",
+      "sourceDocumentId": "",
+      "lines": [
+        {
+          "id": "71948397-1590-4d50-8d0f-3a7619b63a2c",
+          "designation": "Équipement professionnel",
+          "unit": "Pièce",
+          "quantity": 300,
+          "unitPriceHT": 218.181818,
+          "vatRate": 10,
+          "discountPercent": 0,
+          "designationMarks": []
+        }
+      ],
+      "createdAt": "2026-11-26T23:00:28.699Z",
+      "updatedAt": "2026-11-26T23:00:29.123Z",
+      "objectMarks": []
+    }
+  ],
+  "company": {
+    "name": "FACTEA TEST",
+    "brand": "",
+    "address": "Adresse fictive",
+    "cityLabel": "",
+    "phone": "",
+    "fax": "",
+    "email": "",
+    "ice": "",
+    "ifNumber": "",
+    "rc": "",
+    "patente": "",
+    "cnss": "",
+    "bankName": "",
+    "rib": "",
+    "legalLine": "",
+    "defaultVatRate": 20,
+    "logoDataUrl": "",
+    "managerSignatureDataUrl": "",
+    "stampOriginalDataUrl": "",
+    "stampDataUrl": "",
+    "stampEnabled": false,
+    "stampRemoveBackground": true,
+    "stampThreshold": 45,
+    "shareSignatory": "",
+    "shareMessageTemplates": {},
+    "pdfTemplate": "premium",
+    "onboardingCompleted": true,
+    "numberingPrefixes": {
+      "DEVIS": "DEV",
+      "FACTURE": "F",
+      "BL": "BL",
+      "BC": "BC"
+    },
+    "numberingBaseline": {
+      "year": 2026,
+      "lastUsed": {
+        "DEVIS": 0,
+        "FACTURE": 0,
+        "BL": 0,
+        "BC": 0
+      }
+    }
+  },
+  "clients": [],
+  "catalog": [],
+  "counters": [
+    {
+      "key": "BC:2026",
+      "last": 0
+    },
+    {
+      "key": "BL:2026",
+      "last": 0
+    },
+    {
+      "key": "DEVIS:2026",
+      "last": 0
+    },
+    {
+      "key": "FACTURE:2026",
+      "last": 0
+    }
+  ]
+}

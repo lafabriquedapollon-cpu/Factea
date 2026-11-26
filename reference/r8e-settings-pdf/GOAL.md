@@ -1,0 +1,1 @@
+﻿R8-E Goal: six clear categories, backup in one interaction, no lost edits, PDF canvas y<280 at 390, primary download/open/share visible, eight themes and multipage, same fixtures 390/430/768 plus 320/360. Reference Emerald ivory/forest, compact panels and action strip. No deployment.

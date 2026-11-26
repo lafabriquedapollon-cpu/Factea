@@ -1,0 +1,76 @@
+{
+  "db": {
+    "numbers": [
+      "DEV-2026-021",
+      "DEV-2026-022",
+      "DEV-2026-023"
+    ],
+    "blocked": 3,
+    "paid": "PAID",
+    "stores": {
+      "documents": 4,
+      "settings": 1,
+      "counters": 4,
+      "clients": 2,
+      "catalog": 2
+    }
+  },
+  "results": [
+    {
+      "name": "mixed-onepage.pdf",
+      "expected": true,
+      "allowed": true,
+      "ok": true
+    },
+    {
+      "name": "mixed-twopages.pdf",
+      "expected": true,
+      "allowed": true,
+      "ok": true
+    },
+    {
+      "name": "mixed.xlsx",
+      "expected": true,
+      "allowed": true,
+      "ok": true
+    },
+    {
+      "name": "mixed.docx",
+      "expected": true,
+      "allowed": true,
+      "ok": true
+    },
+    {
+      "name": "wrong-total.pdf",
+      "expected": false,
+      "allowed": false,
+      "ok": true
+    },
+    {
+      "name": "wrong-breakdown.pdf",
+      "expected": false,
+      "allowed": false,
+      "ok": true
+    },
+    {
+      "name": "missing-total.pdf",
+      "expected": false,
+      "allowed": false,
+      "ok": true
+    },
+    {
+      "name": "wrong-total.xlsx",
+      "expected": false,
+      "allowed": false,
+      "ok": true
+    },
+    {
+      "name": "wrong-total.docx",
+      "expected": false,
+      "allowed": false,
+      "ok": true
+    }
+  ],
+  "persistence": true,
+  "errors": []
+}

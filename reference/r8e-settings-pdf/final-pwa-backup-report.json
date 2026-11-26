@@ -1,0 +1,8 @@
+{
+  "pass": true,
+  "cache": 32,
+  "backup": 1,
+  "invalidBlocked": true,
+  "offlineRequests": 0,
+  "errors": []
+}

@@ -1,0 +1,7 @@
+{
+  "documentShape": "export interface CommercialDocument {\n id:string; type:DocumentType; number:string; date:string; showDateOnPdf:boolean; client:string; clientId:string; clientAddress:string; clientIce:string; clientIfNumber:string; object:string; objectMarks?:MarkRange[]; blShowPrices:boolean; globalDiscountPercent:number; dueDate:string; paymentMethod:PaymentMethod; payments:Payment[]; status:Status; finalizedAt:string; paidAt:string; cancelledAt:string; sourceDocumentId:string; lines:Line[]; createdAt:string; updatedAt:string;\n}\n",
+  "finalization": "const final:CommercialDocument={...d,number,status:'FINALIZED',finalizedAt:now,updatedAt:now};",
+  "previewUsesCurrentCompany": true,
+  "snapshotFound": false,
+  "risk": "Regeneration can use later company identity. Commercial release requires immutable historical representation or explicit verified archival migration, not fabricated old identity."
+}

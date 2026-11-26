@@ -1,0 +1,181 @@
+{
+  "pass": true,
+  "metrics": [
+    {
+      "name": "settings",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 3820,
+      "backupY": 3453.5,
+      "paper": null,
+      "shareY": null,
+      "shareBottom": null,
+      "actions": [],
+      "summary": []
+    },
+    {
+      "name": "settings",
+      "width": 430,
+      "scrollWidth": 430,
+      "height": 3820,
+      "backupY": 3453.5,
+      "paper": null,
+      "shareY": null,
+      "shareBottom": null,
+      "actions": [],
+      "summary": []
+    },
+    {
+      "name": "settings",
+      "width": 768,
+      "scrollWidth": 768,
+      "height": 3713,
+      "backupY": 3364.96875,
+      "paper": null,
+      "shareY": null,
+      "shareBottom": null,
+      "actions": [],
+      "summary": []
+    },
+    {
+      "name": "preview",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1345,
+      "backupY": null,
+      "paper": {
+        "y": 315,
+        "width": 322
+      },
+      "shareY": 1146.390625,
+      "shareBottom": 1194.390625,
+      "actions": [
+        {
+          "text": "Ouvrir le PDF",
+          "h": 44,
+          "y": 255,
+          "bottom": 299
+        },
+        {
+          "text": "Télécharger PDF",
+          "h": 44,
+          "y": 255,
+          "bottom": 299
+        },
+        {
+          "text": "WhatsApp (texte)",
+          "h": 50,
+          "y": 1249.078125,
+          "bottom": 1299.078125
+        },
+        {
+          "text": "E-mail (texte)",
+          "h": 50,
+          "y": 1249.078125,
+          "bottom": 1299.078125
+        },
+        {
+          "text": "Copier le texte",
+          "h": 50,
+          "y": 1249.078125,
+          "bottom": 1299.078125
+        }
+      ],
+      "summary": []
+    },
+    {
+      "name": "preview",
+      "width": 430,
+      "scrollWidth": 430,
+      "height": 1402,
+      "backupY": null,
+      "paper": {
+        "y": 315,
+        "width": 362
+      },
+      "shareY": 1202.96875,
+      "shareBottom": 1250.96875,
+      "actions": [
+        {
+          "text": "Ouvrir le PDF",
+          "h": 44,
+          "y": 255,
+          "bottom": 299
+        },
+        {
+          "text": "Télécharger PDF",
+          "h": 44,
+          "y": 255,
+          "bottom": 299
+        },
+        {
+          "text": "WhatsApp (texte)",
+          "h": 50,
+          "y": 1305.65625,
+          "bottom": 1355.65625
+        },
+        {
+          "text": "E-mail (texte)",
+          "h": 50,
+          "y": 1305.65625,
+          "bottom": 1355.65625
+        },
+        {
+          "text": "Copier le texte",
+          "h": 50,
+          "y": 1305.65625,
+          "bottom": 1355.65625
+        }
+      ],
+      "summary": []
+    },
+    {
+      "name": "preview",
+      "width": 768,
+      "scrollWidth": 768,
+      "height": 1749,
+      "backupY": null,
+      "paper": {
+        "y": 322,
+        "width": 620
+      },
+      "shareY": 1574.84375,
+      "shareBottom": 1622.84375,
+      "actions": [
+        {
+          "text": "Ouvrir le PDF",
+          "h": 44,
+          "y": 262,
+          "bottom": 306
+        },
+        {
+          "text": "Télécharger PDF",
+          "h": 44,
+          "y": 262,
+          "bottom": 306
+        },
+        {
+          "text": "WhatsApp (texte)",
+          "h": 44,
+          "y": 1658.6875,
+          "bottom": 1702.6875
+        },
+        {
+          "text": "E-mail (texte)",
+          "h": 44,
+          "y": 1658.6875,
+          "bottom": 1702.6875
+        },
+        {
+          "text": "Copier le texte",
+          "h": 44,
+          "y": 1658.6875,
+          "bottom": 1702.6875
+        }
+      ],
+      "summary": []
+    }
+  ],
+  "checks": [],
+  "errors": []
+}

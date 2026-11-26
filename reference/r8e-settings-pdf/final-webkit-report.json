@@ -1,0 +1,129 @@
+{
+  "pass": true,
+  "originType": "local R7 candidate with CSP",
+  "browser": "26.6",
+  "evidence": [
+    {
+      "name": "dashboard immediate actions",
+      "navTop": 781,
+      "create": [
+        {
+          "height": 44,
+          "bottom": 185
+        },
+        {
+          "height": 44,
+          "bottom": 185
+        }
+      ],
+      "recentTop": 479.203125
+    },
+    {
+      "name": "PWA cache and dashboard",
+      "cache": 32,
+      "viewports": [
+        390,
+        430,
+        768
+      ]
+    },
+    {
+      "name": "company identity and client/catalog"
+    },
+    {
+      "name": "sticky TTC",
+      "sticky": {
+        "x": 15,
+        "y": 757,
+        "width": 359.984375,
+        "height": 27
+      },
+      "bar": {
+        "x": 8,
+        "y": 750,
+        "width": 374,
+        "height": 89
+      }
+    },
+    {
+      "name": "TTC and rich persistence",
+      "totals": "Total HT\n65 454,55 MAD\nTVA\n6 545,45 MAD\nTotal TTC\n72 000,00 MAD"
+    },
+    {
+      "name": "theme Original",
+      "pages": 1,
+      "images": 3
+    },
+    {
+      "name": "theme Premium",
+      "pages": 1,
+      "images": 3
+    },
+    {
+      "name": "theme Majestic",
+      "pages": 1,
+      "images": 3
+    },
+    {
+      "name": "theme Lumière",
+      "pages": 1,
+      "images": 3
+    },
+    {
+      "name": "theme Terracotta",
+      "pages": 1,
+      "images": 3
+    },
+    {
+      "name": "theme Innova",
+      "pages": 1,
+      "images": 3
+    },
+    {
+      "name": "theme Platine",
+      "pages": 1,
+      "images": 3
+    },
+    {
+      "name": "theme Atlas Prestige",
+      "pages": 1,
+      "images": 3
+    },
+    {
+      "name": "visible PDF canvas",
+      "paper": {
+        "x": 26,
+        "y": 221,
+        "width": 338,
+        "height": 478.015625
+      },
+      "pixels": {
+        "white": 249035,
+        "ink": 11270
+      }
+    },
+    {
+      "name": "actual PDF download",
+      "bytes": 9952
+    },
+    {
+      "name": "share simulated and text links",
+      "nativeIOS": false
+    },
+    {
+      "name": "import PDF texte"
+    },
+    {
+      "name": "import Excel"
+    },
+    {
+      "name": "import Word"
+    },
+    {
+      "name": "offline OCR, persistence and PDF",
+      "offlineRequests": 0
+    }
+  ],
+  "errors": [],
+  "blocked": []
+}
