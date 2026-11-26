@@ -1,0 +1,67 @@
+{
+  "pass": true,
+  "url": "https://facture-9v6sxfcju-achraf-benmoussa-s-projects.vercel.app",
+  "files": [
+    {
+      "file": "/index.html",
+      "status": "HTTP/1.1 200",
+      "same": true,
+      "csp": true,
+      "nosniff": true,
+      "robots": true,
+      "contentType": "text/html; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "file": "/sw.js",
+      "status": "HTTP/1.1 200",
+      "same": true,
+      "csp": true,
+      "nosniff": true,
+      "robots": true,
+      "contentType": "application/javascript; charset=utf-8",
+      "cache": "no-cache, no-store, must-revalidate"
+    },
+    {
+      "file": "/manifest.webmanifest",
+      "status": "HTTP/1.1 200",
+      "same": true,
+      "csp": true,
+      "nosniff": true,
+      "robots": true,
+      "contentType": "application/manifest+json",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "file": "/precache.json",
+      "status": "HTTP/1.1 200",
+      "same": true,
+      "csp": true,
+      "nosniff": true,
+      "robots": true,
+      "contentType": "application/json; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "file": "/ocr/tesseract-core-lstm.wasm",
+      "status": "HTTP/1.1 200",
+      "same": true,
+      "csp": true,
+      "nosniff": true,
+      "robots": true,
+      "contentType": "application/wasm",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "file": "/vendor/pdf.worker.min-CHFwMXne.mjs",
+      "status": "HTTP/1.1 200",
+      "same": true,
+      "csp": true,
+      "nosniff": true,
+      "robots": true,
+      "contentType": "application/javascript",
+      "cache": "public, max-age=0, must-revalidate"
+    }
+  ],
+  "cache": "factea-reconstruction-dev-5b0c1831915310c0e49efccc"
+}
