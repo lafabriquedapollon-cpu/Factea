@@ -1,0 +1,23 @@
+{
+  "pass": true,
+  "version": "26.6",
+  "evidence": [
+    "CSP blocks inline JavaScript and external fetch before network",
+    "real Office imports and fake PDF refusal under CSP",
+    "CSP plus server stopped OCR and PDF export"
+  ],
+  "errors": [],
+  "external": [],
+  "violations": [
+    {
+      "directive": "script-src-elem",
+      "blocked": "inline"
+    },
+    {
+      "directive": "connect-src",
+      "blocked": "https://example.invalid/factea-test"
+    }
+  ],
+  "servedCorrupt": 0,
+  "offlineRequests": 0
+}

@@ -6,11 +6,12 @@
   "scripts": {
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build && node scripts/build-sw.mjs",
+    "build": "node scripts/verify-vendor.mjs && npm run typecheck && vite build && node scripts/build-sw.mjs",
     "dev": "vite --host 127.0.0.1"
   },
   "dependencies": {
     "jspdf": "4.2.1",
+    "mammoth": "1.13.0",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
@@ -18,6 +19,6 @@
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "typescript": "5.9.3",
-    "vite": "7.2.2"
+    "vite": "7.3.8"
   }
 }
