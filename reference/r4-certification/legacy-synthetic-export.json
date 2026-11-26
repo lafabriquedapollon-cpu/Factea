@@ -1,0 +1,248 @@
+{
+  "version": 3,
+  "exportedAt": "2026-11-26T12:23:33.472Z",
+  "documents": [
+    {
+      "clientId": "",
+      "clientAddress": "",
+      "clientIce": "",
+      "clientIfNumber": "",
+      "showDateOnPdf": true,
+      "blShowPrices": false,
+      "dueDate": "",
+      "paymentMethod": "UNSPECIFIED",
+      "payments": [],
+      "globalDiscountPercent": 0,
+      "finalizedAt": "",
+      "paidAt": "",
+      "cancelledAt": "",
+      "sourceDocumentId": "",
+      "status": "DRAFT",
+      "id": "fdbc8533-6807-49f3-803f-90aad636db38",
+      "type": "DEVIS",
+      "number": "",
+      "date": "2026-11-26",
+      "client": "CLIENT SYNTHETIQUE",
+      "object": "TEST RECUPERATION",
+      "lines": [
+        {
+          "id": "0fa7ef38-d6fe-4d3f-b2ce-096e7545d278",
+          "designation": "ARTICLE SYNTHETIQUE",
+          "unit": "Pièce",
+          "quantity": 300,
+          "unitPriceHT": 218.181818,
+          "vatRate": 10,
+          "discountPercent": 0
+        }
+      ],
+      "createdAt": "2026-11-26T10:37:35.484Z",
+      "updatedAt": "2026-11-26T10:37:36.470Z"
+    },
+    {
+      "clientId": "",
+      "clientAddress": "",
+      "clientIce": "",
+      "clientIfNumber": "",
+      "showDateOnPdf": true,
+      "blShowPrices": false,
+      "dueDate": "",
+      "paymentMethod": "UNSPECIFIED",
+      "payments": [],
+      "globalDiscountPercent": 0,
+      "finalizedAt": "2026-11-26T10:37:35.484Z",
+      "paidAt": "",
+      "cancelledAt": "2026-11-26T10:37:35.484Z",
+      "sourceDocumentId": "",
+      "status": "CANCELLED",
+      "id": "legacy-cancelled",
+      "type": "DEVIS",
+      "number": "DEV-2026-022",
+      "date": "2026-11-26",
+      "client": "CLIENT SYNTHETIQUE",
+      "object": "TEST RECUPERATION",
+      "lines": [
+        {
+          "id": "0fa7ef38-d6fe-4d3f-b2ce-096e7545d278",
+          "designation": "ARTICLE SYNTHETIQUE",
+          "unit": "Pièce",
+          "quantity": 300,
+          "unitPriceHT": 218.181818,
+          "vatRate": 10,
+          "discountPercent": 0
+        }
+      ],
+      "createdAt": "2026-11-26T10:37:35.484Z",
+      "updatedAt": "2026-11-26T10:37:36.470Z"
+    },
+    {
+      "clientId": "",
+      "clientAddress": "",
+      "clientIce": "",
+      "clientIfNumber": "",
+      "showDateOnPdf": true,
+      "blShowPrices": false,
+      "dueDate": "",
+      "paymentMethod": "CASH",
+      "payments": [
+        {
+          "id": "legacy-payment",
+          "amount": 72000,
+          "date": "2026-11-26",
+          "method": "CASH",
+          "note": "TEST",
+          "createdAt": "2026-11-26T10:37:35.484Z"
+        }
+      ],
+      "globalDiscountPercent": 0,
+      "finalizedAt": "2026-11-26T10:37:35.484Z",
+      "paidAt": "2026-11-26T10:37:35.484Z",
+      "cancelledAt": "",
+      "sourceDocumentId": "",
+      "status": "PAID",
+      "id": "legacy-invoice",
+      "type": "FACTURE",
+      "number": "F-2026-017",
+      "date": "2026-11-26",
+      "client": "CLIENT SYNTHETIQUE",
+      "object": "TEST RECUPERATION",
+      "lines": [
+        {
+          "id": "0fa7ef38-d6fe-4d3f-b2ce-096e7545d278",
+          "designation": "ARTICLE SYNTHETIQUE",
+          "unit": "Pièce",
+          "quantity": 300,
+          "unitPriceHT": 218.181818,
+          "vatRate": 10,
+          "discountPercent": 0
+        }
+      ],
+      "createdAt": "2026-11-26T10:37:35.484Z",
+      "updatedAt": "2026-11-26T10:37:36.470Z"
+    },
+    {
+      "clientId": "legacy-client",
+      "clientAddress": "",
+      "clientIce": "",
+      "clientIfNumber": "",
+      "showDateOnPdf": true,
+      "blShowPrices": false,
+      "dueDate": "",
+      "paymentMethod": "UNSPECIFIED",
+      "payments": [],
+      "globalDiscountPercent": 0,
+      "finalizedAt": "2026-11-26T10:37:35.484Z",
+      "paidAt": "",
+      "cancelledAt": "",
+      "sourceDocumentId": "",
+      "status": "FINALIZED",
+      "id": "legacy-quote",
+      "type": "DEVIS",
+      "number": "DEV-2026-021",
+      "date": "2026-11-26",
+      "client": "CLIENT SYNTHETIQUE",
+      "object": "TEST RECUPERATION",
+      "lines": [
+        {
+          "id": "0fa7ef38-d6fe-4d3f-b2ce-096e7545d278",
+          "designation": "ARTICLE SYNTHETIQUE",
+          "unit": "Pièce",
+          "quantity": 300,
+          "unitPriceHT": 218.181818,
+          "vatRate": 10,
+          "discountPercent": 0
+        }
+      ],
+      "createdAt": "2026-11-26T10:37:35.484Z",
+      "updatedAt": "2026-11-26T10:37:36.470Z"
+    }
+  ],
+  "company": {
+    "name": "FACTEA TEST SYNTHETIQUE",
+    "brand": "",
+    "address": "Adresse fictive 1, TEST",
+    "cityLabel": "",
+    "phone": "",
+    "fax": "",
+    "email": "",
+    "ice": "",
+    "ifNumber": "",
+    "rc": "",
+    "patente": "",
+    "cnss": "",
+    "bankName": "",
+    "rib": "",
+    "legalLine": "",
+    "defaultVatRate": 20,
+    "logoDataUrl": "",
+    "managerSignatureDataUrl": "",
+    "stampOriginalDataUrl": "",
+    "stampDataUrl": "",
+    "stampEnabled": false,
+    "stampRemoveBackground": true,
+    "stampThreshold": 45,
+    "shareSignatory": "",
+    "shareMessageTemplates": {},
+    "pdfTemplate": "premium",
+    "onboardingCompleted": true,
+    "numberingPrefixes": {
+      "DEVIS": "DEV",
+      "FACTURE": "F",
+      "BL": "BL",
+      "BC": "BC"
+    },
+    "numberingBaseline": {
+      "year": 2026,
+      "lastUsed": {
+        "DEVIS": 20,
+        "FACTURE": 0,
+        "BL": 0,
+        "BC": 0
+      }
+    }
+  },
+  "clients": [
+    {
+      "id": "legacy-client",
+      "name": "CLIENT SYNTHETIQUE",
+      "company": "",
+      "address": "Adresse fictive",
+      "ice": "ICE-TEST",
+      "ifNumber": "",
+      "phone": "0600000000",
+      "email": "test@example.invalid",
+      "usageCount": 4,
+      "createdAt": "2026-11-26T10:37:35.484Z",
+      "updatedAt": "2026-11-26T10:37:35.484Z"
+    }
+  ],
+  "catalog": [
+    {
+      "id": "legacy-item",
+      "designation": "ARTICLE SYNTHETIQUE",
+      "unit": "Pièce",
+      "lastUnitPriceHT": 218.181818,
+      "vatRate": 10,
+      "usageCount": 5,
+      "createdAt": "2026-11-26T10:37:35.484Z",
+      "updatedAt": "2026-11-26T10:37:35.484Z"
+    }
+  ],
+  "counters": [
+    {
+      "key": "BC:2026",
+      "last": 8
+    },
+    {
+      "key": "DEVIS:2026",
+      "last": 42
+    },
+    {
+      "key": "FACTURE:2026",
+      "last": 30
+    },
+    {
+      "key": "BL:2026",
+      "last": 0
+    }
+  ]
+}

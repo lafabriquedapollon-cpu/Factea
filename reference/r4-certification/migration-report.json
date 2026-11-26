@@ -1,0 +1,18 @@
+{
+  "pass": true,
+  "stores": {
+    "catalog": 1,
+    "clients": 1,
+    "counters": 3,
+    "documents": 4,
+    "settings": 1
+  },
+  "evidence": [
+    "P0D to source actual service worker update",
+    "all five stores preserved, legacy unchanged and counters exported",
+    "number 043 after reserved 042 and memory CRUD",
+    "older backup cannot erase newly finalized document",
+    "legacy untouched after target edits and blocked restore"
+  ],
+  "errors": []
+}

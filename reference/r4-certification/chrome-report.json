@@ -1,0 +1,16 @@
+{
+  "pass": true,
+  "version": "158.0.8127.37",
+  "evidence": [
+    "P0D to source actual service worker update",
+    "all five stores preserved, legacy unchanged and counters exported",
+    "number 043 after reserved 042 and memory CRUD",
+    "older backup cannot erase newly finalized document",
+    "legacy untouched after target edits and blocked restore",
+    "cache SHA256 35",
+    "server stopped reload OCR PDF no requests"
+  ],
+  "errors": [],
+  "cache": 35,
+  "offlineRequests": 0
+}

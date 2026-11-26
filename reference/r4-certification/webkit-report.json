@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "version": "26.6",
+  "evidence": [
+    "WebKit 26.6 iPhone 13 profile settings",
+    "cache SHA256 35",
+    "server stopped reload OCR PDF no requests"
+  ],
+  "errors": [],
+  "cache": 35,
+  "offlineRequests": 0
+}
