@@ -1,0 +1,15 @@
+{
+  "pass": true,
+  "client": [
+    "fulfilled",
+    "rejected"
+  ],
+  "item": [
+    "fulfilled",
+    "rejected"
+  ],
+  "clients": 1,
+  "items": 1,
+  "clientAddress": "Test A",
+  "price": 100
+}

@@ -1,0 +1,1 @@
+﻿R8-D Goal: coherent history filters and return, compact readable list, directory search CRUD and reuse without duplicate or contact overwrite. Emerald reference: header, search, type tabs, period and filters, list with status; directory tabs and search, usage and price, edit form. Same fixtures 390/430/768 before/after, plus 320/360. No deploy.

@@ -1,4 +1,4 @@
-import{rememberDocument}from './memory.ts';
+import{rememberDocument,norm}from './memory.ts';
 import{validRaster}from"../pdf/identity.ts";
 import type {CommercialDocument,Company,Client,CatalogItem,Counter,PaymentMethod} from '../domain/types.ts';
 import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment} from '../domain/documents.ts';
@@ -19,8 +19,8 @@ export class Repository {
  async payment(id:string,input:{amount:number;date:string;method:PaymentMethod;note?:string}):Promise<CommercialDocument>{return this.transaction(['documents'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('documents'),r=s.get(id);r.onsuccess=()=>{try{if(!r.result)throw new Error('Facture introuvable');const d=applyPayment(r.result,input);s.put(d);set(d)}catch(e){fail(e)}}})}
  async cancel(id:string):Promise<CommercialDocument>{return this.transaction(['documents'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('documents'),r=s.get(id);r.onsuccess=()=>{const d=r.result as CommercialDocument|undefined;if(!d||d.status==='DRAFT'||d.status==='CANCELLED'){fail(new Error('Annulation impossible'));return}const now=new Date().toISOString(),next:CommercialDocument={...d,status:'CANCELLED',cancelledAt:now,updatedAt:now};s.put(next);set(next)}})}
  clients(){return this.all<Client>('clients')} catalog(){return this.all<CatalogItem>('catalog')}
- async saveClient(c:Client){if(!c.name.trim()&&!c.company.trim())throw new Error('Nom ou société obligatoire');await this.put('clients',{...c,updatedAt:new Date().toISOString()})}
- async saveItem(c:CatalogItem){if(!c.designation.trim()||!c.unit.trim()||!Number.isFinite(c.lastUnitPriceHT)||c.lastUnitPriceHT<0||!Number.isFinite(c.vatRate)||c.vatRate<0||c.vatRate>100)throw new Error('Article invalide');await this.put('catalog',{...c,updatedAt:new Date().toISOString()})}
+ async saveClient(c:Client){if(!c.name.trim()&&!c.company.trim())throw new Error('Nom ou société obligatoire');await this.transaction<void>(['clients'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('clients'),r=s.getAll();r.onsuccess=()=>{if((r.result as Client[]).some(x=>x.id!==c.id&&norm(x.company||x.name)===norm(c.company||c.name))){fail(new Error('Une fiche client de ce nom existe déjà. Modifiez la fiche existante.'));return}s.put({...c,updatedAt:new Date().toISOString()});set(undefined)}})}
+ async saveItem(c:CatalogItem){if(!c.designation.trim()||!c.unit.trim()||!Number.isFinite(c.lastUnitPriceHT)||c.lastUnitPriceHT<0||!Number.isFinite(c.vatRate)||c.vatRate<0||c.vatRate>100)throw new Error('Article invalide');await this.transaction<void>(['catalog'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('catalog'),r=s.getAll();r.onsuccess=()=>{if((r.result as CatalogItem[]).some(x=>x.id!==c.id&&norm(x.designation)===norm(c.designation))){fail(new Error('Un article de cette désignation existe déjà. Modifiez la fiche existante.'));return}s.put({...c,updatedAt:new Date().toISOString()});set(undefined)}})}
  async removeMemory(store:'clients'|'catalog',id:string){await this.transaction<void>([store],'readwrite',(tx,set)=>{tx.objectStore(store).delete(id);set(undefined)})}
 }
 

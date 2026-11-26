@@ -1,0 +1,153 @@
+{
+  "pass": true,
+  "metrics": [
+    {
+      "name": "history-empty",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "visibleRows": 0,
+      "summary": [
+        44
+      ],
+      "small": []
+    },
+    {
+      "name": "memory-empty",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "visibleRows": 0,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "history",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1014,
+      "visibleRows": 5,
+      "summary": [
+        44
+      ],
+      "small": []
+    },
+    {
+      "name": "history",
+      "width": 430,
+      "scrollWidth": 430,
+      "height": 1014,
+      "visibleRows": 5,
+      "summary": [
+        44
+      ],
+      "small": []
+    },
+    {
+      "name": "history",
+      "width": 768,
+      "scrollWidth": 768,
+      "height": 997,
+      "visibleRows": 5,
+      "summary": [
+        44
+      ],
+      "small": []
+    },
+    {
+      "name": "history",
+      "width": 320,
+      "scrollWidth": 320,
+      "height": 1082,
+      "visibleRows": 4,
+      "summary": [
+        44
+      ],
+      "small": []
+    },
+    {
+      "name": "history",
+      "width": 360,
+      "scrollWidth": 360,
+      "height": 1031,
+      "visibleRows": 5,
+      "summary": [
+        44
+      ],
+      "small": []
+    },
+    {
+      "name": "filters",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1238,
+      "visibleRows": 2,
+      "summary": [
+        44
+      ],
+      "small": []
+    },
+    {
+      "name": "clients",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 901,
+      "visibleRows": 5,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "clients",
+      "width": 430,
+      "scrollWidth": 430,
+      "height": 901,
+      "visibleRows": 5,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "clients",
+      "width": 768,
+      "scrollWidth": 768,
+      "height": 882,
+      "visibleRows": 6,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "clients",
+      "width": 320,
+      "scrollWidth": 320,
+      "height": 901,
+      "visibleRows": 5,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "clients",
+      "width": 360,
+      "scrollWidth": 360,
+      "height": 901,
+      "visibleRows": 5,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "catalog",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "visibleRows": 4,
+      "summary": [],
+      "small": []
+    }
+  ],
+  "checks": [
+    "combined filters / return / reset / sorting / dashboard scope",
+    "client CRUD / normalized duplicate refused / delete confirmation",
+    "catalog CRUD",
+    "reuse and atomic memory without overwriting existing contact",
+    "offline directory"
+  ],
+  "errors": []
+}

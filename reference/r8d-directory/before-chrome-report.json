@@ -1,0 +1,107 @@
+{
+  "pass": true,
+  "metrics": [
+    {
+      "name": "history-empty",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "visibleRows": 0,
+      "summary": [
+        20
+      ],
+      "small": []
+    },
+    {
+      "name": "memory-empty",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "visibleRows": 0,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "history",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1113,
+      "visibleRows": 4,
+      "summary": [
+        20
+      ],
+      "small": []
+    },
+    {
+      "name": "history",
+      "width": 430,
+      "scrollWidth": 430,
+      "height": 1033,
+      "visibleRows": 5,
+      "summary": [
+        20
+      ],
+      "small": []
+    },
+    {
+      "name": "history",
+      "width": 768,
+      "scrollWidth": 768,
+      "height": 953,
+      "visibleRows": 6,
+      "summary": [
+        20
+      ],
+      "small": []
+    },
+    {
+      "name": "filters",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1365,
+      "visibleRows": 3,
+      "summary": [
+        20
+      ],
+      "small": []
+    },
+    {
+      "name": "clients",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 1075,
+      "visibleRows": 4,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "clients",
+      "width": 430,
+      "scrollWidth": 430,
+      "height": 1035,
+      "visibleRows": 5,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "clients",
+      "width": 768,
+      "scrollWidth": 768,
+      "height": 975,
+      "visibleRows": 5,
+      "summary": [],
+      "small": []
+    },
+    {
+      "name": "catalog",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 875,
+      "visibleRows": 4,
+      "summary": [],
+      "small": []
+    }
+  ],
+  "checks": [],
+  "errors": []
+}
