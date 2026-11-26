@@ -1,0 +1,171 @@
+{
+  "sourceBlob": true,
+  "deleteBlocked": true,
+  "mergeAllowed": {
+    "first": true,
+    "second": true
+  },
+  "fields": [
+    "ARTICLE A",
+    "Pièce",
+    "5",
+    "100",
+    "10",
+    "0",
+    "ARTICLE B",
+    "Pièce",
+    "1",
+    "50",
+    "20",
+    "0"
+  ],
+  "created": "Devis importé en brouillon\nDevis\nBrouillon\nN° document\nDate\nAfficher sur PDF\nDESTINATAIRE\nClient\n+ Mémoriser\nDESCRIPTION\nObjet\nCONTENU\nArticles\nAjouter\n01\nArticle\nDésignation\nUnité\nQté\nHT\nTTC\nPU HT\nTVA %\nRemise %\nTotal HT après remise\n500,00 MAD\n02\nArticle\nDésignation\nUnité\nQté\nHT\nTTC\nPU HT\nTVA %\nRemise %\nTotal HT après remise\n50,00 MAD\nTotal lignes HT\n550,00 MAD\nRemise globale %\nTotal HT\n550,00 MAD\nTVA\n60,00 MAD\nTotal TTC\n610,00 MAD\nMONTANT EN LETTRES\n\nSIX CENT DIX DIRHAMS\n\nCréer depuis ce devis\n→ Facture\n→ BL\nAperçu PDF\nEnregistrer\nFinaliser",
+  "errors": [],
+  "requests": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/parser-safety.mjs",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/sw.js",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/workbox-9c191d2f.js",
+      "status": 200
+    },
+    {
+      "path": "/index.html",
+      "status": 200
+    },
+    {
+      "path": "/f2-runtime.html",
+      "status": 200
+    },
+    {
+      "path": "/assets/xlsx-YQ4lDkt_.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/purify.es-DlXLPG5w.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CevBI0zc.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf-DMRcuM1e.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index.es-CAvsNH4v.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-D5eN1MGw.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BzNb7kjQ.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjsHelpers-CE1G-McA.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "status": 200
+    },
+    {
+      "path": "/apple-touch-icon.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-512.png",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/parser-safety.mjs",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CHFwMXne.mjs",
+      "status": 200
+    },
+    {
+      "path": "/ocr/worker.min.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm",
+      "status": 200
+    },
+    {
+      "path": "/ocr/fra.traineddata.gz",
+      "status": 200
+    },
+    {
+      "path": "/ocr/eng.traineddata.gz",
+      "status": 200
+    }
+  ],
+  "pass": true
+}

@@ -1,0 +1,1470 @@
+{
+  "report": [
+    {
+      "name": "01-dashboard",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 46,
+          "h": 46
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 366,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        }
+      ],
+      "fields": [],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "02-settings",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n‹\nFACTURE PWA\nRéglages\nF\nIDENTITÉ ACTIVE\nFACTEA TEST SYNTHETIQUE\nMarque à renseigner\nLocal\nENTREPRISE\nIdentité & coordonnées\nNom / raison sociale\nMarque\nAdresse\nVille\nTéléphone\nFax\nEmail\nLÉGAL\nIdentifiants entreprise\nICE\nIF\nRC\nPatente\nCNSS\nPAIEMENT\nCoordonnées bancaires\nBanque\nRIB\nDOCUMENTS\nFiscalité & rendu PDF\nTVA par défaut %\nModèle PDF par défaut\nTu pourras toujours changer de modèle dans l’aperçu.\nOriginal\nPremium\nNUMÉROTATION IRRÉVERSIBLE\nDEV-2026-001 · F-2026-001 · BL-2026-001 · BC-2026-001\nLe préfixe peut changer. Une séquence déjà consommée ne revient jamais en arrière.\nActif\nPréfixe Devis\nPréfixe Facture\nPréfixe BL\nPréfixe BC\nPDF\nLogo & signature\nLogo\nLogo société\nPNG ou JPEG stocké uniquement sur cet appareil.\nRemplacer\nSignature\nSignature gérant\nInjectée dans les PDF quand elle est renseignée.\nRemplacer\nCachet de société\nDistinct du logo et de la signature · traitement 100 % local\nImporter PNG / JPEG\nOriginal\nAucun cachet\nPNG traité\nAucun résultat\nAfficher le cachet dans les PDF\nSupprimer le fond autour du cachet\nIntensité du détourage : 45\nAppliquer le réglage\nTélécharger PNG\nRetirer le cachet\n\nLe PNG transparent est enregistré uniquement sur cet appareil. Le détourage de fonds complexes reste à contrôler visuellement.\n\nCOMMUNICATION\nMessages de partage\n✉\nPersonnaliser les messages\nDevis, factures, bons de livraison et de commande\n›\nSÉCURITÉ LOCALE\nSauvegarde & restauration\n0\ndocument sur cet appareil\nJSON local\nExporter\nCréer une sauvegarde complète\nRestaurer\nRemplacer les données locales\n\nGarde une copie de ce fichier hors du téléphone. Le navigateur n’est pas un coffre-fort, malgré son air très sûr de lui.\n\nPWA\nInstallation sur téléphone\nPrête à être installée\nDonnées locales, interface plein écran et accès depuis l’écran d’accueil.\nInstaller maintenant\nFermer\nEnregistrer les réglages",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 46,
+          "h": 46
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 366,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "‹",
+          "aria": "Retour",
+          "w": 48,
+          "h": 48
+        },
+        {
+          "text": "Original",
+          "aria": null,
+          "w": 146,
+          "h": 44
+        },
+        {
+          "text": "Premium",
+          "aria": null,
+          "w": 146,
+          "h": 44
+        },
+        {
+          "text": "Appliquer le réglage",
+          "aria": null,
+          "w": 302,
+          "h": 44
+        },
+        {
+          "text": "Télécharger PNG",
+          "aria": null,
+          "w": 302,
+          "h": 44
+        },
+        {
+          "text": "Retirer le cachet",
+          "aria": null,
+          "w": 302,
+          "h": 44
+        },
+        {
+          "text": "✉\nPersonnaliser les messages\nDevis, factures, bons de livraison et de commande\n›",
+          "aria": "Ouvrir les messages de partage",
+          "w": 332,
+          "h": 76
+        },
+        {
+          "text": "Exporter\nCréer une sauvegarde complète",
+          "aria": null,
+          "w": 332,
+          "h": 74
+        },
+        {
+          "text": "Installer maintenant",
+          "aria": null,
+          "w": 304,
+          "h": 50
+        },
+        {
+          "text": "Fermer",
+          "aria": null,
+          "w": 116,
+          "h": 52
+        },
+        {
+          "text": "Enregistrer les réglages",
+          "aria": null,
+          "w": 233,
+          "h": 52
+        }
+      ],
+      "fields": [
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "FACTEA TEST SYNTHETIQUE",
+          "labels": [
+            "Nom / raison sociale"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Marque"
+          ],
+          "aria": null
+        },
+        {
+          "type": "textarea",
+          "placeholder": "",
+          "value": "Adresse fictive 1, TEST",
+          "labels": [
+            "Adresse"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Ville"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Téléphone"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Fax"
+          ],
+          "aria": null
+        },
+        {
+          "type": "email",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Email"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "ICE"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "IF"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "RC"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Patente"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "CNSS"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Banque"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "RIB"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "20",
+          "labels": [
+            "TVA par défaut %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "DEV",
+          "labels": [
+            "Préfixe Devis"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "F",
+          "labels": [
+            "Préfixe Facture"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "BL",
+          "labels": [
+            "Préfixe BL"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "BC",
+          "labels": [
+            "Préfixe BC"
+          ],
+          "aria": null
+        },
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Remplacer"
+          ],
+          "aria": null
+        },
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Remplacer"
+          ],
+          "aria": null
+        },
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Importer PNG / JPEG"
+          ],
+          "aria": null
+        },
+        {
+          "type": "checkbox",
+          "placeholder": "",
+          "value": "on",
+          "labels": [
+            "Afficher le cachet dans les PDF"
+          ],
+          "aria": null
+        },
+        {
+          "type": "checkbox",
+          "placeholder": "",
+          "value": "on",
+          "labels": [
+            "Supprimer le fond autour du cachet"
+          ],
+          "aria": null
+        },
+        {
+          "type": "range",
+          "placeholder": "",
+          "value": "45",
+          "labels": [
+            "Intensité du détourage : 45"
+          ],
+          "aria": null
+        },
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Restaurer\nRemplacer les données locales"
+          ],
+          "aria": null
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "03-clients",
+      "body": "‹\nMÉMOIRE LOCALE\nClients & catalogue\n\nVos fiches réutilisables, hors ligne.\n\nClients 0\nCatalogue 0\n+ Ajouter\nAucun client correspondant.",
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Retour",
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Clients 0",
+          "aria": null,
+          "w": 179,
+          "h": 46
+        },
+        {
+          "text": "Catalogue 0",
+          "aria": null,
+          "w": 179,
+          "h": 46
+        },
+        {
+          "text": "+ Ajouter",
+          "aria": null,
+          "w": 366,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "text",
+          "placeholder": "Nom, ICE, téléphone…",
+          "value": "",
+          "labels": [],
+          "aria": "Rechercher dans la mémoire"
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "04-history",
+      "body": "ARCHIVES LOCALES\n\nHistorique\n\n0 document\n\nTous\nFactures\nDevis\nBL\nBC\nFiltres\nAucun document\nModifiez la recherche ou le filtre.\nAccueil\nHistorique",
+      "buttons": [
+        {
+          "text": "Tous",
+          "aria": null,
+          "w": 58,
+          "h": 44
+        },
+        {
+          "text": "Factures",
+          "aria": null,
+          "w": 79,
+          "h": 44
+        },
+        {
+          "text": "Devis",
+          "aria": null,
+          "w": 63,
+          "h": 44
+        },
+        {
+          "text": "BL",
+          "aria": null,
+          "w": 46,
+          "h": 44
+        },
+        {
+          "text": "BC",
+          "aria": null,
+          "w": 47,
+          "h": 44
+        },
+        {
+          "text": "Filtres",
+          "aria": null,
+          "w": 76,
+          "h": 42
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        }
+      ],
+      "fields": [
+        {
+          "type": "text",
+          "placeholder": "Client, n°, ICE, désignation, objet…",
+          "value": "",
+          "labels": [
+            ""
+          ],
+          "aria": null
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "05-new-document",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nNouveau document\n\nCréez ou importez un devis\n\nImporter → devis\nPhoto, PDF, Excel ou Word · traitement local\nPhoto\nPDF\nExcel\nWord\nLOCAL\nOU CRÉER MANUELLEMENT\nDevis\nCréer un nouveau devis\nFacture\nCréer une nouvelle facture\nBon de livraison\nCréer un bon de livraison\nBon de commande\nCréer un bon de commande",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 46,
+          "h": 46
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 366,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Importer → devis\nPhoto, PDF, Excel ou Word · traitement local\nPhoto\nPDF\nExcel\nWord\nLOCAL",
+          "aria": null,
+          "w": 332,
+          "h": 144
+        },
+        {
+          "text": "Devis\nCréer un nouveau devis",
+          "aria": null,
+          "w": 332,
+          "h": 76
+        },
+        {
+          "text": "Facture\nCréer une nouvelle facture",
+          "aria": null,
+          "w": 332,
+          "h": 76
+        },
+        {
+          "text": "Bon de livraison\nCréer un bon de livraison",
+          "aria": null,
+          "w": 332,
+          "h": 76
+        },
+        {
+          "text": "Bon de commande\nCréer un bon de commande",
+          "aria": null,
+          "w": 332,
+          "h": 76
+        }
+      ],
+      "fields": [],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "06-import",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\nChoisissez la source\nLes champs détectés sont normalisés puis contrôlés avant création.\nIMG\nPhoto\nPDF\nPDF\nXLS\nExcel\nDOC\nWord\n●\nVOCAL\nDicter le devis\nParlez naturellement, puis vérifiez.\n\nLes documents restent locaux. La dictée native dépend du navigateur et peut utiliser son propre service vocal.\n\nLimites de sécurité : 15 Mo · PDF 20 pages max · 45 s max.",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 46,
+          "h": 46
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 366,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "IMG\nPhoto",
+          "aria": null,
+          "w": 172,
+          "h": 72
+        },
+        {
+          "text": "PDF\nPDF",
+          "aria": null,
+          "w": 172,
+          "h": 72
+        },
+        {
+          "text": "XLS\nExcel",
+          "aria": null,
+          "w": 172,
+          "h": 72
+        },
+        {
+          "text": "DOC\nWord",
+          "aria": null,
+          "w": 172,
+          "h": 72
+        },
+        {
+          "text": "●\nVOCAL\nDicter le devis\nParlez naturellement, puis vérifiez.",
+          "aria": null,
+          "w": 350,
+          "h": 110
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "",
+          "labels": [],
+          "aria": null
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "07-parser-result",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\nSOURCE\nPDF\ndevis-brouillon-premium.pdf\nLIGNES\n2\ndétectées\nÀ VÉRIFIER\n3\nchamps\nREVUE CIBLÉE\nUniquement les incertitudes\nChanger de source\nClient à vérifier.\nObjet du devis à vérifier.\nArticle 2 : désignation à vérifier.\nRecommencer\nValider les corrections",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 46,
+          "h": 46
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 366,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Changer de source",
+          "aria": null,
+          "w": 122,
+          "h": 40
+        },
+        {
+          "text": "Recommencer",
+          "aria": null,
+          "w": 152,
+          "h": 48
+        },
+        {
+          "text": "Valider les corrections",
+          "aria": null,
+          "w": 189,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "C:\\fakepath\\devis-brouillon-premium.pdf",
+          "labels": [],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Client à vérifier."
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Objet du devis à vérifier."
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Article 2 : désignation à vérifier."
+          ],
+          "aria": null
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "07-parser-result-430",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\nSOURCE\nPDF\ndevis-brouillon-premium.pdf\nLIGNES\n2\ndétectées\nÀ VÉRIFIER\n3\nchamps\nREVUE CIBLÉE\nUniquement les incertitudes\nChanger de source\nClient à vérifier.\nObjet du devis à vérifier.\nArticle 2 : désignation à vérifier.\nRecommencer\nValider les corrections",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 50,
+          "h": 50
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 402,
+          "h": 56
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 402,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 197,
+          "h": 139
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 197,
+          "h": 139
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 197,
+          "h": 139
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 197,
+          "h": 139
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 402,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 152,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 62,
+          "h": 62
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 152,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Changer de source",
+          "aria": null,
+          "w": 122,
+          "h": 40
+        },
+        {
+          "text": "Recommencer",
+          "aria": null,
+          "w": 169,
+          "h": 48
+        },
+        {
+          "text": "Valider les corrections",
+          "aria": null,
+          "w": 212,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "C:\\fakepath\\devis-brouillon-premium.pdf",
+          "labels": [],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Client à vérifier."
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Objet du devis à vérifier."
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Article 2 : désignation à vérifier."
+          ],
+          "aria": null
+        }
+      ],
+      "width": 430,
+      "scrollWidth": 430
+    },
+    {
+      "name": "07-parser-result-768",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\nSOURCE\nPDF\ndevis-brouillon-premium.pdf\nLIGNES\n2\ndétectées\nÀ VÉRIFIER\n3\nchamps\nREVUE CIBLÉE\nUniquement les incertitudes\nChanger de source\nClient à vérifier.\nObjet du devis à vérifier.\nArticle 2 : désignation à vérifier.\nRecommencer\nValider les corrections",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 50,
+          "h": 50
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 664,
+          "h": 56
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 664,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 158,
+          "h": 144
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 158,
+          "h": 144
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 158,
+          "h": 144
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 158,
+          "h": 144
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 664,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 155,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 62,
+          "h": 62
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 155,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Changer de source",
+          "aria": null,
+          "w": 122,
+          "h": 40
+        },
+        {
+          "text": "Recommencer",
+          "aria": null,
+          "w": 232,
+          "h": 48
+        },
+        {
+          "text": "Valider les corrections",
+          "aria": null,
+          "w": 289,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "C:\\fakepath\\devis-brouillon-premium.pdf",
+          "labels": [],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Client à vérifier."
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Objet du devis à vérifier."
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "",
+          "labels": [
+            "Article 2 : désignation à vérifier."
+          ],
+          "aria": null
+        }
+      ],
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "name": "08-parser-review",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\n✓\nJSON CANONIQUE PRÊT\nCLIENT SYNTHETIQUE\n\nTEST RECUPERATION\n\nLIGNES\n2\nTOTAL HT DÉTECTÉ\n95 000,3 MAD\nRecommencer\nCréer le devis",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 46,
+          "h": 46
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 366,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Recommencer",
+          "aria": null,
+          "w": 152,
+          "h": 48
+        },
+        {
+          "text": "Créer le devis",
+          "aria": null,
+          "w": 189,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "C:\\fakepath\\devis-brouillon-premium.pdf",
+          "labels": [],
+          "aria": null
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    }
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "requests": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/sw.js",
+      "status": 200
+    },
+    {
+      "path": "/workbox-9c191d2f.js",
+      "status": 200
+    },
+    {
+      "path": "/index.html",
+      "status": 200
+    },
+    {
+      "path": "/f2-runtime.html",
+      "status": 200
+    },
+    {
+      "path": "/assets/xlsx-YQ4lDkt_.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/purify.es-DlXLPG5w.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CevBI0zc.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf-DMRcuM1e.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index.es-CAvsNH4v.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-D5eN1MGw.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BzNb7kjQ.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjsHelpers-CE1G-McA.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "status": 200
+    },
+    {
+      "path": "/apple-touch-icon.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-512.png",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CHFwMXne.mjs",
+      "status": 200
+    }
+  ]
+}

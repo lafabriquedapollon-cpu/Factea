@@ -1,0 +1,358 @@
+{
+  "results": [
+    {
+      "name": "mixed-onepage.pdf",
+      "expected": true,
+      "accepted": true,
+      "ok": true,
+      "present": true,
+      "disabled": false,
+      "fields": [
+        "ARTICLE A",
+        "Pièce",
+        "2",
+        "100",
+        "10",
+        "10",
+        "ARTICLE B",
+        "Pièce",
+        "3",
+        "50",
+        "20",
+        "0"
+      ],
+      "text": "Vérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nTotaux concordants · vérifiez les champs avant de continuer.\n\nVoir le texte extrait du document\nVoir le document original (local)\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n297,00\n297,00\n✓\nTVA\n43,20\n43,20\n✓\nTTC\n340,20\n340,20\n✓\n10 %\n16.20\n16.20\n✓\n20 %\n27.00\n27.00\n✓"
+    },
+    {
+      "name": "mixed-twopages.pdf",
+      "expected": true,
+      "accepted": true,
+      "ok": true,
+      "present": true,
+      "disabled": false,
+      "fields": [
+        "ARTICLE A",
+        "Pièce",
+        "2",
+        "100",
+        "10",
+        "10",
+        "ARTICLE B",
+        "Pièce",
+        "3",
+        "50",
+        "20",
+        "0"
+      ],
+      "text": "Vérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nTotaux concordants · vérifiez les champs avant de continuer.\n\nVoir le texte extrait du document\nVoir le document original (local)\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n297,00\n297,00\n✓\nTVA\n43,20\n43,20\n✓\nTTC\n340,20\n340,20\n✓\n10 %\n16.20\n16.20\n✓\n20 %\n27.00\n27.00\n✓"
+    },
+    {
+      "name": "mixed.xlsx",
+      "expected": true,
+      "accepted": true,
+      "ok": true,
+      "present": true,
+      "disabled": false,
+      "fields": [
+        "ARTICLE A",
+        "Pièce",
+        "2",
+        "100",
+        "10",
+        "10",
+        "ARTICLE B",
+        "Pièce",
+        "3",
+        "50",
+        "20",
+        "0"
+      ],
+      "text": "Vérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nTotaux concordants · vérifiez les champs avant de continuer.\n\nVoir le texte extrait du document\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n297,00\n297,00\n✓\nTVA\n43,20\n43,20\n✓\nTTC\n340,20\n340,20\n✓\n10 %\n16.20\n16.20\n✓\n20 %\n27.00\n27.00\n✓"
+    },
+    {
+      "name": "mixed.docx",
+      "expected": true,
+      "accepted": true,
+      "ok": true,
+      "present": true,
+      "disabled": false,
+      "fields": [
+        "ARTICLE A",
+        "Pièce",
+        "2",
+        "100",
+        "10",
+        "10",
+        "ARTICLE B",
+        "Pièce",
+        "3",
+        "50",
+        "20",
+        "0"
+      ],
+      "text": "Vérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nTotaux concordants · vérifiez les champs avant de continuer.\n\nVoir le texte extrait du document\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n297,00\n297,00\n✓\nTVA\n43,20\n43,20\n✓\nTTC\n340,20\n340,20\n✓\n10 %\n16.20\n16.20\n✓\n20 %\n27.00\n27.00\n✓"
+    },
+    {
+      "name": "wrong-total.pdf",
+      "expected": false,
+      "accepted": false,
+      "ok": true,
+      "present": true,
+      "disabled": true,
+      "fields": [
+        "ARTICLE A",
+        "Pièce",
+        "2",
+        "100",
+        "10",
+        "10",
+        "ARTICLE B",
+        "Pièce",
+        "3",
+        "50",
+        "20",
+        "0"
+      ],
+      "text": "Vérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nImport bloqué : 2 point(s) à résoudre.\n\nVoir le texte extrait du document\nVoir le document original (local)\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n297,00\n297,00\n✓\nTVA\n43,20\n43,20\n✓\nTTC\n340,21\n340,20\nÉcart\n10 %\n16.20\n16.20\n✓\n20 %\n27.00\n27.00\n✓"
+    },
+    {
+      "name": "wrong-breakdown.pdf",
+      "expected": false,
+      "accepted": false,
+      "ok": true,
+      "present": true,
+      "disabled": true,
+      "fields": [
+        "ARTICLE A",
+        "Pièce",
+        "2",
+        "100",
+        "10",
+        "10",
+        "ARTICLE B",
+        "Pièce",
+        "3",
+        "50",
+        "20",
+        "0"
+      ],
+      "text": "Vérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nImport bloqué : 1 point(s) à résoudre.\n\nVoir le texte extrait du document\nVoir le document original (local)\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n297,00\n297,00\n✓\nTVA\n43,20\n43,20\n✓\nTTC\n340,20\n340,20\n✓\n10 %\n16.21\n16.20\nÉcart\n20 %\n26.99\n27.00\nÉcart"
+    },
+    {
+      "name": "missing-total.pdf",
+      "expected": false,
+      "accepted": false,
+      "ok": true,
+      "present": true,
+      "disabled": true,
+      "fields": [
+        "ARTICLE A",
+        "Pièce",
+        "2",
+        "100",
+        "10",
+        "10",
+        "ARTICLE B",
+        "Pièce",
+        "3",
+        "50",
+        "20",
+        "0"
+      ],
+      "text": "Vérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nImport bloqué : 1 point(s) à résoudre.\n\nVoir le texte extrait du document\nVoir le document original (local)\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n297,00\n297,00\n✓\nTVA\n43,20\n43,20\n✓\nTTC\nNon confirmé\n340,20\nÉcart\n10 %\n16.20\n16.20\n✓\n20 %\n27.00\n27.00\n✓"
+    },
+    {
+      "name": "wrong-total.xlsx",
+      "expected": false,
+      "accepted": false,
+      "ok": true,
+      "present": true,
+      "disabled": true,
+      "fields": [
+        "ARTICLE A",
+        "Pièce",
+        "2",
+        "100",
+        "10",
+        "10",
+        "ARTICLE B",
+        "Pièce",
+        "3",
+        "50",
+        "20",
+        "0"
+      ],
+      "text": "Vérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nImport bloqué : 2 point(s) à résoudre.\n\nVoir le texte extrait du document\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n297,00\n297,00\n✓\nTVA\n43,20\n43,20\n✓\nTTC\n340,21\n340,20\nÉcart\n10 %\n16.20\n16.20\n✓\n20 %\n27.00\n27.00\n✓"
+    },
+    {
+      "name": "wrong-total.docx",
+      "expected": false,
+      "accepted": false,
+      "ok": true,
+      "present": true,
+      "disabled": true,
+      "fields": [
+        "ARTICLE A",
+        "Pièce",
+        "2",
+        "100",
+        "10",
+        "10",
+        "ARTICLE B",
+        "Pièce",
+        "3",
+        "50",
+        "20",
+        "0"
+      ],
+      "text": "Vérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nImport bloqué : 2 point(s) à résoudre.\n\nVoir le texte extrait du document\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 10 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n297,00\n297,00\n✓\nTVA\n43,20\n43,20\n✓\nTTC\n340,21\n340,20\nÉcart\n10 %\n16.20\n16.20\n✓\n20 %\n27.00\n27.00\n✓"
+    }
+  ],
+  "errors": [],
+  "requests": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/parser-safety.mjs",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/sw.js",
+      "status": 200
+    },
+    {
+      "path": "/workbox-9c191d2f.js",
+      "status": 200
+    },
+    {
+      "path": "/index.html",
+      "status": 200
+    },
+    {
+      "path": "/f2-runtime.html",
+      "status": 200
+    },
+    {
+      "path": "/assets/xlsx-YQ4lDkt_.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/purify.es-DlXLPG5w.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CevBI0zc.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf-DMRcuM1e.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index.es-CAvsNH4v.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-D5eN1MGw.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BzNb7kjQ.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjsHelpers-CE1G-McA.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "status": 200
+    },
+    {
+      "path": "/apple-touch-icon.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-512.png",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/parser-safety.mjs",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CHFwMXne.mjs",
+      "status": 200
+    },
+    {
+      "path": "/ocr/worker.min.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm",
+      "status": 200
+    },
+    {
+      "path": "/ocr/fra.traineddata.gz",
+      "status": 200
+    },
+    {
+      "path": "/ocr/eng.traineddata.gz",
+      "status": 200
+    }
+  ]
+}

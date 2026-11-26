@@ -1,0 +1,482 @@
+{
+  "marks": [
+    {
+      "text": "Installation",
+      "bold": "700",
+      "italic": "italic",
+      "underline": "none"
+    },
+    {
+      "text": " et garantie",
+      "bold": "400",
+      "italic": "normal",
+      "underline": "none"
+    },
+    {
+      "text": "Article",
+      "bold": "400",
+      "italic": "normal",
+      "underline": "underline"
+    },
+    {
+      "text": " garanti",
+      "bold": "400",
+      "italic": "normal",
+      "underline": "none"
+    }
+  ],
+  "parsed": {
+    "pages": 1,
+    "items": [
+      {
+        "text": "FACTEA",
+        "font": "g_d0_f1",
+        "y": 790.8663779527559,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 790.8663779527559,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "DEVIS",
+        "font": "g_d0_f1",
+        "y": 790.8663779527559,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "Brouillon — numéro à la finalisation",
+        "font": "g_d0_f3",
+        "y": 768.1892125984253,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "2026-11-26",
+        "font": "g_d0_f3",
+        "y": 748.3466929133857,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Client :",
+        "font": "g_d0_f1",
+        "y": 714.3309448818898,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 714.3309448818898,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "CLIENT OCR TEST",
+        "font": "g_d0_f3",
+        "y": 714.3309448818898,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Objet :",
+        "font": "g_d0_f1",
+        "y": 677.4805511811023,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 677.4805511811023,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "Installation",
+        "font": "g_d0_f5",
+        "y": 677.4805511811023,
+        "fontData": "Helvetica-BoldOblique"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f5",
+        "y": 677.4805511811023,
+        "fontData": "Helvetica-BoldOblique"
+      },
+      {
+        "text": "et garantie",
+        "font": "g_d0_f3",
+        "y": 677.4805511811023,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "DÉSIGNATION",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "UNITÉ",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "QTÉ",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "PU HT",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "TVA %",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "Remise %",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "TOTAL HT",
+        "font": "g_d0_f1",
+        "y": 642.6144094488188,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "Article garanti",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Piece",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "2",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "100,00",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "10",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "0",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "200,00",
+        "font": "g_d0_f3",
+        "y": 620.7876377952754,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "ARTICLE B",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Piece",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "3",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "50,00",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "20",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "0",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "150,00",
+        "font": "g_d0_f3",
+        "y": 595.2758267716537,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Total lignes HT",
+        "font": "g_d0_f3",
+        "y": 549.9214960629921,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 549.9214960629921,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "350,00 MAD",
+        "font": "g_d0_f3",
+        "y": 549.9214960629921,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Remise globale %",
+        "font": "g_d0_f3",
+        "y": 532.9136220472441,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 532.9136220472441,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "0 %",
+        "font": "g_d0_f3",
+        "y": 532.9136220472441,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Remise globale (MAD)",
+        "font": "g_d0_f3",
+        "y": 515.9057480314959,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 515.9057480314959,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "0,00 MAD",
+        "font": "g_d0_f3",
+        "y": 515.9057480314959,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Total HT",
+        "font": "g_d0_f3",
+        "y": 498.897874015748,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 498.897874015748,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "350,00 MAD",
+        "font": "g_d0_f3",
+        "y": 498.897874015748,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Total TVA",
+        "font": "g_d0_f3",
+        "y": 481.8899999999999,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f3",
+        "y": 481.8899999999999,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "50,00 MAD",
+        "font": "g_d0_f3",
+        "y": 481.8899999999999,
+        "fontData": "Helvetica"
+      },
+      {
+        "text": "Total TTC",
+        "font": "g_d0_f1",
+        "y": 464.8821259842519,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 464.8821259842519,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "400,00 MAD",
+        "font": "g_d0_f1",
+        "y": 464.8821259842519,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "Le client",
+        "font": "g_d0_f1",
+        "y": 425.19708661417314,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": " ",
+        "font": "g_d0_f1",
+        "y": 425.19708661417314,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "Le gérant",
+        "font": "g_d0_f1",
+        "y": 425.19708661417314,
+        "fontData": "Helvetica-Bold"
+      },
+      {
+        "text": "Page 1 / 1",
+        "font": "g_d0_f3",
+        "y": 19.842755905511694,
+        "fontData": "Helvetica"
+      }
+    ]
+  },
+  "errors": [],
+  "pdfBytes": 3156,
+  "scan": true,
+  "persistence": true,
+  "pass": true
+}

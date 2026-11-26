@@ -1,0 +1,14 @@
+﻿const fs=require('fs'),p=require('path');const root='C:/Users/lenovo/FACTEA_P0_Candidate_20261126',orig='C:/Users/lenovo/FACTEA_V2_Recovery_20261126_100932',work='C:/Users/lenovo/FACTEA_Source_Reconstruction_20261126';const b=p.join(root,'assets/index-BQBO3n5-.js');let t=fs.readFileSync(p.join(orig,'assets/index-BQBO3n5-.js'),'utf8');function sub(a,b){if(t.split(a).length!==2)throw Error('anchor count '+a.slice(0,100));t=t.replace(a,b)};t='import {extract as p0Extract,check as p0Check} from "./parser-safety.mjs";\n'+t;
+sub('function b8({defaultVatRate:e,onClose:a,onCreate:i}){const s=Vt.useRef(null)','function b8({defaultVatRate:e,onClose:a,onCreate:i}){const p0Evidence=Vt.useRef(null),s=Vt.useRef(null)');
+sub('const C=await UN(O,{signal:$.signal}),V=CN(C),it=d2(V,e);','const C=await UN(O,{signal:$.signal}),P0=p0Extract(C,CN(C)),V=P0.raw;p0Evidence.current=P0.evidence;const it=p0Check(d2(V,e),p0Evidence.current,ri);');
+sub('const C=g8(d8(y),O.field,$),V=d2(C,e);','const C=g8(d8(y),O.field,$),V=p0Check(d2(C,e),p0Evidence.current,ri);');
+sub('const O=u8(y,()=>crypto.randomUUID());i(O)','const O=u8(p0Check(y,p0Evidence.current,ri),()=>crypto.randomUUID());i(O)');
+sub('gt=()=>{G(),u.current=null,o.current?.abort()','gt=()=>{p0Evidence.current=null,G(),u.current=null,o.current?.abort()');
+sub('et=()=>{if(M(),!Y.trim())','et=()=>{p0Evidence.current=null;if(M(),!Y.trim())');
+sub('const $=!["CURRENCY_UNSUPPORTED","LINES_REQUIRED"].includes(O.code);','const $=!O.code.startsWith("P0_")&&!["CURRENCY_UNSUPPORTED","LINES_REQUIRED"].includes(O.code);');
+sub('children:"JSON CANONIQUE PRÊT"','children:p0Evidence.current?"TOTAUX SOURCE VÉRIFIÉS":"SAISIE À VÉRIFIER"');
+sub('children:"Total HT détecté"','children:"Total HT calculé"');
+sub('children:"Uniquement les incertitudes"','children:"Champs et cohérence financière"');
+sub('v(it.status==="READY"?"READY":"REVIEW")','v("REVIEW")');
+sub('A.map(O=>{const $=','[...A.filter(O=>!O.code.startsWith("P0_")),...tt.filter(O=>O.code.startsWith("P0_"))].map(O=>{const $=');
+fs.writeFileSync(b,t);fs.mkdirSync(p.join(work,'src','import'),{recursive:true});fs.copyFileSync(p.join(root,'assets/parser-safety.mjs'),p.join(work,'src','import','parser-safety.mjs'));fs.copyFileSync(p.join(root,'assets/parser-safety.test.mjs'),p.join(work,'src','import','parser-safety.test.mjs'));console.log('PATCHED_CANDIDATE '+b);

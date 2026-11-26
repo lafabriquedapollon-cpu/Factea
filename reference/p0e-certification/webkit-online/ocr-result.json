@@ -1,0 +1,68 @@
+{
+  "recognized": true,
+  "accepted": true,
+  "ok": true,
+  "raw": "Client : CLIENT OCR TEST\n\nObjet : ARTICLE SYNTHETIQUE\n\nDate : 26/11/2026\n\nDesignation | Unite | Quantite | Prix unitaire HT | Prix total HT | TVA %\nARTICLE A | Piece | 2 | 100,00 | 200,00 | 10\n\nTotal HT : 200,00 MAD\n\nTVA 10% : 20,00 MAD\n\nTotal TTC : 220,00 MAD",
+  "reqs": [
+    {
+      "path": "/ocr/worker.min.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm",
+      "status": 200
+    },
+    {
+      "path": "/ocr/fra.traineddata.gz",
+      "status": 200
+    },
+    {
+      "path": "/ocr/eng.traineddata.gz",
+      "status": 200
+    }
+  ],
+  "errors": [],
+  "cacheEvidence": {
+    "names": [
+      "workbox-precache-v2-http://127.0.0.1:51354/"
+    ],
+    "entries": [
+      "/index.html",
+      "/f2-runtime.html",
+      "/assets/xlsx-YQ4lDkt_.js",
+      "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "/assets/purify.es-DlXLPG5w.js",
+      "/assets/pdf.worker.min-CevBI0zc.js",
+      "/assets/pdf-DMRcuM1e.js",
+      "/assets/index.es-CAvsNH4v.js",
+      "/assets/index-D5eN1MGw.js",
+      "/assets/index-CiLDXyAS.css",
+      "/assets/index-BzNb7kjQ.js",
+      "/assets/index-BQBO3n5-.js",
+      "/assets/html2canvas.esm-DXEQVQnt.js",
+      "/assets/_commonjsHelpers-CE1G-McA.js",
+      "/assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "/apple-touch-icon.png",
+      "/pwa-192.png",
+      "/pwa-512.png",
+      "/manifest.webmanifest",
+      "/assets/parser-safety.mjs",
+      "/assets/pdf.worker.min-CHFwMXne.mjs",
+      "/ocr/worker.min.js",
+      "/ocr/tesseract-core-lstm.wasm.js",
+      "/ocr/tesseract-core-lstm.wasm",
+      "/ocr/fra.traineddata.gz",
+      "/ocr/eng.traineddata.gz"
+    ]
+  },
+  "offline": {
+    "online": true,
+    "controlled": true
+  },
+  "serverRequestsBefore": 34,
+  "serverRequestsAfter": 34
+}

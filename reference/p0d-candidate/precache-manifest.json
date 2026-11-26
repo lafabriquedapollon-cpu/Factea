@@ -1,0 +1,106 @@
+[
+  {
+    "url": "index.html",
+    "revision": "bc60692330821743fb72693351e576f15626a79a55fd9ffed1399b35e30e21ec"
+  },
+  {
+    "url": "f2-runtime.html",
+    "revision": "ffa9c04f9f9d0e504dce71c60d71ce8561045eec14c90063ec8c3538818fe675"
+  },
+  {
+    "url": "assets/xlsx-YQ4lDkt_.js",
+    "revision": "641458ad92d6b9c702268ddafc2acc96ebbd06f7bc0e851ee5384e32837ae630"
+  },
+  {
+    "url": "assets/workbox-window.prod.es5-BBnX5xw4.js",
+    "revision": "cadd21be4a88598a4dec91a26a025df0a5790ff6baec54a884e401c3f5c95557"
+  },
+  {
+    "url": "assets/purify.es-DlXLPG5w.js",
+    "revision": "76a47a882a06647c3e7b26e99edf2adf0d493f1a15ce6ad10dda8bd28af1013b"
+  },
+  {
+    "url": "assets/pdf.worker.min-CevBI0zc.js",
+    "revision": "33579a7b28eb6817de432090883873de1dd3550897be65fd7e404d6a68b629b3"
+  },
+  {
+    "url": "assets/pdf-DMRcuM1e.js",
+    "revision": "5f3f37e5052c93a74549a9ab5c9c6e9c3c20fc4165bbba88f67af2186cfa9674"
+  },
+  {
+    "url": "assets/index.es-CAvsNH4v.js",
+    "revision": "79cdd5d1d8b322c4a7d50bf8eba8af35c32bfa7abb2999be418d45f7106db5dc"
+  },
+  {
+    "url": "assets/index-D5eN1MGw.js",
+    "revision": "e10c9b76a069e3c29585e0ee61a6a43d62071575306888e89f6ce0434234879f"
+  },
+  {
+    "url": "assets/index-CiLDXyAS.css",
+    "revision": "fe20b9948b25fd9bcdd8cdf564e14f80367f6fecea0e784c29ff211482d9445a"
+  },
+  {
+    "url": "assets/index-BzNb7kjQ.js",
+    "revision": "81421bbfb4ef1e5e9ba7c1f2bd5bf3016cfc74ef4d657f99d614b57daee5dbc6"
+  },
+  {
+    "url": "assets/index-BQBO3n5-.js",
+    "revision": "d40affab6d33864c7d3d91693b5b804f9af7578a53ad677fd81c3a4ca52dee56"
+  },
+  {
+    "url": "assets/html2canvas.esm-DXEQVQnt.js",
+    "revision": "7b07a9ca175c614e8e7de447198d35b0d161dd50db2c63b5f7fd6ea0e1e876f2"
+  },
+  {
+    "url": "assets/_commonjsHelpers-CE1G-McA.js",
+    "revision": "df711f06c8ecd70bc0a4c0a00936e7be2473fef133ba86c470caaed4bd438455"
+  },
+  {
+    "url": "assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+    "revision": "590ab8057bc032c3e14f9f1a76aaeffd01da609413fb12888819ca0433c1fae9"
+  },
+  {
+    "url": "apple-touch-icon.png",
+    "revision": "34ffea830c8da7fbb7ecc720f64efd395f34c6fa988ca7e7a28b5ee9abc9383c"
+  },
+  {
+    "url": "pwa-192.png",
+    "revision": "dca07d03a3496fba31091f7a9b67fc255f27775a05128ef7bf6127a92e9a954e"
+  },
+  {
+    "url": "pwa-512.png",
+    "revision": "57e5d4746d1157a79002f3c7c3025bb541f52d7cc7cdfb95cde467c8d5d6dd82"
+  },
+  {
+    "url": "manifest.webmanifest",
+    "revision": "501a0bedee07ea3677fe89882e96a9a2c53fd6dec5c5ee1f907cd94187fa41f7"
+  },
+  {
+    "url": "assets/parser-safety.mjs",
+    "revision": "bd6008d2f9fe866438abc1b72fded833a44dc76d2c98c735f28971b0595003be"
+  },
+  {
+    "url": "assets/pdf.worker.min-CHFwMXne.mjs",
+    "revision": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3"
+  },
+  {
+    "url": "ocr/worker.min.js",
+    "revision": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d"
+  },
+  {
+    "url": "ocr/tesseract-core-lstm.wasm.js",
+    "revision": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680"
+  },
+  {
+    "url": "ocr/tesseract-core-lstm.wasm",
+    "revision": "66b17df6e20c5329a17ffa9c202a47eaa3e32500b253d4c7f38e7f2bc01457c3"
+  },
+  {
+    "url": "ocr/fra.traineddata.gz",
+    "revision": "d611139672b3752c7097e671e4a1d9209dfd37f2aeb081ef6487fba3351e9255"
+  },
+  {
+    "url": "ocr/eng.traineddata.gz",
+    "revision": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"
+  }
+]

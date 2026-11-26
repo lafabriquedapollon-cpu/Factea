@@ -1,0 +1,238 @@
+{
+  "pdf": {
+    "filename": "devis-brouillon-premium.pdf",
+    "bytes": 13162,
+    "sha256": "6b85d3c3900a1e4941b2b6d54cf2eabf24a05862aa185becc85cd3b639387b1d",
+    "pass": true
+  },
+  "docs": [
+    {
+      "id": "4f890480-a373-4475-989b-fa5942cb0fc1",
+      "type": "DEVIS",
+      "number": "",
+      "date": "2026-11-26",
+      "showDateOnPdf": true,
+      "client": "CLIENT SYNTHETIQUE",
+      "clientId": "",
+      "clientAddress": "",
+      "clientIce": "",
+      "clientIfNumber": "",
+      "object": "TEST RECUPERATION",
+      "blShowPrices": false,
+      "globalDiscountPercent": 0,
+      "dueDate": "",
+      "paymentMethod": "UNSPECIFIED",
+      "payments": [],
+      "status": "DRAFT",
+      "finalizedAt": "",
+      "paidAt": "",
+      "cancelledAt": "",
+      "sourceDocumentId": "",
+      "lines": [
+        {
+          "id": "9c048876-6c7f-4e15-ab36-d15b9f5b7e86",
+          "designation": "ARTICLE SYNTHETIQUE",
+          "unit": "Pièce",
+          "quantity": 300,
+          "unitPriceHT": 218.181818,
+          "vatRate": 10,
+          "discountPercent": 0
+        }
+      ],
+      "createdAt": "2026-11-26T10:14:59.044Z",
+      "updatedAt": "2026-11-26T10:15:01.775Z"
+    }
+  ],
+  "reloaded": {
+    "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCLIENT SYNTHETIQUE\nDevis · Brouillon\nDonnées locales · hors ligne\nAccueil\nHistorique\nSAUVEGARDE LOCALE\nSauvegarde à faire\nGarde une copie hors du téléphone.\nSauvegarder\nDemain",
+    "inputs": [],
+    "buttons": [
+      {
+        "text": "",
+        "disabled": false,
+        "aria": "Réglages"
+      },
+      {
+        "text": "Rechercher un document…",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "0\nDevis\n0 MAD",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "0\nFacture\n0 MAD",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "0\nBon de livraison\n0 MAD",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "0\nBon de commande\n0 MAD",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Voir tout",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "CLIENT SYNTHETIQUE\nDevis · Brouillon",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Accueil",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "",
+        "disabled": false,
+        "aria": "Nouveau document"
+      },
+      {
+        "text": "Historique",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Sauvegarder",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Demain",
+        "disabled": false,
+        "aria": null
+      }
+    ]
+  },
+  "errors": [],
+  "consoleErrors": [],
+  "requests": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/sw.js",
+      "status": 200
+    },
+    {
+      "path": "/workbox-9c191d2f.js",
+      "status": 200
+    },
+    {
+      "path": "/index.html",
+      "status": 200
+    },
+    {
+      "path": "/f2-runtime.html",
+      "status": 200
+    },
+    {
+      "path": "/assets/xlsx-YQ4lDkt_.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/purify.es-DlXLPG5w.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CevBI0zc.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf-DMRcuM1e.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index.es-CAvsNH4v.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-D5eN1MGw.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BzNb7kjQ.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjsHelpers-CE1G-McA.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "status": 200
+    },
+    {
+      "path": "/apple-touch-icon.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-512.png",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    }
+  ]
+}

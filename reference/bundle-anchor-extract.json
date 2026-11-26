@@ -1,0 +1,237 @@
+{
+  "indexedDB.open": [
+    {
+      "offset": 712148,
+      "excerpt": "assName:\"entity-error\",children:L}),f.jsx(\"button\",{className:\"entity-primary\",onClick:()=>{dt()},children:\"Enregistrer\"})]})})]})}const N8=\"facture-pwa\",A8=3,By=\"clients\",Iy=\"catalog\",qy=()=>new Promise((e,a)=>{const i=indexedDB.open(N8,A8);i.onsuccess=()=>e(i.result),i.onerror=()=>a(i.error)}),Hy=async(e,a)=>{const i=await qy();return new Promise((s,o)=>{const u=i.transaction(e,\"readwrite\");u.objectStore(e).put(a),u.oncomplete=()=>{i.close(),s(a)},u.onerror=()=>{const p=u.error;i.close(),o(p??new Error(\"Enregistrement impossible\"))},u.onabort=()=>{const p=u.error;i.close(),o(p??new Error(\"Enregistrement annulé\""
+    },
+    {
+      "offset": 713991,
+      "excerpt": "async e=>Hy(By,j8(e)),_8=async e=>Vy(By,e),C8=async e=>Hy(Iy,T8(e)),L8=async e=>Vy(Iy,e),D8=\"facture-pwa\",R8=3,Li=\"documents\",Zc=\"settings\",$c=\"counters\",ql=\"clients\",Tu=\"catalog\",Ed=2,Hl=()=>new Promise((e,a)=>{const i=indexedDB.open(D8,R8);i.onupgradeneeded=()=>{const s=i.result;s.objectStoreNames.contains(Li)||s.createObjectStore(Li,{keyPath:\"id\"}),s.objectStoreNames.contains(Zc)||s.createObjectStore(Zc),s.objectStoreNames.contains($c)||s.createObjectStore($c,{keyPath:\"key\"}),s.objectStoreNames.contains(ql)||s.createObjectStore(ql,{keyPath:\"id\"}),s.objectStoreNames.contains(Tu)||s.createObjectStore(Tu,{keyPath"
+    },
+    {
+      "offset": 772522,
+      "excerpt": "year>=2e3&&e.year<=9999?e.year:new Date().getFullYear(),lastUsed:{DEVIS:Zf(e.lastUsed?.DEVIS??0),FACTURE:Zf(e.lastUsed?.FACTURE??0),BL:Zf(e.lastUsed?.BL??0),BC:Zf(e.lastUsed?.BC??0)}}),hA=()=>new Promise((e,a)=>{const i=indexedDB.open(oA,uA);i.onupgradeneeded=()=>{const s=i.result;s.objectStoreNames.contains(Bd)||s.createObjectStore(Bd,{keyPath:\"key\"})},i.onsuccess=()=>e(i.result),i.onerror=()=>a(i.error)}),g2=async e=>{const a=fA(e),i=await hA();await new Promise((s,o)=>{const u=i.transaction(Bd,\"readwrite\"),p=u.objectStore(Bd);let h=!1;const g=v=>{if(!h){h=!0;try{u.abort()}catch{}i.close(),o(v??new Error(\"Initi"
+    }
+  ],
+  "createObjectStore": [
+    {
+      "offset": 714088,
+      "excerpt": "ure-pwa\",R8=3,Li=\"documents\",Zc=\"settings\",$c=\"counters\",ql=\"clients\",Tu=\"catalog\",Ed=2,Hl=()=>new Promise((e,a)=>{const i=indexedDB.open(D8,R8);i.onupgradeneeded=()=>{const s=i.result;s.objectStoreNames.contains(Li)||s.createObjectStore(Li,{keyPath:\"id\"}),s.objectStoreNames.contains(Zc)||s.createObjectStore(Zc),s.objectStoreNames.contains($c)||s.createObjectStore($c,{keyPath:\"key\"}),s.objectStoreNames.contains(ql)||s.createObjectStore(ql,{keyPath:\"id\"}),s.objectStoreNames.contains(Tu)||s.createObjectStore(Tu,{keyPath:\"id\"})},i.onsuccess=()=>e(i.result),i.onerror=()=>a(i.error)}),uh=async(e,a,i)=>{const s=await H"
+    },
+    {
+      "offset": 714160,
+      "excerpt": "=\"catalog\",Ed=2,Hl=()=>new Promise((e,a)=>{const i=indexedDB.open(D8,R8);i.onupgradeneeded=()=>{const s=i.result;s.objectStoreNames.contains(Li)||s.createObjectStore(Li,{keyPath:\"id\"}),s.objectStoreNames.contains(Zc)||s.createObjectStore(Zc),s.objectStoreNames.contains($c)||s.createObjectStore($c,{keyPath:\"key\"}),s.objectStoreNames.contains(ql)||s.createObjectStore(ql,{keyPath:\"id\"}),s.objectStoreNames.contains(Tu)||s.createObjectStore(Tu,{keyPath:\"id\"})},i.onsuccess=()=>e(i.result),i.onerror=()=>a(i.error)}),uh=async(e,a,i)=>{const s=await Hl();return new Promise((o,u)=>{const p=s.transaction(e,a),h=i(p.objectSt"
+    },
+    {
+      "offset": 714217,
+      "excerpt": "dDB.open(D8,R8);i.onupgradeneeded=()=>{const s=i.result;s.objectStoreNames.contains(Li)||s.createObjectStore(Li,{keyPath:\"id\"}),s.objectStoreNames.contains(Zc)||s.createObjectStore(Zc),s.objectStoreNames.contains($c)||s.createObjectStore($c,{keyPath:\"key\"}),s.objectStoreNames.contains(ql)||s.createObjectStore(ql,{keyPath:\"id\"}),s.objectStoreNames.contains(Tu)||s.createObjectStore(Tu,{keyPath:\"id\"})},i.onsuccess=()=>e(i.result),i.onerror=()=>a(i.error)}),uh=async(e,a,i)=>{const s=await Hl();return new Promise((o,u)=>{const p=s.transaction(e,a),h=i(p.objectStore(e));let g,v=!1;const y=S=>{v||(v=!0,s.close(),u(S??ne"
+    },
+    {
+      "offset": 714290,
+      "excerpt": "s.contains(Li)||s.createObjectStore(Li,{keyPath:\"id\"}),s.objectStoreNames.contains(Zc)||s.createObjectStore(Zc),s.objectStoreNames.contains($c)||s.createObjectStore($c,{keyPath:\"key\"}),s.objectStoreNames.contains(ql)||s.createObjectStore(ql,{keyPath:\"id\"}),s.objectStoreNames.contains(Tu)||s.createObjectStore(Tu,{keyPath:\"id\"})},i.onsuccess=()=>e(i.result),i.onerror=()=>a(i.error)}),uh=async(e,a,i)=>{const s=await Hl();return new Promise((o,u)=>{const p=s.transaction(e,a),h=i(p.objectStore(e));let g,v=!1;const y=S=>{v||(v=!0,s.close(),u(S??new Error(\"Erreur IndexedDB\")))};h.onsuccess=()=>{g=h.result},h.onerror=()="
+    },
+    {
+      "offset": 714362,
+      "excerpt": "s.contains(Zc)||s.createObjectStore(Zc),s.objectStoreNames.contains($c)||s.createObjectStore($c,{keyPath:\"key\"}),s.objectStoreNames.contains(ql)||s.createObjectStore(ql,{keyPath:\"id\"}),s.objectStoreNames.contains(Tu)||s.createObjectStore(Tu,{keyPath:\"id\"})},i.onsuccess=()=>e(i.result),i.onerror=()=>a(i.error)}),uh=async(e,a,i)=>{const s=await Hl();return new Promise((o,u)=>{const p=s.transaction(e,a),h=i(p.objectStore(e));let g,v=!1;const y=S=>{v||(v=!0,s.close(),u(S??new Error(\"Erreur IndexedDB\")))};h.onsuccess=()=>{g=h.result},h.onerror=()=>y(h.error),p.onerror=()=>y(p.error),p.onabort=()=>y(p.error),p.oncomple"
+    },
+    {
+      "offset": 772619,
+      "excerpt": "FACTURE:Zf(e.lastUsed?.FACTURE??0),BL:Zf(e.lastUsed?.BL??0),BC:Zf(e.lastUsed?.BC??0)}}),hA=()=>new Promise((e,a)=>{const i=indexedDB.open(oA,uA);i.onupgradeneeded=()=>{const s=i.result;s.objectStoreNames.contains(Bd)||s.createObjectStore(Bd,{keyPath:\"key\"})},i.onsuccess=()=>e(i.result),i.onerror=()=>a(i.error)}),g2=async e=>{const a=fA(e),i=await hA();await new Promise((s,o)=>{const u=i.transaction(Bd,\"readwrite\"),p=u.objectStore(Bd);let h=!1;const g=v=>{if(!h){h=!0;try{u.abort()}catch{}i.close(),o(v??new Error(\"Initialisation de la numérotation impossible\"))}};for(const v of cA){const y=a.lastUsed[v];if(y<=0)con"
+    }
+  ],
+  "sourceDocumentId": [
+    {
+      "offset": 231726,
+      "excerpt": ":\"\",clientId:\"\",clientAddress:\"\",clientIce:\"\",clientIfNumber:\"\",object:\"\",blShowPrices:!1,globalDiscountPercent:0,dueDate:\"\",paymentMethod:\"UNSPECIFIED\",payments:[],status:\"DRAFT\",finalizedAt:\"\",paidAt:\"\",cancelledAt:\"\",sourceDocumentId:i,lines:[{id:crypto.randomUUID(),designation:\"\",unit:\"Pièce\",quantity:1,unitPriceHT:0,vatRate:a,discountPercent:0}],createdAt:s.toISOString(),updatedAt:s.toISOString()}},xn=e=>e===\"FACTURE\"?\"Facture\":e===\"DEVIS\"?\"Devis\":e===\"BL\"?\"Bon de livraison\":\"Bon de commande\",Yd=e=>e===\"FINALIZED\"?\"Finalisé\":e===\"PAID\"?\"Payé\":e===\"CANCELLED\"?\"Annulé\":\"Brouillon\",lx=[\"DEVIS\",\"FACTURE\",\"BL\",\"B"
+    },
+    {
+      "offset": 717262,
+      "excerpt": "ECIFIED\",payments:Array.isArray(e.payments)?e.payments.map(k8):[],status:M8(e.status)?e.status:a?\"FINALIZED\":\"DRAFT\",finalizedAt:Ue(e,\"finalizedAt\",a?e.updatedAt:\"\"),paidAt:Ue(e,\"paidAt\"),cancelledAt:Ue(e,\"cancelledAt\"),sourceDocumentId:Ue(e,\"sourceDocumentId\"),createdAt:e.createdAt,updatedAt:e.updatedAt}},nh=e=>{if(!Ul(e)||typeof e.id!=\"string\")throw new Error(\"Client local invalide\");const a=new Date().toISOString(),i={id:e.id,name:Ue(e,\"name\"),company:Ue(e,\"company\"),address:Ue(e,\"address\"),ice:Ue(e,\"ice\"),ifNumber:Ue(e,\"ifNumber\"),phone:Ue(e,\"phone\"),email:Ue(e,\"email\"),usageCount:Math.max(0,Math.trunc(Xc(e,\""
+    },
+    {
+      "offset": 717285,
+      "excerpt": ".isArray(e.payments)?e.payments.map(k8):[],status:M8(e.status)?e.status:a?\"FINALIZED\":\"DRAFT\",finalizedAt:Ue(e,\"finalizedAt\",a?e.updatedAt:\"\"),paidAt:Ue(e,\"paidAt\"),cancelledAt:Ue(e,\"cancelledAt\"),sourceDocumentId:Ue(e,\"sourceDocumentId\"),createdAt:e.createdAt,updatedAt:e.updatedAt}},nh=e=>{if(!Ul(e)||typeof e.id!=\"string\")throw new Error(\"Client local invalide\");const a=new Date().toISOString(),i={id:e.id,name:Ue(e,\"name\"),company:Ue(e,\"company\"),address:Ue(e,\"address\"),ice:Ue(e,\"ice\"),ifNumber:Ue(e,\"ifNumber\"),phone:Ue(e,\"phone\"),email:Ue(e,\"email\"),usageCount:Math.max(0,Math.trunc(Xc(e,\"usageCount\",0))),create"
+    },
+    {
+      "offset": 749850,
+      "excerpt": "\"small\",{children:\"L’original reste archivé. Une révision modifiable est créée avec un nouveau numéro.\"})]}),f.jsx(\"button\",{className:\"secondary-button\",onClick:S,children:\"Réviser ce devis\"})]}),q&&e.type===\"DEVIS\"&&e.sourceDocumentId&&f.jsx(\"p\",{className:\"quote-revision-origin\",children:\"Révision d’un devis existant · nouveau numéro à la finalisation\"}),f.jsxs(\"section\",{className:\"editor-meta glass-panel\",children:[f.jsxs(\"label\",{children:[f.jsx(\"span\",{children:\"N° document\"}),f.jsx(\"input\",{value:e.number||\"Attribué à la finalisation\",readOnly:!0})]}),f.jsxs(\"label\",{children:[f.jsx(\"span\",{children:\"Date"
+    }
+  ],
+  "showDateOnPdf": [
+    {
+      "offset": 231483,
+      "excerpt": ",db=(e,a,i,s=zc)=>{const o=Gd(s);if(o)throw new Error(o);return`${s[e].trim().toUpperCase()}-${a}-${String(i).padStart(3,\"0\")}`},Yf=(e,a,i=\"\")=>{const s=new Date;return{id:crypto.randomUUID(),type:e,number:\"\",date:sx(s),showDateOnPdf:!0,client:\"\",clientId:\"\",clientAddress:\"\",clientIce:\"\",clientIfNumber:\"\",object:\"\",blShowPrices:!1,globalDiscountPercent:0,dueDate:\"\",paymentMethod:\"UNSPECIFIED\",payments:[],status:\"DRAFT\",finalizedAt:\"\",paidAt:\"\",cancelledAt:\"\",sourceDocumentId:i,lines:[{id:crypto.randomUUID(),designation:\"\",unit:\"Pièce\",quantity:1,unitPriceHT:0,vatRate:a,discountPercent:0}],createdAt:s.toISOString("
+    },
+    {
+      "offset": 652883,
+      "excerpt": "try{if(typeof window<\"u\"&&window){var Hv=window,Vv=Hv.jsPDF||((l2=Hv.jspdf)===null||l2===void 0?void 0:l2.jsPDF);Vv&&IS(Vv)}}catch(e){console.error(\"Could not apply autoTable plugin\",e)}const wy=e=>e.type===\"FACTURE\"||e.showDateOnPdf!==!1,Ir=e=>wy(e)&&!!e.date,qS=e=>{if(!Number.isFinite(e)||e<0)throw new RangeError(\"Le prix doit être positif et fini.\");return Math.round((e+Number.EPSILON)*100)},Sy=e=>{if(!Number.isFinite(e)||e<0||e>100)throw new RangeError(\"La TVA doit être comprise entre 0 et 100 %.\");return e},Ny=(e,a)=>{const s=qS(e)/100/(1+Sy(a)/100);return Math.round((s+Number.EPSILON)*1e6)/1e6},Ay=(e,a)=>{i"
+    },
+    {
+      "offset": 666288,
+      "excerpt": ");return{...Yf(\"DEVIS\",a,e.id),id:i(),client:e.client,clientId:e.clientId,clientAddress:e.clientAddress,clientIce:e.clientIce,clientIfNumber:e.clientIfNumber,object:e.object,globalDiscountPercent:e.globalDiscountPercent,showDateOnPdf:e.showDateOnPdf,lines:e.lines.map(o=>({...o,id:i()}))}},c2=e=>e.replace(/\\s+/g,\" \").trim(),Dy=e=>e.normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g,\"\").toLowerCase().replace(/\\s+/g,\" \").trim(),uN=/^(?:(?:[a-z]+(?:\\s+[a-z]+){0,3})\\s+le\\s*:?|date|objet|object|facture|devis|bon\\s+de\\s+livraison|designation|désignation|quantite|quantité|prix|total|rc\\b|rib\\b|ice\\b|if\\b|adresse\\b)/i,cN=e=>{con"
+    },
+    {
+      "offset": 666304,
+      "excerpt": "DEVIS\",a,e.id),id:i(),client:e.client,clientId:e.clientId,clientAddress:e.clientAddress,clientIce:e.clientIce,clientIfNumber:e.clientIfNumber,object:e.object,globalDiscountPercent:e.globalDiscountPercent,showDateOnPdf:e.showDateOnPdf,lines:e.lines.map(o=>({...o,id:i()}))}},c2=e=>e.replace(/\\s+/g,\" \").trim(),Dy=e=>e.normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g,\"\").toLowerCase().replace(/\\s+/g,\" \").trim(),uN=/^(?:(?:[a-z]+(?:\\s+[a-z]+){0,3})\\s+le\\s*:?|date|objet|object|facture|devis|bon\\s+de\\s+livraison|designation|désignation|quantite|quantité|prix|total|rc\\b|rib\\b|ice\\b|if\\b|adresse\\b)/i,cN=e=>{const a=e.replace(/"
+    },
+    {
+      "offset": 716632,
+      "excerpt": "||typeof e.blShowPrices!=\"boolean\"||typeof e.createdAt!=\"string\"||typeof e.updatedAt!=\"string\")throw new Error(\"Document invalide\");const a=e.number.trim().length>0;return{id:e.id,type:e.type,number:e.number,date:e.date,showDateOnPdf:typeof e.showDateOnPdf==\"boolean\"?e.showDateOnPdf:!0,client:e.client,clientId:Ue(e,\"clientId\"),clientAddress:Ue(e,\"clientAddress\"),clientIce:Ue(e,\"clientIce\"),clientIfNumber:Ue(e,\"clientIfNumber\"),object:e.object,lines:e.lines.map(F8),blShowPrices:e.blShowPrices,globalDiscountPercent:Xc(e,\"globalDiscountPercent\",0),dueDate:Ue(e,\"dueDate\"),paymentMethod:ip(e.paymentMethod)?e.paymentMe"
+    },
+    {
+      "offset": 716655,
+      "excerpt": "!=\"boolean\"||typeof e.createdAt!=\"string\"||typeof e.updatedAt!=\"string\")throw new Error(\"Document invalide\");const a=e.number.trim().length>0;return{id:e.id,type:e.type,number:e.number,date:e.date,showDateOnPdf:typeof e.showDateOnPdf==\"boolean\"?e.showDateOnPdf:!0,client:e.client,clientId:Ue(e,\"clientId\"),clientAddress:Ue(e,\"clientAddress\"),clientIce:Ue(e,\"clientIce\"),clientIfNumber:Ue(e,\"clientIfNumber\"),object:e.object,lines:e.lines.map(F8),blShowPrices:e.blShowPrices,globalDiscountPercent:Xc(e,\"globalDiscountPercent\",0),dueDate:Ue(e,\"dueDate\"),paymentMethod:ip(e.paymentMethod)?e.paymentMethod:\"UNSPECIFIED\",paym"
+    },
+    {
+      "offset": 716682,
+      "excerpt": "edAt!=\"string\"||typeof e.updatedAt!=\"string\")throw new Error(\"Document invalide\");const a=e.number.trim().length>0;return{id:e.id,type:e.type,number:e.number,date:e.date,showDateOnPdf:typeof e.showDateOnPdf==\"boolean\"?e.showDateOnPdf:!0,client:e.client,clientId:Ue(e,\"clientId\"),clientAddress:Ue(e,\"clientAddress\"),clientIce:Ue(e,\"clientIce\"),clientIfNumber:Ue(e,\"clientIfNumber\"),object:e.object,lines:e.lines.map(F8),blShowPrices:e.blShowPrices,globalDiscountPercent:Xc(e,\"globalDiscountPercent\",0),dueDate:Ue(e,\"dueDate\"),paymentMethod:ip(e.paymentMethod)?e.paymentMethod:\"UNSPECIFIED\",payments:Array.isArray(e.paymen"
+    },
+    {
+      "offset": 732633,
+      "excerpt": "clientAddress,clientIce:ut.clientIce,clientIfNumber:ut.clientIfNumber,object:ut.object,lines:ut.lines.map(jt=>({...jt,id:crypto.randomUUID()})),globalDiscountPercent:ut.globalDiscountPercent,blShowPrices:ut.blShowPrices,showDateOnPdf:ut.showDateOnPdf}),a(\"editor\"),Z(\"Copie créée en brouillon\")},gt=(ut,ht)=>{const jt=Yf(ht,o.defaultVatRate,ut.id);S({...jt,client:ut.client,clientId:ut.clientId,clientAddress:ut.clientAddress,clientIce:ut.clientIce,clientIfNumber:ut.clientIfNumber,object:ut.object,lines:ut.lines.map(At=>({...At,id:crypto.randomUUID()})),globalDiscountPercent:ut.globalDiscountPercent,blShowPrices:ht=="
+    },
+    {
+      "offset": 732650,
+      "excerpt": "entIce:ut.clientIce,clientIfNumber:ut.clientIfNumber,object:ut.object,lines:ut.lines.map(jt=>({...jt,id:crypto.randomUUID()})),globalDiscountPercent:ut.globalDiscountPercent,blShowPrices:ut.blShowPrices,showDateOnPdf:ut.showDateOnPdf}),a(\"editor\"),Z(\"Copie créée en brouillon\")},gt=(ut,ht)=>{const jt=Yf(ht,o.defaultVatRate,ut.id);S({...jt,client:ut.client,clientId:ut.clientId,clientAddress:ut.clientAddress,clientIce:ut.clientIce,clientIfNumber:ut.clientIfNumber,object:ut.object,lines:ut.lines.map(At=>({...At,id:crypto.randomUUID()})),globalDiscountPercent:ut.globalDiscountPercent,blShowPrices:ht===\"BL\"?ut.blShowPr"
+    },
+    {
+      "offset": 733058,
+      "excerpt": ",clientIce:ut.clientIce,clientIfNumber:ut.clientIfNumber,object:ut.object,lines:ut.lines.map(At=>({...At,id:crypto.randomUUID()})),globalDiscountPercent:ut.globalDiscountPercent,blShowPrices:ht===\"BL\"?ut.blShowPrices:!1,showDateOnPdf:ht===\"FACTURE\"?!0:ut.showDateOnPdf}),a(\"editor\"),Z(`${xn(ht)} créé sans ressaisie`)},lt=async ut=>{st();try{const ht={...ut,updatedAt:new Date().toISOString()};await ab(ht),S(ht),await tt(),Z(\"Brouillon enregistré\")}catch(ht){Z(ht instanceof Error?ht.message:\"Sauvegarde impossible\")}},Ct=async ut=>{try{if(!window.confirm(\"Finaliser ce document ? Son numéro deviendra définitif et ne s"
+    },
+    {
+      "offset": 733093,
+      "excerpt": "ber:ut.clientIfNumber,object:ut.object,lines:ut.lines.map(At=>({...At,id:crypto.randomUUID()})),globalDiscountPercent:ut.globalDiscountPercent,blShowPrices:ht===\"BL\"?ut.blShowPrices:!1,showDateOnPdf:ht===\"FACTURE\"?!0:ut.showDateOnPdf}),a(\"editor\"),Z(`${xn(ht)} créé sans ressaisie`)},lt=async ut=>{st();try{const ht={...ut,updatedAt:new Date().toISOString()};await ab(ht),S(ht),await tt(),Z(\"Brouillon enregistré\")}catch(ht){Z(ht instanceof Error?ht.message:\"Sauvegarde impossible\")}},Ct=async ut=>{try{if(!window.confirm(\"Finaliser ce document ? Son numéro deviendra définitif et ne sera jamais réutilisé.\"))return;st()"
+    },
+    {
+      "offset": 750544,
+      "excerpt": "te:G.target.value})})]}),e.type!==\"FACTURE\"&&f.jsxs(\"label\",{className:\"pdf-date-visibility\",children:[f.jsx(\"span\",{children:\"Afficher sur PDF\"}),f.jsx(\"input\",{type:\"checkbox\",checked:wy(e),disabled:!q,onChange:G=>dt({showDateOnPdf:G.target.checked})})]})]}),e.type===\"FACTURE\"&&Y&&f.jsxs(\"section\",{className:\"invoice-lifecycle-card glass-panel\",children:[f.jsxs(\"div\",{className:\"invoice-lifecycle-head\",children:[f.jsxs(\"div\",{children:[f.jsx(\"span\",{className:\"section-kicker\",children:\"Encaissement\"}),f.jsx(\"h2\",{children:x2(Y.state)})]}),!q&&f.jsx(\"span\",{className:`invoice-payment-chip payment-state-${Y.state"
+    }
+  ],
+  "shareMessageTemplates": [
+    {
+      "offset": 227452,
+      "excerpt": "\"\",cnss:\"\",bankName:\"\",rib:\"\",legalLine:\"\",defaultVatRate:20,logoDataUrl:\"\",managerSignatureDataUrl:\"\",stampOriginalDataUrl:\"\",stampDataUrl:\"\",stampEnabled:!1,stampRemoveBackground:!0,stampThreshold:45,shareSignatory:\"\",shareMessageTemplates:{},pdfTemplate:\"premium\",onboardingCompleted:!1,numberingPrefixes:zc,numberingBaseline:ix()},Bl=e=>e.company.trim()||e.name.trim(),Eu=e=>{const a=[e.rc&&`RC : ${e.rc}`,e.patente&&`PATENTE : ${e.patente}`,e.cnss&&`CNSS : ${e.cnss}`,e.ice&&`ICE : ${e.ice}`,e.ifNumber&&`IF : ${e.ifNumber}`,e.phone&&`TEL : ${e.phone}`,e.fax&&`FAX : ${e.fax}`,e.email&&`EMAIL : ${e.email}`,e.rib&&`"
+    },
+    {
+      "offset": 719386,
+      "excerpt": "olean\"?e.stampRemoveBackground:!0,stampThreshold:typeof e.stampThreshold==\"number\"&&Number.isFinite(e.stampThreshold)&&e.stampThreshold>=0&&e.stampThreshold<=255?e.stampThreshold:45,shareSignatory:Ue(e,\"shareSignatory\"),shareMessageTemplates:Ul(e.shareMessageTemplates)?Object.fromEntries([\"DEVIS\",\"FACTURE\",\"BL\",\"BC\"].filter(h=>typeof e.shareMessageTemplates[h]==\"string\").map(h=>[h,String(e.shareMessageTemplates[h])])):{},onboardingCompleted:typeof e.onboardingCompleted==\"boolean\"?e.onboardingCompleted:a,numberingPrefixes:o};if([u.name,u.brand,u.address,u.cityLabel,u.phone,u.fax,u.email,u.ice,u.ifNumber,u.rc,u.pat"
+    },
+    {
+      "offset": 719413,
+      "excerpt": "und:!0,stampThreshold:typeof e.stampThreshold==\"number\"&&Number.isFinite(e.stampThreshold)&&e.stampThreshold>=0&&e.stampThreshold<=255?e.stampThreshold:45,shareSignatory:Ue(e,\"shareSignatory\"),shareMessageTemplates:Ul(e.shareMessageTemplates)?Object.fromEntries([\"DEVIS\",\"FACTURE\",\"BL\",\"BC\"].filter(h=>typeof e.shareMessageTemplates[h]==\"string\").map(h=>[h,String(e.shareMessageTemplates[h])])):{},onboardingCompleted:typeof e.onboardingCompleted==\"boolean\"?e.onboardingCompleted:a,numberingPrefixes:o};if([u.name,u.brand,u.address,u.cityLabel,u.phone,u.fax,u.email,u.ice,u.ifNumber,u.rc,u.patente,u.cnss,u.bankName,u.ri"
+    },
+    {
+      "offset": 719504,
+      "excerpt": "&e.stampThreshold>=0&&e.stampThreshold<=255?e.stampThreshold:45,shareSignatory:Ue(e,\"shareSignatory\"),shareMessageTemplates:Ul(e.shareMessageTemplates)?Object.fromEntries([\"DEVIS\",\"FACTURE\",\"BL\",\"BC\"].filter(h=>typeof e.shareMessageTemplates[h]==\"string\").map(h=>[h,String(e.shareMessageTemplates[h])])):{},onboardingCompleted:typeof e.onboardingCompleted==\"boolean\"?e.onboardingCompleted:a,numberingPrefixes:o};if([u.name,u.brand,u.address,u.cityLabel,u.phone,u.fax,u.email,u.ice,u.ifNumber,u.rc,u.patente,u.cnss,u.bankName,u.rib,u.legalLine,u.logoDataUrl,u.managerSignatureDataUrl,u.stampDataUrl??\"\",u.stampOriginalDat"
+    },
+    {
+      "offset": 719559,
+      "excerpt": "shold:45,shareSignatory:Ue(e,\"shareSignatory\"),shareMessageTemplates:Ul(e.shareMessageTemplates)?Object.fromEntries([\"DEVIS\",\"FACTURE\",\"BL\",\"BC\"].filter(h=>typeof e.shareMessageTemplates[h]==\"string\").map(h=>[h,String(e.shareMessageTemplates[h])])):{},onboardingCompleted:typeof e.onboardingCompleted==\"boolean\"?e.onboardingCompleted:a,numberingPrefixes:o};if([u.name,u.brand,u.address,u.cityLabel,u.phone,u.fax,u.email,u.ice,u.ifNumber,u.rc,u.patente,u.cnss,u.bankName,u.rib,u.legalLine,u.logoDataUrl,u.managerSignatureDataUrl,u.stampDataUrl??\"\",u.stampOriginalDataUrl??\"\",u.shareSignatory??\"\",u.numberingPrefixes.DEVIS"
+    },
+    {
+      "offset": 804355,
+      "excerpt": "sposition pour toute information complémentaire.\n\nCordialement,\n\n{signataire}\n{entreprise}\nTél. : {telephone}`,kA=[\"numero\",\"document\",\"objet\",\"client\",\"signataire\",\"entreprise\",\"telephone\",\"email\"],ob=(e,a)=>{const i=a.shareMessageTemplates?.[e.type]??q2(e.type),s={numero:e.number||\"BROUILLON\",document:xn(e.type).toLowerCase(),objet:e.object.trim(),client:e.client.trim(),signataire:(a.shareSignatory||a.name).trim(),entreprise:(a.brand||a.name).trim(),telephone:a.phone.trim(),email:a.email.trim()};let o=i;for(const u of kA)o=o.replaceAll(`{${u}}`,s[u]);return s.objet||(o=o.replace(/^Objet :\\s*$/gm,\"\")),s.client||"
+    },
+    {
+      "offset": 825149,
+      "excerpt": "\"div\",{className:\"share-message-field-head\",children:[f.jsx(\"strong\",{children:\"Message par défaut\"}),f.jsx(\"button\",{type:\"button\",className:\"share-template-reset\",\"aria-label\":\"Réinitialiser ce message\",onClick:()=>I({shareMessageTemplates:{...o.shareMessageTemplates,[y]:q2(y)}}),children:\"Réinitialiser\"})]}),f.jsx(\"textarea\",{\"aria-label\":\"Message par défaut (modifiable avant envoi)\",rows:10,value:o.shareMessageTemplates?.[y]??q2(y),onChange:M=>I({shareMessageTemplates:{...o.shareMessageTemplates,[y]:M.target.value}})})]}),f.jsxs(\"details\",{className:\"share-template-help\",children:[f.jsx(\"summary\",{children:\"V"
+    },
+    {
+      "offset": 825177,
+      "excerpt": "age-field-head\",children:[f.jsx(\"strong\",{children:\"Message par défaut\"}),f.jsx(\"button\",{type:\"button\",className:\"share-template-reset\",\"aria-label\":\"Réinitialiser ce message\",onClick:()=>I({shareMessageTemplates:{...o.shareMessageTemplates,[y]:q2(y)}}),children:\"Réinitialiser\"})]}),f.jsx(\"textarea\",{\"aria-label\":\"Message par défaut (modifiable avant envoi)\",rows:10,value:o.shareMessageTemplates?.[y]??q2(y),onChange:M=>I({shareMessageTemplates:{...o.shareMessageTemplates,[y]:M.target.value}})})]}),f.jsxs(\"details\",{className:\"share-template-help\",children:[f.jsx(\"summary\",{children:\"Variables automatiques\"}),f.j"
+    },
+    {
+      "offset": 825335,
+      "excerpt": "aliser ce message\",onClick:()=>I({shareMessageTemplates:{...o.shareMessageTemplates,[y]:q2(y)}}),children:\"Réinitialiser\"})]}),f.jsx(\"textarea\",{\"aria-label\":\"Message par défaut (modifiable avant envoi)\",rows:10,value:o.shareMessageTemplates?.[y]??q2(y),onChange:M=>I({shareMessageTemplates:{...o.shareMessageTemplates,[y]:M.target.value}})})]}),f.jsxs(\"details\",{className:\"share-template-help\",children:[f.jsx(\"summary\",{children:\"Variables automatiques\"}),f.jsxs(\"p\",{children:[\"{numero}\",\", \",\"{objet}\",\", \",\"{client}\",\", \",\"{document}\",\", \",\"{signataire}\",\", \",\"{entreprise}\",\", \",\"{telephone}\",\", \",\"{email}\",\". L’"
+    },
+    {
+      "offset": 825384,
+      "excerpt": "plates:{...o.shareMessageTemplates,[y]:q2(y)}}),children:\"Réinitialiser\"})]}),f.jsx(\"textarea\",{\"aria-label\":\"Message par défaut (modifiable avant envoi)\",rows:10,value:o.shareMessageTemplates?.[y]??q2(y),onChange:M=>I({shareMessageTemplates:{...o.shareMessageTemplates,[y]:M.target.value}})})]}),f.jsxs(\"details\",{className:\"share-template-help\",children:[f.jsx(\"summary\",{children:\"Variables automatiques\"}),f.jsxs(\"p\",{children:[\"{numero}\",\", \",\"{objet}\",\", \",\"{client}\",\", \",\"{document}\",\", \",\"{signataire}\",\", \",\"{entreprise}\",\", \",\"{telephone}\",\", \",\"{email}\",\". L’e-mail et le téléphone viennent des réglages soci"
+    },
+    {
+      "offset": 825412,
+      "excerpt": "plates,[y]:q2(y)}}),children:\"Réinitialiser\"})]}),f.jsx(\"textarea\",{\"aria-label\":\"Message par défaut (modifiable avant envoi)\",rows:10,value:o.shareMessageTemplates?.[y]??q2(y),onChange:M=>I({shareMessageTemplates:{...o.shareMessageTemplates,[y]:M.target.value}})})]}),f.jsxs(\"details\",{className:\"share-template-help\",children:[f.jsx(\"summary\",{children:\"Variables automatiques\"}),f.jsxs(\"p\",{children:[\"{numero}\",\", \",\"{objet}\",\", \",\"{client}\",\", \",\"{document}\",\", \",\"{signataire}\",\", \",\"{entreprise}\",\", \",\"{telephone}\",\", \",\"{email}\",\". L’e-mail et le téléphone viennent des réglages société.\"]})]})]})}),f.jsx(\"div\""
+    }
+  ],
+  "shareSignatory": [
+    {
+      "offset": 227434,
+      "excerpt": ":\"\",rc:\"\",patente:\"\",cnss:\"\",bankName:\"\",rib:\"\",legalLine:\"\",defaultVatRate:20,logoDataUrl:\"\",managerSignatureDataUrl:\"\",stampOriginalDataUrl:\"\",stampDataUrl:\"\",stampEnabled:!1,stampRemoveBackground:!0,stampThreshold:45,shareSignatory:\"\",shareMessageTemplates:{},pdfTemplate:\"premium\",onboardingCompleted:!1,numberingPrefixes:zc,numberingBaseline:ix()},Bl=e=>e.company.trim()||e.name.trim(),Eu=e=>{const a=[e.rc&&`RC : ${e.rc}`,e.patente&&`PATENTE : ${e.patente}`,e.cnss&&`CNSS : ${e.cnss}`,e.ice&&`ICE : ${e.ice}`,e.ifNumber&&`IF : ${e.ifNumber}`,e.phone&&`TEL : ${e.phone}`,e.fax&&`FAX : ${e.fax}`,e.email&&`EMAIL : ${"
+    },
+    {
+      "offset": 719348,
+      "excerpt": "nd:typeof e.stampRemoveBackground==\"boolean\"?e.stampRemoveBackground:!0,stampThreshold:typeof e.stampThreshold==\"number\"&&Number.isFinite(e.stampThreshold)&&e.stampThreshold>=0&&e.stampThreshold<=255?e.stampThreshold:45,shareSignatory:Ue(e,\"shareSignatory\"),shareMessageTemplates:Ul(e.shareMessageTemplates)?Object.fromEntries([\"DEVIS\",\"FACTURE\",\"BL\",\"BC\"].filter(h=>typeof e.shareMessageTemplates[h]==\"string\").map(h=>[h,String(e.shareMessageTemplates[h])])):{},onboardingCompleted:typeof e.onboardingCompleted==\"boolean\"?e.onboardingCompleted:a,numberingPrefixes:o};if([u.name,u.brand,u.address,u.cityLabel,u.phone,u.f"
+    },
+    {
+      "offset": 719369,
+      "excerpt": "veBackground==\"boolean\"?e.stampRemoveBackground:!0,stampThreshold:typeof e.stampThreshold==\"number\"&&Number.isFinite(e.stampThreshold)&&e.stampThreshold>=0&&e.stampThreshold<=255?e.stampThreshold:45,shareSignatory:Ue(e,\"shareSignatory\"),shareMessageTemplates:Ul(e.shareMessageTemplates)?Object.fromEntries([\"DEVIS\",\"FACTURE\",\"BL\",\"BC\"].filter(h=>typeof e.shareMessageTemplates[h]==\"string\").map(h=>[h,String(e.shareMessageTemplates[h])])):{},onboardingCompleted:typeof e.onboardingCompleted==\"boolean\"?e.onboardingCompleted:a,numberingPrefixes:o};if([u.name,u.brand,u.address,u.cityLabel,u.phone,u.fax,u.email,u.ice,u.if"
+    },
+    {
+      "offset": 719915,
+      "excerpt": ";if([u.name,u.brand,u.address,u.cityLabel,u.phone,u.fax,u.email,u.ice,u.ifNumber,u.rc,u.patente,u.cnss,u.bankName,u.rib,u.legalLine,u.logoDataUrl,u.managerSignatureDataUrl,u.stampDataUrl??\"\",u.stampOriginalDataUrl??\"\",u.shareSignatory??\"\",u.numberingPrefixes.DEVIS,u.numberingPrefixes.FACTURE,u.numberingPrefixes.BL,u.numberingPrefixes.BC].some(h=>typeof h!=\"string\")||typeof u.defaultVatRate!=\"number\"||!Number.isFinite(u.defaultVatRate)||u.defaultVatRate<0||u.defaultVatRate>100||u.pdfTemplate!==\"original\"&&u.pdfTemplate!==\"premium\"||typeof u.onboardingCompleted!=\"boolean\")throw new Error(\"Réglages société invalides"
+    },
+    {
+      "offset": 804524,
+      "excerpt": "reprise\",\"telephone\",\"email\"],ob=(e,a)=>{const i=a.shareMessageTemplates?.[e.type]??q2(e.type),s={numero:e.number||\"BROUILLON\",document:xn(e.type).toLowerCase(),objet:e.object.trim(),client:e.client.trim(),signataire:(a.shareSignatory||a.name).trim(),entreprise:(a.brand||a.name).trim(),telephone:a.phone.trim(),email:a.email.trim()};let o=i;for(const u of kA)o=o.replaceAll(`{${u}}`,s[u]);return s.objet||(o=o.replace(/^Objet :\\s*$/gm,\"\")),s.client||(o=o.replace(/^Client :\\s*$/gm,\"\")),s.telephone||(o=o.replace(/^Tél\\. :\\s*$/gm,\"\")),s.email||(o=o.replace(/^E-mail :\\s*$/gm,\"\")),o.replace(/\\n{3,}/g,`\n\n`).trim()},zA=(e,"
+    },
+    {
+      "offset": 824413,
+      "excerpt": "vant chaque envoi.\"})]}),f.jsx(kl,{eyebrow:\"Personnalisation\",title:\"Texte du message\",children:f.jsxs(\"div\",{className:\"share-settings-form\",children:[f.jsx(ja,{label:\"Nom du signataire\",children:f.jsx(\"input\",{value:o.shareSignatory??\"\",onChange:M=>I({shareSignatory:M.target.value}),placeholder:o.name||\"Votre nom\"})}),f.jsxs(\"label\",{children:[f.jsx(\"span\",{children:\"Modèle pour\"}),f.jsxs(\"select\",{value:y,onChange:M=>S(M.target.value),children:[f.jsx(\"option\",{value:\"DEVIS\",children:\"Devis\"}),f.jsx(\"option\",{value:\"FACTURE\",children:\"Facture\"}),f.jsx(\"option\",{value:\"BL\",children:\"Bon de livraison\"}),f.jsx(\"op"
+    },
+    {
+      "offset": 824447,
+      "excerpt": "{eyebrow:\"Personnalisation\",title:\"Texte du message\",children:f.jsxs(\"div\",{className:\"share-settings-form\",children:[f.jsx(ja,{label:\"Nom du signataire\",children:f.jsx(\"input\",{value:o.shareSignatory??\"\",onChange:M=>I({shareSignatory:M.target.value}),placeholder:o.name||\"Votre nom\"})}),f.jsxs(\"label\",{children:[f.jsx(\"span\",{children:\"Modèle pour\"}),f.jsxs(\"select\",{value:y,onChange:M=>S(M.target.value),children:[f.jsx(\"option\",{value:\"DEVIS\",children:\"Devis\"}),f.jsx(\"option\",{value:\"FACTURE\",children:\"Facture\"}),f.jsx(\"option\",{value:\"BL\",children:\"Bon de livraison\"}),f.jsx(\"option\",{value:\"BC\",children:\"Bon de"
+    }
+  ],
+  "toFixed(6)": [],
+  "unitPriceHT": [
+    {
+      "offset": 228052,
+      "excerpt": "${e.email}`,e.rib&&`RIB : ${e.rib}`].filter(Boolean);return a.length>0?a.join(\" · \"):e.legalLine},Fo=e=>Math.round((e+Number.EPSILON)*100)/100,bd=e=>Math.min(100,Math.max(0,Number.isFinite(e)?e:0)),V2=e=>Fo(e.quantity*e.unitPriceHT),Ws=e=>Fo(V2(e)*(1-bd(e.discountPercent)/100)),ri=e=>{const a=e.lines.reduce((p,h)=>p+Ws(h),0),s=1-bd(e.globalDiscountPercent)/100,o=Fo(a*s),u=Fo(e.lines.reduce((p,h)=>{const g=h.quantity*h.unitPriceHT*(1-bd(h.discountPercent)/100)*s;return p+g*(bd(h.vatRate)/100)},0));return{linesHT:Fo(a),globalDiscount:Fo(a-o),totalHT:o,totalVAT:u,totalTTC:Fo(o+u)}},rx=e=>{const a=[];return e.client."
+    },
+    {
+      "offset": 228254,
+      "excerpt": "=>Fo(e.quantity*e.unitPriceHT),Ws=e=>Fo(V2(e)*(1-bd(e.discountPercent)/100)),ri=e=>{const a=e.lines.reduce((p,h)=>p+Ws(h),0),s=1-bd(e.globalDiscountPercent)/100,o=Fo(a*s),u=Fo(e.lines.reduce((p,h)=>{const g=h.quantity*h.unitPriceHT*(1-bd(h.discountPercent)/100)*s;return p+g*(bd(h.vatRate)/100)},0));return{linesHT:Fo(a),globalDiscount:Fo(a-o),totalHT:o,totalVAT:u,totalTTC:Fo(o+u)}},rx=e=>{const a=[];return e.client.trim()||a.push({field:\"client\",message:\"Le client est obligatoire.\"}),e.object.trim()||a.push({field:\"object\",message:\"L’objet est obligatoire.\"}),(!e.date||Number.isNaN(new Date(`${e.date}T12:00:00`).g"
+    },
+    {
+      "offset": 229487,
+      "excerpt": "le ${s+1}`;i.designation.trim()||a.push({field:`lines.${s}.designation`,message:`${o} : désignation obligatoire.`}),i.quantity>0||a.push({field:`lines.${s}.quantity`,message:`${o} : quantité supérieure à 0 requise.`}),i.unitPriceHT<0&&a.push({field:`lines.${s}.unitPriceHT`,message:`${o} : prix négatif interdit.`}),(i.vatRate<0||i.vatRate>100)&&a.push({field:`lines.${s}.vatRate`,message:`${o} : TVA entre 0 et 100 %.`}),((i.discountPercent??0)<0||(i.discountPercent??0)>100)&&a.push({field:`lines.${s}.discountPercent`,message:`${o} : remise entre 0 et 100 %.`})}),a},yd=[\"zéro\",\"un\",\"deux\",\"trois\",\"quatre\",\"cinq\",\"si"
+    },
+    {
+      "offset": 229528,
+      "excerpt": "field:`lines.${s}.designation`,message:`${o} : désignation obligatoire.`}),i.quantity>0||a.push({field:`lines.${s}.quantity`,message:`${o} : quantité supérieure à 0 requise.`}),i.unitPriceHT<0&&a.push({field:`lines.${s}.unitPriceHT`,message:`${o} : prix négatif interdit.`}),(i.vatRate<0||i.vatRate>100)&&a.push({field:`lines.${s}.vatRate`,message:`${o} : TVA entre 0 et 100 %.`}),((i.discountPercent??0)<0||(i.discountPercent??0)>100)&&a.push({field:`lines.${s}.discountPercent`,message:`${o} : remise entre 0 et 100 %.`})}),a},yd=[\"zéro\",\"un\",\"deux\",\"trois\",\"quatre\",\"cinq\",\"six\",\"sept\",\"huit\",\"neuf\",\"dix\",\"onze\",\"dou"
+    },
+    {
+      "offset": 231815,
+      "excerpt": ",globalDiscountPercent:0,dueDate:\"\",paymentMethod:\"UNSPECIFIED\",payments:[],status:\"DRAFT\",finalizedAt:\"\",paidAt:\"\",cancelledAt:\"\",sourceDocumentId:i,lines:[{id:crypto.randomUUID(),designation:\"\",unit:\"Pièce\",quantity:1,unitPriceHT:0,vatRate:a,discountPercent:0}],createdAt:s.toISOString(),updatedAt:s.toISOString()}},xn=e=>e===\"FACTURE\"?\"Facture\":e===\"DEVIS\"?\"Devis\":e===\"BL\"?\"Bon de livraison\":\"Bon de commande\",Yd=e=>e===\"FINALIZED\"?\"Finalisé\":e===\"PAID\"?\"Payé\":e===\"CANCELLED\"?\"Annulé\":\"Brouillon\",lx=[\"DEVIS\",\"FACTURE\",\"BL\",\"BC\"],ox=(e,a)=>{const i=Number(e.date.slice(0,4)),s=e.status===\"FINALIZED\"||e.status===\"PA"
+    },
+    {
+      "offset": 656125,
+      "excerpt": "nt(\"helvetica\",\"normal\"),e.setTextColor(102,114,106),e.setFontSize(6),i&&e.text(e.splitTextToSize(i,170),15,282)},XS=e=>e.lines.map(a=>{const i=[a.designation||\"—\",a.unit||\"—\",String(a.quantity)];return Lu(e)?[...i,Uo(a.unitPriceHT),bu(Ws(a))]:i}),ZS=e=>e.lines.map(a=>{const i=a.discountPercent??0,o=[i>0?`${a.designation||\"—\"}\nRemise ${String(i).replace(\".\",\",\")} %`:a.designation||\"—\",a.unit||\"—\",String(a.quantity)];return Lu(e)?[...o,Uo(a.unitPriceHT),bu(Ws(a))]:o}),Ly=e=>Lu(e)?[[\"DÉSIGNATION\",\"UNITÉ\",\"QUANTITÉ\",\"PRIX UNITAIRE HT\",\"PRIX TOTAL HT\"]]:[[\"DÉSIGNATION\",\"UNITÉ\",\"QUANTITÉ\"]],Yc=e=>e.setTextColor(24,24,"
+    },
+    {
+      "offset": 656349,
+      "excerpt": "PriceHT),bu(Ws(a))]:i}),ZS=e=>e.lines.map(a=>{const i=a.discountPercent??0,o=[i>0?`${a.designation||\"—\"}\nRemise ${String(i).replace(\".\",\",\")} %`:a.designation||\"—\",a.unit||\"—\",String(a.quantity)];return Lu(e)?[...o,Uo(a.unitPriceHT),bu(Ws(a))]:o}),Ly=e=>Lu(e)?[[\"DÉSIGNATION\",\"UNITÉ\",\"QUANTITÉ\",\"PRIX UNITAIRE HT\",\"PRIX TOTAL HT\"]]:[[\"DÉSIGNATION\",\"UNITÉ\",\"QUANTITÉ\"]],Yc=e=>e.setTextColor(24,24,24),$S=(e,a,i)=>{Yc(e),e.setFont(\"helvetica\",\"normal\"),e.setFontSize(a.type===\"BL\"?18:18.5);const s=xn(a.type).toUpperCase();\"setCharSpace\"in e&&e.setCharSpace(1.25),e.text(s,13,18),\"setCharSpace\"in e&&e.setCharSpace(0),e.se"
+    },
+    {
+      "offset": 659374,
+      "excerpt": ",i+h,7.1,!0)}),a.lines.forEach((_,L)=>{const F=i+h+L*g,E=F+g;Lc(e,_.designation||\"—\",u[0],u[1],F,E,7.1,!0),Lc(e,_.unit||\"—\",u[1],u[2],F,E,7.1,!0),Lc(e,String(_.quantity),u[2],u[3],F,E,7.2,!0),s&&(Lc(e,Number.isInteger(_.unitPriceHT)?Br(_.unitPriceHT):Uo(_.unitPriceHT),u[3],u[4],F,E,7.2,!0),Lc(e,Br(Ws(_)),u[4],u[5],F,E,7.2,!0))}),s){e.setFont(\"helvetica\",\"bold\"),e.setFontSize(8.8),Yc(e);let _=A+22;const L=J2(a);L>0&&(e.text(`REMISES LIGNES : ${Br(L)}`,92,_),_+=6),o.globalDiscount>0&&(e.text(`REMISE GLOBALE : ${Br(o.globalDiscount)}`,92,_),_+=6),e.text(`TOTAL HT : ${Br(o.totalHT)}`,92,_),e.text(`${K2(a)} : ${Br(o.t"
+    },
+    {
+      "offset": 659392,
+      "excerpt": "ines.forEach((_,L)=>{const F=i+h+L*g,E=F+g;Lc(e,_.designation||\"—\",u[0],u[1],F,E,7.1,!0),Lc(e,_.unit||\"—\",u[1],u[2],F,E,7.1,!0),Lc(e,String(_.quantity),u[2],u[3],F,E,7.2,!0),s&&(Lc(e,Number.isInteger(_.unitPriceHT)?Br(_.unitPriceHT):Uo(_.unitPriceHT),u[3],u[4],F,E,7.2,!0),Lc(e,Br(Ws(_)),u[4],u[5],F,E,7.2,!0))}),s){e.setFont(\"helvetica\",\"bold\"),e.setFontSize(8.8),Yc(e);let _=A+22;const L=J2(a);L>0&&(e.text(`REMISES LIGNES : ${Br(L)}`,92,_),_+=6),o.globalDiscount>0&&(e.text(`REMISE GLOBALE : ${Br(o.globalDiscount)}`,92,_),_+=6),e.text(`TOTAL HT : ${Br(o.totalHT)}`,92,_),e.text(`${K2(a)} : ${Br(o.totalVAT)}`,92,_+8)"
+    },
+    {
+      "offset": 659410,
+      "excerpt": "=>{const F=i+h+L*g,E=F+g;Lc(e,_.designation||\"—\",u[0],u[1],F,E,7.1,!0),Lc(e,_.unit||\"—\",u[1],u[2],F,E,7.1,!0),Lc(e,String(_.quantity),u[2],u[3],F,E,7.2,!0),s&&(Lc(e,Number.isInteger(_.unitPriceHT)?Br(_.unitPriceHT):Uo(_.unitPriceHT),u[3],u[4],F,E,7.2,!0),Lc(e,Br(Ws(_)),u[4],u[5],F,E,7.2,!0))}),s){e.setFont(\"helvetica\",\"bold\"),e.setFontSize(8.8),Yc(e);let _=A+22;const L=J2(a);L>0&&(e.text(`REMISES LIGNES : ${Br(L)}`,92,_),_+=6),o.globalDiscount>0&&(e.text(`REMISE GLOBALE : ${Br(o.globalDiscount)}`,92,_),_+=6),e.text(`TOTAL HT : ${Br(o.totalHT)}`,92,_),e.text(`${K2(a)} : ${Br(o.totalVAT)}`,92,_+8),e.setFontSize(9.2"
+    },
+    {
+      "offset": 686191,
+      "excerpt": "xp(String.raw`(${Jv})\\s+([^,;.]+?)\\s+(?:à|a)\\s+(${Jv})\\s*(?:mad|dhs?|dirhams?)`,\"gi\");for(const v of i.matchAll(g)){const y=P2(v[1]),S=P2(v[3]);y===null||S===null||h.push({designation:v[2].trim(),unit:\"Unité\",quantity:y,unitPriceHT:S,vatRate:p,discountPercent:0})}if(h.length===0){const v=kc(i,[\"désignation\",\"designation\"])??kc(i,[\"article\"]),y=h2(i,[\"quantité\",\"quantite\",\"qte\",\"qté\"]),S=h2(i,[\"prix unitaire\",\"prix unité\",\"prix unite\",\"pu\"]);v&&y!==null&&S!==null&&h.push({designation:v,unit:\"Unité\",quantity:y,unitPriceHT:S,vatRate:p,discountPercent:0})}return{source:{kind:\"TEXT\",name:\"Message vocal\"},client:{name:"
+    },
+    {
+      "offset": 686485,
+      "excerpt": "[\"désignation\",\"designation\"])??kc(i,[\"article\"]),y=h2(i,[\"quantité\",\"quantite\",\"qte\",\"qté\"]),S=h2(i,[\"prix unitaire\",\"prix unité\",\"prix unite\",\"pu\"]);v&&y!==null&&S!==null&&h.push({designation:v,unit:\"Unité\",quantity:y,unitPriceHT:S,vatRate:p,discountPercent:0})}return{source:{kind:\"TEXT\",name:\"Message vocal\"},client:{name:s??null},object:o??\"Devis dicté vocalement\",currency:\"MAD\",lines:h}},KN=1,JN={designation:[\"designation\",\"désignation\",\"libelle\",\"libellé\",\"article\",\"description\",\"produit\",\"service\"],unit:[\"unit\",\"unite\",\"unité\",\"u\"],quantity:[\"quantity\",\"quantite\",\"quantité\",\"qte\",\"qté\",\"qty\"],unitPriceHT:[\""
+    }
+  ]
+}

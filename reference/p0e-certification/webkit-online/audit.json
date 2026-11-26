@@ -1,0 +1,630 @@
+{
+  "report": [
+    {
+      "name": "ocr-review",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\nSOURCE\nIMAGE\nsynthetic-ocr.png\nLIGNES\n1\ndétectées\nÀ VÉRIFIER\n0\nchamp\nREVUE CIBLÉE\nChamps et cohérence financière\nChanger de source\nVérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nTotaux concordants · vérifiez les champs avant de continuer.\n\nVoir le texte extrait du document\nVoir le document original (local)\n\nOCR : comparez impérativement les données reconnues avec le document original. Les totaux concordants ne prouvent pas une lecture parfaite.\n\nClient\nObjet\nArticle 1\nSupprimer\nFusionner avec suivant\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRétablir les lignes détectées\n\nRemise globale : 0 %\n\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n200,00\n200,00\n✓\nTVA\n20,00\n20,00\n✓\nTTC\n220,00\n220,00\n✓\n10 %\n20.00\n20.00\n✓\n\nOCR automatique : vérifier les champs à faible confiance avant génération.\n\nRecommencer\nValider les corrections",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 46,
+          "h": 46
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 366,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Changer de source",
+          "aria": null,
+          "w": 116,
+          "h": 40
+        },
+        {
+          "text": "Supprimer",
+          "aria": "Supprimer article 1",
+          "w": 81,
+          "h": 44
+        },
+        {
+          "text": "Fusionner avec suivant",
+          "aria": "Fusionner article 1 avec suivant",
+          "w": 150,
+          "h": 44
+        },
+        {
+          "text": "Rétablir les lignes détectées",
+          "aria": null,
+          "w": 350,
+          "h": 44
+        },
+        {
+          "text": "Recommencer",
+          "aria": null,
+          "w": 152,
+          "h": 48
+        },
+        {
+          "text": "Valider les corrections",
+          "aria": null,
+          "w": 189,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "C:\\fakepath\\synthetic-ocr.png",
+          "labels": [],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "CLIENT OCR TEST",
+          "labels": [
+            "Client"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE SYNTHETIQUE",
+          "labels": [
+            "Objet"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE A",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "2",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "100",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "10",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "ocr-ready",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\n✓\nTEXTE OCR CONTRÔLÉ\nCLIENT OCR TEST\n\nARTICLE SYNTHETIQUE\n\nLIGNES\n1\nTOTAL HT CALCULÉ\n200,00 MAD\n\nOCR automatique : vérifier les champs à faible confiance avant génération.\n\nRecommencer\nCréer le devis",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 46,
+          "h": 46
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 366,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Recommencer",
+          "aria": null,
+          "w": 152,
+          "h": 48
+        },
+        {
+          "text": "Créer le devis",
+          "aria": null,
+          "w": 189,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "C:\\fakepath\\synthetic-ocr.png",
+          "labels": [],
+          "aria": null
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "ocr-created",
+      "body": "Devis importé en brouillon\nDevis\nBrouillon\nN° document\nDate\nAfficher sur PDF\nDESTINATAIRE\nClient\n+ Mémoriser\nDESCRIPTION\nObjet\n\nCONTENU\nArticles\nAjouter\n01\nArticle\nDésignation\nUnité\nQté\nHT\nTTC\nPU HT\nTVA %\nRemise %\nTotal HT après remise\n200,00 MAD\nTotal lignes HT\n200,00 MAD\nRemise globale %\nTotal HT\n200,00 MAD\nTVA\n20,00 MAD\nTotal TTC\n220,00 MAD\nMONTANT EN LETTRES\n\nDEUX CENT VINGT DIRHAMS\n\nCréer depuis ce devis\n→ Facture\n→ BL\nAperçu PDF\nEnregistrer\nFinaliser",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Retour",
+          "w": 48,
+          "h": 48
+        },
+        {
+          "text": "+ Mémoriser",
+          "aria": null,
+          "w": 127,
+          "h": 44
+        },
+        {
+          "text": "Ajouter",
+          "aria": null,
+          "w": 92,
+          "h": 44
+        },
+        {
+          "text": "HT",
+          "aria": null,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "TTC",
+          "aria": null,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "→ Facture",
+          "aria": null,
+          "w": 162,
+          "h": 52
+        },
+        {
+          "text": "→ BL",
+          "aria": null,
+          "w": 162,
+          "h": 52
+        },
+        {
+          "text": "Aperçu PDF",
+          "aria": null,
+          "w": 101,
+          "h": 58
+        },
+        {
+          "text": "Enregistrer",
+          "aria": null,
+          "w": 140,
+          "h": 58
+        },
+        {
+          "text": "Finaliser",
+          "aria": null,
+          "w": 101,
+          "h": 58
+        }
+      ],
+      "fields": [
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Attribué à la finalisation",
+          "labels": [
+            "N° document"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "2026-11-26",
+          "labels": [
+            "Date"
+          ],
+          "aria": null
+        },
+        {
+          "type": "checkbox",
+          "placeholder": "",
+          "value": "on",
+          "labels": [
+            "Afficher sur PDF"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "Nom du client ou organisme",
+          "value": "CLIENT OCR TEST",
+          "labels": [
+            ""
+          ],
+          "aria": null
+        },
+        {
+          "type": "textarea",
+          "placeholder": "Objet du document",
+          "value": "ARTICLE SYNTHETIQUE",
+          "labels": [],
+          "aria": null
+        },
+        {
+          "type": "textarea",
+          "placeholder": "Prestation ou article",
+          "value": "ARTICLE A",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "2",
+          "labels": [
+            "Qté"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "100",
+          "labels": [
+            "PU HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "10",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            ""
+          ],
+          "aria": null
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    }
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "requests": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/parser-safety.mjs",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/sw.js",
+      "status": 200
+    },
+    {
+      "path": "/workbox-9c191d2f.js",
+      "status": 200
+    },
+    {
+      "path": "/index.html",
+      "status": 200
+    },
+    {
+      "path": "/f2-runtime.html",
+      "status": 200
+    },
+    {
+      "path": "/assets/xlsx-YQ4lDkt_.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/purify.es-DlXLPG5w.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CevBI0zc.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf-DMRcuM1e.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index.es-CAvsNH4v.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-D5eN1MGw.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BzNb7kjQ.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjsHelpers-CE1G-McA.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "status": 200
+    },
+    {
+      "path": "/apple-touch-icon.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-512.png",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/parser-safety.mjs",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CHFwMXne.mjs",
+      "status": 200
+    },
+    {
+      "path": "/ocr/worker.min.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm",
+      "status": 200
+    },
+    {
+      "path": "/ocr/fra.traineddata.gz",
+      "status": 200
+    },
+    {
+      "path": "/ocr/eng.traineddata.gz",
+      "status": 200
+    }
+  ]
+}

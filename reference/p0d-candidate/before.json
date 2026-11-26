@@ -1,0 +1,1031 @@
+{
+  "report": [
+    {
+      "name": "review-390",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\nSOURCE\nPDF\nmerge-identical.pdf\nLIGNES\n3\ndétectées\nÀ VÉRIFIER\n0\nchamp\nREVUE CIBLÉE\nChamps et cohérence financière\nChanger de source\nVérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nTotaux concordants · vérifiez les champs avant de continuer.\n\nVoir le texte extrait du document\nClient\nObjet\nArticle 1\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 3\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n550,00\n550,00\n✓\nTVA\n60,00\n60,00\n✓\nTTC\n610,00\n610,00\n✓\nRecommencer\nValider les corrections",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 46,
+          "h": 46
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 366,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 179,
+          "h": 134
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 366,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 60,
+          "h": 60
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 134,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Changer de source",
+          "aria": null,
+          "w": 116,
+          "h": 40
+        },
+        {
+          "text": "Recommencer",
+          "aria": null,
+          "w": 152,
+          "h": 48
+        },
+        {
+          "text": "Valider les corrections",
+          "aria": null,
+          "w": 189,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "C:\\fakepath\\merge-identical.pdf",
+          "labels": [],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "CLIENT P0B",
+          "labels": [
+            "Client"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "TEST MIXTE P0B",
+          "labels": [
+            "Objet"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE A",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "2",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "100",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "10",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE A",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "3",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "100",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "10",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE B",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "1",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "50",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "20",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        }
+      ],
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "name": "review-430",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\nSOURCE\nPDF\nmerge-identical.pdf\nLIGNES\n3\ndétectées\nÀ VÉRIFIER\n0\nchamp\nREVUE CIBLÉE\nChamps et cohérence financière\nChanger de source\nVérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nTotaux concordants · vérifiez les champs avant de continuer.\n\nVoir le texte extrait du document\nClient\nObjet\nArticle 1\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 3\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n550,00\n550,00\n✓\nTVA\n60,00\n60,00\n✓\nTTC\n610,00\n610,00\n✓\nRecommencer\nValider les corrections",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 50,
+          "h": 50
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 402,
+          "h": 56
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 402,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 197,
+          "h": 139
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 197,
+          "h": 139
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 197,
+          "h": 139
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 197,
+          "h": 139
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 402,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 152,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 62,
+          "h": 62
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 152,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Changer de source",
+          "aria": null,
+          "w": 122,
+          "h": 40
+        },
+        {
+          "text": "Recommencer",
+          "aria": null,
+          "w": 169,
+          "h": 48
+        },
+        {
+          "text": "Valider les corrections",
+          "aria": null,
+          "w": 212,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "C:\\fakepath\\merge-identical.pdf",
+          "labels": [],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "CLIENT P0B",
+          "labels": [
+            "Client"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "TEST MIXTE P0B",
+          "labels": [
+            "Objet"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE A",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "2",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "100",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "10",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE A",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "3",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "100",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "10",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE B",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "1",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "50",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "20",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        }
+      ],
+      "width": 430,
+      "scrollWidth": 430
+    },
+    {
+      "name": "review-768",
+      "body": "FACTEA\n\nTableau de bord\n\nSimple. Rapide. Professionnel.\n\nRechercher un document…\nClients & catalogue\nGérer vos fiches réutilisables\nAPERÇU\nVos documents\nCette année\n0\nDevis\n0 MAD\n0\nFacture\n0 MAD\n0\nBon de livraison\n0 MAD\n0\nBon de commande\n0 MAD\nACTIVITÉ\nDocuments récents\nVoir tout\nCréer le premier document\nDevis, facture, BL ou bon de commande.\nDonnées locales · hors ligne\nAccueil\nHistorique\n×\nINPUT → DEVIS\nImporter un devis\n\nLecture et correction sur cet appareil\n\nLOCAL\nSOURCE\nPDF\nmerge-identical.pdf\nLIGNES\n3\ndétectées\nÀ VÉRIFIER\n0\nchamp\nREVUE CIBLÉE\nChamps et cohérence financière\nChanger de source\nVérifier tous les articles\n\nComparez chaque article avec le document source. Les trois totaux doivent correspondre.\n\nTotaux concordants · vérifiez les champs avant de continuer.\n\nVoir le texte extrait du document\nClient\nObjet\nArticle 1\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 2\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nArticle 3\nDésignation\nUnité\nQuantité\nPrix unitaire HT\nTVA %\nRemise %\nRapprochement source / calcul (MAD)\nSource\nCalcul\nÉtat\nHT\n550,00\n550,00\n✓\nTVA\n60,00\n60,00\n✓\nTTC\n610,00\n610,00\n✓\nRecommencer\nValider les corrections",
+      "buttons": [
+        {
+          "text": "",
+          "aria": "Réglages",
+          "w": 50,
+          "h": 50
+        },
+        {
+          "text": "Rechercher un document…",
+          "aria": null,
+          "w": 664,
+          "h": 56
+        },
+        {
+          "text": "Clients & catalogue\nGérer vos fiches réutilisables",
+          "aria": null,
+          "w": 664,
+          "h": 54
+        },
+        {
+          "text": "0\nDevis\n0 MAD",
+          "aria": null,
+          "w": 158,
+          "h": 144
+        },
+        {
+          "text": "0\nFacture\n0 MAD",
+          "aria": null,
+          "w": 158,
+          "h": 144
+        },
+        {
+          "text": "0\nBon de livraison\n0 MAD",
+          "aria": null,
+          "w": 158,
+          "h": 144
+        },
+        {
+          "text": "0\nBon de commande\n0 MAD",
+          "aria": null,
+          "w": 158,
+          "h": 144
+        },
+        {
+          "text": "Voir tout",
+          "aria": null,
+          "w": 62,
+          "h": 44
+        },
+        {
+          "text": "Créer le premier document\nDevis, facture, BL ou bon de commande.",
+          "aria": null,
+          "w": 664,
+          "h": 151
+        },
+        {
+          "text": "Accueil",
+          "aria": null,
+          "w": 155,
+          "h": 56
+        },
+        {
+          "text": "",
+          "aria": "Nouveau document",
+          "w": 62,
+          "h": 62
+        },
+        {
+          "text": "Historique",
+          "aria": null,
+          "w": 155,
+          "h": 56
+        },
+        {
+          "text": "×",
+          "aria": "Fermer",
+          "w": 45,
+          "h": 45
+        },
+        {
+          "text": "Changer de source",
+          "aria": null,
+          "w": 122,
+          "h": 40
+        },
+        {
+          "text": "Recommencer",
+          "aria": null,
+          "w": 232,
+          "h": 48
+        },
+        {
+          "text": "Valider les corrections",
+          "aria": null,
+          "w": 289,
+          "h": 48
+        }
+      ],
+      "fields": [
+        {
+          "type": "file",
+          "placeholder": "",
+          "value": "C:\\fakepath\\merge-identical.pdf",
+          "labels": [],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "CLIENT P0B",
+          "labels": [
+            "Client"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "TEST MIXTE P0B",
+          "labels": [
+            "Objet"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE A",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "2",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "100",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "10",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE A",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "3",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "100",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "10",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "ARTICLE B",
+          "labels": [
+            "Désignation"
+          ],
+          "aria": null
+        },
+        {
+          "type": "text",
+          "placeholder": "",
+          "value": "Pièce",
+          "labels": [
+            "Unité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "1",
+          "labels": [
+            "Quantité"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "50",
+          "labels": [
+            "Prix unitaire HT"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "20",
+          "labels": [
+            "TVA %"
+          ],
+          "aria": null
+        },
+        {
+          "type": "number",
+          "placeholder": "",
+          "value": "0",
+          "labels": [
+            "Remise %"
+          ],
+          "aria": null
+        }
+      ],
+      "width": 768,
+      "scrollWidth": 768
+    }
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "requests": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/assets/parser-safety.mjs",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/sw.js",
+      "status": 200
+    },
+    {
+      "path": "/workbox-9c191d2f.js",
+      "status": 200
+    },
+    {
+      "path": "/index.html",
+      "status": 200
+    },
+    {
+      "path": "/f2-runtime.html",
+      "status": 200
+    },
+    {
+      "path": "/assets/xlsx-YQ4lDkt_.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/purify.es-DlXLPG5w.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CevBI0zc.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf-DMRcuM1e.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index.es-CAvsNH4v.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-D5eN1MGw.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-CiLDXyAS.css",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BzNb7kjQ.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-BQBO3n5-.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjsHelpers-CE1G-McA.js",
+      "status": 200
+    },
+    {
+      "path": "/assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "status": 200
+    },
+    {
+      "path": "/apple-touch-icon.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-192.png",
+      "status": 200
+    },
+    {
+      "path": "/pwa-512.png",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/assets/parser-safety.mjs",
+      "status": 200
+    },
+    {
+      "path": "/assets/pdf.worker.min-CHFwMXne.mjs",
+      "status": 200
+    },
+    {
+      "path": "/ocr/worker.min.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm.js",
+      "status": 200
+    },
+    {
+      "path": "/ocr/tesseract-core-lstm.wasm",
+      "status": 200
+    },
+    {
+      "path": "/ocr/fra.traineddata.gz",
+      "status": 200
+    },
+    {
+      "path": "/ocr/eng.traineddata.gz",
+      "status": 200
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "facture-pwa",
+  "version": 3,
+  "stores": {
+    "catalog": {
+      "keyPath": "id"
+    },
+    "clients": {
+      "keyPath": "id"
+    },
+    "counters": {
+      "keyPath": "key"
+    },
+    "documents": {
+      "keyPath": "id"
+    },
+    "settings": {
+      "keyPath": null
+    }
+  }
+}

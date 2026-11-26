@@ -1,0 +1,112 @@
+﻿[
+    {
+        "path":  "apple-touch-icon.png",
+        "bytes":  11443,
+        "sha256":  "34ffea830c8da7fbb7ecc720f64efd395f34c6fa988ca7e7a28b5ee9abc9383c"
+    },
+    {
+        "path":  "f2-runtime.html",
+        "bytes":  325,
+        "sha256":  "ffa9c04f9f9d0e504dce71c60d71ce8561045eec14c90063ec8c3538818fe675"
+    },
+    {
+        "path":  "index.html",
+        "bytes":  965,
+        "sha256":  "bc60692330821743fb72693351e576f15626a79a55fd9ffed1399b35e30e21ec"
+    },
+    {
+        "path":  "manifest.webmanifest",
+        "bytes":  545,
+        "sha256":  "501a0bedee07ea3677fe89882e96a9a2c53fd6dec5c5ee1f907cd94187fa41f7"
+    },
+    {
+        "path":  "pwa-192.png",
+        "bytes":  12400,
+        "sha256":  "dca07d03a3496fba31091f7a9b67fc255f27775a05128ef7bf6127a92e9a954e"
+    },
+    {
+        "path":  "pwa-512.png",
+        "bytes":  33488,
+        "sha256":  "57e5d4746d1157a79002f3c7c3025bb541f52d7cc7cdfb95cde467c8d5d6dd82"
+    },
+    {
+        "path":  "sw.js",
+        "bytes":  1886,
+        "sha256":  "9c7fe8d903d7d6ecce9b3956a8ebae6d9aac85481f30de93634c3e4b54a4b83c"
+    },
+    {
+        "path":  "workbox-9c191d2f.js",
+        "bytes":  15112,
+        "sha256":  "04b086f1b2f4215ee4b659a7bc9c76162894abdb43fa876247bc7c0bd6fd1c37"
+    },
+    {
+        "path":  "assets/html2canvas.esm-DXEQVQnt.js",
+        "bytes":  201041,
+        "sha256":  "7b07a9ca175c614e8e7de447198d35b0d161dd50db2c63b5f7fd6ea0e1e876f2"
+    },
+    {
+        "path":  "assets/index-BQBO3n5-.js",
+        "bytes":  843019,
+        "sha256":  "4b081d4ad0c6c0731722a4dd820523500bd31b9d002c6e1283a065e2839cd954"
+    },
+    {
+        "path":  "assets/index-BzNb7kjQ.js",
+        "bytes":  394986,
+        "sha256":  "81421bbfb4ef1e5e9ba7c1f2bd5bf3016cfc74ef4d657f99d614b57daee5dbc6"
+    },
+    {
+        "path":  "assets/index-CiLDXyAS.css",
+        "bytes":  114836,
+        "sha256":  "5ba3de26bd47b758180b0c5ef54fc84defa45f017e5962ae00e7f586e6967dc5"
+    },
+    {
+        "path":  "assets/index-D5eN1MGw.js",
+        "bytes":  15739,
+        "sha256":  "e10c9b76a069e3c29585e0ee61a6a43d62071575306888e89f6ce0434234879f"
+    },
+    {
+        "path":  "assets/index.es-CAvsNH4v.js",
+        "bytes":  158973,
+        "sha256":  "79cdd5d1d8b322c4a7d50bf8eba8af35c32bfa7abb2999be418d45f7106db5dc"
+    },
+    {
+        "path":  "assets/pdf-DMRcuM1e.js",
+        "bytes":  434003,
+        "sha256":  "5f3f37e5052c93a74549a9ab5c9c6e9c3c20fc4165bbba88f67af2186cfa9674"
+    },
+    {
+        "path":  "assets/pdf.worker.min-CevBI0zc.js",
+        "bytes":  68,
+        "sha256":  "33579a7b28eb6817de432090883873de1dd3550897be65fd7e404d6a68b629b3"
+    },
+    {
+        "path":  "assets/pdf.worker.min-CHFwMXne.mjs",
+        "bytes":  1262398,
+        "sha256":  "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3"
+    },
+    {
+        "path":  "assets/purify.es-DlXLPG5w.js",
+        "bytes":  29622,
+        "sha256":  "76a47a882a06647c3e7b26e99edf2adf0d493f1a15ce6ad10dda8bd28af1013b"
+    },
+    {
+        "path":  "assets/workbox-window.prod.es5-BBnX5xw4.js",
+        "bytes":  5748,
+        "sha256":  "cadd21be4a88598a4dec91a26a025df0a5790ff6baec54a884e401c3f5c95557"
+    },
+    {
+        "path":  "assets/xlsx-YQ4lDkt_.js",
+        "bytes":  499540,
+        "sha256":  "641458ad92d6b9c702268ddafc2acc96ebbd06f7bc0e851ee5384e32837ae630"
+    },
+    {
+        "path":  "assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+        "bytes":  239,
+        "sha256":  "590ab8057bc032c3e14f9f1a76aaeffd01da609413fb12888819ca0433c1fae9"
+    },
+    {
+        "path":  "assets/_commonjsHelpers-CE1G-McA.js",
+        "bytes":  755,
+        "sha256":  "df711f06c8ecd70bc0a4c0a00936e7be2473fef133ba86c470caaed4bd438455"
+    }
+]

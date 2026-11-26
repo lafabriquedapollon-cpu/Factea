@@ -1,0 +1,28 @@
+{
+  "text": "FACTEA\tDEVIS\nBrouillon — numéro à la finalisation\n2026-11-26\nClient : CLIENT TEST\nObjet : Objet test\nDÉSIGNATION\tUNITÉ\tQTÉ\tPU HT\tTVA %\tRemise %\tTOTAL HT\nARTICLE SYNTHETIQUE\tPièce\t300\t218,181818\t10\t0\t65 454,55\nTotal lignes HT\t65 454,55 MAD\nRemise globale %\t0 %\nRemise globale (MAD)\t0,00 MAD\nTotal HT\t65 454,55 MAD\nTotal TVA\t6 545,45 MAD\nTotal TTC\t72 000,00 MAD\nLe client\tLe gérant\nPage 1 / 1",
+  "raw": {
+    "source": {
+      "kind": "PDF",
+      "name": "reconstruction.pdf"
+    },
+    "client": {
+      "name": "CLIENT TEST"
+    },
+    "object": "Objet test",
+    "date": "2026-11-26",
+    "currency": "MAD",
+    "lines": [
+      {
+        "designation": "ARTICLE SYNTHETIQUE",
+        "unit": "Pièce",
+        "quantity": 300,
+        "unitPriceHT": 218.181818,
+        "vatRate": 10,
+        "discountPercent": 0
+      }
+    ],
+    "globalDiscountPercent": 0
+  },
+  "issues": [],
+  "status": "READY"
+}

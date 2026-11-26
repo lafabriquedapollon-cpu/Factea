@@ -1,0 +1,853 @@
+{
+  "pass": true,
+  "before": {
+    "version": 3,
+    "stores": {
+      "catalog": {
+        "keyPath": "id",
+        "keys": [],
+        "values": []
+      },
+      "clients": {
+        "keyPath": "id",
+        "keys": [],
+        "values": []
+      },
+      "counters": {
+        "keyPath": "key",
+        "keys": [],
+        "values": []
+      },
+      "documents": {
+        "keyPath": "id",
+        "keys": [
+          "fdbc8533-6807-49f3-803f-90aad636db38"
+        ],
+        "values": [
+          {
+            "id": "fdbc8533-6807-49f3-803f-90aad636db38",
+            "type": "DEVIS",
+            "number": "",
+            "date": "2026-11-26",
+            "showDateOnPdf": true,
+            "client": "CLIENT SYNTHETIQUE",
+            "clientId": "",
+            "clientAddress": "",
+            "clientIce": "",
+            "clientIfNumber": "",
+            "object": "TEST RECUPERATION",
+            "blShowPrices": false,
+            "globalDiscountPercent": 0,
+            "dueDate": "",
+            "paymentMethod": "UNSPECIFIED",
+            "payments": [],
+            "status": "DRAFT",
+            "finalizedAt": "",
+            "paidAt": "",
+            "cancelledAt": "",
+            "sourceDocumentId": "",
+            "lines": [
+              {
+                "id": "0fa7ef38-d6fe-4d3f-b2ce-096e7545d278",
+                "designation": "ARTICLE SYNTHETIQUE",
+                "unit": "Pièce",
+                "quantity": 300,
+                "unitPriceHT": 218.181818,
+                "vatRate": 10,
+                "discountPercent": 0
+              }
+            ],
+            "createdAt": "2026-11-26T10:37:35.484Z",
+            "updatedAt": "2026-11-26T10:37:36.470Z"
+          }
+        ]
+      },
+      "settings": {
+        "keyPath": null,
+        "keys": [
+          "company"
+        ],
+        "values": [
+          {
+            "name": "FACTEA TEST SYNTHETIQUE",
+            "brand": "",
+            "address": "Adresse fictive 1, TEST",
+            "cityLabel": "",
+            "phone": "",
+            "fax": "",
+            "email": "",
+            "ice": "",
+            "ifNumber": "",
+            "rc": "",
+            "patente": "",
+            "cnss": "",
+            "bankName": "",
+            "rib": "",
+            "legalLine": "",
+            "defaultVatRate": 20,
+            "logoDataUrl": "",
+            "managerSignatureDataUrl": "",
+            "stampOriginalDataUrl": "",
+            "stampDataUrl": "",
+            "stampEnabled": false,
+            "stampRemoveBackground": true,
+            "stampThreshold": 45,
+            "shareSignatory": "",
+            "shareMessageTemplates": {},
+            "pdfTemplate": "premium",
+            "onboardingCompleted": true,
+            "numberingPrefixes": {
+              "DEVIS": "DEV",
+              "FACTURE": "F",
+              "BL": "BL",
+              "BC": "BC"
+            },
+            "numberingBaseline": {
+              "year": 2026,
+              "lastUsed": {
+                "DEVIS": 0,
+                "FACTURE": 0,
+                "BL": 0,
+                "BC": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "after": {
+    "version": 3,
+    "stores": {
+      "catalog": {
+        "keyPath": "id",
+        "keys": [],
+        "values": []
+      },
+      "clients": {
+        "keyPath": "id",
+        "keys": [],
+        "values": []
+      },
+      "counters": {
+        "keyPath": "key",
+        "keys": [],
+        "values": []
+      },
+      "documents": {
+        "keyPath": "id",
+        "keys": [
+          "fdbc8533-6807-49f3-803f-90aad636db38"
+        ],
+        "values": [
+          {
+            "id": "fdbc8533-6807-49f3-803f-90aad636db38",
+            "type": "DEVIS",
+            "number": "",
+            "date": "2026-11-26",
+            "showDateOnPdf": true,
+            "client": "CLIENT SYNTHETIQUE",
+            "clientId": "",
+            "clientAddress": "",
+            "clientIce": "",
+            "clientIfNumber": "",
+            "object": "TEST RECUPERATION",
+            "blShowPrices": false,
+            "globalDiscountPercent": 0,
+            "dueDate": "",
+            "paymentMethod": "UNSPECIFIED",
+            "payments": [],
+            "status": "DRAFT",
+            "finalizedAt": "",
+            "paidAt": "",
+            "cancelledAt": "",
+            "sourceDocumentId": "",
+            "lines": [
+              {
+                "id": "0fa7ef38-d6fe-4d3f-b2ce-096e7545d278",
+                "designation": "ARTICLE SYNTHETIQUE",
+                "unit": "Pièce",
+                "quantity": 300,
+                "unitPriceHT": 218.181818,
+                "vatRate": 10,
+                "discountPercent": 0
+              }
+            ],
+            "createdAt": "2026-11-26T10:37:35.484Z",
+            "updatedAt": "2026-11-26T10:37:36.470Z"
+          }
+        ]
+      },
+      "settings": {
+        "keyPath": null,
+        "keys": [
+          "company"
+        ],
+        "values": [
+          {
+            "name": "FACTEA TEST SYNTHETIQUE",
+            "brand": "",
+            "address": "Adresse fictive 1, TEST",
+            "cityLabel": "",
+            "phone": "",
+            "fax": "",
+            "email": "",
+            "ice": "",
+            "ifNumber": "",
+            "rc": "",
+            "patente": "",
+            "cnss": "",
+            "bankName": "",
+            "rib": "",
+            "legalLine": "",
+            "defaultVatRate": 20,
+            "logoDataUrl": "",
+            "managerSignatureDataUrl": "",
+            "stampOriginalDataUrl": "",
+            "stampDataUrl": "",
+            "stampEnabled": false,
+            "stampRemoveBackground": true,
+            "stampThreshold": 45,
+            "shareSignatory": "",
+            "shareMessageTemplates": {},
+            "pdfTemplate": "premium",
+            "onboardingCompleted": true,
+            "numberingPrefixes": {
+              "DEVIS": "DEV",
+              "FACTURE": "F",
+              "BL": "BL",
+              "BC": "BC"
+            },
+            "numberingBaseline": {
+              "year": 2026,
+              "lastUsed": {
+                "DEVIS": 0,
+                "FACTURE": 0,
+                "BL": 0,
+                "BC": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "offline": {
+    "version": 3,
+    "stores": {
+      "catalog": {
+        "keyPath": "id",
+        "keys": [],
+        "values": []
+      },
+      "clients": {
+        "keyPath": "id",
+        "keys": [],
+        "values": []
+      },
+      "counters": {
+        "keyPath": "key",
+        "keys": [],
+        "values": []
+      },
+      "documents": {
+        "keyPath": "id",
+        "keys": [
+          "fdbc8533-6807-49f3-803f-90aad636db38"
+        ],
+        "values": [
+          {
+            "id": "fdbc8533-6807-49f3-803f-90aad636db38",
+            "type": "DEVIS",
+            "number": "",
+            "date": "2026-11-26",
+            "showDateOnPdf": true,
+            "client": "CLIENT SYNTHETIQUE",
+            "clientId": "",
+            "clientAddress": "",
+            "clientIce": "",
+            "clientIfNumber": "",
+            "object": "TEST RECUPERATION",
+            "blShowPrices": false,
+            "globalDiscountPercent": 0,
+            "dueDate": "",
+            "paymentMethod": "UNSPECIFIED",
+            "payments": [],
+            "status": "DRAFT",
+            "finalizedAt": "",
+            "paidAt": "",
+            "cancelledAt": "",
+            "sourceDocumentId": "",
+            "lines": [
+              {
+                "id": "0fa7ef38-d6fe-4d3f-b2ce-096e7545d278",
+                "designation": "ARTICLE SYNTHETIQUE",
+                "unit": "Pièce",
+                "quantity": 300,
+                "unitPriceHT": 218.181818,
+                "vatRate": 10,
+                "discountPercent": 0
+              }
+            ],
+            "createdAt": "2026-11-26T10:37:35.484Z",
+            "updatedAt": "2026-11-26T10:37:36.470Z"
+          }
+        ]
+      },
+      "settings": {
+        "keyPath": null,
+        "keys": [
+          "company"
+        ],
+        "values": [
+          {
+            "name": "FACTEA TEST SYNTHETIQUE",
+            "brand": "",
+            "address": "Adresse fictive 1, TEST",
+            "cityLabel": "",
+            "phone": "",
+            "fax": "",
+            "email": "",
+            "ice": "",
+            "ifNumber": "",
+            "rc": "",
+            "patente": "",
+            "cnss": "",
+            "bankName": "",
+            "rib": "",
+            "legalLine": "",
+            "defaultVatRate": 20,
+            "logoDataUrl": "",
+            "managerSignatureDataUrl": "",
+            "stampOriginalDataUrl": "",
+            "stampDataUrl": "",
+            "stampEnabled": false,
+            "stampRemoveBackground": true,
+            "stampThreshold": 45,
+            "shareSignatory": "",
+            "shareMessageTemplates": {},
+            "pdfTemplate": "premium",
+            "onboardingCompleted": true,
+            "numberingPrefixes": {
+              "DEVIS": "DEV",
+              "FACTURE": "F",
+              "BL": "BL",
+              "BC": "BC"
+            },
+            "numberingBaseline": {
+              "year": 2026,
+              "lastUsed": {
+                "DEVIS": 0,
+                "FACTURE": 0,
+                "BL": 0,
+                "BC": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "oldCache": [
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/index.html",
+      "query": "?__WB_REVISION__=0f2576ca4fc76aa05549c26eaa7d8f5d",
+      "sha256": "bc60692330821743fb72693351e576f15626a79a55fd9ffed1399b35e30e21ec"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/f2-runtime.html",
+      "query": "?__WB_REVISION__=15ea82facfa9db0a3835296eb245d946",
+      "sha256": "ffa9c04f9f9d0e504dce71c60d71ce8561045eec14c90063ec8c3538818fe675"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/xlsx-YQ4lDkt_.js",
+      "query": "",
+      "sha256": "641458ad92d6b9c702268ddafc2acc96ebbd06f7bc0e851ee5384e32837ae630"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "query": "",
+      "sha256": "cadd21be4a88598a4dec91a26a025df0a5790ff6baec54a884e401c3f5c95557"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/purify.es-DlXLPG5w.js",
+      "query": "",
+      "sha256": "76a47a882a06647c3e7b26e99edf2adf0d493f1a15ce6ad10dda8bd28af1013b"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/pdf.worker.min-CevBI0zc.js",
+      "query": "",
+      "sha256": "33579a7b28eb6817de432090883873de1dd3550897be65fd7e404d6a68b629b3"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/pdf-DMRcuM1e.js",
+      "query": "",
+      "sha256": "5f3f37e5052c93a74549a9ab5c9c6e9c3c20fc4165bbba88f67af2186cfa9674"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index.es-CAvsNH4v.js",
+      "query": "",
+      "sha256": "79cdd5d1d8b322c4a7d50bf8eba8af35c32bfa7abb2999be418d45f7106db5dc"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index-D5eN1MGw.js",
+      "query": "",
+      "sha256": "e10c9b76a069e3c29585e0ee61a6a43d62071575306888e89f6ce0434234879f"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index-CiLDXyAS.css",
+      "query": "",
+      "sha256": "5ba3de26bd47b758180b0c5ef54fc84defa45f017e5962ae00e7f586e6967dc5"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index-BzNb7kjQ.js",
+      "query": "",
+      "sha256": "81421bbfb4ef1e5e9ba7c1f2bd5bf3016cfc74ef4d657f99d614b57daee5dbc6"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index-BQBO3n5-.js",
+      "query": "",
+      "sha256": "4b081d4ad0c6c0731722a4dd820523500bd31b9d002c6e1283a065e2839cd954"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "query": "",
+      "sha256": "7b07a9ca175c614e8e7de447198d35b0d161dd50db2c63b5f7fd6ea0e1e876f2"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/_commonjsHelpers-CE1G-McA.js",
+      "query": "",
+      "sha256": "df711f06c8ecd70bc0a4c0a00936e7be2473fef133ba86c470caaed4bd438455"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "query": "",
+      "sha256": "590ab8057bc032c3e14f9f1a76aaeffd01da609413fb12888819ca0433c1fae9"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/apple-touch-icon.png",
+      "query": "?__WB_REVISION__=97831d306b1d98f028952fea779eb543",
+      "sha256": "34ffea830c8da7fbb7ecc720f64efd395f34c6fa988ca7e7a28b5ee9abc9383c"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/pwa-192.png",
+      "query": "?__WB_REVISION__=e43db74afd16b4aecae7a0110f7f46ce",
+      "sha256": "dca07d03a3496fba31091f7a9b67fc255f27775a05128ef7bf6127a92e9a954e"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/pwa-512.png",
+      "query": "?__WB_REVISION__=3315a818e8240c9b916518a1d3b0255a",
+      "sha256": "57e5d4746d1157a79002f3c7c3025bb541f52d7cc7cdfb95cde467c8d5d6dd82"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/manifest.webmanifest",
+      "query": "?__WB_REVISION__=e42dfe015f3945e4f23ff3b3c9323b5f",
+      "sha256": "501a0bedee07ea3677fe89882e96a9a2c53fd6dec5c5ee1f907cd94187fa41f7"
+    }
+  ],
+  "newCache": [
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/index.html",
+      "query": "?__WB_REVISION__=bc60692330821743fb72693351e576f15626a79a55fd9ffed1399b35e30e21ec",
+      "sha256": "bc60692330821743fb72693351e576f15626a79a55fd9ffed1399b35e30e21ec"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/f2-runtime.html",
+      "query": "?__WB_REVISION__=ffa9c04f9f9d0e504dce71c60d71ce8561045eec14c90063ec8c3538818fe675",
+      "sha256": "ffa9c04f9f9d0e504dce71c60d71ce8561045eec14c90063ec8c3538818fe675"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/xlsx-YQ4lDkt_.js",
+      "query": "?__WB_REVISION__=641458ad92d6b9c702268ddafc2acc96ebbd06f7bc0e851ee5384e32837ae630",
+      "sha256": "641458ad92d6b9c702268ddafc2acc96ebbd06f7bc0e851ee5384e32837ae630"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "query": "?__WB_REVISION__=cadd21be4a88598a4dec91a26a025df0a5790ff6baec54a884e401c3f5c95557",
+      "sha256": "cadd21be4a88598a4dec91a26a025df0a5790ff6baec54a884e401c3f5c95557"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/purify.es-DlXLPG5w.js",
+      "query": "?__WB_REVISION__=76a47a882a06647c3e7b26e99edf2adf0d493f1a15ce6ad10dda8bd28af1013b",
+      "sha256": "76a47a882a06647c3e7b26e99edf2adf0d493f1a15ce6ad10dda8bd28af1013b"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/pdf.worker.min-CevBI0zc.js",
+      "query": "?__WB_REVISION__=33579a7b28eb6817de432090883873de1dd3550897be65fd7e404d6a68b629b3",
+      "sha256": "33579a7b28eb6817de432090883873de1dd3550897be65fd7e404d6a68b629b3"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/pdf-DMRcuM1e.js",
+      "query": "?__WB_REVISION__=5f3f37e5052c93a74549a9ab5c9c6e9c3c20fc4165bbba88f67af2186cfa9674",
+      "sha256": "5f3f37e5052c93a74549a9ab5c9c6e9c3c20fc4165bbba88f67af2186cfa9674"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index.es-CAvsNH4v.js",
+      "query": "?__WB_REVISION__=79cdd5d1d8b322c4a7d50bf8eba8af35c32bfa7abb2999be418d45f7106db5dc",
+      "sha256": "79cdd5d1d8b322c4a7d50bf8eba8af35c32bfa7abb2999be418d45f7106db5dc"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index-D5eN1MGw.js",
+      "query": "?__WB_REVISION__=e10c9b76a069e3c29585e0ee61a6a43d62071575306888e89f6ce0434234879f",
+      "sha256": "e10c9b76a069e3c29585e0ee61a6a43d62071575306888e89f6ce0434234879f"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index-CiLDXyAS.css",
+      "query": "?__WB_REVISION__=fe20b9948b25fd9bcdd8cdf564e14f80367f6fecea0e784c29ff211482d9445a",
+      "sha256": "fe20b9948b25fd9bcdd8cdf564e14f80367f6fecea0e784c29ff211482d9445a"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index-BzNb7kjQ.js",
+      "query": "?__WB_REVISION__=81421bbfb4ef1e5e9ba7c1f2bd5bf3016cfc74ef4d657f99d614b57daee5dbc6",
+      "sha256": "81421bbfb4ef1e5e9ba7c1f2bd5bf3016cfc74ef4d657f99d614b57daee5dbc6"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/index-BQBO3n5-.js",
+      "query": "?__WB_REVISION__=d40affab6d33864c7d3d91693b5b804f9af7578a53ad677fd81c3a4ca52dee56",
+      "sha256": "d40affab6d33864c7d3d91693b5b804f9af7578a53ad677fd81c3a4ca52dee56"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "query": "?__WB_REVISION__=7b07a9ca175c614e8e7de447198d35b0d161dd50db2c63b5f7fd6ea0e1e876f2",
+      "sha256": "7b07a9ca175c614e8e7de447198d35b0d161dd50db2c63b5f7fd6ea0e1e876f2"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/_commonjsHelpers-CE1G-McA.js",
+      "query": "?__WB_REVISION__=df711f06c8ecd70bc0a4c0a00936e7be2473fef133ba86c470caaed4bd438455",
+      "sha256": "df711f06c8ecd70bc0a4c0a00936e7be2473fef133ba86c470caaed4bd438455"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "query": "?__WB_REVISION__=590ab8057bc032c3e14f9f1a76aaeffd01da609413fb12888819ca0433c1fae9",
+      "sha256": "590ab8057bc032c3e14f9f1a76aaeffd01da609413fb12888819ca0433c1fae9"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/apple-touch-icon.png",
+      "query": "?__WB_REVISION__=34ffea830c8da7fbb7ecc720f64efd395f34c6fa988ca7e7a28b5ee9abc9383c",
+      "sha256": "34ffea830c8da7fbb7ecc720f64efd395f34c6fa988ca7e7a28b5ee9abc9383c"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/pwa-192.png",
+      "query": "?__WB_REVISION__=dca07d03a3496fba31091f7a9b67fc255f27775a05128ef7bf6127a92e9a954e",
+      "sha256": "dca07d03a3496fba31091f7a9b67fc255f27775a05128ef7bf6127a92e9a954e"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/pwa-512.png",
+      "query": "?__WB_REVISION__=57e5d4746d1157a79002f3c7c3025bb541f52d7cc7cdfb95cde467c8d5d6dd82",
+      "sha256": "57e5d4746d1157a79002f3c7c3025bb541f52d7cc7cdfb95cde467c8d5d6dd82"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/manifest.webmanifest",
+      "query": "?__WB_REVISION__=501a0bedee07ea3677fe89882e96a9a2c53fd6dec5c5ee1f907cd94187fa41f7",
+      "sha256": "501a0bedee07ea3677fe89882e96a9a2c53fd6dec5c5ee1f907cd94187fa41f7"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/parser-safety.mjs",
+      "query": "?__WB_REVISION__=bd6008d2f9fe866438abc1b72fded833a44dc76d2c98c735f28971b0595003be",
+      "sha256": "bd6008d2f9fe866438abc1b72fded833a44dc76d2c98c735f28971b0595003be"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/assets/pdf.worker.min-CHFwMXne.mjs",
+      "query": "?__WB_REVISION__=0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3",
+      "sha256": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/ocr/worker.min.js",
+      "query": "?__WB_REVISION__=576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d",
+      "sha256": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/ocr/tesseract-core-lstm.wasm.js",
+      "query": "?__WB_REVISION__=eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680",
+      "sha256": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/ocr/tesseract-core-lstm.wasm",
+      "query": "?__WB_REVISION__=66b17df6e20c5329a17ffa9c202a47eaa3e32500b253d4c7f38e7f2bc01457c3",
+      "sha256": "66b17df6e20c5329a17ffa9c202a47eaa3e32500b253d4c7f38e7f2bc01457c3"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/ocr/fra.traineddata.gz",
+      "query": "?__WB_REVISION__=d611139672b3752c7097e671e4a1d9209dfd37f2aeb081ef6487fba3351e9255",
+      "sha256": "d611139672b3752c7097e671e4a1d9209dfd37f2aeb081ef6487fba3351e9255"
+    },
+    {
+      "name": "workbox-precache-v2-http://127.0.0.1:53560/",
+      "url": "/ocr/eng.traineddata.gz",
+      "query": "?__WB_REVISION__=45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91",
+      "sha256": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"
+    }
+  ],
+  "expected": [
+    {
+      "url": "index.html",
+      "revision": "bc60692330821743fb72693351e576f15626a79a55fd9ffed1399b35e30e21ec"
+    },
+    {
+      "url": "f2-runtime.html",
+      "revision": "ffa9c04f9f9d0e504dce71c60d71ce8561045eec14c90063ec8c3538818fe675"
+    },
+    {
+      "url": "assets/xlsx-YQ4lDkt_.js",
+      "revision": "641458ad92d6b9c702268ddafc2acc96ebbd06f7bc0e851ee5384e32837ae630"
+    },
+    {
+      "url": "assets/workbox-window.prod.es5-BBnX5xw4.js",
+      "revision": "cadd21be4a88598a4dec91a26a025df0a5790ff6baec54a884e401c3f5c95557"
+    },
+    {
+      "url": "assets/purify.es-DlXLPG5w.js",
+      "revision": "76a47a882a06647c3e7b26e99edf2adf0d493f1a15ce6ad10dda8bd28af1013b"
+    },
+    {
+      "url": "assets/pdf.worker.min-CevBI0zc.js",
+      "revision": "33579a7b28eb6817de432090883873de1dd3550897be65fd7e404d6a68b629b3"
+    },
+    {
+      "url": "assets/pdf-DMRcuM1e.js",
+      "revision": "5f3f37e5052c93a74549a9ab5c9c6e9c3c20fc4165bbba88f67af2186cfa9674"
+    },
+    {
+      "url": "assets/index.es-CAvsNH4v.js",
+      "revision": "79cdd5d1d8b322c4a7d50bf8eba8af35c32bfa7abb2999be418d45f7106db5dc"
+    },
+    {
+      "url": "assets/index-D5eN1MGw.js",
+      "revision": "e10c9b76a069e3c29585e0ee61a6a43d62071575306888e89f6ce0434234879f"
+    },
+    {
+      "url": "assets/index-CiLDXyAS.css",
+      "revision": "fe20b9948b25fd9bcdd8cdf564e14f80367f6fecea0e784c29ff211482d9445a"
+    },
+    {
+      "url": "assets/index-BzNb7kjQ.js",
+      "revision": "81421bbfb4ef1e5e9ba7c1f2bd5bf3016cfc74ef4d657f99d614b57daee5dbc6"
+    },
+    {
+      "url": "assets/index-BQBO3n5-.js",
+      "revision": "d40affab6d33864c7d3d91693b5b804f9af7578a53ad677fd81c3a4ca52dee56"
+    },
+    {
+      "url": "assets/html2canvas.esm-DXEQVQnt.js",
+      "revision": "7b07a9ca175c614e8e7de447198d35b0d161dd50db2c63b5f7fd6ea0e1e876f2"
+    },
+    {
+      "url": "assets/_commonjsHelpers-CE1G-McA.js",
+      "revision": "df711f06c8ecd70bc0a4c0a00936e7be2473fef133ba86c470caaed4bd438455"
+    },
+    {
+      "url": "assets/_commonjs-dynamic-modules-TDtrdbi3.js",
+      "revision": "590ab8057bc032c3e14f9f1a76aaeffd01da609413fb12888819ca0433c1fae9"
+    },
+    {
+      "url": "apple-touch-icon.png",
+      "revision": "34ffea830c8da7fbb7ecc720f64efd395f34c6fa988ca7e7a28b5ee9abc9383c"
+    },
+    {
+      "url": "pwa-192.png",
+      "revision": "dca07d03a3496fba31091f7a9b67fc255f27775a05128ef7bf6127a92e9a954e"
+    },
+    {
+      "url": "pwa-512.png",
+      "revision": "57e5d4746d1157a79002f3c7c3025bb541f52d7cc7cdfb95cde467c8d5d6dd82"
+    },
+    {
+      "url": "manifest.webmanifest",
+      "revision": "501a0bedee07ea3677fe89882e96a9a2c53fd6dec5c5ee1f907cd94187fa41f7"
+    },
+    {
+      "url": "assets/parser-safety.mjs",
+      "revision": "bd6008d2f9fe866438abc1b72fded833a44dc76d2c98c735f28971b0595003be"
+    },
+    {
+      "url": "assets/pdf.worker.min-CHFwMXne.mjs",
+      "revision": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3"
+    },
+    {
+      "url": "ocr/worker.min.js",
+      "revision": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d"
+    },
+    {
+      "url": "ocr/tesseract-core-lstm.wasm.js",
+      "revision": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680"
+    },
+    {
+      "url": "ocr/tesseract-core-lstm.wasm",
+      "revision": "66b17df6e20c5329a17ffa9c202a47eaa3e32500b253d4c7f38e7f2bc01457c3"
+    },
+    {
+      "url": "ocr/fra.traineddata.gz",
+      "revision": "d611139672b3752c7097e671e4a1d9209dfd37f2aeb081ef6487fba3351e9255"
+    },
+    {
+      "url": "ocr/eng.traineddata.gz",
+      "revision": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"
+    }
+  ],
+  "missing": [],
+  "stale": [],
+  "reqCount": 56,
+  "finalRequests": 56,
+  "errors": [],
+  "consoleErrors": [],
+  "final": {
+    "version": 3,
+    "stores": {
+      "catalog": {
+        "keyPath": "id",
+        "keys": [],
+        "values": []
+      },
+      "clients": {
+        "keyPath": "id",
+        "keys": [],
+        "values": []
+      },
+      "counters": {
+        "keyPath": "key",
+        "keys": [],
+        "values": []
+      },
+      "documents": {
+        "keyPath": "id",
+        "keys": [
+          "fdbc8533-6807-49f3-803f-90aad636db38"
+        ],
+        "values": [
+          {
+            "id": "fdbc8533-6807-49f3-803f-90aad636db38",
+            "type": "DEVIS",
+            "number": "",
+            "date": "2026-11-26",
+            "showDateOnPdf": true,
+            "client": "CLIENT SYNTHETIQUE",
+            "clientId": "",
+            "clientAddress": "",
+            "clientIce": "",
+            "clientIfNumber": "",
+            "object": "TEST RECUPERATION",
+            "blShowPrices": false,
+            "globalDiscountPercent": 0,
+            "dueDate": "",
+            "paymentMethod": "UNSPECIFIED",
+            "payments": [],
+            "status": "DRAFT",
+            "finalizedAt": "",
+            "paidAt": "",
+            "cancelledAt": "",
+            "sourceDocumentId": "",
+            "lines": [
+              {
+                "id": "0fa7ef38-d6fe-4d3f-b2ce-096e7545d278",
+                "designation": "ARTICLE SYNTHETIQUE",
+                "unit": "Pièce",
+                "quantity": 300,
+                "unitPriceHT": 218.181818,
+                "vatRate": 10,
+                "discountPercent": 0
+              }
+            ],
+            "createdAt": "2026-11-26T10:37:35.484Z",
+            "updatedAt": "2026-11-26T10:37:36.470Z"
+          }
+        ]
+      },
+      "settings": {
+        "keyPath": null,
+        "keys": [
+          "company"
+        ],
+        "values": [
+          {
+            "name": "FACTEA TEST SYNTHETIQUE",
+            "brand": "",
+            "address": "Adresse fictive 1, TEST",
+            "cityLabel": "",
+            "phone": "",
+            "fax": "",
+            "email": "",
+            "ice": "",
+            "ifNumber": "",
+            "rc": "",
+            "patente": "",
+            "cnss": "",
+            "bankName": "",
+            "rib": "",
+            "legalLine": "",
+            "defaultVatRate": 20,
+            "logoDataUrl": "",
+            "managerSignatureDataUrl": "",
+            "stampOriginalDataUrl": "",
+            "stampDataUrl": "",
+            "stampEnabled": false,
+            "stampRemoveBackground": true,
+            "stampThreshold": 45,
+            "shareSignatory": "",
+            "shareMessageTemplates": {},
+            "pdfTemplate": "premium",
+            "onboardingCompleted": true,
+            "numberingPrefixes": {
+              "DEVIS": "DEV",
+              "FACTURE": "F",
+              "BL": "BL",
+              "BC": "BC"
+            },
+            "numberingBaseline": {
+              "year": 2026,
+              "lastUsed": {
+                "DEVIS": 0,
+                "FACTURE": 0,
+                "BL": 0,
+                "BC": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

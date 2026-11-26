@@ -1,0 +1,92 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [5 0 R 7 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Length 690 >>
+stream
+BT /F1 10 Tf
+1 0 0 1 35 555 Tm (Client) Tj
+1 0 0 1 300 555 Tm (CLIENT P0B) Tj
+1 0 0 1 35 530 Tm (Objet) Tj
+1 0 0 1 300 530 Tm (TEST MIXTE P0B) Tj
+1 0 0 1 35 505 Tm (Date) Tj
+1 0 0 1 300 505 Tm (26/11/2026) Tj
+1 0 0 1 35 480 Tm (Designation) Tj
+1 0 0 1 150 480 Tm (Unite) Tj
+1 0 0 1 225 480 Tm (Quantite) Tj
+1 0 0 1 310 480 Tm (Prix unitaire HT) Tj
+1 0 0 1 440 480 Tm (Prix total HT) Tj
+1 0 0 1 560 480 Tm (TVA %) Tj
+1 0 0 1 650 480 Tm (Remise %) Tj
+1 0 0 1 35 455 Tm (ARTICLE A) Tj
+1 0 0 1 150 455 Tm (Piece) Tj
+1 0 0 1 225 455 Tm (2) Tj
+1 0 0 1 310 455 Tm (100,00) Tj
+1 0 0 1 440 455 Tm (180,00) Tj
+1 0 0 1 560 455 Tm (10) Tj
+1 0 0 1 650 455 Tm (10) Tj
+1 0 0 1 35 430 Tm (Page 1 / 2) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 600] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 857 >>
+stream
+BT /F1 10 Tf
+1 0 0 1 35 555 Tm (Designation) Tj
+1 0 0 1 150 555 Tm (Unite) Tj
+1 0 0 1 225 555 Tm (Quantite) Tj
+1 0 0 1 310 555 Tm (Prix unitaire HT) Tj
+1 0 0 1 440 555 Tm (Prix total HT) Tj
+1 0 0 1 560 555 Tm (TVA %) Tj
+1 0 0 1 650 555 Tm (Remise %) Tj
+1 0 0 1 35 530 Tm (ARTICLE B) Tj
+1 0 0 1 150 530 Tm (Piece) Tj
+1 0 0 1 225 530 Tm (3) Tj
+1 0 0 1 310 530 Tm (50,00) Tj
+1 0 0 1 440 530 Tm (150,00) Tj
+1 0 0 1 560 530 Tm (20) Tj
+1 0 0 1 650 530 Tm (0) Tj
+1 0 0 1 35 505 Tm (Remise globale %) Tj
+1 0 0 1 300 505 Tm (10) Tj
+1 0 0 1 35 480 Tm (Total HT) Tj
+1 0 0 1 300 480 Tm (297,00 MAD) Tj
+1 0 0 1 35 455 Tm (TVA 10%) Tj
+1 0 0 1 300 455 Tm (16,20 MAD) Tj
+1 0 0 1 35 430 Tm (TVA 20%) Tj
+1 0 0 1 300 430 Tm (27,00 MAD) Tj
+1 0 0 1 35 405 Tm (Total TVA) Tj
+1 0 0 1 300 405 Tm (43,20 MAD) Tj
+1 0 0 1 35 380 Tm (Total TTC) Tj
+1 0 0 1 300 380 Tm (340,20 MAD) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 600] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000932 00000 n 
+0000001058 00000 n 
+0000001966 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+2092
+%%EOF
