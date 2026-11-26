@@ -1,0 +1,77 @@
+{
+  "pass": true,
+  "mode": "chrome",
+  "before": false,
+  "metrics": [
+    {
+      "name": "empty",
+      "width": 390,
+      "scrollWidth": 390,
+      "navTop": 781,
+      "recentVisible": 0,
+      "small": []
+    },
+    {
+      "name": "empty",
+      "width": 430,
+      "scrollWidth": 430,
+      "navTop": 781,
+      "recentVisible": 0,
+      "small": []
+    },
+    {
+      "name": "empty",
+      "width": 768,
+      "scrollWidth": 768,
+      "navTop": 781,
+      "recentVisible": 0,
+      "small": []
+    },
+    {
+      "name": "filled",
+      "width": 390,
+      "scrollWidth": 390,
+      "navTop": 781,
+      "recentVisible": 3,
+      "firstRecent": 586.203125,
+      "small": []
+    },
+    {
+      "name": "filled",
+      "width": 430,
+      "scrollWidth": 430,
+      "navTop": 781,
+      "recentVisible": 3,
+      "firstRecent": 589.5,
+      "small": []
+    },
+    {
+      "name": "filled",
+      "width": 768,
+      "scrollWidth": 768,
+      "navTop": 781,
+      "recentVisible": 3,
+      "firstRecent": 607.75,
+      "small": []
+    },
+    {
+      "name": "filled",
+      "width": 320,
+      "scrollWidth": 320,
+      "navTop": 781,
+      "recentVisible": 2,
+      "firstRecent": 577.4375,
+      "small": []
+    },
+    {
+      "name": "filled",
+      "width": 360,
+      "scrollWidth": 360,
+      "navTop": 781,
+      "recentVisible": 3,
+      "firstRecent": 580.734375,
+      "small": []
+    }
+  ],
+  "errors": []
+}

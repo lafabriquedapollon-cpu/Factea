@@ -1,0 +1,1 @@
+R8-A: approved Emerald mockup, verified cohort amounts and filter parity, three complete recent rows at 390x844, 44px targets, no horizontal overflow at 320/360/390/430/768. BEFORE/AFTER same fixtures and viewports. No deployment.
