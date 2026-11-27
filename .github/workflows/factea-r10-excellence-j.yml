@@ -1,0 +1,88 @@
+name: FACTEA R10 EXCELLENCE J audit (no deploy)
+on:
+  push:
+    branches: [qa/r10-excellence-j]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:release
+      - name: Browser setup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Capture exact I BEFORE
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          PROOF: ${{ runner.temp }}/r10-j-before
+          SOURCE: 48ca7c2f9c7f935825997dafcc9b3c37b2fb3c4b
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/i-before" 48ca7c2f9c7f935825997dafcc9b3c37b2fb3c4b
+          (cd "$RUNNER_TEMP/i-before" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
+          BEFORE_DIST="$RUNNER_TEMP/i-before/dist" node --experimental-strip-types tests/browser-r10-excellence-j.mjs "${{ matrix.engine }}"
+      - name: Capture synthetic release screens
+        if: ${{ !cancelled() }}
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          PROOF: ${{ runner.temp }}/r10-excellence-j
+          SOURCE: ${{ github.sha }}
+        run: node --experimental-strip-types tests/browser-r10-excellence-j.mjs "${{ matrix.engine }}"
+      - name: R9 production to R10 service worker upgrade
+        if: ${{ !cancelled() }}
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          UPGRADE_PROOF: ${{ runner.temp }}/r10-upgrade
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r9-production" acfb4b254791bdd63f6b0356fb89667f731c8e7d
+          (cd "$RUNNER_TEMP/r9-production" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
+          OLD_RELEASE_DIST="$RUNNER_TEMP/r9-production/dist" node --experimental-strip-types tests/browser-r10-upgrade.mjs "${{ matrix.engine }}"
+      - name: Release migration regression
+        if: ${{ !cancelled() }}
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          RELEASE_PROOF: ${{ runner.temp }}/r10-regression/proof/release
+        run: |
+          export FACTEA_CHROMIUM=$(node -e 'console.log(require(process.argv[1]).chromium.executablePath())' "$PW_PATH")
+          node tests/browser-release-gate.mjs "${{ matrix.engine }}"
+      - name: R9 browser regressions (isolated DEV build)
+        if: ${{ !cancelled() }}
+        run: |
+          npm run build
+          node -e 'const m=JSON.parse(require("fs").readFileSync("dist/manifest.webmanifest"));if(m.name==="FACTEA")throw Error("Expected DEV manifest, not release")'
+          chromium=$(node -e 'console.log(require(process.argv[1]).chromium.executablePath())' "$RUNNER_TEMP/factea-playwright/node_modules/playwright")
+          engine="${{ matrix.engine }}"; if [ "$engine" = chromium ]; then engine=chrome; fi
+          python3 scripts/run-r9-ci.py --workspace "$RUNNER_TEMP/r10-regression" --playwright "$RUNNER_TEMP/factea-playwright/node_modules/playwright" --chromium "$chromium" --engine "$engine"
+      - name: Rich PDF browser regression
+        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        run: node .r9-local/browser-rich-pdf.mjs
+      - name: R9 core regressions
+        if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        run: python3 scripts/run-r9-ci.py --workspace "$RUNNER_TEMP/r10-core" --playwright "$RUNNER_TEMP/factea-playwright/node_modules/playwright" --chromium /usr/bin/chromium --engine core
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r10-excellence-j-${{ matrix.engine }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/r10-j-before/
+            ${{ runner.temp }}/r10-excellence-j/
+            ${{ runner.temp }}/r10-upgrade/
+            ${{ runner.temp }}/r10-regression/proof/
+            ${{ runner.temp }}/r10-core/proof/
+          if-no-files-found: warn
+          retention-days: 14
