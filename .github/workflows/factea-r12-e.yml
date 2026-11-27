@@ -1,0 +1,89 @@
+name: FACTEA R12 E final filmed acceptance (no deploy)
+on:
+  push:
+    branches: [qa/r12-e-final]
+permissions:
+  contents: read
+jobs:
+  film:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Verify identical qualified application and build release
+        run: |
+          git diff --exit-code 7c4c8fde6c3d6911e00e406078071bc27c788a79 HEAD -- src public scripts package.json package-lock.json index.html vite.config.ts
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:release
+      - name: Dedicated commercial and statement unit tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/r12-e"
+          set -o pipefail
+          node --experimental-strip-types --test tests/r12-commercial.test.mjs tests/r12-account-pdf.test.mjs | tee "$RUNNER_TEMP/r12-e/unit.log"
+      - name: Browser and encoder setup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=black:s=390x844:r=25:d=1 -c:v libx264 -pix_fmt yuv420p -y "$RUNNER_TEMP/encoder-test.mp4"
+      - name: Recorded R12 acceptance and original assertions
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          SOURCE: ${{ github.sha }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -o pipefail
+          for recipe in timeline conversion account; do
+            export PROOF="$RUNNER_TEMP/r12-e/$recipe"
+            mkdir -p "$PROOF"
+            node --check "tests/browser-r12-film-$recipe.mjs"
+            node --experimental-strip-types "tests/browser-r12-film-$recipe.mjs" "$ENGINE" | tee "$PROOF/run.log"
+          done
+      - name: Encode and verify all recordings at original speed
+        if: ${{ !cancelled() }}
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          cd "$RUNNER_TEMP/r12-e"
+          python3 - <<'PY'
+          import pathlib, json, subprocess, hashlib
+          root=pathlib.Path('.')
+          manifest=[]
+          for recipe,expected in [('timeline',1),('conversion',2),('account',1)]:
+              files=sorted((root/recipe/'raw-video').glob('*.webm'))
+              assert len(files)==expected,(recipe,len(files),expected)
+              for i,src in enumerate(files,1):
+                  dst=root/recipe/f'FACTEA_R12_{recipe}_{i}.mp4'
+                  subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-i',str(src),'-vf','fps=25','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart','-y',str(dst)],check=True)
+                  def probe(p):
+                      return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)]))
+                  a,b=probe(src),probe(dst)
+                  v=next(s for s in b['streams'] if s['codec_type']=='video')
+                  da,db=float(a['format']['duration']),float(b['format']['duration'])
+                  assert v['codec_name']=='h264' and (v['width'],v['height'])==(390,844)
+                  assert da>2 and abs(da-db)<=0.12,(src,da,db)
+                  subprocess.run(['ffmpeg','-v','error','-i',str(dst),'-f','null','-'],check=True)
+                  manifest.append(dict(recipe=recipe,source=str(src),file=str(dst),sourceDuration=da,mp4Duration=db,sha256=hashlib.sha256(dst.read_bytes()).hexdigest()))
+          pathlib.Path('video-manifest.json').write_text(json.dumps(manifest,indent=2))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r12-e-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r12-e/
+          if-no-files-found: error
+          retention-days: 14
