@@ -1,0 +1,3 @@
+export async function selectRich(locator,start,end){await locator.evaluate((el,{start,end})=>{el.focus();if(el instanceof HTMLTextAreaElement){el.setSelectionRange(start,end);return}const at=i=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const l=n.textContent.length;if(i<=l)return[n,i];i-=l}return[el,el.childNodes.length]};const[a,x]=at(start),[b,y]=at(end),r=document.createRange();r.setStart(a,x);r.setEnd(b,y);const s=getSelection();s.removeAllRanges();s.addRange(r)},{start,end})}
+export async function richValue(locator){return locator.evaluate(e=>e instanceof HTMLTextAreaElement?e.value:e.textContent)}
+export function marked(page,label){return page.getByRole('textbox',{name:label,exact:true}).locator('[data-rich-mark]')}

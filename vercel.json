@@ -39,7 +39,8 @@
   "git": {
     "deploymentEnabled": {
       "qa/r10-*": false,
-      "qa/r10-after-a": false
+      "qa/r10-after-a": false,
+      "qa/r10-after-a2": false
     }
   }
 }
