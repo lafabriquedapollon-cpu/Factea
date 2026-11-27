@@ -159,3 +159,14 @@ body:has(.app-shell){background:var(--signature-ivory)}
 .is-ready{background:#e7f0e5;color:#245d38}
 .release-gate .page-heading .signature-mark{width:48px;height:48px}
 :where(button,a,input,select,textarea,summary):focus-visible{outline:2px solid #80551f;outline-offset:2px}
+
+/* R12-B — Signature commercial timeline. Collapsed until requested. */
+.commercial-timeline{margin:7px 0;padding:0 10px 5px;background:#fffdf9;border:1px solid #e3dbce;border-radius:12px;min-width:0;scroll-margin-bottom:132px}
+.commercial-timeline>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;font-weight:700;color:#80551f;cursor:pointer;list-style:none}
+.commercial-timeline>summary::-webkit-details-marker{display:none}.commercial-timeline>summary>span::before{content:'›';display:inline-block;font-size:20px;margin-right:7px}.commercial-timeline[open]>summary>span::before{transform:rotate(90deg)}
+.commercial-timeline>summary small{font-size:12px;font-weight:500;color:#625e56;text-align:right}
+.commercial-hint{margin:0 0 8px;color:#625e56;font-size:12px;line-height:1.45}
+.commercial-warnings{background:#fff1e4;border-left:3px solid #9a511e;border-radius:6px;padding:6px 8px;color:#71301f;font-size:13px;line-height:1.4;margin-bottom:8px}.commercial-warnings p{margin:3px 0}
+.commercial-steps{padding:0;margin:0;list-style:none;display:grid;gap:5px}.commercial-steps li{display:flex;align-items:center;gap:6px;padding:8px 6px;border:1px solid #e3dbce;border-radius:9px;min-width:0;background:white}.commercial-steps li.commercial-current{background:#f3e7d2;border-color:#dcc8a8}
+.commercial-step-main{display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0}.commercial-step-main>div{min-width:0}.commercial-step-main strong,.commercial-step-main small{display:block;overflow-wrap:anywhere;line-height:1.35}.commercial-step-main strong{font-size:14px;color:#252821}.commercial-step-main small{font-size:12px;color:#625e56;margin-top:2px}.commercial-step-main .commercial-current-label{font-weight:700;color:#80551f}
+.commercial-steps li button{min-width:64px;min-height:44px;padding:6px;font-size:12px;background:#fffdf9;color:#80551f;border-color:#d5c9b7}.commercial-timeline>summary:focus-visible,.commercial-steps button:focus-visible{outline:2px solid #80551f;outline-offset:2px}.commercial-timeline>.wide{min-height:44px;margin-top:6px}

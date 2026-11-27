@@ -54,7 +54,8 @@
       "qa/r10-final-l": false,
       "qa/r10-final-m": false,
       "qa/r11-signature": false,
-      "qa/r12-a-commercial-core": false
+      "qa/r12-a-commercial-core": false,
+      "qa/r12-b-commercial-timeline": false
     }
   }
 }
