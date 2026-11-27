@@ -7,7 +7,8 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/verify-vendor.mjs && npm run typecheck && vite build && node scripts/build-sw.mjs",
-    "dev": "vite --host 127.0.0.1"
+    "dev": "vite --host 127.0.0.1",
+    "build:release": "node scripts/verify-vendor.mjs && npm run typecheck && vite build --mode release && node scripts/release-assets.mjs && node scripts/build-sw.mjs"
   },
   "dependencies": {
     "jspdf": "4.2.1",

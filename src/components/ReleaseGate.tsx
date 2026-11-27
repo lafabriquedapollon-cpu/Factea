@@ -1,0 +1,45 @@
+
+import{useEffect,useState}from'react';
+import type{ReactNode}from'react';
+import{readLegacyBackup,LegacyAbsent}from'../data/legacy.ts';
+import{parseBackup}from'../data/backup.ts';
+import type{Backup}from'../data/backup.ts';
+import{releaseReady,initializeRelease,backupSummary}from'../data/release.ts';
+import{DOCUMENT_TYPES}from'../domain/types.ts';
+export function ReleaseGate({children}:{children:ReactNode}){
+ const[stage,setStage]=useState<'checking'|'legacy'|'absent'|'blocked'|'ready'>('checking');
+ const[backup,setBackup]=useState<Backup|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[confirmed,setConfirmed]=useState(false);
+ const[manualCounters,setManualCounters]=useState(false);
+ const inspect=async()=>{
+  setStage('checking');setError('');setBackup(null);setConfirmed(false);setManualCounters(false);
+  try{
+   if(await releaseReady()){setStage('ready');return}
+   try{setBackup(await readLegacyBackup());setStage('legacy')}
+   catch(e){if(e instanceof LegacyAbsent)setStage('absent');else throw e}
+  }catch(e){setStage('blocked');setError(String(e))}
+ };
+ useEffect(()=>{void inspect()},[]);
+ const choose=async(f:File|undefined)=>{setBackup(null);setError('');setConfirmed(false);setManualCounters(false);if(!f)return;try{if(f.size>50*1024*1024)throw Error('Sauvegarde trop volumineuse');const raw=JSON.parse(await f.text());const parsed=parseBackup(raw);if(!Array.isArray(raw.counters)){for(const t of DOCUMENT_TYPES){const key=t+':'+parsed.company.numberingBaseline.year;parsed.company.numberingBaseline.lastUsed[t]=Math.max(parsed.company.numberingBaseline.lastUsed[t],parsed.counters.find(c=>c.key===key)?.last??0)}}setBackup(parsed);setManualCounters(!Array.isArray(raw.counters));}catch(e){setError(String(e))}};
+ const restore=async()=>{
+  if(!backup||!confirmed||busy)return;setBusy(true);setError('');
+  try{
+   // Re-read live legacy immediately before migration; stale previews never silently win.
+   let b=backup;
+   if(stage==='legacy'){const live=await readLegacyBackup();const a=JSON.stringify({...backup,exportedAt:''}),z=JSON.stringify({...live,exportedAt:''});if(a!==z){setBackup(live);setConfirmed(false);throw Error('Historique modifié depuis la lecture. Vérifiez les nouveaux compteurs puis confirmez de nouveau.')}b=live}
+   await initializeRelease(b);if(!await releaseReady())throw Error('Reprise non confirmée');setStage('ready')
+  }catch(e){setError(String(e))}finally{setBusy(false)}
+ };
+ if(stage==='ready')return <>{children}</>;
+ const summary=backup&&backupSummary(backup);
+ return <main className="app-shell"><div className="dev-tag">FACTEA · REPRISE SÉCURISÉE</div><header className="page-heading"><div><small>MISE À JOUR</small><h1>Récupérer votre historique</h1></div></header><section className="panel">
+ <p>La facturation reste verrouillée tant que l’historique et les compteurs ne sont pas repris. L’ancienne base reste intacte.</p>
+ {stage==='checking'&&<p role="status">Vérification de l’historique local…</p>}
+ {stage==='blocked'&&<><p>Impossible de lire l’ancienne base. Ne créez aucun nouveau document. Fermez les autres onglets FACTEA et réessayez.</p><button className="wide" onClick={()=>void inspect()}>Réessayer</button></>}
+ {stage==='legacy'&&<p>Ancienne base détectée. La reprise utilise ses données et ses compteurs réels, et non une sauvegarde éventuellement plus ancienne.</p>}
+ {stage==='absent'&&<><p>Aucune ancienne base détectée sur cet appareil. Importez votre sauvegarde JSON la plus récente.</p><label>Choisir une sauvegarde JSON<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>void choose(e.target.files?.[0])}/></label></>}
+ {summary&&<><p><strong>{summary.documents} documents · {summary.clients} clients · {summary.catalog} articles</strong></p><p>{summary.counters}</p>
+ {stage==='absent'&&manualCounters&&backup&&<><p>Cette ancienne sauvegarde ne contient pas les compteurs complets. Vérifiez les derniers numéros réservés avec l’ancienne application avant de continuer.</p>{DOCUMENT_TYPES.map(t=><label key={t}>{t} — dernier numéro réservé<input type="number" min={backup.counters.find(c=>c.key===t+':'+backup.company.numberingBaseline.year)?.last??0} step="1" value={backup.company.numberingBaseline.lastUsed[t]} disabled={busy} onChange={e=>{const n=Number(e.target.value);if(!Number.isSafeInteger(n)||n<0||n>999999)return;setBackup({...backup,company:{...backup.company,numberingBaseline:{...backup.company.numberingBaseline,lastUsed:{...backup.company.numberingBaseline.lastUsed,[t]:n}}}});setConfirmed(false)}}/></label>)}</>}
+ <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> J’ai conservé la sauvegarde, fermé les autres sessions FACTEA et vérifié les derniers numéros.</label><button className="wide" disabled={!confirmed||busy} onClick={()=>void restore()}>{busy?'Reprise en cours…':'Récupérer et ouvrir FACTEA'}</button></>}
+ {error&&<p role="alert">{error}</p>}
+ </section></main>
+}
