@@ -1,0 +1,22 @@
+{
+  "run": 45979555948,
+  "artifact": 15188841330,
+  "artifactSHA256": "d5e6e5eeb3c29130ad4845ca4ffec23b210297a2899a89332584de49f0574309",
+  "publisherSRI": "sha512-YxFb+SQcodN2rnX9Tn3dHYlqfb7NjlzzfONPpJd+AKoKtUjEdevTfbC07d5TcczzOK6261auRkP/M8OBHs9vFQ==",
+  "files": [
+    {
+      "path": "public/vendor/pdf-DMRcuM1e.js",
+      "archiveMember": "package/legacy/build/pdf.min.mjs",
+      "bytes": 512483,
+      "sha256": "9fab0c910bf1484835c5c2aeb68f7eb3dfce7f9eb435a004526c5af86d70890c",
+      "priorModernSHA256": "e0be3863c23c8af2305b16548febd58e7f8874a460253317d7771cddbc1c0f6d"
+    },
+    {
+      "path": "public/vendor/pdf.worker.min-CHFwMXne.mjs",
+      "archiveMember": "package/legacy/build/pdf.worker.min.mjs",
+      "bytes": 1312452,
+      "sha256": "bc0d1b88ea0b66196b1d36a58ac243c6d92adfe725624e2a9fdd381bdf8ef434",
+      "priorModernSHA256": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3"
+    }
+  ]
+}

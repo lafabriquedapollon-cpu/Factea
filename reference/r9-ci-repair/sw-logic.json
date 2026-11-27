@@ -1,0 +1,14 @@
+{
+  "pass": true,
+  "scope": "Node VM with CacheStorage/Fetch/worker event mocks; not actual browser registration, activation or IndexedDB rollback",
+  "cache": "factea-reconstruction-dev-01f585ef9e0fee73657e2bc9",
+  "integrity": 32,
+  "corruptInstallRejected": true,
+  "priorCachePreserved": true,
+  "unrelatedCachePreserved": true,
+  "activationRemovedOnlyOldAppCache": true,
+  "offlineNavigationAndAssets": 33,
+  "offlineNetworkRequests": 0,
+  "foreignPostQueryUnknownUntouched": true,
+  "failedInstallRequests": 32
+}

@@ -1,0 +1,15 @@
+R3_UI_IMAGES_SHARE_PASS
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: this[#Ra].getOrInsertComputed is not a function
+    at #Wa (http://127.0.0.1:5173/vendor/pdf-DMRcuM1e.js:29:790)
+    at WorkerTransport.getOptionalContentConfig (http://127.0.0.1:5173/vendor/pdf-DMRcuM1e.js:29:10131)
+    at PDFPageProxy.render (http://127.0.0.1:5173/vendor/pdf-DMRcuM1e.js:26:254963)
+    at render (eval at evaluate (:290:30), <anonymous>:1:911)
+    at async eval (eval at evaluate (:290:30), <anonymous>:1:1287)
+    at async <anonymous>:316:30
+    at /home/runner/work/Factea/Factea/.r9-local/browser-r3.mjs:2:25
+
+Node.js v22.16.0

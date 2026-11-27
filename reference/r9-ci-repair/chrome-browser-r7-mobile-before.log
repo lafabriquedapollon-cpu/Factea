@@ -1,0 +1,12 @@
+PASS dashboard immediate actions {"navTop":781,"create":[{"height":44,"bottom":185},{"height":44,"bottom":185}],"recentTop":480.203125}
+PASS PWA cache and dashboard {"cache":32,"viewports":[390,430,768]}
+PASS company identity and client/catalog {}
+PASS sticky TTC {"sticky":{"x":15,"y":757,"width":360,"height":27},"bar":{"x":8,"y":750,"width":374,"height":89}}
+PASS TTC and rich persistence {"totals":"Total HT\n65 454,55 MAD\nTVA\n6 545,45 MAD\nTotal TTC\n72 000,00 MAD"}
+locator.waitFor: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator('canvas[data-ready=true]') to be visible
+
+    at /home/runner/work/Factea/Factea/.r9-local/browser-r7-mobile.mjs:5:627 {
+  name: 'TimeoutError'
+}

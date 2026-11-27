@@ -1,0 +1,27 @@
+{
+  "engine": "core",
+  "head": "93d18674cb30539251c0697eea33a0bada4040a1",
+  "results": [
+    {
+      "test": "unit",
+      "exit": 0,
+      "log": "unit.log"
+    },
+    {
+      "test": "parser",
+      "exit": 0,
+      "log": "parser.log"
+    },
+    {
+      "test": "build",
+      "exit": 0,
+      "log": "build.log"
+    },
+    {
+      "test": "sw-logic",
+      "exit": 0,
+      "log": "sw-logic.log"
+    }
+  ],
+  "pass": true
+}

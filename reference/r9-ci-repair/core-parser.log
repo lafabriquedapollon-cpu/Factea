@@ -1,0 +1,32 @@
+PASS real recovered PDF regression
+PASS mixed VAT, line and global discounts
+PASS Excel original cell arrays
+PASS Word original cell arrays
+PASS two page repeated header
+PASS two separate tables on Word
+PASS duplicate identical repeated summary not double counted
+PASS conflicting repeated VAT rate amount blocked
+PASS conflicting global discount blocked
+PASS missing TTC blocked
+PASS phantom row blocked
+PASS wrong row total blocked
+PASS wrong VAT breakdown with equal total VAT blocked
+PASS source price altered but same amount blocked
+PASS zero value added row blocked
+PASS mixed VAT without row rates cannot guess
+PASS single explicit zero VAT
+PASS ambiguous grouped amount blocked
+PASS non finite or negative line values blocked
+PASS unsupported unstructured OCR fails closed
+PASS unstructured Excel cannot pass even matching fallback
+PASS one cent discrepancy blocked
+PASS summary detected only from explicit amount labels
+PASS line discount rounded per existing calculation
+PASS Word flattened cell labels are not false amounts
+PASS Word conflicting explicit text totals still block
+PASS safe identical line merge preserves source evidence
+PASS delete actual source row blocks
+PASS nonidentical item merge not allowed
+PASS merge changing rounding not allowed
+PASS forged merge of different source designations blocked
+P0D_TESTS=31/31

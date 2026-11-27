@@ -1,0 +1,17 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "file": "issuer-original.pdf",
+      "identity": "historical",
+      "ttc": 110,
+      "pages": 1
+    },
+    {
+      "file": "issuer-premium.pdf",
+      "identity": "historical",
+      "ttc": 110,
+      "pages": 1
+    }
+  ]
+}

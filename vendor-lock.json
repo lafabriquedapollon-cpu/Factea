@@ -106,21 +106,21 @@
   },
   {
     "path": "public/vendor/pdf-DMRcuM1e.js",
-    "bytes": 454669,
-    "sha256": "e0be3863c23c8af2305b16548febd58e7f8874a460253317d7771cddbc1c0f6d",
+    "bytes": 512483,
+    "sha256": "9fab0c910bf1484835c5c2aeb68f7eb3dfce7f9eb435a004526c5af86d70890c",
     "source": "pdfjs-dist-6.2.108.tgz",
-    "archiveMember": "package/build/pdf.min.mjs",
-    "previousSHA256": "5f3f37e5052c93a74549a9ab5c9c6e9c3c20fc4165bbba88f67af2186cfa9674",
+    "archiveMember": "package/legacy/build/pdf.min.mjs",
+    "previousSHA256": "e0be3863c23c8af2305b16548febd58e7f8874a460253317d7771cddbc1c0f6d",
     "identicalToRecovered": false
   },
   {
     "path": "public/vendor/pdf.worker.min-CHFwMXne.mjs",
-    "bytes": 1262398,
-    "sha256": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3",
+    "bytes": 1312452,
+    "sha256": "bc0d1b88ea0b66196b1d36a58ac243c6d92adfe725624e2a9fdd381bdf8ef434",
     "source": "pdfjs-dist-6.2.108.tgz",
-    "archiveMember": "package/build/pdf.worker.min.mjs",
+    "archiveMember": "package/legacy/build/pdf.worker.min.mjs",
     "previousSHA256": "0613f41490dd6aaceed7a93fbbd38c85e6d6aa60474b6588c6e7709cfbe18cb3",
-    "identicalToRecovered": true
+    "identicalToRecovered": false
   },
   {
     "path": "public/vendor/pdfjs-LICENSE",

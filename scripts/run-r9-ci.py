@@ -13,7 +13,7 @@ local=repo/'.r9-local'; tests=[]
 if a.engine=='core':
     tests=[('unit',['node','--experimental-strip-types','--test',*map(str,sorted(local.glob('*.test.mjs')))]),('parser',['node','src/import/parser-safety-v3.test.mjs']),('build',['npm','run','build']),('sw-logic',['node','scripts/qualify-r9-sw.mjs','dist',str(proof/'sw-logic.json')])]
 else:
-    shared=['browser-r8-dashboard','browser-r8-editor','browser-r8-import','browser-r8-directory','browser-r8-settings-pdf','browser-r7-mobile','browser-r7-multipage']
+    shared=['browser-r8-dashboard','browser-r8-editor','browser-r8-import','browser-r8-directory','browser-r8-settings-pdf','browser-r7-mobile','browser-r7-multipage','browser-r9-issuer-memory']
     tests=[(n,['node',str(local/(n+'.mjs')),a.engine]) for n in shared]
     if a.engine=='chrome':tests += [(n,['node',str(local/(n+'.mjs'))]) for n in ['browser-reconstruction','browser-r2','browser-r2-pwa','browser-r3','browser-r4-multipage','browser-r8-directory-concurrency']]
 if a.prepare_only:

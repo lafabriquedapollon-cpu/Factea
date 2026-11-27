@@ -1,0 +1,19 @@
+{"name":"empty","width":390,"scrollWidth":390,"navTop":781,"recentVisible":0,"small":[]}
+{"name":"empty","width":430,"scrollWidth":430,"navTop":781,"recentVisible":0,"small":[]}
+{"name":"empty","width":768,"scrollWidth":768,"navTop":781,"recentVisible":0,"small":[]}
+{"name":"filled","width":390,"scrollWidth":390,"navTop":781,"recentVisible":2,"firstRecent":575,"small":[]}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: only 2 recent rows
+    at shot (file:///home/runner/work/Factea/Factea/.r9-local/browser-r8-dashboard.mjs:2:1017)
+    at async file:///home/runner/work/Factea/Factea/.r9-local/browser-r8-dashboard.mjs:3:1688 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '=='
+}
+
+Node.js v22.16.0

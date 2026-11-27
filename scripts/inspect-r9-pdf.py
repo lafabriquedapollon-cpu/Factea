@@ -16,6 +16,6 @@ for t in r['themes']:
         proof.append(dict(theme=t['theme'],pages=len(doc),articles=len(indices),paintedImages=count,total_verified=True))
 def txt(n):
     with fitz.open(p/(n+'.pdf')) as d:return '\n'.join(pg.get_text() for pg in d)
-old=txt('historical-identity');new=txt('regenerated-identity');assert 'SOCIETE HISTORIQUE TEST' in old and 'SOCIETE NOUVELLE TEST' in new and 'ICE-NOUVEAU-TEST' in new;assert 'SOCIETE HISTORIQUE TEST' not in new;assert 'Total TTC' not in txt('unpriced-bl');assert 'ANNULÉ' in txt('cancelled')
+old=txt('historical-identity');new=txt('regenerated-identity');legacy=txt('legacy-regenerated-identity');assert 'SOCIETE HISTORIQUE TEST' in old and 'SOCIETE HISTORIQUE TEST' in new and 'ICE-HISTORIQUE-TEST' in new;assert 'SOCIETE NOUVELLE TEST' not in new and 'ICE-NOUVEAU-TEST' not in new;assert 'SOCIETE NOUVELLE TEST' in legacy and 'ICE-NOUVEAU-TEST' in legacy;assert 'Total TTC' not in txt('unpriced-bl');assert 'ANNULÉ' in txt('cancelled')
 with fitz.open(p/'cancelled.pdf') as doc:assert sum(len(pg.get_image_info()) for pg in doc)==1
-(p/'pdf-inspection.json').write_text(json.dumps({'pass':True,'themes':proof,'identityRiskConfirmed':True,'unpricedBl':True,'cancelledSignatureSuppressed':True},indent=2));print('DIRECT_PDF_PASS 8/8 themes, 25 rows, 4 pages, 41470 MAD, 3 painted images; cancelled one logo only; identity defect reproduced')
+(p/'pdf-inspection.json').write_text(json.dumps({'pass':True,'themes':proof,'issuerSnapshotPreserved':True,'legacyIdentityUnknown':True,'unpricedBl':True,'cancelledSignatureSuppressed':True},indent=2));print('DIRECT_PDF_PASS 8/8 themes, 25 rows, 4 pages, 41470 MAD, 3 painted images; cancelled one logo only; new identity snapshot preserved; legacy fallback remains explicit')

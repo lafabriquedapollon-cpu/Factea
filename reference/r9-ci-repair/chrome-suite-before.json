@@ -1,0 +1,72 @@
+{
+  "engine": "chrome",
+  "head": "93d18674cb30539251c0697eea33a0bada4040a1",
+  "results": [
+    {
+      "test": "browser-r8-dashboard",
+      "exit": 1,
+      "log": "browser-r8-dashboard.log"
+    },
+    {
+      "test": "browser-r8-editor",
+      "exit": 0,
+      "log": "browser-r8-editor.log"
+    },
+    {
+      "test": "browser-r8-import",
+      "exit": 1,
+      "log": "browser-r8-import.log"
+    },
+    {
+      "test": "browser-r8-directory",
+      "exit": 0,
+      "log": "browser-r8-directory.log"
+    },
+    {
+      "test": "browser-r8-settings-pdf",
+      "exit": 1,
+      "log": "browser-r8-settings-pdf.log"
+    },
+    {
+      "test": "browser-r7-mobile",
+      "exit": 1,
+      "log": "browser-r7-mobile.log"
+    },
+    {
+      "test": "browser-r7-multipage",
+      "exit": 1,
+      "log": "browser-r7-multipage.log"
+    },
+    {
+      "test": "browser-reconstruction",
+      "exit": 1,
+      "log": "browser-reconstruction.log"
+    },
+    {
+      "test": "browser-r2",
+      "exit": 0,
+      "log": "browser-r2.log"
+    },
+    {
+      "test": "browser-r2-pwa",
+      "exit": 1,
+      "log": "browser-r2-pwa.log"
+    },
+    {
+      "test": "browser-r3",
+      "exit": 1,
+      "log": "browser-r3.log"
+    },
+    {
+      "test": "browser-r4-multipage",
+      "exit": 1,
+      "log": "browser-r4-multipage.log"
+    },
+    {
+      "test": "browser-r8-directory-concurrency",
+      "exit": 0,
+      "log": "browser-r8-directory-concurrency.log"
+    }
+  ],
+  "pass": false
+}
