@@ -1,0 +1,37 @@
+name: FACTEA R12 A commercial core (no deploy)
+on:
+  push:
+    branches: [qa/r12-a-commercial-core]
+permissions:
+  contents: read
+jobs:
+  core:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Commercial core unit tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/r12-a/proof"
+          set -o pipefail
+          node --experimental-strip-types --test tests/r12-commercial.test.mjs | tee "$RUNNER_TEMP/r12-a/proof/commercial.log"
+      - name: Existing core regression and service worker
+        if: ${{ !cancelled() }}
+        run: python3 scripts/run-r9-ci.py --workspace "$RUNNER_TEMP/r12-a" --playwright /unused --chromium /usr/bin/chromium --engine core
+      - name: Release build
+        if: ${{ !cancelled() }}
+        run: npm run build:release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r12-a-core-${{ github.sha }}
+          path: ${{ runner.temp }}/r12-a/proof/
+          if-no-files-found: error
+          retention-days: 14
