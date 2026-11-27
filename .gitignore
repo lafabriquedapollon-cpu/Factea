@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.local
 
+
+.r9-local/

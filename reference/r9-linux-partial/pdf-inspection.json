@@ -1,0 +1,64 @@
+{
+  "pass": true,
+  "themes": [
+    {
+      "theme": "original",
+      "pages": 4,
+      "articles": 25,
+      "paintedImages": 3,
+      "total_verified": true
+    },
+    {
+      "theme": "premium",
+      "pages": 4,
+      "articles": 25,
+      "paintedImages": 3,
+      "total_verified": true
+    },
+    {
+      "theme": "majestic",
+      "pages": 4,
+      "articles": 25,
+      "paintedImages": 3,
+      "total_verified": true
+    },
+    {
+      "theme": "lumiere",
+      "pages": 4,
+      "articles": 25,
+      "paintedImages": 3,
+      "total_verified": true
+    },
+    {
+      "theme": "terracotta",
+      "pages": 4,
+      "articles": 25,
+      "paintedImages": 3,
+      "total_verified": true
+    },
+    {
+      "theme": "innova",
+      "pages": 4,
+      "articles": 25,
+      "paintedImages": 3,
+      "total_verified": true
+    },
+    {
+      "theme": "platine",
+      "pages": 4,
+      "articles": 25,
+      "paintedImages": 3,
+      "total_verified": true
+    },
+    {
+      "theme": "atlas",
+      "pages": 4,
+      "articles": 25,
+      "paintedImages": 3,
+      "total_verified": true
+    }
+  ],
+  "identityRiskConfirmed": true,
+  "unpricedBl": true,
+  "cancelledSignatureSuppressed": true
+}

@@ -1,0 +1,13 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:38661/
+Call log:
+  - navigating to "http://127.0.0.1:38661/", waiting until "load"
+
+    at /mnt/data/factea-linux/repo/.r9-local/browser-r8-dashboard.mjs:1:2297 {
+  name: 'Error'
+}
+
+Node.js v22.16.0
