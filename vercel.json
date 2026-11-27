@@ -43,7 +43,8 @@
       "qa/r10-after-a2": false,
       "qa/r10-after-b": false,
       "qa/r10-after-c": false,
-      "qa/r10-after-d": false
+      "qa/r10-after-d": false,
+      "qa/r10-after-e": false
     }
   }
 }

@@ -1,5 +1,8 @@
 import{calculate}from './finance.ts';import{validDate}from './documents.ts';import{DOCUMENT_TYPES}from './types.ts';import type{CommercialDocument,DocumentType}from './types.ts';
-export type DashboardPeriod=number|'ALL';
+export type DashboardPeriod=number|'ALL'|`${number}-${string}`;
+export const parsePeriod=(value:string):DashboardPeriod=>value==='ALL'?'ALL':/^\d{4}-(0[1-9]|1[0-2])$/.test(value)?value as `${number}-${string}`:Number(value);
+export const monthNames=['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
+export const monthPeriods=(year:number)=>monthNames.map((label,i)=>({value:year+'-'+String(i+1).padStart(2,'0'),label:label+' '+year}));
 export type HistoryScope={type:DocumentType|'ALL';year:DashboardPeriod;outstanding?:boolean};
 const cents=(n:number)=>{const c=Math.round(n*100);if(!Number.isFinite(n)||n<0||!Number.isSafeInteger(c))throw Error('Montant invalide');return c};
 export const inPeriod=(d:CommercialDocument,p:DashboardPeriod)=>p==='ALL'||(validDate(d.date)&&d.date.startsWith(String(p)+'-'));
