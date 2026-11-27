@@ -63,3 +63,28 @@ RED 2/2 uniquement upgrade SW. Diagnostics des deux moteurs : cachedIndex undefi
 46033982746 GREEN 2/2, SHA 5147b0b7799385ba6e424eb574a14ff160873420. ZIP 15216545705/15215448226 SHA256 et intégrité conformes. 348 captures audit, quatre rapports 87 états, zéro overflow/pageerror. Upgrade R9→G réel sur même origine PASS 2/2 : controllerchange=1, 32 entrées anciennes/nouvelles conformes, HTML cache et JS exacts, cinq stores conservés (clients/catalogue non vides), DEV-2026-021 inchangé, compteur réservé 24→DEV-2026-025, aucun réimport ni erreur JS. Corrections ergonomiques G vérifiées, cible 9,5 non certifiée ; aucun déploiement.
 ## R10-H — résiduels à forte utilité
 Goal : accéder au paiement sans traverser les articles, distinguer plus rapidement quatre types de documents, limiter le défilement des listes longues. BEFORE : captures G exactes WebKit 390 02/06/07/09, relues. Maquette textuelle : feuille opaque en grille 2×2, libellés et descriptions, import et fermer en dessous ; encaissements et solde immédiatement sous titre/verrou de facture, formulaire identique ; historique/répertoire 25 premières lignes, compteur global et afficher suivants, recherche/filtre sur totalité, réinitialisation après filtre, retour historique conserve limite. Clavier : focus initial dans dialogue, Tab borné, Escape/fermeture restitue focus quand déclencheur encore présent. Pas de changement finance/DB/PDF/SW. Tests identiques BEFORE/AFTER, nouveaux contrôles menu, paiement visible sans scroll, pagination 25→50→64 et 25→34, recherche entière, migration et upgrade réels R9→H sur les deux moteurs. Candidat non qualifié, score final ouvert, aucun déploiement.
+
+## R10-H — closeout technique et bilan UX
+
+- Run 46035460303 GREEN 2/2 (Chromium et WebKit), SHA qualifié 3eade313570be6d524f03176b43b8e39ea6a07ec. ZIP 15217220328 / 15216980610 contrôlés SHA-256 (042c028b35df7cf181c716a0d52da6d22266b44e6a1a4dbd5c8d5e61d9fafe75 / c8477b6c62b7db1fe9b53dc6e3913216f8dafe312a67e1d9f209a1b26e553f0e) et intégrité ZIP PASS. 354 captures (177 par moteur : 87 BEFORE + 90 AFTER) et quatre rapports aux largeurs 390/430/768 ; aucun overflow, pageerror ni champ sans label détecté sur états testés. Ce n'est pas une certification WCAG ni un test exhaustif de chaque pixel.
+- WebKit 390 : historique 5127→2393 px (-53,3 %), catalogue 2838→2303 px (-18,9 %), éditeur compact 1091 px et déplié 1865 px, réglages 844 px, identité 1364 px et sauvegarde 1119 px. Chromium comparable. Revue des 13 états AFTER WebKit 390 (12 pages + état compact de l'éditeur), captures BEFORE historiques et rapports des lots A–G. Création 2×2, paiement accessible au-dessus des articles et pagination validés. Les gains de hauteur de listes résultent de la pagination, pas d'une réduction du contenu disponible.
+- Upgrade R9 acfb4b2→H réel sur même origine PASS 2/2 : ancien et nouveau caches 32 entrées, controllerchange=1, HTML et JS exacts, cinq stores comparés, DEV-2026-021 inchangé, compteur 24→DEV-2026-025, aucun réimport, aucune erreur JS. Migration, 22 régressions navigateur, core et rich PDF GREEN.
+
+### Score ergonomique éditorial de synthèse (estimations)
+
+| Page | R9 initial | R10-H | Réserve |
+|---|---:|---:|---|
+| Dashboard | 8.5 | 9 | Périodes synchronisées ; ordre des récents et densité des cartes à vérifier. |
+| Création | 8 | 9.2 | Grille 2×2, libellés distincts, Escape et restitution focus ; recette tactile native absente. |
+| Éditeur | 7.5 | 8.9 | Repli, recherche, B/I/U inline ; champs client tronqués et formulaire déplié long. |
+| Historique | 8.3 | 9.2 | 25 lignes initiales, filtres globaux ; la liste reste longue et onglets compacts. |
+| Clients | 8.2 | 9 | Fiches et associations exactes ; ergonomie de saisie à vérifier. |
+| Catalogue | 7.8 | 9.1 | Menu contextuel, recherche globale et pagination ; tri lexical à revoir avec usage réel. |
+| Import | 7.6 | 8.6 | Navigation des écarts, verrou financier ; correction des gros imports reste dense. |
+| PDF | 8.1 | 8.9 | Zoom et pagination ; lisibilité à 100 % et partage iPhone natif à vérifier. |
+| Encaissements | 7.4 | 9.1 | Accès en haut, solde calculé et modes FR ; clavier et flux tactile à vérifier. |
+| Réglages | 7.7 | 8.5 | Catégories et état enregistré ; six rubriques et actions restent denses. |
+| Identité visuelle | 7.6 | 8.6 | Images et file picker FR ; formulaire long et deux thèmes par défaut. |
+| Sauvegarde | 7.5 | 8.9 | Résumé, annulation, contrôle des compteurs ; lecture des avertissements sur iPhone à vérifier. |
+
+Moyenne non pondérée : 7.85 → 8.92/10. Les notes initiales sont estimées à partir du code et les notes H de la revue des captures et des mesures ; elles ne sont pas des notes utilisateurs ni une mesure objective. Cinq dimensions de jugement : lisibilité, densité/navigation, interactions/retours, accessibilité, cohérence/erreurs. Aucun écran déclaré à 9,5/10 ; pas de certification native iPhone. Bilan : 8/8 lots techniquement clôturés QA ; objectif ergonomique 9,5 par page non atteint. Les plus gros points résiduels sont réglages/identité, import dense, édition longue et lisibilité PDF sans zoom. Ne pas multiplier les retouches cosmétiques pour gonfler une note : prochaine preuve nécessaire = recette utilisateur physique iPhone (clavier, sélection tactile, partage, installation et upgrade, fichiers) sur environnement autorisé. Aucun merge de branche de production ni déploiement sans GO explicite. La présente mise à jour documentaire ne change pas le code du candidat testé.
