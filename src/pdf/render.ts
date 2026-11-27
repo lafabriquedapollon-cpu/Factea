@@ -32,3 +32,5 @@ ensure(37);const signatureStart=y;plain('Le client',45,y+4,10,'bold');plain('Le 
 const pageCount=pdf.getNumberOfPages();for(let i=1;i<=pageCount;i++){pdf.setPage(i);pdf.setTextColor(...theme.primary);pdf.setDrawColor(...theme.accent);pdf.line(left,footerY,right,footerY);font(7.2);for(const [j,row]of footerRows.entries())pdf.text(row,left,footerY+3.5+j*3.5);plain('Page '+i+' / '+pageCount,right,287,8,'normal','right')}
 return{pdf,layout,pageCount}}
 
+
+export {renderAccountPdf} from './account.ts';
