@@ -32,7 +32,7 @@ export function ReleaseGate({children}:{children:ReactNode}){
  };
  if(stage==='ready')return <>{children}</>;
  const summary=backup&&backupSummary(backup);
- return <main className="app-shell release-gate"><div className="dev-tag">FACTEA · REPRISE SÉCURISÉE</div><header className="page-heading"><div><small>MISE À JOUR</small><h1>Récupérer votre historique</h1></div></header><section className="panel">
+ return <main className="app-shell release-gate"><div className="dev-tag">FACTEA · REPRISE SÉCURISÉE</div><header className="page-heading"><img className="emerald-mark signature-mark" src="/factea-mark.svg" alt="" aria-hidden="true"/><div><small>MISE À JOUR</small><h1>Récupérer votre historique</h1></div></header><section className="panel">
  <p>La facturation reste verrouillée tant que l’historique et les compteurs ne sont pas repris. L’ancienne base reste intacte.</p>
  {stage==='checking'&&<p role="status">Vérification de l’historique local…</p>}
  {stage==='blocked'&&<><p>Impossible de lire l’ancienne base. Ne créez aucun nouveau document. Fermez les autres onglets FACTEA et réessayez.</p><button className="wide" onClick={()=>void inspect()}>Réessayer</button></>}
