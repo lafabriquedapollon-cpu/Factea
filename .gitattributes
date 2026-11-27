@@ -1,2 +1,5 @@
 # Preserve the exact upstream bytes required by vendor-lock.json
 public/** -text
+
+# External R9 fixture integrity
+fixtures/r9-external/** -text

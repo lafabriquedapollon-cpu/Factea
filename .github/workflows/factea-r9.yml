@@ -1,0 +1,51 @@
+name: FACTEA R9 Linux qualification (no deploy)
+on:
+  push:
+    branches: [feat/r9-linux-qualification]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: factea-r9-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  qualification:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [core, chrome, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Install locked app dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install isolated browser harness
+        if: matrix.engine != 'core'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps chromium webkit
+          echo "FACTEA_CHROMIUM=$(node -e 'console.log(require(process.argv[1]).chromium.executablePath())' "$RUNNER_TEMP/factea-playwright/node_modules/playwright")" >> "$GITHUB_ENV"
+      - name: Build exact candidate for browser tests
+        if: matrix.engine != 'core'
+        run: npm run build
+      - name: Run qualification
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          python3 scripts/run-r9-ci.py --workspace "$RUNNER_TEMP/factea-r9" --playwright "$RUNNER_TEMP/factea-playwright/node_modules/playwright" --chromium "${FACTEA_CHROMIUM:-/usr/bin/chromium}" --engine "$ENGINE"
+      - name: Preserve reports and synthetic captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: factea-r9-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/factea-r9/proof/
+          if-no-files-found: warn
+          retention-days: 14
