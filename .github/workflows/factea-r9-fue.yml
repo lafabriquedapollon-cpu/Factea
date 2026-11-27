@@ -1,0 +1,104 @@
+name: FACTEA R9 FUE recorded (no deploy)
+on:
+  push:
+    branches: [qa/r9-fue-video]
+permissions:
+  contents: read
+concurrency:
+  group: factea-r9-fue-video
+  cancel-in-progress: false
+jobs:
+  recorded-recipe:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d01300b9573721314012e776356b0952149f5c69
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Build exact R9 candidate
+        run: |
+          test "$(git rev-parse HEAD)" = "d01300b9573721314012e776356b0952149f5c69"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Install isolated Chromium recorder
+        run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          echo "FACTEA_CHROMIUM=$(node -e 'console.log(require(process.argv[1]).chromium.executablePath())' "$RUNNER_TEMP/factea-playwright/node_modules/playwright")" >> "$GITHUB_ENV"
+          command -v ffmpeg
+      - name: Prepare original assertions with recording only
+        run: |
+          python3 scripts/run-r9-ci.py --workspace "$RUNNER_TEMP/fue" --playwright "$RUNNER_TEMP/factea-playwright/node_modules/playwright" --chromium "$FACTEA_CHROMIUM" --engine chrome --prepare-only
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root=Path(os.environ['RUNNER_TEMP'])/'fue'
+          names=['browser-r7-mobile','browser-r8-dashboard','browser-r8-editor','browser-r8-import','browser-r8-directory','browser-r8-settings-pdf']
+          for name in names:
+              f=Path('.r9-local')/(name+'.mjs')
+              s=f.read_text()
+              assert 'browser.newContext({' in s and 'await browser?.close();' in s
+              s=s.replace('browser.newContext({','browser.newContext({recordVideo:{dir:'+repr(str(root/'videos'/name))+',size:{width:390,height:844}},',1)
+              s=s.replace('chromium.launch({','chromium.launch({slowMo:60,',1)
+              s=s.replace('await browser?.close();','for(const context of browser?.contexts()??[])await context.close();await browser?.close();')
+              (Path('.r9-local')/(name+'-film.mjs')).write_text(s)
+          PY
+      - name: Execute full recorded user journeys and independent R9 data checks
+        shell: bash
+        run: |
+          set -u
+          root="$RUNNER_TEMP/fue"
+          mkdir -p "$root/films" "$root/logs"
+          printf '# FACTEA R9 FUE — exact source d01300b9573721314012e776356b0952149f5c69\n\n| Recette | Résultat | Code |\n|---|---|---|\n' > "$root/checklist.md"
+          failed=0
+          for name in browser-r7-mobile browser-r8-dashboard browser-r8-editor browser-r8-import browser-r8-directory browser-r8-settings-pdf browser-r7-multipage browser-r9-issuer-memory; do
+            script=".r9-local/$name-film.mjs"
+            if [ ! -f "$script" ]; then script=".r9-local/$name.mjs"; fi
+            code=0
+            timeout 360 node "$script" chrome > "$root/logs/$name.log" 2>&1 || code=$?
+            if [ "$code" = 0 ]; then status='🟢 PASS'; else status='🔴 FAIL'; failed=1; fi
+            printf '| %s | %s | %s |\n' "$name" "$status" "$code" >> "$root/checklist.md"
+            echo "$name: $status"
+            tail -n 6 "$root/logs/$name.log"
+            if [ -d "$root/videos/$name" ]; then
+              n=0
+              while IFS= read -r -d '' video; do
+                n=$((n+1))
+                target="$root/films/$name-$n.mp4"
+                ffmpeg -nostdin -hide_banner -loglevel error -y -i "$video" -vf 'scale=390:844:force_original_aspect_ratio=decrease,pad=390:844:(ow-iw)/2:(oh-ih)/2,setsar=1' -r 25 -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$target" || { failed=1; continue; }
+                printf "file '%s'\n" "$target" >> "$root/concat.txt"
+              done < <(find "$root/videos/$name" -type f -name '*.webm' -print0 | sort -z)
+              if [ "$n" -eq 0 ]; then failed=1; fi
+            elif [ -f ".r9-local/$name-film.mjs" ]; then
+              printf '| Video %s | 🔴 MISSING | 1 |\n' "$name" >> "$root/checklist.md"
+              failed=1
+            fi
+          done
+          if [ -s "$root/concat.txt" ]; then
+            ffmpeg -nostdin -hide_banner -loglevel error -y -f concat -safe 0 -i "$root/concat.txt" -c copy -movflags +faststart "$root/FACTEA_R9_FUE.mp4" || failed=1
+            ffprobe -v error -show_streams -show_format "$root/FACTEA_R9_FUE.mp4" > "$root/video-probe.txt" || failed=1
+            sha256sum "$root/FACTEA_R9_FUE.mp4" > "$root/video-sha256.txt" || failed=1
+          else failed=1; fi
+          printf '\nPartage natif simulé ; iPhone physique, VoiceOver et migration commerciale non certifiés. Les vidéos sont des captures de parcours indépendants, non une session unique.\n' >> "$root/checklist.md"
+          cat "$root/checklist.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
+      - name: Preserve actual videos, results and reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: factea-r9-fue-d01300b
+          path: |
+            ${{ runner.temp }}/fue/FACTEA_R9_FUE.mp4
+            ${{ runner.temp }}/fue/films/
+            ${{ runner.temp }}/fue/checklist.md
+            ${{ runner.temp }}/fue/logs/
+            ${{ runner.temp }}/fue/proof/
+            ${{ runner.temp }}/fue/video-probe.txt
+            ${{ runner.temp }}/fue/video-sha256.txt
+          if-no-files-found: error
+          retention-days: 14
