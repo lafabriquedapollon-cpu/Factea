@@ -1,0 +1,2 @@
+# R10 — UX mobile
+Goal : score minimum 9,5/10 par page après preuve. BEFORE : release R9 acfb4b2, build production sur runner isolé, 63 documents/10 clients/34 articles synthétiques, Chromium/WebKit 390/430/768 × 844. Aucune donnée métier. Capture avant correction, inspection et mesures, puis mockup, implémentation, AFTER et régressions. Aucun déploiement : git.deploymentEnabled désactive qa/r10-* sur cette branche. Score préliminaire 7,9/10 non certifié. Candidat production inchangé.
