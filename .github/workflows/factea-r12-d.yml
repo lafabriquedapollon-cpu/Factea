@@ -35,14 +35,14 @@ jobs:
         run: |
           git worktree add --detach "$RUNNER_TEMP/r12-c-reference" 834393ca2f5d02262538259a3bc693072a90698a
           (cd "$RUNNER_TEMP/r12-c-reference" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
-          BEFORE_DIST="$RUNNER_TEMP/r12-c-reference/dist" node --experimental-strip-types tests/browser-r12-donversion.mjs "${{ matrix.engine }}"
+          BEFORE_DIST="$RUNNER_TEMP/r12-c-reference/dist" node --experimental-strip-types tests/browser-r12-account.mjs "${{ matrix.engine }}"
       - name: Capture synthetic release screens
         if: ${{ !cancelled() }}
         env:
           PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
           PROOF: ${{ runner.temp }}/r12-d
           SOURCE: ${{ github.sha }}
-        run: node --experimental-strip-types tests/browser-r12-donversion.mjs "${{ matrix.engine }}"
+        run: node --experimental-strip-types tests/browser-r12-account.mjs "${{ matrix.engine }}"
       - name: Atomic conversion regression
         if: ${{ !cancelled() }}
         env:
