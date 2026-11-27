@@ -1,0 +1,7 @@
+PASS dashboard immediate actions {"navTop":781,"create":[{"height":44,"bottom":177},{"height":44,"bottom":177}],"recentTop":448}
+PASS PWA cache and dashboard {"cache":32,"viewports":[390,430,768]}
+PASS company identity and client/catalog {}
+PASS sticky TTC {"sticky":{"x":15,"y":757,"width":359.984375,"height":27},"bar":{"x":8,"y":750,"width":374,"height":89}}
+PASS TTC and rich persistence {"totals":"Total HT\n65 454,55 MAD\nTVA\n6 545,45 MAD\nTotal TTC\n72 000,00 MAD\n"}
+page.evaluate: TypeError: undefined is not a function (near '...t of e...')
+    at /home/runner/work/Factea/Factea/.r9-local/browser-r7-mobile.mjs:5:674

@@ -1,0 +1,77 @@
+{
+  "engine": "chrome",
+  "head": "35d70adf1fea2cdc9aa137fa0a2d82963c3fbaa2",
+  "results": [
+    {
+      "test": "browser-r8-dashboard",
+      "exit": 0,
+      "log": "browser-r8-dashboard.log"
+    },
+    {
+      "test": "browser-r8-editor",
+      "exit": 0,
+      "log": "browser-r8-editor.log"
+    },
+    {
+      "test": "browser-r8-import",
+      "exit": 0,
+      "log": "browser-r8-import.log"
+    },
+    {
+      "test": "browser-r8-directory",
+      "exit": 0,
+      "log": "browser-r8-directory.log"
+    },
+    {
+      "test": "browser-r8-settings-pdf",
+      "exit": 0,
+      "log": "browser-r8-settings-pdf.log"
+    },
+    {
+      "test": "browser-r7-mobile",
+      "exit": 0,
+      "log": "browser-r7-mobile.log"
+    },
+    {
+      "test": "browser-r7-multipage",
+      "exit": 0,
+      "log": "browser-r7-multipage.log"
+    },
+    {
+      "test": "browser-r9-issuer-memory",
+      "exit": 1,
+      "log": "browser-r9-issuer-memory.log"
+    },
+    {
+      "test": "browser-reconstruction",
+      "exit": 0,
+      "log": "browser-reconstruction.log"
+    },
+    {
+      "test": "browser-r2",
+      "exit": 0,
+      "log": "browser-r2.log"
+    },
+    {
+      "test": "browser-r2-pwa",
+      "exit": 0,
+      "log": "browser-r2-pwa.log"
+    },
+    {
+      "test": "browser-r3",
+      "exit": 0,
+      "log": "browser-r3.log"
+    },
+    {
+      "test": "browser-r4-multipage",
+      "exit": 0,
+      "log": "browser-r4-multipage.log"
+    },
+    {
+      "test": "browser-r8-directory-concurrency",
+      "exit": 0,
+      "log": "browser-r8-directory-concurrency.log"
+    }
+  ],
+  "pass": false
+}

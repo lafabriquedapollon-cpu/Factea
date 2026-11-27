@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {facteaReadStream} from '../scripts/pdfjs-stream-reader.mjs';
+import {parseBackup} from '../src/data/backup.ts';
+import {newDocument,defaultCompany} from '../src/domain/documents.ts';
+import {captureIssuer} from '../src/domain/issuer.ts';
+const withoutIterator=stream=>({getReader:()=>stream.getReader()});
+const collect=async stream=>{const values=[];for await(const value of facteaReadStream(stream))values.push(value);return values};
+test('reader adapter works without ReadableStream async iterator, preserves chunk order and unlocks',async()=>{const stream=new ReadableStream({start(c){c.enqueue({items:['a'],lang:'fr'});c.enqueue({items:['b'],lang:null});c.close()}});assert.deepEqual(await collect(withoutIterator(stream)),[{items:['a'],lang:'fr'},{items:['b'],lang:null}]);assert.equal(stream.locked,false)});
+test('reader adapter cancels and unlocks on early iteration termination',async()=>{let cancelled=0;const stream=new ReadableStream({start(c){c.enqueue('first')},cancel(){cancelled++}});for await(const value of facteaReadStream(withoutIterator(stream))){assert.equal(value,'first');break}assert.equal(cancelled,1);assert.equal(stream.locked,false)});
+test('reader adapter propagates read errors and releases lock',async()=>{const error=new Error('read failure'),stream=new ReadableStream({start(c){c.error(error)}});await assert.rejects(()=>collect(withoutIterator(stream)),e=>e===error);assert.equal(stream.locked,false)});
+test('pinned legacy PDF.js files use local reader adapter at every upstream stream loop',()=>{for(const [name,count] of [['pdf-DMRcuM1e.js',2],['pdf.worker.min-CHFwMXne.mjs',1]]){const code=fs.readFileSync(new URL('../public/vendor/'+name,import.meta.url),'utf8');assert.equal([...code.matchAll(/for await\(const \w+ of facteaReadStream\(/g)].length,count);assert.equal([...code.matchAll(/for await\(/g)].length,count);assert.equal([...code.matchAll(/async function\* facteaReadStream\(/g)].length,1)}});
+test('backup normalization changes object insertion order only, retains exact snapshot and every document value',()=>{const c={...defaultCompany(2026),name:'SOCIETE TEST',address:'ADRESSE',ice:'ICE-A'},d=newDocument('FACTURE',10,'',new Date('2026-11-26T12:00:00Z'));const doc={...d,number:'FAC-2026-001',status:'FINALIZED',client:'CLIENT TEST',object:'OBJET',finalizedAt:d.updatedAt,lines:[{...d.lines[0],designation:'Article',unitPriceHT:100}],issuerSnapshot:captureIssuer(c)};const backup={version:3,documents:[doc],company:c,clients:[],catalog:[],counters:[]};const restored=parseBackup(backup).documents[0];assert.notEqual(JSON.stringify(restored),JSON.stringify(doc));assert.deepEqual(restored,doc);assert.deepEqual(parseBackup({...backup,documents:[restored]}).documents[0],doc)});

@@ -1,0 +1,8 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: undefined is not a function (near '...t of e...')
+    at /home/runner/work/Factea/Factea/.r9-local/browser-r9-issuer-memory.mjs:11:26
+
+Node.js v22.16.0

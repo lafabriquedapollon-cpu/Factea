@@ -1,0 +1,21 @@
+PASS dashboard immediate actions {"navTop":781,"create":[{"height":44,"bottom":177},{"height":44,"bottom":177}],"recentTop":448.203125}
+PASS PWA cache and dashboard {"cache":32,"viewports":[390,430,768]}
+PASS company identity and client/catalog {}
+PASS sticky TTC {"sticky":{"x":15,"y":757,"width":360,"height":27},"bar":{"x":8,"y":750,"width":374,"height":89}}
+PASS TTC and rich persistence {"totals":"Total HT\n65 454,55 MAD\nTVA\n6 545,45 MAD\nTotal TTC\n72 000,00 MAD"}
+PASS theme Original {"pages":1,"images":3}
+PASS theme Premium {"pages":1,"images":3}
+PASS theme Majestic {"pages":1,"images":3}
+PASS theme Lumière {"pages":1,"images":3}
+PASS theme Terracotta {"pages":1,"images":3}
+PASS theme Innova {"pages":1,"images":3}
+PASS theme Platine {"pages":1,"images":3}
+PASS theme Atlas Prestige {"pages":1,"images":3}
+PASS visible PDF canvas {"paper":{"x":26,"y":234,"width":338,"height":478.015625},"pixels":{"white":248410,"ink":11807}}
+PASS actual PDF download {"bytes":10559}
+PASS share simulated and text links {"nativeIOS":false}
+PASS import PDF texte {}
+PASS import Excel {}
+PASS import Word {}
+PASS offline OCR, persistence and PDF {"offlineRequests":0}
+R7_MOBILE_RECIPE_PASS

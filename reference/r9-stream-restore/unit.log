@@ -1,0 +1,306 @@
+TAP version 13
+# (node:3127) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: historical backup v2 preserves document and settings
+ok 1 - historical backup v2 preserves document and settings
+  ---
+  duration_ms: 9.525144
+  type: 'test'
+  ...
+# Subtest: legacy v1 accepts absent client and catalog collections
+ok 2 - legacy v1 accepts absent client and catalog collections
+  ---
+  duration_ms: 0.321243
+  type: 'test'
+  ...
+# Subtest: duplicates and invalid financial values rejected before restore
+ok 3 - duplicates and invalid financial values rejected before restore
+  ---
+  duration_ms: 0.620813
+  type: 'test'
+  ...
+# Subtest: cancelled number remains reserved and explicit counter higher than baseline
+ok 4 - cancelled number remains reserved and explicit counter higher than baseline
+  ---
+  duration_ms: 1.007322
+  type: 'test'
+  ...
+# Subtest: rich marks preserved and out of bounds refused
+ok 5 - rich marks preserved and out of bounds refused
+  ---
+  duration_ms: 0.376015
+  type: 'test'
+  ...
+# (node:3128) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: schema defaults align with saved V2 record
+ok 6 - schema defaults align with saved V2 record
+  ---
+  duration_ms: 4.737355
+  type: 'test'
+  ...
+# Subtest: revision retains parent and values but new identity
+ok 7 - revision retains parent and values but new identity
+  ---
+  duration_ms: 0.43946
+  type: 'test'
+  ...
+# Subtest: conversion retains data and invoice always has date
+ok 8 - conversion retains data and invoice always has date
+  ---
+  duration_ms: 0.175553
+  type: 'test'
+  ...
+# Subtest: numbering floor includes baseline and cancelled documents
+ok 9 - numbering floor includes baseline and cancelled documents
+  ---
+  duration_ms: 0.382444
+  type: 'test'
+  ...
+# Subtest: payments partial, exact settlement and overpayment
+ok 10 - payments partial, exact settlement and overpayment
+  ---
+  duration_ms: 0.550306
+  type: 'test'
+  ...
+# Subtest: validation rejects invalid dates and nonfinite values
+ok 11 - validation rejects invalid dates and nonfinite values
+  ---
+  duration_ms: 0.35335
+  type: 'test'
+  ...
+# (node:3129) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: recovered 72000 TTC regression
+ok 12 - recovered 72000 TTC regression
+  ---
+  duration_ms: 1.58504
+  type: 'test'
+  ...
+# Subtest: mixed VAT and discounts against original
+ok 13 - mixed VAT and discounts against original
+  ---
+  duration_ms: 0.670036
+  type: 'test'
+  ...
+# Subtest: deterministic 5000 documents against recovered function
+ok 14 - deterministic 5000 documents against recovered function
+  ---
+  duration_ms: 94.738253
+  type: 'test'
+  ...
+# Subtest: conversion 2000 combinations against original
+ok 15 - conversion 2000 combinations against original
+  ---
+  duration_ms: 11.138297
+  type: 'test'
+  ...
+# Subtest: invalid price and VAT rejected
+ok 16 - invalid price and VAT rejected
+  ---
+  duration_ms: 0.391888
+  type: 'test'
+  ...
+# (node:3160) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: eight themes produce different PDF bytes and safe pagination
+ok 17 - eight themes produce different PDF bytes and safe pagination
+  ---
+  duration_ms: 774.392173
+  type: 'test'
+  ...
+# Subtest: background removal leaves coloured and dark ink intact
+ok 18 - background removal leaves coloured and dark ink intact
+  ---
+  duration_ms: 0.962375
+  type: 'test'
+  ...
+# Subtest: local raster URLs only, rejects remote and SVG backups
+ok 19 - local raster URLs only, rejects remote and SVG backups
+  ---
+  duration_ms: 1.128926
+  type: 'test'
+  ...
+# Subtest: legal company data and custom message variables
+ok 20 - legal company data and custom message variables
+  ---
+  duration_ms: 0.556736
+  type: 'test'
+  ...
+# Subtest: native share success, unsupported, cancellation and failure
+ok 21 - native share success, unsupported, cancellation and failure
+  ---
+  duration_ms: 0.631819
+  type: 'test'
+  ...
+# (node:3171) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: memory matches normalized name, preserves contact, avoids duplicate articles
+ok 22 - memory matches normalized name, preserves contact, avoids duplicate articles
+  ---
+  duration_ms: 4.737285
+  type: 'test'
+  ...
+# Subtest: malformed share template, paid quote and payments on draft refused
+ok 23 - malformed share template, paid quote and payments on draft refused
+  ---
+  duration_ms: 1.648025
+  type: 'test'
+  ...
+# Subtest: automatic memory only fills missing contact fields, explicit document fields remain unchanged
+ok 24 - automatic memory only fills missing contact fields, explicit document fields remain unchanged
+  ---
+  duration_ms: 0.249635
+  type: 'test'
+  ...
+# Subtest: homonyms with distinct ICE stay separate; exact ICE matches; ambiguous free text and selected conflict refused
+ok 25 - homonyms with distinct ICE stay separate; exact ICE matches; ambiguous free text and selected conflict refused
+  ---
+  duration_ms: 0.549515
+  type: 'test'
+  ...
+# (node:3182) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real xlsx and docx pass bounded ZIP validation
+ok 26 - real xlsx and docx pass bounded ZIP validation
+  ---
+  duration_ms: 20.847638
+  type: 'test'
+  ...
+# Subtest: fake extension and binary text rejected
+ok 27 - fake extension and binary text rejected
+  ---
+  duration_ms: 0.430707
+  type: 'test'
+  ...
+# Subtest: truncated, forged sizes, encrypted archive refused
+ok 28 - truncated, forged sizes, encrypted archive refused
+  ---
+  duration_ms: 0.391658
+  type: 'test'
+  ...
+# Subtest: directory traversal and overlapping entries refused
+ok 29 - directory traversal and overlapping entries refused
+  ---
+  duration_ms: 0.180951
+  type: 'test'
+  ...
+# Subtest: text and sparse grid budgets enforced
+ok 30 - text and sparse grid budgets enforced
+  ---
+  duration_ms: 0.756045
+  type: 'test'
+  ...
+# (node:3193) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: invoice cohort includes subsequent payments, excludes drafts cancelled and other types
+ok 31 - invoice cohort includes subsequent payments, excludes drafts cancelled and other types
+  ---
+  duration_ms: 5.742884
+  type: 'test'
+  ...
+# Subtest: partial payments and exact cents
+ok 32 - partial payments and exact cents
+  ---
+  duration_ms: 1.5388
+  type: 'test'
+  ...
+# Subtest: invalid values not represented as zero
+ok 33 - invalid values not represented as zero
+  ---
+  duration_ms: 0.43903
+  type: 'test'
+  ...
+# Subtest: large safe totals aggregate without float drift; unsafe aggregate refused
+ok 34 - large safe totals aggregate without float drift; unsafe aggregate refused
+  ---
+  duration_ms: 0.232989
+  type: 'test'
+  ...
+# (node:3204) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: issuer snapshot detached from current company, payment and copy preserve correct semantics
+ok 35 - issuer snapshot detached from current company, payment and copy preserve correct semantics
+  ---
+  duration_ms: 10.223693
+  type: 'test'
+  ...
+# Subtest: backup validates immutable snapshot, never fabricates one for historical documents
+ok 36 - backup validates immutable snapshot, never fabricates one for historical documents
+  ---
+  duration_ms: 1.968977
+  type: 'test'
+  ...
+# Subtest: manual identity duplicates match ICE independently of name; distinct ICE allows homonyms
+ok 37 - manual identity duplicates match ICE independently of name; distinct ICE allows homonyms
+  ---
+  duration_ms: 0.29315
+  type: 'test'
+  ...
+# (node:3215) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reader adapter works without ReadableStream async iterator, preserves chunk order and unlocks
+ok 38 - reader adapter works without ReadableStream async iterator, preserves chunk order and unlocks
+  ---
+  duration_ms: 9.822946
+  type: 'test'
+  ...
+# Subtest: reader adapter cancels and unlocks on early iteration termination
+ok 39 - reader adapter cancels and unlocks on early iteration termination
+  ---
+  duration_ms: 0.414322
+  type: 'test'
+  ...
+# Subtest: reader adapter propagates read errors and releases lock
+ok 40 - reader adapter propagates read errors and releases lock
+  ---
+  duration_ms: 0.536045
+  type: 'test'
+  ...
+# Subtest: pinned legacy PDF.js files use local reader adapter at every upstream stream loop
+ok 41 - pinned legacy PDF.js files use local reader adapter at every upstream stream loop
+  ---
+  duration_ms: 14.072873
+  type: 'test'
+  ...
+# Subtest: backup normalization changes object insertion order only, retains exact snapshot and every document value
+ok 42 - backup normalization changes object insertion order only, retains exact snapshot and every document value
+  ---
+  duration_ms: 7.976569
+  type: 'test'
+  ...
+# (node:3226) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: marks overlap, toggle, clear, preserve plain text
+ok 43 - marks overlap, toggle, clear, preserve plain text
+  ---
+  duration_ms: 1.103498
+  type: 'test'
+  ...
+# Subtest: edit preserves unaffected marks and rejects surrogate splits
+ok 44 - edit preserves unaffected marks and rejects surrogate splits
+  ---
+  duration_ms: 0.649265
+  type: 'test'
+  ...
+# Subtest: revision retains formatting and legacy unformatted records remain valid
+ok 45 - revision retains formatting and legacy unformatted records remain valid
+  ---
+  duration_ms: 2.165011
+  type: 'test'
+  ...
+# Subtest: PDF multipage rich content and signatures disjoint from totals
+ok 46 - PDF multipage rich content and signatures disjoint from totals
+  ---
+  duration_ms: 141.323142
+  type: 'test'
+  ...
+1..46
+# tests 46
+# suites 0
+# pass 46
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1243.578082
