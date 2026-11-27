@@ -76,3 +76,26 @@ body:has(.view-settings),body:has(.view-preview){background:#f6f7f2}.view-settin
 .view-editor .article-head button{flex-shrink:0}.view-editor .check{min-height:44px;cursor:pointer}
 .view-editor input[type=checkbox]{min-width:24px;min-height:24px}
 @media(min-width:600px){.view-editor .recipient-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+/* R10-A1 revision — compact picker search buttons in the select row.
+   Preserve the R8 editor density; long client names wrap below their field. */
+.view-editor .recipient-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.view-editor .recipient-fields>.r10-client-field:only-child{grid-column:1/-1}
+.view-editor .r10-client-picker,.view-editor .r10-catalog-picker{display:grid;grid-template-columns:minmax(0,1fr) 44px;column-gap:4px;align-items:end;min-width:0}
+.view-editor :is(.r10-client-picker,.r10-catalog-picker)>label{grid-column:1;grid-row:1;min-width:0}
+.view-editor .r10-picker-search{grid-column:2;grid-row:1;min-width:0;margin:0 0 5px;padding:0;border:0;background:none;position:relative}
+.view-editor .r10-picker-search summary{box-sizing:border-box;width:44px;height:44px;min-height:44px;padding:0;justify-content:center;background:#f5f8f3;border:1px solid #d9e3d9;border-radius:9px}
+.view-editor .r10-picker-search summary::before{content:none}
+.view-editor .r10-picker-search[open]{grid-row:2;grid-column:1/-1;padding:6px;border:1px solid #d9e3d9;background:#f5f8f3;border-radius:9px}
+.view-editor .r10-picker-search[open] summary{margin-left:auto}
+.view-editor :is(.r10-client-picker,.r10-catalog-picker):has(.r10-picker-search[open])>label{grid-column:1/-1}
+.view-editor .r10-client-picker>small{grid-column:1/-1}
+.view-editor .r10-client-full{font-size:12px;line-height:1.3;color:#172d24;white-space:normal;overflow-wrap:anywhere}
+.view-editor .section-heading>div:first-child{display:flex;align-items:center;gap:5px}
+.view-editor .recipient-card,.view-editor article{padding:8px}
+.view-editor .recipient-fields label{margin:2px 0}
+.view-editor .r10-client-picker .r10-picker-search{margin-bottom:2px}
+.view-editor .r10-catalog-picker>label{margin:2px 0}
+.view-editor .r10-catalog-picker>.r10-picker-search{margin-bottom:2px}
+.view-editor .article-head button{min-width:44px}
+@media(max-width:360px){.view-editor .article-head button{padding:5px 6px}}
