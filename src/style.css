@@ -102,3 +102,7 @@ body:has(.view-settings),body:has(.view-preview){background:#f6f7f2}.view-settin
 
 /* R10-A2: single native contenteditable surface, canonical text/mark ranges unchanged. */
 .view-editor .rich-inline{display:block;min-height:48px;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.45;padding:7px 8px;margin:2px 0 4px;background:#fafbf9;border:1px solid #d9e3d9;border-radius:9px;color:#172d24;outline:none;scroll-margin-bottom:130px;cursor:text;user-select:text;-webkit-user-select:text}.view-editor .rich-inline:focus{outline:2px solid #176044;outline-offset:-1px}.view-editor .rich-inline[aria-readonly=true]{background:#f1f4ef;cursor:default}.view-editor .rich-inline-status{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-height:44px}.view-editor .rich-inline-status .rich-note{flex:1}.view-editor .rich-inline-status button{min-width:44px;min-height:44px;font-size:18px;padding:4px;border-radius:8px}.view-editor .rich-head label{cursor:text}
+
+/* R10-A2: stable fixed action hit area on WebKit document transitions. The bar is already opaque. */
+.view-editor .action-bar{left:0;right:0;margin-inline:auto;transform:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.view-editor .action-bar button{scroll-margin:0}
