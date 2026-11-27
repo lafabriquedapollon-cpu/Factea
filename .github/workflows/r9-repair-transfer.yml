@@ -1,4 +1,4 @@
-name: FACTEA R9 verified Git delta transfer (no deploy)
+name: FACTEA R9 verified stream repair delta transfer (no deploy)
 on:
   push:
     branches: [chore/r9-pdfjs-provenance]
@@ -19,14 +19,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(stat -c%s transfer/r9-repair.bundle)" = 333781
-          echo '64e7ddf6e6862d4177cbcb4964e3f2314b44b329e523b6079f6f161504c5ff40  transfer/r9-repair.bundle' | sha256sum -c -
-          git bundle verify transfer/r9-repair.bundle
-          git fetch ./transfer/r9-repair.bundle refs/heads/feat/r9-linux-qualification
-          test "$(git rev-parse FETCH_HEAD)" = '35d70adf1fea2cdc9aa137fa0a2d82963c3fbaa2'
-          test "$(git rev-parse FETCH_HEAD^)" = '93d18674cb30539251c0697eea33a0bada4040a1'
-          test "$(git rev-parse FETCH_HEAD^{tree})" = 'a971717c3ce53e1bca88ea1ec7308157855d0233'
+          test "$(git ls-remote origin refs/heads/chore/r9-repair-transfer | cut -f1)" = '35d70adf1fea2cdc9aa137fa0a2d82963c3fbaa2'
+          test "$(stat -c%s transfer/r9-stream-restore.bundle)" = 281125
+          echo 'e526bbde1449884e47d92e3ec5a23ef1858a2a4fa30c975bc14d11a6718a625b  transfer/r9-stream-restore.bundle' | sha256sum -c -
+          git bundle verify transfer/r9-stream-restore.bundle
+          git fetch ./transfer/r9-stream-restore.bundle refs/heads/feat/r9-linux-qualification
+          test "$(git rev-parse FETCH_HEAD)" = 'd01300b9573721314012e776356b0952149f5c69'
+          test "$(git rev-parse FETCH_HEAD^)" = '35d70adf1fea2cdc9aa137fa0a2d82963c3fbaa2'
+          test "$(git rev-parse FETCH_HEAD^{tree})" = 'b88a3511e0917f3d2cc19fb26b34e17de950621a'
           git fsck --full
           git push origin FETCH_HEAD:refs/heads/chore/r9-repair-transfer
-          test "$(git ls-remote origin refs/heads/chore/r9-repair-transfer | cut -f1)" = '35d70adf1fea2cdc9aa137fa0a2d82963c3fbaa2'
-          echo 'EXACT_CANDIDATE_TRANSFER_PASS 35d70adf1fea2cdc9aa137fa0a2d82963c3fbaa2'
+          test "$(git ls-remote origin refs/heads/chore/r9-repair-transfer | cut -f1)" = 'd01300b9573721314012e776356b0952149f5c69'
+          echo 'EXACT_CANDIDATE_TRANSFER_PASS d01300b9573721314012e776356b0952149f5c69'
