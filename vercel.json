@@ -41,7 +41,8 @@
       "qa/r10-*": false,
       "qa/r10-after-a": false,
       "qa/r10-after-a2": false,
-      "qa/r10-after-b": false
+      "qa/r10-after-b": false,
+      "qa/r10-after-c": false
     }
   }
 }
