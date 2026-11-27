@@ -45,7 +45,8 @@
       "qa/r10-after-c": false,
       "qa/r10-after-d": false,
       "qa/r10-after-e": false,
-      "qa/r10-after-f": false
+      "qa/r10-after-f": false,
+      "qa/r10-final-polish": false
     }
   }
 }
