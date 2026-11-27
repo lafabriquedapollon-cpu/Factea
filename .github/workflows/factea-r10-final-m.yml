@@ -1,0 +1,58 @@
+name: FACTEA R10 FINAL M recorded acceptance (no deploy)
+on:
+  push:
+    branches: [qa/r10-final-m]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify unchanged application and build
+        run: |
+          git diff --exit-code 9b8c4b3f9de83517db2b991c5a2409979874a454 HEAD -- src public scripts package.json package-lock.json index.html vite.config.ts
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:release
+      - name: Browser and MP4 encoder setup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=black:s=390x844:r=25:d=1 -c:v libx264 -pix_fmt yuv420p -y "$RUNNER_TEMP/encoder-test.mp4"
+      - name: FUE recorded acceptance and touch targets
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          PROOF: ${{ runner.temp }}/r10-m-proof
+          SOURCE: ${{ github.sha }}
+        run: node --experimental-strip-types tests/browser-r10-final-m.mjs "${{ matrix.engine }}"
+      - name: Verify and encode actual FUE recording
+        if: ${{ !cancelled() }}
+        env:
+          PROOF: ${{ runner.temp }}/r10-m-proof
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          cd "$PROOF"
+          ffmpeg -hide_banner -loglevel error -i "$ENGINE-390-FUE.webm" -vf "fps=25" -c:v libx264 -pix_fmt yuv420p -movflags +faststart -y "FACTEA_R10_M_$ENGINE.mp4"
+          ffprobe -v error -show_streams -show_format -of json "FACTEA_R10_M_$ENGINE.mp4" > video-probe.json
+          node -e 'const p=require("./video-probe.json");const v=p.streams.find(s=>s.codec_type==="video");if(!v||v.codec_name!=="h264"||v.width!==390||v.height!==844||Number(p.format.duration)<10)throw Error("invalid FUE video")'
+          sha256sum "FACTEA_R10_M_$ENGINE.mp4" > video-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r10-final-m-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r10-m-proof/
+          if-no-files-found: error
+          retention-days: 14
