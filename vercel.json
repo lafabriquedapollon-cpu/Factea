@@ -58,7 +58,8 @@
       "qa/r12-b-commercial-timeline": false,
       "qa/r12-c-conversion-guard": false,
       "qa/r12-d-client-account": false,
-      "qa/r12-e-final": false
+      "qa/r12-e-final": false,
+      "qa/r13-a-receivables": false
     }
   }
 }
