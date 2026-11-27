@@ -1,9 +1,11 @@
+import{conversionCandidates,conversionSnapshot}from '../domain/commercial.ts';
 import{captureIssuer}from '../domain/issuer.ts';
 import{rememberDocument,norm,clientConflict}from './memory.ts';
 import{validRaster}from"../pdf/identity.ts";
-import type {CommercialDocument,Company,Client,CatalogItem,Counter,PaymentMethod} from '../domain/types.ts';
-import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment} from '../domain/documents.ts';
+import type {CommercialDocument,Company,Client,CatalogItem,Counter,PaymentMethod,DocumentType} from '../domain/types.ts';
+import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment,copyDocument} from '../domain/documents.ts';
 export const DB_NAME='facture-pwa';export const DB_VERSION=3;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
+export type ConversionResult={kind:'created';document:CommercialDocument}|{kind:'existing';documents:CommercialDocument[];snapshot:string[]};
 export class Repository {
  constructor(readonly name=DB_NAME){}
  open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const req=indexedDB.open(this.name,DB_VERSION);req.onupgradeneeded=()=>{for(const [n,keyPath] of Object.entries(STORE_KEYS))if(!req.result.objectStoreNames.contains(n))req.result.createObjectStore(n,keyPath?{keyPath}:undefined)};req.onsuccess=()=>{req.result.onversionchange=()=>req.result.close();resolve(req.result)};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Base ouverte dans une autre version'))})}
@@ -15,6 +17,21 @@ export class Repository {
  async company(){return(await this.get<Company>('settings','company'))??defaultCompany()}
  async saveCompany(c:Company){if(!c.name.trim()||!c.address.trim()||!Number.isFinite(c.defaultVatRate)||c.defaultVatRate<0||c.defaultVatRate>100)throw new Error('Société invalide');if(![c.logoDataUrl,c.managerSignatureDataUrl,c.stampOriginalDataUrl,c.stampDataUrl].every(validRaster))throw Error('Image locale invalide');formatNumber('DEVIS',c.numberingBaseline.year,1,c.numberingPrefixes);if(Object.values(c.numberingBaseline.lastUsed).some(n=>!Number.isSafeInteger(n)||n<0||n>999999))throw new Error('Compteur invalide');await this.transaction<void>(['settings','counters'],'readwrite',(tx,set)=>{tx.objectStore('settings').put(c,'company');const store=tx.objectStore('counters');for(const [type,n] of Object.entries(c.numberingBaseline.lastUsed)){const key=type+':'+c.numberingBaseline.year,r=store.get(key);r.onsuccess=()=>store.put({key,last:Math.max(n,r.result?.last??0)})}set(undefined)})}
  async saveDraft(d:CommercialDocument){if(d.status!=='DRAFT'||d.number)throw new Error('Document non modifiable');await this.transaction<void>(['documents'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('documents'),r=s.get(d.id);r.onsuccess=()=>{if(r.result&&r.result.status!=='DRAFT'){fail(new Error('Document déjà finalisé'));return}s.put(d);set(undefined)}})}
+ /** Atomically consult the current graph and reserve one unnumbered draft.
+  * An additional conversion requires the exact reviewed candidate snapshot.
+  * No counter, client, catalogue or settings mutation occurs here. */
+ async convert(sourceId:string,target:DocumentType,reviewed?:readonly string[]):Promise<ConversionResult>{
+  return this.transaction<ConversionResult>(['documents'],'readwrite',(tx,set,fail)=>{
+   const store=tx.objectStore('documents'),request=store.getAll();
+   request.onsuccess=()=>{try{
+    const all=request.result as CommercialDocument[],source=all.find(d=>d.id===sourceId);
+    if(!source||!['FINALIZED','PAID'].includes(source.status)||target===source.type||!['DEVIS','FACTURE','BL','BC'].includes(target))throw Error('Conversion impossible : document d’origine indisponible ou invalide.');
+    const candidates=conversionCandidates(all,sourceId,target),snapshot=conversionSnapshot(candidates);
+    if(reviewed!==undefined?JSON.stringify(reviewed)!==JSON.stringify(snapshot):candidates.length>0){set({kind:'existing',documents:candidates,snapshot});return}
+    const draft=copyDocument(source,target,true);store.add(draft);set({kind:'created',document:draft});
+   }catch(e){fail(e)}};
+  });
+ }
  async deleteDraft(id:string){await this.transaction<void>(['documents'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('documents'),r=s.get(id);r.onsuccess=()=>{if(r.result&&r.result.status!=='DRAFT'){fail(new Error('Document finalisé non supprimable'));return}s.delete(id);set(undefined)}})}
  async finalize(d:CommercialDocument,company:Company):Promise<CommercialDocument>{if(d.status!=='DRAFT'||d.number)throw new Error('Document déjà finalisé');const errors=validateDocument(d);if(errors.length)throw new Error(errors[0]);return this.transaction(['documents','counters','clients','catalog'],'readwrite',(tx,set,fail)=>{const docs=tx.objectStore('documents'),counters=tx.objectStore('counters'),year=Number(d.date.slice(0,4)),key=d.type+':'+year;const a=docs.getAll(),b=counters.get(key),cl=tx.objectStore('clients').getAll(),ca=tx.objectStore('catalog').getAll();let existing:CommercialDocument[]|undefined,counter:Counter|undefined,loaded=false,clients:Client[]|undefined,catalog:CatalogItem[]|undefined,finished=false;const complete=()=>{if(!existing||!loaded||!clients||!catalog||finished)return;finished=true;try{if(existing.some(x=>x.id===d.id&&x.status!=='DRAFT'))throw new Error('Déjà finalisé');const n=nextSequence(d,existing,counter?.last??0,company),number=formatNumber(d.type,year,n,company.numberingPrefixes),now=new Date().toISOString();const final:CommercialDocument={...d,number,status:'FINALIZED',finalizedAt:now,updatedAt:now,issuerSnapshot:captureIssuer(company)};const memory=rememberDocument(final,clients,catalog,now);final.clientId=memory.client.id;counters.put({key,last:n});docs.put(final);tx.objectStore('clients').put(memory.client);for(const item of memory.items)tx.objectStore('catalog').put(item);set(final)}catch(e){fail(e)}};a.onsuccess=()=>{existing=a.result;complete()};b.onsuccess=()=>{counter=b.result;loaded=true;complete()};cl.onsuccess=()=>{clients=cl.result;complete()};ca.onsuccess=()=>{catalog=ca.result;complete()}})}
  async payment(id:string,input:{amount:number;date:string;method:PaymentMethod;note?:string}):Promise<CommercialDocument>{return this.transaction(['documents'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('documents'),r=s.get(id);r.onsuccess=()=>{try{if(!r.result)throw new Error('Facture introuvable');const d=applyPayment(r.result,input);s.put(d);set(d)}catch(e){fail(e)}}})}

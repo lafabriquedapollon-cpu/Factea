@@ -75,3 +75,13 @@ export function accountEvents(account:ReturnType<typeof clientAccount>){
  for(const {document:d,balance:b} of account.invoices){if(!b||!validDate(d.date))return null;events.push({date:d.date,documentId:d.id,kind:'invoice',id:d.id,amountCents:b.total});for(const p of d.payments)events.push({date:p.date,documentId:d.id,kind:'payment',id:p.id,amountCents:-Math.round(p.amount*100)})}
  events.sort((a,b)=>compare(a.date,b.date)||compare(a.kind,b.kind)||compare(a.documentId,b.documentId)||compare(a.id,b.id));let running=0;return events.map(e=>({...e,balanceCents:running+=e.amountCents}));
 }
+
+/** Related active target documents, including other branches of an explicit cycle.
+ * Direct conflicting links remain visible as warnings, never silently merged. */
+export function conversionCandidates(docs:readonly CommercialDocument[],sourceId:string,target:CommercialDocument['type']){
+ const linked=new Set(commercialCycle(docs,sourceId).documents.map(d=>d.id));
+ return docs.filter(d=>d.id!==sourceId&&d.type===target&&d.status!=='CANCELLED'&&(linked.has(d.id)||d.sourceDocumentId===sourceId)).sort(order);
+}
+export function conversionSnapshot(candidates:readonly CommercialDocument[]){
+ return candidates.map(d=>JSON.stringify([d.id,d.status,d.updatedAt])).sort(compare);
+}

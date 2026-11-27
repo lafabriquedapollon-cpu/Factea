@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {newDocument} from '../src/domain/documents.ts';
 import {dashboardSummary} from '../src/domain/dashboard.ts';
-import {commercialCycle,clientAccount,unassignedDocuments,existingConversions,accountEvents} from '../src/domain/commercial.ts';
+import {commercialCycle,clientAccount,unassignedDocuments,existingConversions,accountEvents,conversionCandidates,conversionSnapshot} from '../src/domain/commercial.ts';
 const date=new Date('2026-01-02T12:00:00Z');
 function doc(id,type='DEVIS',source='',clientId='A',status='FINALIZED',total=100,paid=0){
  const d=newDocument(type,0,source,date);return{...d,id,number:status==='DRAFT'?'':type+'-2026-'+id,client:'Société identique',clientId,object:'Test',status,lines:[{...d.lines[0],designation:'Article',unitPriceHT:total}],payments:paid?[{id:'p-'+id,amount:paid,date:'2026-02-01',method:'CASH',note:'',createdAt:date.toISOString()}]:[]};
@@ -23,3 +23,5 @@ test('empty client exact zero, empty identity refused, orphan visibility',()=>{a
 test('conversion lookup includes drafts and finalized, excludes cancelled and unrelated',()=>{const ds=[doc('a','BL','q'),doc('b','BL','q','A','DRAFT'),doc('c','BL','q','A','CANCELLED'),doc('d','BC','q'),doc('e','BL','other')];assert.deepEqual(existingConversions(ds,'q','BL').map(d=>d.id),['a','b'])});
 test('ledger reflects invoice and payment dates with exact closing balance, no mutation',()=>{const ds=[doc('a','FACTURE','','A','FINALIZED',100.01,33.33),doc('b','FACTURE','','A','PAID',.03,.03)];const before=JSON.stringify(ds);const a=clientAccount(ds,'A'),events=accountEvents(a);assert.equal(events.length,4);assert.equal(events.at(-1).balanceCents,a.finance.remainingCents);assert.equal(events[0].kind,'invoice');assert.equal(events.at(-1).date,'2026-02-01');commercialCycle(ds,'a');assert.equal(JSON.stringify(ds),before)});
 test('large chain uses iterative traversal',()=>{const ds=Array.from({length:4000},(_,i)=>({...doc(String(i),'DEVIS',i?String(i-1):''),lines:[]}));assert.equal(commercialCycle(ds,'3999').documents.length,4000)});
+
+test('conversion candidates span explicit branches, not homonyms, cancelled or unrelated',()=>{const ds=[doc('q'),doc('b','BL','q'),doc('f','FACTURE','b'),doc('d','FACTURE','q','A','DRAFT'),doc('c','FACTURE','q','A','CANCELLED'),doc('z','FACTURE')];assert.deepEqual(conversionCandidates(ds,'q','FACTURE').map(x=>x.id),['d','f']);assert.deepEqual(conversionCandidates(ds,'b','FACTURE').map(x=>x.id),['d','f']);assert.notDeepEqual(conversionSnapshot([ds[2]]),conversionSnapshot([ds[2],ds[3]]));assert.notDeepEqual(conversionSnapshot([ds[2]]),conversionSnapshot([{...ds[2],status:'PAID'}]));});
