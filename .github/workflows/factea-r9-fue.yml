@@ -30,7 +30,14 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
           "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps chromium
           echo "FACTEA_CHROMIUM=$(node -e 'console.log(require(process.argv[1]).chromium.executablePath())' "$RUNNER_TEMP/factea-playwright/node_modules/playwright")" >> "$GITHUB_ENV"
-          command -v ffmpeg
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | sed -n '1p'
+          ffprobe -version | sed -n '1p'
+          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=black:s=390x844:r=25:d=1 -c:v libx264 -pix_fmt yuv420p -y "$RUNNER_TEMP/recorder-smoke.mp4"
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height "$RUNNER_TEMP/recorder-smoke.mp4"
       - name: Prepare original assertions with recording only
         run: |
           python3 scripts/run-r9-ci.py --workspace "$RUNNER_TEMP/fue" --playwright "$RUNNER_TEMP/factea-playwright/node_modules/playwright" --chromium "$FACTEA_CHROMIUM" --engine chrome --prepare-only
@@ -46,7 +53,10 @@ jobs:
               s=s.replace('browser.newContext({','browser.newContext({recordVideo:{dir:'+repr(str(root/'videos'/name))+',size:{width:390,height:844}},',1)
               s=s.replace('chromium.launch({','chromium.launch({slowMo:60,',1)
               s=s.replace('await browser?.close();','for(const context of browser?.contexts()??[])await context.close();await browser?.close();')
-              (Path('.r9-local')/(name+'-film.mjs')).write_text(s)
+              target=Path('.r9-local')/(name+'-film.mjs')
+              target.write_text(s)
+              import subprocess
+              subprocess.run(['node','--check',str(target)],check=True)
           PY
       - name: Execute full recorded user journeys and independent R9 data checks
         shell: bash
@@ -73,7 +83,7 @@ jobs:
                 ffmpeg -nostdin -hide_banner -loglevel error -y -i "$video" -vf 'scale=390:844:force_original_aspect_ratio=decrease,pad=390:844:(ow-iw)/2:(oh-ih)/2,setsar=1' -r 25 -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$target" || { failed=1; continue; }
                 printf "file '%s'\n" "$target" >> "$root/concat.txt"
               done < <(find "$root/videos/$name" -type f -name '*.webm' -print0 | sort -z)
-              if [ "$n" -eq 0 ]; then failed=1; fi
+              if [ "$n" -eq 0 ]; then printf '| Video %s | 🔴 MISSING | 1 |\n' "$name" >> "$root/checklist.md"; failed=1; fi
             elif [ -f ".r9-local/$name-film.mjs" ]; then
               printf '| Video %s | 🔴 MISSING | 1 |\n' "$name" >> "$root/checklist.md"
               failed=1
