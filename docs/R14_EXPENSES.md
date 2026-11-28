@@ -21,3 +21,6 @@ Registre versionné sous clé dédiée settings, DB v3 et 5 stores inchangés ; 
 
 ## B2 — UI candidate (parallel B1)
 Goal : saisie dépenses et fournisseurs, paiement partiel, annulation non payée, consultation et sauvegarde transparente. Référence : Dashboard Signature et cartes Treasury existantes, thème ivoire/champagne, aucun dark mode. Wireframe : dashboard → carte Dépenses & fournisseurs → solde TTC / deux actions → registre filtrable → fournisseurs ; saisie séparée → confirmation → retour registre. BackupPanel/Reprise : périmètre V4 ou absence de registre explicités. Cibles 44px, exactitude centimes, pas de HT implicite. BEFORE exact B1 et AFTER mêmes fixtures 390/430/768 prévus en CI ; écran nouveau sans BEFORE correspondant. Aucun score visuel avant lecture des captures. Candidat séparé basé sur B1 2acab3f, non validé tant que B1 et B2 ne sont pas GREEN ; pas de changement stockage B1, aucun déploiement.
+
+### B2 incident CI 46093577994
+RED 2/2 : selectOption attendait le nom accessible exact Fournisseur ; label englobant le select et options. Noms accessibles explicites ajoutés, test de l'annulation conservée et import v4 d'un paiement futur ajouté ; ligne et agrégat excluent futur, nouveau règlement bloqué tant qu'un futur est enregistré. Régression à relancer. Aucun déploiement.
