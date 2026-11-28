@@ -1,0 +1,40 @@
+name: FACTEA R18 C0 exact R17 UX baseline (no deploy)
+on:
+  push:
+    branches: [qa/r18-c0-ux-baseline]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Exact R17 release baseline
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r17" 2031afad436264175fbb86b3650c416dc4e411ed
+          (cd "$RUNNER_TEMP/r17" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: R17 BEFORE dashboard settings and onboarding
+        run: PROOF="$RUNNER_TEMP/r18-c0" BEFORE_DIST="$RUNNER_TEMP/r17/dist" node --experimental-strip-types tests/browser-r18-ux-baseline.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r18-c0-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r18-c0/
+          retention-days: 30
