@@ -244,3 +244,6 @@ body:has(.app-shell){background:var(--signature-ivory)}
 
 /* R18 C2 — retain stock radio choices, explicit recommendations and compact checkboxes. */
 .r18-onboarding-modules{margin:12px 0;border-top:1px solid #ded5c8;padding-top:8px}.r18-onboarding-modules .business-choice input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;margin:0;accent-color:#225b43;justify-self:center}.r18-onboarding-modules .business-choice{min-height:44px}.r18-onboarding-modules .wide{font-size:13px}.r18-backup-flags{font-size:13px;overflow-wrap:anywhere}
+
+/* R18 C3 — explicit switch status without additional screen height. */
+.r18-switch-wrap{display:grid;justify-items:center;align-content:center;gap:0;min-width:52px}.r18-switch-wrap>small{font-size:11px;line-height:1.15;font-weight:650;color:#625e56;margin-top:-3px}.r18-switch-wrap:has([aria-checked=true])>small{color:#225b43}.r18-manager .r18-module-row{min-height:78px}.r18-onboarding-modules .business-choice:focus-within{outline:2px solid #80551f;outline-offset:2px}
