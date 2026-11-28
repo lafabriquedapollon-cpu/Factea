@@ -1,3 +1,4 @@
+import {BUSINESS_KEY} from './businessState.ts';
 import {LEDGER_KEY} from './expenseLedger.ts';
 
 import{parseBackup}from './backup.ts';
@@ -23,7 +24,7 @@ export async function initializeRelease(input:unknown,repo=releaseRepo){
      if(occupied)throw Error('Base de destination non vide : reprise refusée, aucun écrasement.');
      for(const n of ['documents','clients','catalog','counters']as const)for(const x of b[n])tx.objectStore(n).add(x);
      tx.objectStore('settings').add(b.company,'company');
-     if(b.ledger!==undefined)tx.objectStore('settings').add(b.ledger,LEDGER_KEY);
+     if(b.ledger!==undefined)tx.objectStore('settings').add(b.ledger,LEDGER_KEY);if(b.business!==undefined)tx.objectStore('settings').add(b.business,BUSINESS_KEY);
      tx.objectStore('settings').add(1,READY_KEY);
      set(undefined);
     }catch(e){fail(e)}

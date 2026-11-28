@@ -84,7 +84,8 @@
       "qa/r16-b-encrypted-backup": false,
       "qa/r16-c-backup-ui": false,
       "qa/r16-d1-stock-core": false,
-      "qa/r16-d2-business-profile": false
+      "qa/r16-d2-business-profile": false,
+      "qa/r16-d3-stock-persistence": false
     }
   }
 }
