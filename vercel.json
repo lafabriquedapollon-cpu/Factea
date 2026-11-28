@@ -70,7 +70,8 @@
       "qa/r14-b2-expense-ui": false,
       "qa/r14-c-management": false,
       "qa/r14-d1-credit-preview": false,
-      "qa/r14-d2-credit-scenarios": false
+      "qa/r14-d2-credit-scenarios": false,
+      "qa/r14-d3-credit-ui": false
     }
   }
 }
