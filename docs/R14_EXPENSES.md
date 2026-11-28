@@ -13,3 +13,8 @@ E : qualification Chromium/WebKit, mise à jour et PDF y compris onglet non rech
 
 ## Incident CI A — 46092770042
 RED : 114 PASS, 1 fichier de test historique non exécuté (ENOENT chemin Windows de finance.test.mjs). R14 20/20 PASS, build release et SW PASS. Correction : fixture originale déjà versionnée, résolution relative au module et SHA256 exigé (même digest que run-r9-ci.py), toutes assertions 5000 documents et 2000 conversions conservées. Parser historique également exécuté explicitement. Nouvelle qualification requise ; aucun déploiement.
+
+## A — closeout GREEN
+Run 46093003549, HEAD a6944d325d0841e5940fcbac80a2226ec9623809. Artefact 15241548344 SHA256 8872728366fd81ec7cea93886c1922dbf3e5a3c4d3053f07879305639e3a9746, CRC vérifié. 119/119 tests dont 20 R14, 31/31 parseur, oracle original 5000 documents et 2000 conversions PASS, build release et SW 33 ressources PASS. Cache identique production. A qualifié.
+## B1 — stockage (candidat)
+Registre versionné sous clé dédiée settings, DB v3 et 5 stores inchangés ; commandes append-only, révision CAS atomique, paiement et annulation non payée. Export v4 quand registre existe, v1–v3 restent lisibles et ne suppriment jamais le registre ; restauration v4 refuse pertes/conflits et révision ancienne. Reprise sur base neuve inclut registre. R13 ne comprend pas v4 (refuse) et exporte seulement v3 : rollback applicatif préserve le registre local mais sa sauvegarde ancienne n'est pas complète ; interdiction de rollback sans export v4 et vérification. B2 devra afficher le périmètre de la sauvegarde et prévenir explicitement avant restauration v3. Aucune interface ou activation utilisateur B1, aucun déploiement. Qualification navigateur réelle nécessaire.
