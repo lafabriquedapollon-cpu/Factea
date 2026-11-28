@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {parseBackup,reviewBackupRestore,planBackupRestore} from '../src/data/backup.ts';
+import {defaultCompany} from '../src/domain/documents.ts';
+import {legacyModuleSettings,applyModuleCommand} from '../src/domain/modules.ts';
+import {emptyBusinessState} from '../src/data/businessState.ts';
+import {emptyLedger} from '../src/data/expenseLedger.ts';
+const raw=(extra={})=>({version:3,exportedAt:'2026-11-28T00:00:00Z',company:defaultCompany(2026),documents:[],clients:[],catalog:[],counters:[],...extra});
+const off=applyModuleCommand(undefined,0,{id:'expenses',enabled:false});
+const newer=applyModuleCommand(off,1,{id:'finance',enabled:false});
+const copy=(modules=off,extra={})=>parseBackup(raw({version:6,modules,...extra}));
+test('V6 minimal and full backup preserves exact flags and optional stores',()=>{assert.deepEqual(copy().modules,off);assert.equal(copy().version,6);const b=copy(off,{business:emptyBusinessState(),ledger:emptyLedger()});assert.deepEqual(b.business,emptyBusinessState());assert.deepEqual(b.ledger,emptyLedger());assert.deepEqual(parseBackup(b),b)});
+test('V1-5 remain accepted with original normalized versions',()=>{for(const version of [1,2,3,4,5]){const b=parseBackup(raw({version,...(version===4?{ledger:emptyLedger()}:version===5?{business:emptyBusinessState()}:{} )}));assert.equal(b.version,version<3?3:version);assert.equal(b.modules,undefined)}});
+test('V6 requires strict modules and rejects other-version smuggling',()=>{for(const extra of [{version:6},{version:6,modules:null},{version:6,modules:{...off,version:2}},{version:5,business:emptyBusinessState(),modules:off},{version:3,modules:off},{version:7,modules:off}])assert.throws(()=>parseBackup(raw(extra)))});
+test('review old copies preserves local module configuration',()=>{const b=copy(),old=parseBackup(raw());const r=reviewBackupRestore(b,old);assert(r.ok);assert(r.effects.preservesLocalModules);assert.equal(r.effects.modulesChanged,false);assert.deepEqual(planBackupRestore(b.documents,b.counters,b.ledger,old,b.business,b.modules).nextModules,off)});
+test('review refuses stale or divergent equal revision V6',()=>{const b=copy();assert.equal(reviewBackupRestore(b,copy(legacyModuleSettings())).ok,false);assert.equal(reviewBackupRestore(b,copy(applyModuleCommand(undefined,0,{id:'assistant',enabled:false}))).ok,false)});
+test('newer V6 shows module change and plans exact state',()=>{const b=copy(),incoming=copy(newer);const r=reviewBackupRestore(b,incoming);assert(r.ok);assert(r.effects.modulesChanged);assert(!r.effects.preservesLocalModules);assert.deepEqual(planBackupRestore(b.documents,b.counters,b.ledger,incoming,b.business,b.modules).nextModules,newer)});
+test('fresh V6 with empty business or absent ledger is not downgraded',()=>{const b=copy();const fresh=parseBackup(raw());assert.equal(reviewBackupRestore(fresh,b).version,6);assert.deepEqual(planBackupRestore([],[],undefined,b).nextModules,off)});

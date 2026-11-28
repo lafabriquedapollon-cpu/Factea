@@ -1,3 +1,4 @@
+import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {BUSINESS_KEY} from './businessState.ts';
 import {LEDGER_KEY} from './expenseLedger.ts';
 
@@ -25,6 +26,7 @@ export async function initializeRelease(input:unknown,repo=releaseRepo){
      for(const n of ['documents','clients','catalog','counters']as const)for(const x of b[n])tx.objectStore(n).add(x);
      tx.objectStore('settings').add(b.company,'company');
      if(b.ledger!==undefined)tx.objectStore('settings').add(b.ledger,LEDGER_KEY);if(b.business!==undefined)tx.objectStore('settings').add(b.business,BUSINESS_KEY);
+     if(b.modules!==undefined)tx.objectStore('settings').add(b.modules,MODULE_SETTINGS_KEY);
      tx.objectStore('settings').add(1,READY_KEY);
      set(undefined);
     }catch(e){fail(e)}
