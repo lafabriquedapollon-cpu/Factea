@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {managementReport,managementCsv,decimalMad} from '../src/domain/managementReport.ts';import {newDocument} from '../src/domain/documents.ts';
+const today='2026-11-28',from='2026-11-01',date='2026-11-01';
+const invoice=(over={})=>({...newDocument('FACTURE',20,'',new Date('2026-11-01T12:00:00Z')),id:'f',number:'F-2026-001',date,status:'FINALIZED',client:'Client',lines:[{id:'l',designation:'Article',unit:'Pièce',quantity:1,unitPriceHT:200,vatRate:20,discountPercent:0}],payments:[{id:'p',amount:100,date:'2026-11-10',method:'CASH',note:'',createdAt:'2026-11-10T00:00:00Z'}],...over});
+const expense=(over={})=>({id:'e',date,label:'Achat',category:'PURCHASE',supplierId:'',supplierName:'',reference:'',status:'RECORDED',totalCents:12005,htCents:10000,payments:[{id:'p2',date:'2026-11-10',amountCents:3005,method:'CASH'}],...over});
+const report=(d=[invoice()],e=[expense()],f=from,t=today)=>managementReport(d,e,today,f,t);
+const metric=(r,k)=>r.metrics.find(x=>x.key===k).cents;
+test('exact independent TTC and HT metrics',()=>{const r=report();assert(r.ok);assert.deepEqual(r.metrics.map(x=>x.cents),[10000,3005,6995,12005,10000,10000,14000,9000]);assert.equal(r.categories.reduce((n,x)=>n+x.cents,0),12005)});
+test('HT missing stays null; export does not convert to zero',()=>{const r=report([invoice()],[expense({htCents:null})]);assert.equal(metric(r,'differenceHT'),null);assert.equal(metric(r,'expenseHT'),null);assert.equal(r.unknownHT,1);assert.match(managementCsv(r),/Indisponible/)});
+test('date period excludes expense but includes later payment',()=>{const r=report([invoice()],[expense({date:'2026-10-01'})]);assert.equal(metric(r,'expenseTTC'),0);assert.equal(metric(r,'out'),3005)});
+test('future payments excluded and counted',()=>{const r=report([invoice()],[expense({payments:[{id:'p2',date:'2026-12-01',amountCents:3005,method:'CASH'}]})]);assert.equal(metric(r,'out'),0);assert.equal(metric(r,'payables'),12005);assert.equal(r.futureExpensePayments,1)});
+test('invalid period and duplicate expense block',()=>{assert.equal(report([],[],'2026-12-01').ok,false);assert.equal(report([],[expense(),expense()]).ok,false)});
+test('signed and maximum cents format exact',()=>{assert.equal(decimalMad(-3005),'-30,05');assert.equal(decimalMad(Number.MAX_SAFE_INTEGER),'90071992547409,91');assert.throws(()=>decimalMad(1.5));const csv=managementCsv(report([],[expense()]));assert.match(csv,/"-30,05"/);assert(csv.startsWith('\uFEFF'));assert.match(csv,/lignes non additives/)});
+test('no mutation',()=>{const d=[invoice()],e=[expense()],b=JSON.stringify([d,e]);report(d,e);assert.equal(JSON.stringify([d,e]),b)});
