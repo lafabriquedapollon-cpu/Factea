@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {legacyModuleSettings,parseModuleSettings,storedModuleSettings,resolveModules,applyModuleCommand,restoredModuleSettings,recommendModules,moduleForView,viewAllowed,STORED_MODULE_IDS} from '../src/domain/modules.ts';
+const off=(s,id)=>applyModuleCommand(s,s?.revision??0,{id,enabled:false});
+test('R17 defaults preserve finance, expenses, assistant; stock stays independent',()=>{
+ assert.deepEqual(resolveModules(undefined,false),{stock:false,finance:true,expenses:true,assistant:true});
+ assert.deepEqual(resolveModules(undefined,true),{stock:true,finance:true,expenses:true,assistant:true});
+});
+test('defaults are independent objects',()=>{const a=legacyModuleSettings();a.enabled.finance=false;assert.equal(legacyModuleSettings().enabled.finance,true)});
+test('parser fails closed for invalid versions, revisions and keys',()=>{
+ const s=legacyModuleSettings();for(const v of [null,[],{...s,version:2},{...s,revision:-1},{...s,revision:1.2},{...s,revision:NaN},{...s,revision:Number.MAX_SAFE_INTEGER+1},{...s,extra:true},{...s,enabled:{finance:true,expenses:true}},{...s,enabled:{...s.enabled,stock:true}},{...s,enabled:{...s.enabled,finance:'false'}}])assert.throws(()=>parseModuleSettings(v));
+ assert.throws(()=>resolveModules(s,'false'));assert.throws(()=>storedModuleSettings(null));
+});
+test('parser canonicalizes order and does not alias input',()=>{const x={enabled:{assistant:true,expenses:false,finance:true},revision:2,version:1};const y=parseModuleSettings(x);x.enabled.finance=false;assert.equal(y.enabled.finance,true);assert.deepEqual(Object.keys(y.enabled),['finance','expenses','assistant'])});
+test('all eight stored module combinations work independently of stock',()=>{for(let mask=0;mask<8;mask++){let s=legacyModuleSettings();for(let i=0;i<3;i++)if(mask&(1<<i))s=off(s,STORED_MODULE_IDS[i]);for(const stock of [false,true]){const v=resolveModules(s,stock);assert.equal(v.stock,stock);for(let i=0;i<3;i++)assert.equal(v[STORED_MODULE_IDS[i]],!(mask&(1<<i)))}}});
+test('OFF and ON are reversible without touching other flags',()=>{const initial=legacyModuleSettings();const disabled=off(initial,'expenses');const enabled=applyModuleCommand(disabled,1,{id:'expenses',enabled:true});assert.deepEqual(enabled.enabled,initial.enabled);assert.equal(enabled.revision,2);assert.equal(initial.revision,0);assert.equal(initial.enabled.expenses,true)});
+test('stale concurrent command rejected, including same-value request',()=>{const s=off(undefined,'assistant');assert.throws(()=>applyModuleCommand(s,0,{id:'assistant',enabled:false}),/actualisez/);assert.throws(()=>applyModuleCommand(s,0,{id:'finance',enabled:false}),/actualisez/)});
+test('idempotent command does not consume revision',()=>{const s=off(undefined,'finance');assert.deepEqual(off(s,'finance'),s)});
+test('stock cannot acquire second source of truth and future modules cannot be activated',()=>{for(const c of [{id:'stock',enabled:false},{id:'projects',enabled:true},{id:'finance',enabled:'false'},{id:'finance',enabled:false,extra:1},null])assert.throws(()=>applyModuleCommand(undefined,0,c))});
+test('revision overflow refused',()=>{const s={...legacyModuleSettings(),revision:Number.MAX_SAFE_INTEGER};assert.throws(()=>off(s,'finance'))});
+test('legacy backup cannot erase a saved configuration',()=>{const s=off(undefined,'finance');assert.deepEqual(restoredModuleSettings(s,undefined),s);assert.equal(restoredModuleSettings(undefined,undefined),undefined)});
+test('restore rejects stale or equal-revision divergent state',()=>{const a=off(undefined,'finance');const b=off(undefined,'expenses');assert.throws(()=>restoredModuleSettings(a,b),/conflit/);assert.throws(()=>restoredModuleSettings(a,legacyModuleSettings()),/ancienne/);assert.deepEqual(restoredModuleSettings(a,a),a)});
+test('fresh or newer explicit backup restores flags exactly',()=>{const a=off(undefined,'finance');const b=off(a,'assistant');assert.deepEqual(restoredModuleSettings(undefined,b),b);assert.deepEqual(restoredModuleSettings(a,b),b)});
+test('recommendations are non-binding and cannot mutate settings',()=>{const s=off(undefined,'expenses');const before=structuredClone(s);for(const a of ['CRAFT','SERVICES','TRADE','MIXED','OTHER',null])assert.ok(Array.isArray(recommendModules(a)));assert.deepEqual(s,before);assert.ok(recommendModules('TRADE').includes('stock'));assert.ok(!recommendModules('CRAFT').includes('stock'));assert.throws(()=>recommendModules('UNKNOWN'))});
+test('view mapping covers all existing modules; core remains accessible with all off',()=>{let s=legacyModuleSettings();for(const id of STORED_MODULE_IDS)s=off(s,id);const v=resolveModules(s,false);for(const view of ['stock','treasury','agenda','management','expenses','assistant'])assert.equal(viewAllowed(view,v),false);for(const view of ['home','history','memory','settings','editor','import','preview','creditSimulation','businessSetup'])assert.equal(viewAllowed(view,v),true);assert.equal(moduleForView('toString'),undefined);assert.equal(moduleForView('management'),'finance')});

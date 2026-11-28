@@ -94,7 +94,8 @@
       "qa/r16-f2-backup-polish": false,
       "qa/r16-f3-rescue": false,
       "qa/r16-f4-certification": false,
-      "qa/r17-dashboard-compact": false
+      "qa/r17-dashboard-compact": false,
+      "qa/r18-a-module-core": false
     }
   }
 }

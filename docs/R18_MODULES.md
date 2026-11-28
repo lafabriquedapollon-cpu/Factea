@@ -1,0 +1,18 @@
+# R18 — Architecture modulaire (spécification et preuves techniques)
+Référentiel produit unique : https://app.notion.com/p/41e77c66336281ad88a4cceade9ded74. Ce fichier est un document d'exécution, pas une seconde roadmap.
+
+## Audit exact R17
+Baseline release/r9-history-safe 2031afad436264175fbb86b3650c416dc4e411ed ; source qualifiée d808e60c0560c97f9386516df3561bbeacfaa05f ; différence uniquement docs/R17_DASHBOARD.md. CI 46166377122, Chromium et WebKit success. Alias facture-pwa.vercel.app dpl_BS1bPBH7nXhVxCRqv8r2ongUQXBA confirmé au contrôle initial.
+- Stock : src/domain/businessProfile.ts, src/data/businessState.ts ; stockEnabled existant, CAS profil/stock, classification et historique indépendants de la visibilité. Pas de deuxième flag stock.
+- App.tsx : navigation et montage des vues centralisés ; Dashboard.tsx : finance, dépenses et assistant actuellement exposés, stock conditionnel. CompanySettings.tsx et BusinessSetup.tsx sont les points d'entrée de configuration. Une simple dissimulation des boutons ne suffit pas.
+- Finance : Treasury (agenda, relances, encaissements) et ManagementReport (lecture documents + dépenses) regroupés dans le module Finance. Les paiements, historique, compteurs, documents et simulation d'avoir de R17 restent au socle.
+- Dépenses : expenseLedger.ts stocke le registre dans settings, mutations CAS ; assistantSnapshot.ts et ManagementReport lisent le registre, assistantFinance et assistantAlerts l'exploitent. OFF ne doit jamais effacer ou remplacer le registre par zéro ; conserver lecture historique et calculs, avertir si dettes ouvertes, rendre nouvelles mutations indisponibles jusqu'à réactivation. Les modules n'ont pas de dépendance d'activation forcée.
+- Assistant : accès, brouillons et recommandations via son écran ; doit respecter la visibilité des actions et ne pas contourner un module désactivé.
+- backup.ts : export/restauration transactionnels V1–V5, sélection des clés settings explicite. Ajout du registre à intégrer au contrat V6 et à la revue avant restauration ; V1–V5 ne doivent pas effacer les préférences locales. Reprise chiffrée, conflit de révision et concurrence à tester.
+- repository.ts : IndexedDB v4, cinq stores, onversionchange ferme la connexion. Une ancienne session R17 ignore les nouvelles gardes : analyser une barrière de version et secours compatibles avant activation effective, sans migration de production non autorisée.
+
+## R18-A — moteur pur
+Quatre modules existants seulement : stock, finance, expenses, assistant. Stock dérivé du profil historique ; autres flags versionnés, défaut R17 ON. Recommandations non contraignantes par activité ; pas de reset en cas de changement d'activité. Commandes strictes, CAS, no-op idempotent, restauration refuse révision ancienne ou conflit. Modèle de visibilité séparé des gardes réelles. Aucun montage UI, aucune mutation IndexedDB, aucun changement PDF, calcul, backup ou stockage de production. Tests dédiés 15/15 en prototype isolé Node 22.16.0 ; la CI du dépôt exact doit vérifier compilation et régressions. Aucun score UI attendu pour A.
+
+## Séquence d'exécution proposée
+A moteur pur + tests ; B persistance et gardes transactionnelles + sauvegarde V6, compatibilité et sessions anciennes ; C page Modules et onboarding, validation du mockup avant implémentation, menus et actions réactifs ; D qualification intégrale ON/OFF, migration R17, sauvegardes chiffrées, deux onglets, hors ligne, Chromium/WebKit 390/430/768, données et montants inchangés ; closeout et GO PROD distinct. Les modules non implémentés ne sont pas affichés comme activables. Aucun déploiement automatique QA.
