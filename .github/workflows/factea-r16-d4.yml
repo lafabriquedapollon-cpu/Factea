@@ -1,0 +1,46 @@
+name: FACTEA R16 D4 database version fence (no deploy)
+on:
+  push:
+    branches: [qa/r16-d4-version-fence]
+permissions:
+  contents: read
+jobs:
+  core:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: All unit tests and release
+        run: |
+          mkdir -p "$RUNNER_TEMP/r16-d4"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r16-d4/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r16-d4/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r16-d4/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r16-d4/sw.json"
+      - name: Browser transaction regression
+        run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps chromium webkit
+          for engine in chromium webkit; do PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/r16-d4/ledger-$engine" node tests/browser-r14-ledger.mjs "$engine"; done
+      - name: Stock transaction and V5 regression
+        if: ${{ !cancelled() }}
+        run: |
+          for engine in chromium webkit; do PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/r16-d4/stock-$engine" node tests/browser-r16-stock.mjs "$engine"; done
+      - name: Version fence and blocked upgrade
+        run: |
+          for engine in chromium webkit; do PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/r16-d4/fence-$engine" node tests/browser-r16-version-fence.mjs "$engine"; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r16-d4-${{ github.sha }}
+          path: ${{ runner.temp }}/r16-d4/
+          retention-days: 14

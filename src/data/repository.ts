@@ -6,11 +6,22 @@ import{rememberDocument,norm,clientConflict}from './memory.ts';
 import{validRaster}from"../pdf/identity.ts";
 import type {CommercialDocument,Company,Client,CatalogItem,Counter,PaymentMethod,DocumentType} from '../domain/types.ts';
 import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment,copyDocument} from '../domain/documents.ts';
-export const DB_NAME='facture-pwa';export const DB_VERSION=3;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
+export const DB_NAME='facture-pwa';export const DB_VERSION=4;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
 export type ConversionResult={kind:'created';document:CommercialDocument}|{kind:'existing';documents:CommercialDocument[];snapshot:string[]};
 export class Repository {
  constructor(readonly name=DB_NAME){}
- open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const req=indexedDB.open(this.name,DB_VERSION);req.onupgradeneeded=()=>{for(const [n,keyPath] of Object.entries(STORE_KEYS))if(!req.result.objectStoreNames.contains(n))req.result.createObjectStore(n,keyPath?{keyPath}:undefined)};req.onsuccess=()=>{req.result.onversionchange=()=>req.result.close();resolve(req.result)};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Base ouverte dans une autre version'))})}
+ /** V4 is a version fence, not a store/data rewrite. R15 always opens at version 3. */
+ open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
+ const req=indexedDB.open(this.name,DB_VERSION);let cancelled=false;
+ req.onblocked=()=>{cancelled=true;reject(Error('Fermez les autres sessions FACTEA puis réessayez. Mise à niveau bloquée.'))};
+ req.onupgradeneeded=e=>{const tx=req.transaction!;if(cancelled){tx.abort();return}try{
+ const old=e.oldVersion,db=req.result;
+ if(old>=3){if(db.objectStoreNames.length!==Object.keys(STORE_KEYS).length||Object.entries(STORE_KEYS).some(([n,key])=>!db.objectStoreNames.contains(n)||tx.objectStore(n).keyPath!==key))throw Error('Schéma FACTEA non reconnu : aucune migration effectuée.')}
+ else for(const[n,key]of Object.entries(STORE_KEYS))if(!db.objectStoreNames.contains(n))db.createObjectStore(n,key?{keyPath:key}:undefined);
+ }catch(error){cancelled=true;tx.abort();reject(error)}};
+ req.onsuccess=()=>{const db=req.result;if(cancelled){db.close();return}db.onversionchange=()=>db.close();resolve(db)};
+ req.onerror=()=>{if(!cancelled)reject(req.error)};
+ })}
  async transaction<T>(names:Store[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{const db=await this.open();return new Promise<T>((resolve,reject)=>{const tx=db.transaction(names,mode);let value:T;let cause:unknown;const fail=(e:unknown)=>{cause=e;try{tx.abort()}catch{}};tx.oncomplete=()=>{db.close();resolve(value)};tx.onabort=()=>{db.close();reject(cause??tx.error??new Error('Transaction annulée'))};try{fn(tx,v=>value=v,fail)}catch(e){fail(e)}})}
  get<T>(store:Store,key:IDBValidKey):Promise<T|undefined>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).get(key);r.onsuccess=()=>set(r.result)})}
  all<T>(store:Store):Promise<T[]>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).getAll();r.onsuccess=()=>set(r.result)})}
