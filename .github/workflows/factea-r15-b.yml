@@ -1,0 +1,34 @@
+name: FACTEA R15 B assistant module (no deploy)
+on:
+  push:
+    branches: [qa/r15-b-finance]
+permissions:
+  contents: read
+jobs:
+  core:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: All unit tests and release
+        run: |
+          mkdir -p "$RUNNER_TEMP/r15-b"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r15-b/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r15-b/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r15-b/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r15-b/sw.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r15-b-${{ github.sha }}
+          path: ${{ runner.temp }}/r15-b/
+          retention-days: 14

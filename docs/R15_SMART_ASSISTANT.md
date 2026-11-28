@@ -7,3 +7,8 @@ Reconnaissance de commandes FR bornées, recherche accent-insensible et sélecti
 B 20% : réponses financières sourcées via moteurs R13/R14, période et limites ; C 25% : brouillon en mémoire, prix historique à confirmer, édition et sauvegarde/finalisation manuelles ; D 15% : fréquence/récence et alertes explicables, sans correction automatique ; E 15% : UI Signature, BEFORE/mockup/AFTER 390/430/768, score >=9/10 estimé par zone ; F 10% : recettes intégrées, hors ligne, zéro transfert externe, historique, PDF ancien onglet, V4. A 15% après preuve. B/C/D parallélisables après contrat stable ; E intégration ; F qualification. Pas de déploiement sans GO distinct. 
 ## Next
 Verdict A, artefact SHA/CRC et preuve tests, closeout A ; B/C/D en parallèle. Ne pas déclarer l'acceptation R14 sur iPhone sans confirmation.
+
+## A closeout GREEN
+Run 46128883444 SUCCESS au HEAD 34e8abbe3295dd8daa34ab7ecc7dd470486fa143, archive 15256981958 SHA256 c9d60a05b1d29f8d7702235a67c344fcc823b820bf19826e2a7f658ef23ad98b et CRC recalculés. 191/191 tests, 26 A inclus, parser 31/31, SW VM 33 ressources, cache identique R14, build PASS. A 15% qualifié.
+## B/C/D parallèles
+B finance : métriques R13/R14 et provenance/période/limites, aucun recalcul de la finance. C brouillon : ID et prix/TVA confirmés, document en mémoire et sans numéro. D suggestions : usageCount/récence, alertes auditables, seuil de variation prix indicatif 20%, aucune correction. Branches séparées issues du même A, CI à qualifier puis intégration E ; pas d'interface ou de stockage en B/C/D. Aucun déploiement. Vérifier sur E les états de fraîcheur des sélections et limites prix catalogue.
