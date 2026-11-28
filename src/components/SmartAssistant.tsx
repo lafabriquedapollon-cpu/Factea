@@ -1,4 +1,4 @@
-import {useState,useRef} from 'react';
+import {useState,useRef,useEffect} from 'react';
 import type {Repository} from '../data/repository.ts';
 import {readAssistantSnapshot} from '../data/assistantSnapshot.ts';
 import type {AssistantSnapshot} from '../data/assistantSnapshot.ts';
@@ -36,6 +36,7 @@ export function SmartAssistant({repo,onBack,onOpenDocument,onDraft}:{repo:Reposi
 }
 function DraftBuilder({repo,initial,intent,onDraft}:{repo:Repository;initial:AssistantSnapshot;intent:DraftIntent;onDraft:(d:CommercialDocument)=>void}){
  const [cq,setCq]=useState(intent.clientQuery??''),[aq,setAq]=useState(''),[clientId,setClientId]=useState(''),[articleId,setArticleId]=useState(''),[object,setObject]=useState(''),[quantity,setQuantity]=useState('1'),[price,setPrice]=useState(''),[vat,setVat]=useState(''),[confirmed,setConfirmed]=useState(false),[lines,setLines]=useState<DraftLineChoice[]>([]),[error,setError]=useState(''),[preview,setPreview]=useState<Extract<DraftResult,{ok:true}>|null>(null),[busy,setBusy]=useState(false);const lock=useRef(false);
+ const alive=useRef(true);useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
  const clients=searchAssistant(initial,'CLIENT',cq),articles=searchAssistant(initial,'ARTICLE',aq),picked=resolveAssistantSelection(initial.clients,clientId),proposal=proposeDraftPrice(initial.catalog,articleId);
  const resetPreview=()=>{setPreview(null);setError('')};
  const chooseArticle=(x:SearchCandidate)=>{const p=proposeDraftPrice(initial.catalog,x.id);setArticleId(x.id);setPrice(p?String(p.historicalUnitPriceHT):'');setVat(p?String(p.vatRate):'');setConfirmed(false);resetPreview()};
@@ -43,7 +44,7 @@ function DraftBuilder({repo,initial,intent,onDraft}:{repo:Repository;initial:Ass
  const make=async(transfer:boolean)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{if(!picked||!lines.length)throw Error('Sélectionnez le client et ajoutez les articles.');const fresh=await readAssistantSnapshot(repo);
  if(fresh.today!==initial.today||!same(fresh.company,initial.company)||!same(resolveAssistantSelection(fresh.clients,clientId),picked)||lines.some(l=>!same(resolveAssistantSelection(fresh.catalog,l.articleId),resolveAssistantSelection(initial.catalog,l.articleId))))throw Error('Données modifiées : relancez la commande pour confirmer les nouvelles valeurs.');
  const r=prepareAssistantDraft({documentType:intent.documentType,clientId,clientConfirmed:true,object,lines},fresh.clients,fresh.catalog,fresh.company);if(!r.ok)throw Error(r.reason);
- if(transfer){if(!preview||!same(r.totals,preview.totals))throw Error('Prévisualisez à nouveau le brouillon.');onDraft(r.draft)}else setPreview(r);
+ if(!alive.current)return;if(transfer){if(!preview||!same(r.totals,preview.totals))throw Error('Prévisualisez à nouveau le brouillon.');onDraft(r.draft)}else setPreview(r);
  }catch(e){setPreview(null);setError(e instanceof Error?e.message:String(e))}finally{lock.current=false;setBusy(false)}};
  return <section className="treasury-card smart-draft"><h2>Préparer {intent.documentType==='DEVIS'?'un devis':'une facture'}</h2><p>Aucun document enregistré ni numéroté par l’assistant.</p><fieldset disabled={busy}><label>Rechercher le client<input value={cq} onChange={e=>{setCq(e.target.value);setClientId('');resetPreview()}}/></label>{picked?<p>Client sélectionné : <b>{picked.company||picked.name}</b></p>:<div className="smart-candidates">{clients.candidates.map(x=><button key={x.id} onClick={()=>{setClientId(x.id);resetPreview()}}><strong>{x.label}</strong><small>{x.detail}</small></button>)}{clients.truncated&&<small>Affinez la recherche.</small>}</div>}
  <label>Objet du brouillon<input value={object} maxLength={500} onChange={e=>{setObject(e.target.value);resetPreview()}}/></label><label>Rechercher un article<input value={aq} onChange={e=>{setAq(e.target.value);setArticleId('');setConfirmed(false);resetPreview()}}/></label>{proposal?<p>Article : <b>{proposal.designation}</b> · {proposal.unit}<br/>Dernier prix catalogue HT : {proposal.historicalUnitPriceHT} MAD (à confirmer)</p>:<div className="smart-candidates">{articles.candidates.map(x=><button key={x.id} onClick={()=>chooseArticle(x)}><strong>{x.label}</strong><small>{x.detail}</small></button>)}{articles.truncated&&<small>Affinez la recherche.</small>}</div>}
