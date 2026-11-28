@@ -1,0 +1,39 @@
+name: FACTEA R16 D2 optional business profile contract (no deploy)
+on:
+  push:
+    branches: [qa/r16-d2-business-profile]
+permissions:
+  contents: read
+jobs:
+  core:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: All unit tests and release
+        run: |
+          mkdir -p "$RUNNER_TEMP/r16-d2"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r16-d2/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r16-d2/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r16-d2/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r16-d2/sw.json"
+      - name: Browser transaction regression
+        run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps chromium webkit
+          for engine in chromium webkit; do PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/r16-d2/ledger-$engine" node tests/browser-r14-ledger.mjs "$engine"; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r16-d2-${{ github.sha }}
+          path: ${{ runner.temp }}/r16-d2/
+          retention-days: 14
