@@ -63,7 +63,8 @@
       "qa/r13-b-finance-dashboard": false,
       "qa/r13-c-reminders": false,
       "qa/r13-d-receipt-reports": false,
-      "qa/r13-e-final": false
+      "qa/r13-e-final": false,
+      "qa/r13-pdf-cache-hotfix": false
     }
   }
 }

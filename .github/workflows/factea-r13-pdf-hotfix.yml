@@ -1,0 +1,59 @@
+name: FACTEA R13 PDF stale-tab hotfix (no deploy)
+on:
+  push:
+    branches: [qa/r13-pdf-cache-hotfix]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:release
+      - name: Service worker integrity and compatibility
+        run: |
+          mkdir -p "$RUNNER_TEMP/hotfix"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/hotfix/sw.json"
+          node --experimental-strip-types --test tests/r13-treasury.test.mjs tests/r13-reminders.test.mjs tests/r13-receipt-report.test.mjs tests/r12-commercial.test.mjs tests/r12-account-pdf.test.mjs
+      - name: Browser setup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Build exact old and baseline releases
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r12" dbb0893b26527884c4ba130470a3f65d2532e2ed
+          git worktree add --detach "$RUNNER_TEMP/r13" 8f4f414d075e66cb03531ffe792ae2ea9d4b5647
+          for dir in r12 r13; do (cd "$RUNNER_TEMP/$dir" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release); done
+      - name: Baseline old tab on R13 production
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          UPGRADE_PROOF: ${{ runner.temp }}/hotfix/before
+          OLD_RELEASE_DIST: ${{ runner.temp }}/r12/dist
+          NEW_RELEASE_DIST: ${{ runner.temp }}/r13/dist
+        run: node --experimental-strip-types tests/browser-r13-stale-pdf.mjs "${{ matrix.engine }}"
+      - name: Fixed old tab and history upgrade
+        if: ${{ !cancelled() }}
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          UPGRADE_PROOF: ${{ runner.temp }}/hotfix/after
+          OLD_RELEASE_DIST: ${{ runner.temp }}/r12/dist
+        run: node --experimental-strip-types tests/browser-r13-stale-pdf.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r13-pdf-hotfix-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/hotfix/
+          retention-days: 14

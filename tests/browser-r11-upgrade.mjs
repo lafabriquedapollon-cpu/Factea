@@ -1,25 +1,25 @@
 import fs from'node:fs';import path from'node:path';import http from'node:http';import assert from'node:assert/strict';import{createRequire}from'node:module';import{defaultCompany,newDocument,formatNumber}from'../src/domain/documents.ts';import{parseBackup}from'../src/data/backup.ts';
 const{chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH);const engine=process.argv[2],out=process.env.UPGRADE_PROOF;fs.mkdirSync(out,{recursive:true});
-const oldRoot=path.resolve(process.env.OLD_RELEASE_DIST),newRoot=path.resolve('dist');let root=oldRoot;const oldCache=JSON.parse(fs.readFileSync(oldRoot+'/precache.json')).cache,newCache=JSON.parse(fs.readFileSync(newRoot+'/precache.json')).cache;assert.notEqual(oldCache,newCache);
+const oldRoot=path.resolve(process.env.OLD_RELEASE_DIST),newRoot=path.resolve('dist');let root=oldRoot;const oldCache=JSON.parse(fs.readFileSync(oldRoot+'/precache.json')).cache,newCache=JSON.parse(fs.readFileSync(newRoot+'/precache.json')).cache;assert.notEqual(oldCache,newCache);const retainPrevious=JSON.parse(fs.readFileSync(newRoot+'/precache.json')).retainPrevious===1;
 const headers=Object.fromEntries(JSON.parse(fs.readFileSync('vercel.json')).headers[0].headers.map(h=>[h.key,h.value]));const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.wasm':'application/wasm','.gz':'application/gzip','.svg':'image/svg+xml'};const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),f=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();res.writeHead(200,{...headers,'Content-Type':mime[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(f))});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=engine==='webkit'?await webkit.launch():await chromium.launch(),errors=[];
 let diagnosticPage;const requests=[];server.on('request',req=>{if(req.url==='/'||req.url==='/sw.js'||req.url==='/index.html'||req.url?.startsWith('/assets/index-'))requests.push({root:root===oldRoot?'R9':'R10',url:req.url})});
 // Do not use waitForFunction with an asynchronous predicate: a Promise
 // may satisfy its truthiness check before the predicate resolves to false.
 // Resolve only when the actual lifecycle state AND awaited cache checks pass.
 async function awaitActivated(p,cache,previous=null){
- const result=await p.evaluate(async({cache,previous})=>{
+ const result=await p.evaluate(async({cache,previous,retainPrevious})=>{
   const sw=navigator.serviceWorker,reg=await sw.getRegistration();if(!reg)throw Error('No service worker registration');
   return await new Promise((resolve,reject)=>{
    const watched=new Set();let settled=false,checking=false,again=false;
    const cleanup=()=>{clearTimeout(deadline);sw.removeEventListener('controllerchange',check);reg.removeEventListener('updatefound',check);for(const w of watched)w.removeEventListener('statechange',check)};
    const finish=(error,value)=>{if(settled)return;settled=true;cleanup();error?reject(error):resolve(value)};
    const watch=()=>{for(const w of [reg.installing,reg.waiting,reg.active,sw.controller])if(w&&!watched.has(w)){watched.add(w);w.addEventListener('statechange',check)}};
-   async function check(){if(settled)return;watch();if(checking){again=true;return}checking=true;try{const c=sw.controller;const keys=await caches.keys();const changed=previous===null||(c!==window.__oldController&&window.__controllerChanges>0);if(c&&c===sw.controller&&c===reg.active&&c.state==='activated'&&changed&&keys.includes(cache)&&(!previous||!keys.includes(previous))){const store=await caches.open(cache);const index=await store.match('/index.html');if(index&&c===sw.controller&&c.state==='activated'){finish(null,{activated:true,changed,controllerChanges:window.__controllerChanges??0,keys,entries:(await store.keys()).length});return}}}catch(e){finish(e);return}finally{checking=false;if(again&&!settled){again=false;void check()}}}
+   async function check(){if(settled)return;watch();if(checking){again=true;return}checking=true;try{const c=sw.controller;const keys=await caches.keys();const changed=previous===null||(c!==window.__oldController&&window.__controllerChanges>0);if(c&&c===sw.controller&&c===reg.active&&c.state==='activated'&&changed&&keys.includes(cache)&&(!previous||keys.includes(previous)===retainPrevious)){const store=await caches.open(cache);const index=await store.match('/index.html');if(index&&c===sw.controller&&c.state==='activated'){finish(null,{activated:true,changed,controllerChanges:window.__controllerChanges??0,keys,entries:(await store.keys()).length});return}}}catch(e){finish(e);return}finally{checking=false;if(again&&!settled){again=false;void check()}}}
    const deadline=setTimeout(()=>finish(Error('Service worker activation deadline: '+JSON.stringify({controller:sw.controller?.state,active:reg.active?.state,installing:reg.installing?.state,waiting:reg.waiting?.state,controllerChanges:window.__controllerChanges}))),90000);
    sw.addEventListener('controllerchange',check);reg.addEventListener('updatefound',check);void check();
   });
- },{cache,previous});
- assert.equal(result.activated,true);assert(result.keys.includes(cache));if(previous){assert(result.controllerChanges>0);assert(!result.keys.includes(previous))}return result;
+ },{cache,previous,retainPrevious});
+ assert.equal(result.activated,true);assert(result.keys.includes(cache));if(previous){assert(result.controllerChanges>0);assert.equal(result.keys.includes(previous),retainPrevious)}return result;
 }
 
 const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
