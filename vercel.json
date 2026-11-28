@@ -60,7 +60,8 @@
       "qa/r12-d-client-account": false,
       "qa/r12-e-final": false,
       "qa/r13-a-receivables": false,
-      "qa/r13-b-finance-dashboard": false
+      "qa/r13-b-finance-dashboard": false,
+      "qa/r13-c-reminders": false
     }
   }
 }
