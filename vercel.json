@@ -92,7 +92,8 @@
       "qa/r16-e3-stock-reports": false,
       "qa/r16-f1-stock-polish": false,
       "qa/r16-f2-backup-polish": false,
-      "qa/r16-f3-rescue": false
+      "qa/r16-f3-rescue": false,
+      "qa/r16-f4-certification": false
     }
   }
 }
