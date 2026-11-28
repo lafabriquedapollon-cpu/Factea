@@ -77,7 +77,8 @@
       "qa/r15-a-intents": false,
       "qa/r15-b-finance": false,
       "qa/r15-c-drafts": false,
-      "qa/r15-d-alerts": false
+      "qa/r15-d-alerts": false,
+      "qa/r15-e-assistant-ui": false
     }
   }
 }

@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {prepareAssistantDraft,proposeDraftPrice} from '../src/domain/assistantDraft.ts';import {defaultCompany} from '../src/domain/documents.ts';import {calculate} from '../src/domain/finance.ts';
+const client={id:'a',name:'Ali',company:'Atlas',address:'Adresse',ice:'123',ifNumber:'456',phone:'',email:'',usageCount:1,createdAt:'',updatedAt:''};
+const article={id:'x',designation:'Gants',unit:'Boîte',lastUnitPriceHT:20,vatRate:20,usageCount:1,createdAt:'',updatedAt:''};
+const choice={articleId:'x',quantity:3,confirmedUnitPriceHT:25,confirmedVatRate:20,priceConfirmed:true};
+const request={documentType:'DEVIS',clientId:'a',object:'Commande',clientConfirmed:true,lines:[choice]};
+const run=(r=request,cl=[client],ca=[article],uuid)=>{let n=0;return prepareAssistantDraft(r,cl,ca,defaultCompany(2026),new Date('2026-11-28T12:00:00Z'),uuid??(()=>String(++n)))};
+test('historical price explicit not automatically adopted',()=>{const p=proposeDraftPrice([article],'x');assert.equal(p.historicalUnitPriceHT,20);assert(p.requiresConfirmation);const r=run();assert.equal(r.draft.lines[0].unitPriceHT,25)});
+test('draft correct independent totals and engine parity',()=>{const r=run();assert(r.ok);assert.equal(r.totals.totalTTC,90);assert.deepEqual(r.totals,calculate(r.draft));assert.equal(r.draft.clientId,'a');assert.equal(r.draft.clientIce,'123')});
+test('no numbering payments finalization or linkage',()=>{const r=run({...request,documentType:'FACTURE'});assert.equal(r.draft.status,'DRAFT');assert.equal(r.draft.number,'');assert.equal(r.draft.finalizedAt,'');assert.equal(r.draft.sourceDocumentId,'');assert.deepEqual(r.draft.payments,[]);assert(r.requiresEditorValidation)});
+test('client and price confirmation mandatory',()=>{assert.equal(run({...request,clientConfirmed:false}).ok,false);assert.equal(run({...request,lines:[{...choice,priceConfirmed:false}]}).ok,false)});
+test('homonyms distinct IDs and duplicate ID rejected',()=>{assert.equal(run(request,[client,{...client,id:'b'}]).draft.clientId,'a');assert.equal(run(request,[client,client]).ok,false)});
+test('stale references rejected',()=>{assert.equal(run({...request,clientId:'missing'}).ok,false);assert.equal(run(request,[client],[]).ok,false);assert.equal(proposeDraftPrice([article,article],'x'),null)});
+test('invalid price quantity tax and empty input rejected',()=>{for(const x of [{quantity:0},{quantity:Infinity},{confirmedUnitPriceHT:-1},{confirmedVatRate:101},{confirmedUnitPriceHT:Infinity}])assert.equal(run({...request,lines:[{...choice,...x}]}).ok,false);assert.equal(run({...request,lines:[]}).ok,false);assert.equal(run({...request,object:' '}).ok,false)});
+test('zero explicitly confirmed allowed',()=>assert.equal(run({...request,lines:[{...choice,confirmedUnitPriceHT:0}]}).totals.totalTTC,0));
+test('fresh IDs required',()=>assert.equal(run(request,[client],[article],()=> 'same').ok,false));
+test('nonmutation and detached draft',()=>{const b=JSON.stringify([request,client,article]);const r=run();r.draft.lines[0].designation='Changed';assert.equal(JSON.stringify([request,client,article]),b)});
