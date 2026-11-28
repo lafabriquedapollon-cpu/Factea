@@ -97,7 +97,8 @@
       "qa/r17-dashboard-compact": false,
       "qa/r18-a-module-core": false,
       "qa/r18-b1-module-persistence": false,
-      "qa/r18-b2-backup-v6": false
+      "qa/r18-b2-backup-v6": false,
+      "qa/r18-b3-version-fence": false
     }
   }
 }
