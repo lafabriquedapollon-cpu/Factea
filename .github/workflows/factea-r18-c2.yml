@@ -1,0 +1,61 @@
+name: FACTEA R18 C2 onboarding backup and guards (no deploy)
+on:
+  push:
+    branches: [qa/r18-c2-onboarding]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Unit tests, parser, release and service worker
+        run: |
+          mkdir -p "$RUNNER_TEMP/r18-c2"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r18-c2/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r18-c2/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r18-c2/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r18-c2/sw.json"
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Real module transaction guards
+        run: PROOF="$RUNNER_TEMP/r18-c2/modules" node tests/browser-r18-module-persistence.mjs "${{ matrix.engine }}"
+      - name: V6 backup roundtrip and restore guards
+        run: PROOF="$RUNNER_TEMP/r18-c2/v6" node tests/browser-r18-backup-v6.mjs "${{ matrix.engine }}"
+      - name: Version fence and rescue read-only
+        run: |
+          for name in r16-version-fence r18-version-fence; do PROOF="$RUNNER_TEMP/r18-c2/$name" node "tests/browser-$name.mjs" "${{ matrix.engine }}"; done
+      - name: Existing ledger and stock regression
+        if: ${{ !cancelled() }}
+        run: |
+          for name in r14-ledger r16-stock; do PROOF="$RUNNER_TEMP/r18-c2/$name" node "tests/browser-$name.mjs" "${{ matrix.engine }}"; done
+      - name: Module manager browser and visual captures
+        if: ${{ !cancelled() }}
+        run: PROOF="$RUNNER_TEMP/r18-c2/ui" BEFORE_DIST=dist node --experimental-strip-types tests/browser-r18-module-manager.mjs "${{ matrix.engine }}"
+      - name: Atomic configuration and assistant guard
+        run: PROOF="$RUNNER_TEMP/r18-c2/atomic" node tests/browser-r18-configure-modules.mjs "${{ matrix.engine }}"
+      - name: Onboarding and backup V6 UI
+        run: PROOF="$RUNNER_TEMP/r18-c2/onboarding" BEFORE_DIST=dist node --experimental-strip-types tests/browser-r18-onboarding.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r18-c2-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r18-c2/
+          retention-days: 30
