@@ -1,13 +1,14 @@
+import {expenseSummary} from '../domain/expenses.ts';
 import type {Repository} from './repository.ts';
 import {applyModuleCommand,storedModuleSettings} from '../domain/modules.ts';
 import type {ModuleCommand,ModuleSettings} from '../domain/modules.ts';
 import {LEDGER_KEY,storedLedger} from './expenseLedger.ts';
 export const MODULE_SETTINGS_KEY='r18-module-settings-v1';
-export type ModuleReview={settings:ModuleSettings;ledgerRevision:number};
+export type ModuleReview={settings:ModuleSettings;ledgerRevision:number;remainingExpenseCents:number};
 export function readModuleReview(repo:Repository):Promise<ModuleReview>{
  return repo.transaction(['settings'],'readonly',(tx,set,fail)=>{
   const s=tx.objectStore('settings'),a=s.get(MODULE_SETTINGS_KEY),b=s.get(LEDGER_KEY);let n=2;
-  const finish=()=>{if(--n)return;try{set({settings:storedModuleSettings(a.result),ledgerRevision:storedLedger(b.result).revision})}catch(e){fail(e)}};
+  const finish=()=>{if(--n)return;try{const ledger=storedLedger(b.result),finance=expenseSummary(ledger.expenses,'9999-12-31').finance;if(!finance)throw Error('Registre dépenses incohérent');set({settings:storedModuleSettings(a.result),ledgerRevision:ledger.revision,remainingExpenseCents:finance.remainingCents})}catch(e){fail(e)}};
   a.onsuccess=finish;b.onsuccess=finish;
  });
 }
