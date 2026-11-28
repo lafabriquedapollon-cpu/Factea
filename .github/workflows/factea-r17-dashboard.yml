@@ -1,0 +1,53 @@
+name: FACTEA R17 dashboard compact QA (no deploy)
+on:
+  push:
+    branches: [qa/r17-dashboard-compact]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: All unit tests and release
+        run: |
+          mkdir -p "$RUNNER_TEMP/r17-dashboard"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r17-dashboard/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r17-dashboard/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r17-dashboard/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r17-dashboard/sw.json"
+      - name: Exact R16 production baseline
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r16" 97d14a203b45df6c422da7aa3350034af90f149f
+          (cd "$RUNNER_TEMP/r16" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: R17 dashboard before and after
+        run: PROOF="$RUNNER_TEMP/r17-dashboard/dashboard" BEFORE_DIST="$RUNNER_TEMP/r16/dist" node --experimental-strip-types tests/browser-r17-dashboard.mjs "${{ matrix.engine }}"
+      - name: Offline stock and V5 recovery regression
+        if: ${{ !cancelled() }}
+        run: PROOF="$RUNNER_TEMP/r17-dashboard/offline-v5" node --experimental-strip-types tests/browser-r16-offline-v5.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r17-dashboard-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r17-dashboard/
+          retention-days: 30
