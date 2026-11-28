@@ -13,3 +13,5 @@ test('price variation draft only and unique match',()=>{let d=doc({status:'DRAFT
 test('invalid invoice is visible and financial alert blocks',()=>{const r=alerts([doc({payments:[{id:'p',amount:300,date:'2026-11-10'}]})]);assert(r.items.some(x=>x.code==='INVALID_INVOICE'));assert(r.items.some(x=>x.code==='FINANCE_BLOCKED'))});
 test('limits and deterministic order',()=>{let rows=Array.from({length:40},(_,i)=>c(String(i)));const r=alerts([],[],rows);assert.equal(r.total,40);assert.equal(r.items.length,20);assert(r.truncated);assert.deepEqual(r,alerts([],[],[...rows].reverse()))});
 test('pure nonmutation',()=>{const d=[doc()],cl=[c('a')],ca=[a('x')],before=JSON.stringify([d,cl,ca]);alerts(d,[],cl,ca);suggestFrequent(cl,ca,today);assert.equal(JSON.stringify([d,cl,ca]),before)});
+
+test('price comparison skips different units',()=>{let d=doc({status:'DRAFT',number:''});d.lines[0].unitPriceHT=25;d.lines[0].unit='Carton';assert(!alerts([d],[],[],[a('x')]).items.some(x=>x.code==='PRICE_VARIATION'))});

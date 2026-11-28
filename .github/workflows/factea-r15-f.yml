@@ -1,0 +1,79 @@
+name: FACTEA R15 F full integrated certification (no deploy)
+on:
+  push:
+    branches: [qa/r15-f-certification]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Unit parser and release integrity
+        run: |
+          mkdir -p "$RUNNER_TEMP/r15-f"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r15-f/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r15-f/parser.log"
+          npm run build:release
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r15-f/sw.json"
+          cp dist/precache.json "$RUNNER_TEMP/r15-f/precache.json"
+      - name: Exact historical releases
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r13" 1e087c91513a3cbfd308cf1e952bbdc5d939b26c
+          git worktree add --detach "$RUNNER_TEMP/b1" 2acab3fc2959b5d43f70bbad15b89fab9286f8b9
+          git worktree add --detach "$RUNNER_TEMP/d2" 6c3568fa5c2f95d33f0bf7285bb10e9f25e17684
+          git worktree add --detach "$RUNNER_TEMP/d3" 07830b4905aee7b0ac6d59f8531a69f400e89270
+          git worktree add --detach "$RUNNER_TEMP/r14" 8265db2b638e3a70059eec9dca8ad0e38016871f
+          git worktree add --detach "$RUNNER_TEMP/r15e" 52588fe0499cf2c490dce08007aeb04ef4de7891
+          for dir in r13 b1 d2 d3 r14 r15e; do (cd "$RUNNER_TEMP/$dir" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release); done
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Assistant polish offline and stale selection
+        run: PROOF="$RUNNER_TEMP/r15-f/assistant" BEFORE_DIST="$RUNNER_TEMP/r15e/dist" node --experimental-strip-types tests/browser-r15-assistant.mjs "${{ matrix.engine }}"
+      - name: IndexedDB and backup protection
+        if: ${{ !cancelled() }}
+        run: PROOF="$RUNNER_TEMP/r15-f/ledger" node tests/browser-r14-ledger.mjs "${{ matrix.engine }}"
+      - name: B2 expenses UI and V4 restoration
+        if: ${{ !cancelled() }}
+        run: PROOF="$RUNNER_TEMP/r15-f/b2" BEFORE_DIST="$RUNNER_TEMP/b1/dist" node --experimental-strip-types tests/browser-r15-fxpense-ui.mjs "${{ matrix.engine }}"
+      - name: C report and mobile before-after
+        if: ${{ !cancelled() }}
+        run: PROOF="$RUNNER_TEMP/r15-f/c" BEFORE_DIST="$RUNNER_TEMP/d3/dist" node --experimental-strip-types tests/browser-r14-management.mjs "${{ matrix.engine }}"
+      - name: D3 non-emissive scenario
+        if: ${{ !cancelled() }}
+        run: PROOF="$RUNNER_TEMP/r15-f/d3" BEFORE_DIST="$RUNNER_TEMP/d2/dist" node --experimental-strip-types tests/browser-r14-credit-ui.mjs "${{ matrix.engine }}"
+      - name: R13 regressions
+        if: ${{ !cancelled() }}
+        run: |
+          for name in treasury reminders receipt-report; do
+            PROOF="$RUNNER_TEMP/r15-f/r13-$name" node --experimental-strip-types "tests/browser-r13-$name.mjs" "${{ matrix.engine }}"
+          done
+      - name: R13 production upgrade stale PDF and historical counters
+        if: ${{ !cancelled() }}
+        run: UPGRADE_PROOF="$RUNNER_TEMP/r15-f/upgrade" OLD_RELEASE_DIST="$RUNNER_TEMP/r13/dist" node --experimental-strip-types tests/browser-r13-stale-pdf.mjs "${{ matrix.engine }}"
+      - name: R14 production upgrade to R15
+        if: ${{ !cancelled() }}
+        run: UPGRADE_PROOF="$RUNNER_TEMP/r15-f/upgrade-r14" OLD_RELEASE_DIST="$RUNNER_TEMP/r14/dist" node --experimental-strip-types tests/browser-r13-stale-pdf.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r15-f-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r15-f/
+          retention-days: 14
