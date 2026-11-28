@@ -1,0 +1,12 @@
+import {useState,useRef,useEffect} from 'react';
+import type {Repository} from '../data/repository.ts';
+import {readBusinessSnapshot} from '../data/businessState.ts';
+import {stockReport,stockInventoryCsv,stockJournalCsv} from '../domain/stockReport.ts';
+import type {StockReport} from '../domain/stockReport.ts';
+import {localDate} from '../domain/documents.ts';
+export function StockReportPanel({repo}:{repo:Repository}){
+ const [open,setOpen]=useState(false),[data,setData]=useState<StockReport|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');const lock=useRef(false);
+ const read=async(kind?:'inventory'|'journal')=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');setData(null);try{const {state,catalog}=await readBusinessSnapshot(repo),r=stockReport(state,catalog);setData(r);if(kind){const csv=kind==='inventory'?stockInventoryCsv(r):stockJournalCsv(r);const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='FACTEA-stock-'+kind+'-'+localDate()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice('Export demandé. Vérifiez le fichier téléchargé.')}}catch(e){setError(e instanceof Error?e.message:String(e))}finally{lock.current=false;setBusy(false)}};
+ useEffect(()=>{if(open)void read()},[open]);
+ return <section className="panel stock-report"><button className="wide" aria-expanded={open} onClick={()=>setOpen(!open)} disabled={busy}>Rapports de stock</button>{open&&<><h2>Situation enregistrée</h2><p className="muted">Lecture locale · un solde par article et unité. Aucun total de quantités hétérogènes ni valorisation comptable.</p>{data&&<><p>Révision du journal : {data.stockRevision} · {data.tracked} produit(s) suivi(s)</p><div className="stock-report-counts"><span><b>{data.uninventoried}</b> À inventorier</span><span><b>{data.empty}</b> Stock à zéro</span></div></>}<button className="wide" disabled={busy||!data} onClick={()=>void read('inventory')}>Exporter l’inventaire CSV</button><button className="wide" disabled={busy||!data} onClick={()=>void read('journal')}>Exporter le journal CSV</button><button className="wide" disabled={busy} onClick={()=>void read()}>Actualiser le rapport</button>{busy&&<p role="status">Lecture locale…</p>}{notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}</>}</section>
+}

@@ -35,3 +35,5 @@ export function mutateBusinessProfile(repo:Repository,expectedProfile:number,exp
 export function mutateStock(repo:Repository,expectedProfile:number,expectedStock:number,command:StockCommand,today:string):Promise<BusinessState>{
  return transact(repo,'readwrite',(s,catalog,write)=>{const next:BusinessState={...s,stock:applyProfiledStockCommand(s.profile,expectedProfile,s.stock,expectedStock,command,catalog,today)};write(next);return next})
 }
+
+export const readBusinessSnapshot=(repo:Repository)=>transact(repo,'readonly',(state,catalog)=>({state,catalog}));

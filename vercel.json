@@ -88,7 +88,8 @@
       "qa/r16-d3-stock-persistence": false,
       "qa/r16-d4-version-fence": false,
       "qa/r16-e1-onboarding": false,
-      "qa/r16-e2-stock-ui": false
+      "qa/r16-e2-stock-ui": false,
+      "qa/r16-e3-stock-reports": false
     }
   }
 }
