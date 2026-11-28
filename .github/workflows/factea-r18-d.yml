@@ -76,8 +76,18 @@ jobs:
       - name: Core financial and assistant regression
         if: ${{ !cancelled() }}
         run: |
+          set -o pipefail
           export BEFORE_DIST="$RUNNER_TEMP/r17/dist"
-          for name in r15-assistant r14-management r14-credit-ui r13-treasury r13-reminders r13-receipt-report; do PROOF="$RUNNER_TEMP/r18-d/$name" node --experimental-strip-types "tests/browser-$name.mjs" "${{ matrix.engine }}"; done
+          for name in r15-assistant r14-management r14-credit-ui; do
+            echo "R18 regression: $name (reference and candidate)"
+            PROOF="$RUNNER_TEMP/r18-d/$name" node --experimental-strip-types "tests/browser-$name.mjs" "${{ matrix.engine }}"
+          done
+          unset BEFORE_DIST
+          for name in r13-treasury r13-reminders r13-receipt-report; do
+            echo "R18 regression: $name (candidate only)"
+            PROOF="$RUNNER_TEMP/r18-d/$name" SOURCE=R18 node --experimental-strip-types "tests/browser-$name.mjs" "${{ matrix.engine }}"
+            node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); assert.equal(r.reference,false); assert.equal(r.checks.length,3); assert.deepEqual(r.errors,[]); console.log("R18_CANDIDATE_REGRESSION_PASS",process.argv[1],r.checks.length)' "$RUNNER_TEMP/r18-d/$name/report.json"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
