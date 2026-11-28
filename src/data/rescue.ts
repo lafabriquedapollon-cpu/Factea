@@ -5,13 +5,20 @@ import {LEDGER_KEY} from './expenseLedger.ts';
 import {STORE_KEYS} from './repository.ts';
 import {RELEASE_DB,READY_KEY} from './release.ts';
 /** Emergency export only. Never call Repository.open, create, upgrade, repair or write a database. */
-export function readRescueBackup():Promise<{backup:Backup;dbVersion:number}>{
+export async function readRescueBackup():Promise<{backup:Backup;dbVersion:number}>{
+ // Opening a missing name can initiate creation, even with an aborted upgrade.
+ // Fail closed before opening; do not rely on rollback timing or deleteDatabase.
+ if(typeof indexedDB.databases!=='function')throw Error('Vérification de présence de la base indisponible sur ce navigateur. Export de secours refusé.');
+ const list=await indexedDB.databases(),entry=list.find(d=>d.name===RELEASE_DB);
+ if(!entry)throw Error('Aucune base FACTEA de production présente sur cette origine.');
+ if(entry.version!==3&&entry.version!==4)throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(RELEASE_DB);let cancelled=false;
   const stop=(e:unknown)=>{cancelled=true;reject(e)};
-  req.onupgradeneeded=()=>{req.transaction?.abort();stop(Error('Aucune base FACTEA de production présente sur cette origine.'))};
+  let absentDuringOpen=false;
+  req.onupgradeneeded=()=>{absentDuringOpen=true;req.transaction?.abort()};
   req.onblocked=()=>stop(Error('Base indisponible. Fermez les autres sessions et réessayez.'));
-  req.onerror=()=>{if(!cancelled)stop(req.error??Error('Lecture impossible.'))};
+  req.onerror=()=>{if(!cancelled)stop(absentDuringOpen?Error('Aucune base FACTEA de production présente sur cette origine.'):req.error??Error('Lecture impossible.'))};
   req.onsuccess=()=>{const db=req.result;if(cancelled){db.close();return}db.onversionchange=()=>db.close();try{
    const dbVersion=db.version,names=Object.keys(STORE_KEYS) as (keyof typeof STORE_KEYS)[];
    if(![3,4].includes(dbVersion)||db.objectStoreNames.length!==names.length||names.some(n=>!db.objectStoreNames.contains(n)))throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
