@@ -31,7 +31,7 @@ jobs:
           node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r14-c/sw.json"
       - name: Baseline exact B2
         run: |
-          git worktree add --detach "$RUNNER_TEMP/r14-b2" 93d4bd2882b94b09c62132eb4aab9e768e5ea9df
+          git worktree add --detach "$RUNNER_TEMP/r14-b2" 16215a29413c26cd51bae02a63bc40881d1bcfdd
           (cd "$RUNNER_TEMP/r14-b2" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
       - name: Browser setup
         run: |
@@ -43,6 +43,16 @@ jobs:
           PROOF: ${{ runner.temp }}/r14-c
           BEFORE_DIST: ${{ runner.temp }}/r14-b2/dist
         run: node --experimental-strip-types tests/browser-r14-management.mjs "${{ matrix.engine }}"
+      - name: Integrated B2 regression
+        if: ${{ !cancelled() }}
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          PROOF: ${{ runner.temp }}/r14-c/b2-regression
+          BEFORE_DIST: ${{ runner.temp }}/r14-b1/dist
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r14-b1" 2acab3fc2959b5d43f70bbad15b89fab9286f8b9
+          (cd "$RUNNER_TEMP/r14-b1" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
+          node --experimental-strip-types tests/browser-r14-expense-ui.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
