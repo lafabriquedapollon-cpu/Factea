@@ -215,3 +215,6 @@ body:has(.app-shell){background:var(--signature-ivory)}
 
 /* R15 F: results immediately follow command; preserve visible shortcuts below. */
 .smart-assistant .treasury-balance p{overflow-wrap:anywhere}.smart-assistant .smart-result small{line-height:1.45}.smart-assistant .smart-draft p small{color:#625e56;overflow-wrap:anywhere}
+
+/* R16 C — local encrypted backup */
+.backup-secret,.backup-diff{background:#fffdf9;border:1px solid #e3dbce;border-radius:9px;padding:8px;margin:6px 0;min-width:0;overflow-wrap:anywhere}.backup-secret label{display:block;margin:5px 0;font-size:13px}.backup-secret input{width:100%;min-width:0;box-sizing:border-box;font-size:16px;min-height:44px}.backup-secret button,.backup-step button,.encrypted-input button{min-height:44px;white-space:normal;overflow-wrap:anywhere}.encrypted-input{margin:6px 0}.backup-diff dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;margin:6px 0;font-size:12px}.backup-diff dd{margin:0;font-weight:650;text-align:right}.backup-diff dt{min-width:0}.backup-secret .muted{line-height:1.45}
