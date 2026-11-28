@@ -22,6 +22,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/r14-a"
           set -o pipefail
           npm test | tee "$RUNNER_TEMP/r14-a/tests.log"
+      - name: Parser regression
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r14-a/parser.log"
       - name: Release build and SW integrity
         if: ${{ !cancelled() }}
         run: |

@@ -10,3 +10,6 @@ C : pilotage avec libellés exacts et exports.
 D : avoirs, validation métier et réglementaire séparée avant modification des factures/numéros.
 E : qualification Chromium/WebKit, mise à jour et PDF y compris onglet non rechargé ; GO PROD distinct.
 État A : candidat non qualifié avant CI. Aucun déploiement.
+
+## Incident CI A — 46092770042
+RED : 114 PASS, 1 fichier de test historique non exécuté (ENOENT chemin Windows de finance.test.mjs). R14 20/20 PASS, build release et SW PASS. Correction : fixture originale déjà versionnée, résolution relative au module et SHA256 exigé (même digest que run-r9-ci.py), toutes assertions 5000 documents et 2000 conversions conservées. Parser historique également exécuté explicitement. Nouvelle qualification requise ; aucun déploiement.

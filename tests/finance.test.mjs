@@ -1,5 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import{calculate,unitHTFromTTC,unitTTCFromHT,htAtNewVatKeepingTTC}from'../src/domain/finance.ts';
-const bundle=fs.readFileSync('C:/Users/lenovo/FACTEA_P0D_Candidate_20261126/assets/index-BQBO3n5-.js','utf8');function part(a,b){const start=bundle.indexOf(a),end=bundle.indexOf(b,start);assert(start>=0&&end>start);return bundle.slice(start,end)}
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import {createHash} from 'node:crypto';import{calculate,unitHTFromTTC,unitTTCFromHT,htAtNewVatKeepingTTC}from'../src/domain/finance.ts';
+const fixture=fs.readFileSync(new URL('../fixtures/r9-external/index-BQBO3n5-.js',import.meta.url));assert.equal(createHash('sha256').update(fixture).digest('hex'),'d40affab6d33864c7d3d91693b5b804f9af7578a53ad677fd81c3a4ca52dee56','Original finance oracle fixture integrity');const bundle=fixture.toString('utf8');function part(a,b){const start=bundle.indexOf(a),end=bundle.indexOf(b,start);assert(start>=0&&end>start);return bundle.slice(start,end)}
 const oracle=vm.runInNewContext('const '+part('Fo=e=>','rx=e=>').replace(/,$/,';')+'const '+part('qS=e=>','Uo=e=>').replace(/,$/,';')+'({calculate:ri,ht:Ny,ttc:Ay})');
 const lines=(quantity,unitPriceHT,vatRate,discountPercent=0)=>({quantity,unitPriceHT,vatRate,discountPercent});
 const plain=o=>Object.fromEntries(Object.entries(o));
