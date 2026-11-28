@@ -13,8 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-    env:
-      PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -42,6 +40,7 @@ jobs:
           for dir in r13 b1 d2 d3; do (cd "$RUNNER_TEMP/$dir" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release); done
       - name: Browser setup
         run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
           npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
           "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
       - name: IndexedDB and backup protection
