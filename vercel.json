@@ -79,7 +79,8 @@
       "qa/r15-c-drafts": false,
       "qa/r15-d-alerts": false,
       "qa/r15-e-assistant-ui": false,
-      "qa/r15-f-certification": false
+      "qa/r15-f-certification": false,
+      "qa/r16-a-backup-review": false
     }
   }
 }
