@@ -95,7 +95,8 @@
       "qa/r16-f3-rescue": false,
       "qa/r16-f4-certification": false,
       "qa/r17-dashboard-compact": false,
-      "qa/r18-a-module-core": false
+      "qa/r18-a-module-core": false,
+      "qa/r18-b1-module-persistence": false
     }
   }
 }

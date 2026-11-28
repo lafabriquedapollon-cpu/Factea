@@ -1,6 +1,7 @@
 import {expenseSummary,validExpense} from '../domain/expenses.ts';
 import type {Expense,ExpensePayment} from '../domain/expenses.ts';
 import type {Repository} from './repository.ts';
+import {MODULE_SETTINGS_KEY,requireModuleEnabled} from './moduleSettings.ts';
 export const LEDGER_KEY='r14-expense-ledger-v1';
 export type Supplier={id:string;name:string;ice:string;phone:string;email:string};
 export type Ledger={version:1;revision:number;suppliers:Supplier[];expenses:Expense[]};
@@ -31,7 +32,7 @@ export function applyLedgerCommand(current:Ledger,expectedRevision:number,cmd:Le
  return parseLedger({...l,revision:l.revision+1});
 }
 export async function readLedger(repo:Repository):Promise<Ledger>{return storedLedger(await repo.get('settings',LEDGER_KEY))}
-export function mutateLedger(repo:Repository,expectedRevision:number,command:LedgerCommand):Promise<Ledger>{return repo.transaction(['settings'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('settings'),r=s.get(LEDGER_KEY);r.onsuccess=()=>{try{const next=applyLedgerCommand(storedLedger(r.result),expectedRevision,command);s.put(next,LEDGER_KEY);set(next)}catch(e){fail(e)}}})}
+export function mutateLedger(repo:Repository,expectedRevision:number,command:LedgerCommand):Promise<Ledger>{return repo.transaction(['settings'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('settings'),r=s.get(LEDGER_KEY),m=s.get(MODULE_SETTINGS_KEY);let n=2;const finish=()=>{if(--n)return;try{requireModuleEnabled(m.result,'expenses');const next=applyLedgerCommand(storedLedger(r.result),expectedRevision,command);s.put(next,LEDGER_KEY);set(next)}catch(e){fail(e)}};r.onsuccess=finish;m.onsuccess=finish})}
 /** Old backups have no ledger: preserve current. New ones cannot remove/overwrite historical records. */
 export function restoredLedger(current:Ledger,incoming:Ledger|undefined):Ledger{
  const old=parseLedger(current);if(incoming===undefined)return old;const next=parseLedger(incoming);

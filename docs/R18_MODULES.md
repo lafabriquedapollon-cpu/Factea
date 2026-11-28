@@ -16,3 +16,9 @@ Quatre modules existants seulement : stock, finance, expenses, assistant. Stock 
 
 ## Séquence d'exécution proposée
 A moteur pur + tests ; B persistance et gardes transactionnelles + sauvegarde V6, compatibilité et sessions anciennes ; C page Modules et onboarding, validation du mockup avant implémentation, menus et actions réactifs ; D qualification intégrale ON/OFF, migration R17, sauvegardes chiffrées, deux onglets, hors ligne, Chromium/WebKit 390/430/768, données et montants inchangés ; closeout et GO PROD distinct. Les modules non implémentés ne sont pas affichés comme activables. Aucun déploiement automatique QA.
+
+## R18-A — closeout GREEN
+CI 46172056047, exact SHA e269b527b501d8e7c31d2f37cd27a4ffc88e364b, job 141062447912 success. Logs lus : 298/298 tests, 0 échec, parser/build release/SW success, cache 33 assets identique R17. Artifact 15273912155, digest annoncé GitHub sha256:86439ffbbbeb5ae0bdd8abce1ad3b739c8593bf71e8eff4616ecc22ce9008064 (ZIP non recalculé indépendamment).
+
+## R18-B1 — registre et gardes transactionnelles (QA uniquement)
+Registre séparé settings, défaut implicite R17 sans écriture, lecture de revue atomique module/ledger et commande CAS. Désactivation dépenses exige révision du ledger revu ; les quatre commandes du ledger relisent le flag dans la même transaction settings. Lecture historique conservée. Interdire écriture générique repository.put sur la clé modules. Stock reste indépendant. Pas de UI, backup V6 ni version fence à ce stade ; ne pas livrer B1 séparément, la sauvegarde actuelle n'exporte pas les flags et un ancien R17 peut contourner la garde. Tests réels Chromium/WebKit : état legacy, OFF/ON, quatre refus, historique inchangé, deux courses et revue obsolète, régressions ledger/stock. Qualification CI en cours, aucun résultat anticipé. B2 intégrera V6, B3 fence/secours, C interface, D certification. Aucun deploy.
