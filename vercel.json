@@ -90,7 +90,8 @@
       "qa/r16-e1-onboarding": false,
       "qa/r16-e2-stock-ui": false,
       "qa/r16-e3-stock-reports": false,
-      "qa/r16-f1-stock-polish": false
+      "qa/r16-f1-stock-polish": false,
+      "qa/r16-f2-backup-polish": false
     }
   }
 }
