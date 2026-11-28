@@ -82,7 +82,8 @@
       "qa/r15-f-certification": false,
       "qa/r16-a-backup-review": false,
       "qa/r16-b-encrypted-backup": false,
-      "qa/r16-c-backup-ui": false
+      "qa/r16-c-backup-ui": false,
+      "qa/r16-d1-stock-core": false
     }
   }
 }
