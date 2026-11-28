@@ -73,7 +73,8 @@
       "qa/r14-d2-credit-scenarios": false,
       "qa/r14-d3-credit-ui": false,
       "qa/r14-e-release-certification": false,
-      "qa/r14-e-mobile-polish": false
+      "qa/r14-e-mobile-polish": false,
+      "qa/r15-a-intents": false
     }
   }
 }
