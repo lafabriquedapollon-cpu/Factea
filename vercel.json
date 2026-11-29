@@ -117,7 +117,8 @@
       "qa/r20-b-cost-history": false,
       "qa/r20-c1-allocation-core": false,
       "qa/r20-c2a-backup-fence": false,
-      "qa/r20-1-editor-polish": false
+      "qa/r20-1-editor-polish": false,
+      "qa/r21-a-valuation-core": false
     }
   },
   "buildCommand": "npm run build:release",
