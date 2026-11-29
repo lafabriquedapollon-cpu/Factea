@@ -103,7 +103,10 @@
       "qa/r18-c1-module-manager": false,
       "qa/r18-c2-onboarding": false,
       "qa/r18-c3-ux-matrix": false,
-      "qa/r18-d-certification": false
+      "qa/r18-d-certification": false,
+      "qa/r19-a-project-core": false
     }
-  }
+  },
+  "buildCommand": "npm run build:release",
+  "outputDirectory": "dist"
 }
