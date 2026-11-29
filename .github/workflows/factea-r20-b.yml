@@ -1,0 +1,36 @@
+name: FACTEA R20 B cost history and release build guard (no deploy)
+on:
+  push:
+    branches: [qa/r20-b-cost-history]
+permissions:
+  contents: read
+jobs:
+  core:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Unit tests, parser, release and service worker
+        run: |
+          mkdir -p "$RUNNER_TEMP/r20-b"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r20-b/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r20-b/parser.log"
+          node -e 'const c=require("./vercel.json"); if(c.buildCommand!=="npm run build:release"||c.outputDirectory!=="dist"||c.git.deploymentEnabled["qa/r20-b-cost-history"]!==false) throw Error("unsafe deployment configuration")'
+          npm run build:release
+          node -e 'const c=require("./dist/precache.json"); if(c.cache!=="factea-reconstruction-dev-e70a0e5cf2a23c8bcdf90252"||c.manifest.length!==33||c.retainPrevious!==1) throw Error("runtime build drift"); console.log("R20_B_RELEASE_GUARD_PASS",c.cache)'
+          cp dist/precache.json "$RUNNER_TEMP/r20-b/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r20-b/sw.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r20-b-${{ github.sha }}
+          path: ${{ runner.temp }}/r20-b/
+          retention-days: 30
