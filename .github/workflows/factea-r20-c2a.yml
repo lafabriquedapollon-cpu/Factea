@@ -1,4 +1,4 @@
-name: FACTEA R20 E1 profitability UI (no deploy)
+name: FACTEA R20 E2 cost workflows (no deploy)
 on:
   push:
     branches: [qa/r20-c2a-backup-fence]
@@ -58,6 +58,8 @@ jobs:
         run: PROOF="$RUNNER_TEMP/r20-c2a/d" node tests/browser-r20-profitability.mjs "${{ matrix.engine }}"
       - name: E1 AFTER capture and UI workflow at 390 430 768
         run: PROOF="$RUNNER_TEMP/r20-c2a/e1-after" node --experimental-strip-types tests/browser-r20-ux-after.mjs "${{ matrix.engine }}"
+      - name: E2 cost versions allocations reviews and independent access
+        run: PROOF="$RUNNER_TEMP/r20-c2a/e2-workflows" node --experimental-strip-types tests/browser-r20-cost-ui.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
