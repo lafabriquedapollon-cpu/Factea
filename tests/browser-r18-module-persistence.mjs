@@ -37,7 +37,7 @@ try{
  const raced=await readModuleReview(repo),after=await readLedger(repo);check(raced.settings.enabled.expenses=== (after.revision===3),'race serialized and consistent');
  const parallel=await Promise.allSettled([mutateModuleSettings(repo,raced,{id:'finance',enabled:false}),mutateModuleSettings(other,raced,{id:'assistant',enabled:false})]);check(parallel.filter(x=>x.status==='fulfilled').length===1,'CAS exactly one writer');
  const final=await readModuleReview(repo);check(final.settings.enabled.finance!==final.settings.enabled.assistant,'only one changed');
- const db=await repo.open();check(db.version===5&&db.objectStoreNames.length===5,'unchanged DB schema');db.close();
- return {pass:true,legacyOn:true,offGuards:4,historyPreserved:true,staleReviewRejected:true,rawPutRejected:true,disablePaymentRace:true,casRace:true,stores:5,dbVersion:5};
+ const db=await repo.open();check(db.version===6&&db.objectStoreNames.length===5,'unchanged DB schema');db.close();
+ return {pass:true,legacyOn:true,offGuards:4,historyPreserved:true,staleReviewRejected:true,rawPutRejected:true,disablePaymentRace:true,casRace:true,stores:5,dbVersion:6};
  });assert(result.pass);fs.writeFileSync(out+'/'+engine+'.json',JSON.stringify(result,null,2));console.log('R18_B1_PASS',engine,result);
 }finally{await browser?.close();server.kill()}

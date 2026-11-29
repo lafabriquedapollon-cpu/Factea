@@ -13,7 +13,7 @@ export async function readRescueBackup():Promise<{backup:Backup;dbVersion:number
  if(typeof indexedDB.databases!=='function')throw Error('Vérification de présence de la base indisponible sur ce navigateur. Export de secours refusé.');
  const list=await indexedDB.databases(),entry=list.find(d=>d.name===RELEASE_DB);
  if(!entry)throw Error('Aucune base FACTEA de production présente sur cette origine.');
- if(entry.version!==3&&entry.version!==4&&entry.version!==5)throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
+ if(entry.version!==3&&entry.version!==4&&entry.version!==5&&entry.version!==6)throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(RELEASE_DB);let cancelled=false;
   const stop=(e:unknown)=>{cancelled=true;reject(e)};
@@ -23,7 +23,7 @@ export async function readRescueBackup():Promise<{backup:Backup;dbVersion:number
   req.onerror=()=>{if(!cancelled)stop(absentDuringOpen?Error('Aucune base FACTEA de production présente sur cette origine.'):req.error??Error('Lecture impossible.'))};
   req.onsuccess=()=>{const db=req.result;if(cancelled){db.close();return}db.onversionchange=()=>db.close();try{
    const dbVersion=db.version,names=Object.keys(STORE_KEYS) as (keyof typeof STORE_KEYS)[];
-   if(![3,4,5].includes(dbVersion)||db.objectStoreNames.length!==names.length||names.some(n=>!db.objectStoreNames.contains(n)))throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
+   if(![3,4,5,6].includes(dbVersion)||db.objectStoreNames.length!==names.length||names.some(n=>!db.objectStoreNames.contains(n)))throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
    const tx=db.transaction(names,'readonly'),values:Record<string,unknown>={};
    tx.onabort=()=>{db.close();stop(tx.error??Error('Lecture de secours annulée.'))};
    tx.oncomplete=()=>{db.close();try{

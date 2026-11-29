@@ -1,0 +1,71 @@
+name: FACTEA R19 C2 DB6 fence and exact R18 migration (no deploy)
+on:
+  push:
+    branches: [qa/r19-c2-version-fence]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Unit tests, parser, release and service worker
+        run: |
+          mkdir -p "$RUNNER_TEMP/r19-c2"
+          set -o pipefail
+          for script in tests/browser-*.mjs; do node --check "$script"; done
+          echo R19_BROWSER_SYNTAX_PASS
+          npm test | tee "$RUNNER_TEMP/r19-c2/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r19-c2/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r19-c2/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r19-c2/sw.json"
+      - name: Build exact R18 production and R19 rescue
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r18" fb85408b9699d3e1b99e5fc2e63ca68007606048
+          (cd "$RUNNER_TEMP/r18" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
+          node -e 'const c=require(process.argv[1]);if(c.cache!=="factea-reconstruction-dev-99d5813d32c28369ef636f94")throw Error("R18 build mismatch")' "$RUNNER_TEMP/r18/dist/precache.json"
+          mv dist "$RUNNER_TEMP/normal-release"
+          npm run build:rescue
+          mv dist "$RUNNER_TEMP/rescue-release"
+          mv "$RUNNER_TEMP/normal-release" dist
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Project transaction and reference guards
+        run: PROOF="$RUNNER_TEMP/r19-c2/projects" node tests/browser-r19-project-persistence.mjs "${{ matrix.engine }}"
+      - name: V7 project backup and atomic restore
+        run: PROOF="$RUNNER_TEMP/r19-c2/v7" node tests/browser-r19-backup-v7.mjs "${{ matrix.engine }}"
+      - name: Real module transaction guards
+        run: PROOF="$RUNNER_TEMP/r19-c2/modules" node tests/browser-r18-module-persistence.mjs "${{ matrix.engine }}"
+      - name: Existing ledger and stock regression
+        if: ${{ !cancelled() }}
+        run: |
+          for name in r14-ledger r16-stock r18-backup-v6 r18-configure-modules r16-version-fence r18-version-fence r19-version-fence; do PROOF="$RUNNER_TEMP/r19-c2/$name" node "tests/browser-$name.mjs" "${{ matrix.engine }}"; done
+      - name: Exact R18 runtime migration and V6/V7 rescue
+        env:
+          UPGRADE_PROOF: ${{ runner.temp }}/r19-c2/upgrade
+          OLD_RELEASE_DIST: ${{ runner.temp }}/r18/dist
+          RESCUE_DIST: ${{ runner.temp }}/rescue-release
+        run: node --experimental-strip-types tests/browser-r19-rescue-upgrade.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r19-c2-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r19-c2/
+          retention-days: 30

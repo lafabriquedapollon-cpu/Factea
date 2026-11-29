@@ -106,7 +106,8 @@
       "qa/r18-d-certification": false,
       "qa/r19-a-project-core": false,
       "qa/r19-b-project-persistence": false,
-      "qa/r19-c1-backup-v7": false
+      "qa/r19-c1-backup-v7": false,
+      "qa/r19-c2-version-fence": false
     }
   },
   "buildCommand": "npm run build:release",
