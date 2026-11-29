@@ -111,7 +111,8 @@
       "qa/r19-d0-ux-baseline": false,
       "qa/r19-d1-project-ui": false,
       "qa/r19-d2a-onboarding-backup": false,
-      "qa/r19-d2b-ux-matrix": false
+      "qa/r19-d2b-ux-matrix": false,
+      "qa/r19-e-certification": false
     }
   },
   "buildCommand": "npm run build:release",
