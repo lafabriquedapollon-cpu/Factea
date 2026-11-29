@@ -108,7 +108,8 @@
       "qa/r19-b-project-persistence": false,
       "qa/r19-c1-backup-v7": false,
       "qa/r19-c2-version-fence": false,
-      "qa/r19-d0-ux-baseline": false
+      "qa/r19-d0-ux-baseline": false,
+      "qa/r19-d1-project-ui": false
     }
   },
   "buildCommand": "npm run build:release",

@@ -13,11 +13,13 @@ export function readProjectRegistry(raw:unknown,refs:ProjectReferences):ProjectR
  const state=parseProjectState(raw.state,refs);if(state.revision>raw.revision)throw Error('Révision dossiers incohérente.');
  return {version:1,revision:raw.revision,enabled:raw.enabled,state};
 }
-function snapshot(tx:IDBTransaction,done:(raw:unknown,refs:ProjectReferences)=>void,fail:(e:unknown)=>void){
+export type ProjectWorkspaceSnapshot={registry:ProjectRegistry;clients:Client[];documents:CommercialDocument[]};
+function snapshot(tx:IDBTransaction,done:(raw:unknown,refs:{clients:Client[];documents:CommercialDocument[]})=>void,fail:(e:unknown)=>void){
  const a=tx.objectStore('settings').get(PROJECTS_KEY),b=tx.objectStore('clients').getAll(),c=tx.objectStore('documents').getAll();let n=3;
  const finish=()=>{if(--n)return;try{done(a.result,{clients:b.result,documents:c.result})}catch(e){fail(e)}};
  a.onsuccess=finish;b.onsuccess=finish;c.onsuccess=finish;
 }
+export function readProjectWorkspace(repo:Repository):Promise<ProjectWorkspaceSnapshot>{return repo.transaction(['settings','clients','documents'],'readonly',(tx,set,fail)=>snapshot(tx,(raw,refs)=>set({registry:readProjectRegistry(raw,refs),...refs}),fail))}
 export function readProjects(repo:Repository):Promise<ProjectRegistry>{
  return repo.transaction(['settings','clients','documents'],'readonly',(tx,set,fail)=>snapshot(tx,(raw,refs)=>set(readProjectRegistry(raw,refs)),fail));
 }
