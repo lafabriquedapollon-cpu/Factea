@@ -112,7 +112,11 @@
       "qa/r19-d1-project-ui": false,
       "qa/r19-d2a-onboarding-backup": false,
       "qa/r19-d2b-ux-matrix": false,
-      "qa/r19-e-certification": false
+      "qa/r19-e-certification": false,
+      "qa/r20-a-profitability-core": false,
+      "qa/r20-b-cost-history": false,
+      "qa/r20-c1-allocation-core": false,
+      "qa/r20-c2a-backup-fence": false
     }
   },
   "buildCommand": "npm run build:release",

@@ -24,7 +24,7 @@ export function readProjects(repo:Repository):Promise<ProjectRegistry>{
  return repo.transaction(['settings','clients','documents'],'readonly',(tx,set,fail)=>snapshot(tx,(raw,refs)=>set(readProjectRegistry(raw,refs)),fail));
 }
 export function mutateProjects(repo:Repository,expected:number,command:RegistryCommand):Promise<ProjectRegistry>{
- return repo.transaction(['settings','clients','documents'],'readwrite',(tx,set,fail)=>snapshot(tx,(raw,refs)=>{
+ return repo.costTransaction(['settings','clients','documents'],(tx,set,fail)=>snapshot(tx,(raw,refs)=>{
   const current=readProjectRegistry(raw,refs);
   if(expected!==current.revision)throw Error('Dossiers modifiés : actualisez.');
   if(!obj(command))throw Error('Commande dossier invalide.');
