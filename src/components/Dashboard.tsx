@@ -16,7 +16,7 @@ export function Dashboard({docs,period,setPeriod,onHistory,onCreate,onOpen,loade
  {(!loaded||!f)&&<p>{loaded?'Données financières incohérentes':'Chargement des documents…'}</p>}
  </section>
  {moduleCount>0&&<><div className="emerald-section r17-section"><h2>Gestion</h2></div>
- <div className="r17-modules" aria-label="Modules de gestion" style={{gridTemplateColumns:'repeat('+moduleCount+',minmax(0,1fr))'}}>
+ <div className={"r17-modules"+(moduleCount===5?" r19-five-modules":"")} aria-label="Modules de gestion" style={{gridTemplateColumns:'repeat('+moduleCount+',minmax(0,1fr))'}}>
  {onAssistant&&<button className="r17-module" disabled={!loaded} onClick={onAssistant} aria-label="Assistant FACTEA"><ModuleIcon name="assistant"/><span>Assistant</span></button>}
  {onTreasury&&<button className="r17-module" disabled={!loaded} onClick={onTreasury} aria-label="Pilotage financier"><ModuleIcon name="finance"/><span>Finance</span></button>}
  {onExpenses&&<button className="r17-module" disabled={!loaded} onClick={onExpenses} aria-label="Dépenses & fournisseurs"><ModuleIcon name="expenses"/><span>Dépenses</span></button>}
