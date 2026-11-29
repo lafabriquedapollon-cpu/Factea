@@ -1,5 +1,10 @@
-import {emptyCostHistory,parseCostHistory} from '../domain/costHistory.ts';
-import {emptyAllocations,parseAllocations,validateCombinedCosts} from '../domain/costAllocation.ts';
+import type {Repository} from './repository.ts';
+import {LEDGER_KEY,storedLedger} from './expenseLedger.ts';
+import {PROJECTS_KEY,readProjectRegistry} from './projectRegistry.ts';
+import type {CostCommand} from '../domain/costHistory.ts';
+import type {AllocationCommand} from '../domain/costAllocation.ts';
+import {emptyCostHistory,parseCostHistory,applyCostCommand} from '../domain/costHistory.ts';
+import {emptyAllocations,parseAllocations,validateCombinedCosts,applyAllocationCommand} from '../domain/costAllocation.ts';
 import type {CostHistory} from '../domain/costHistory.ts';
 import type {AllocationHistory,AllocationRefs} from '../domain/costAllocation.ts';
 import type {Client,CommercialDocument,CatalogItem} from '../domain/types.ts';
@@ -33,4 +38,58 @@ export function restoredCosts(current:unknown,incoming:unknown,currentRefs:Alloc
   }
  }
  return next;
+}
+
+export type CostWorkspace={registry:CostRegistry;refs:AllocationRefs;projectsEnabled:boolean};
+export type CostRegistryCommand={kind:'ENABLE';enabled:boolean}|{kind:'HISTORY';command:CostCommand}|{kind:'ALLOCATION';command:AllocationCommand};
+const COST_STORES=['settings','clients','documents','catalog'] as const;
+/** Read all references under the same transaction; no await inside IndexedDB callbacks. */
+function workspace(tx:IDBTransaction,raw:unknown,done:(w:CostWorkspace)=>void,fail:(e:unknown)=>void){
+ const s=tx.objectStore('settings'),p=s.get(PROJECTS_KEY),l=s.get(LEDGER_KEY),cl=tx.objectStore('clients').getAll(),d=tx.objectStore('documents').getAll(),ca=tx.objectStore('catalog').getAll();let pending=5;
+ const finish=()=>{if(--pending)return;try{
+  const projects=readProjectRegistry(p.result,{clients:cl.result,documents:d.result}),refs=costReferences(cl.result,d.result,ca.result,projects,storedLedger(l.result));
+  done({registry:readCostRegistry(raw,refs),refs,projectsEnabled:projects.enabled});
+ }catch(e){fail(e)}};
+ p.onsuccess=finish;l.onsuccess=finish;cl.onsuccess=finish;d.onsuccess=finish;ca.onsuccess=finish;
+}
+function readWorkspace(tx:IDBTransaction,done:(w:CostWorkspace)=>void,fail:(e:unknown)=>void){
+ const r=tx.objectStore('settings').get(COSTS_KEY);r.onsuccess=()=>{try{workspace(tx,r.result,done,fail)}catch(e){fail(e)}};
+}
+export function guardCostGraph(tx:IDBTransaction,done:()=>void,fail:(e:unknown)=>void){
+ const r=tx.objectStore('settings').get(COSTS_KEY);r.onsuccess=()=>{try{if(r.result===undefined){done();return}workspace(tx,r.result,()=>done(),fail)}catch(e){fail(e)}};
+}
+export function guardCostDocumentPut(tx:IDBTransaction,value:CommercialDocument,done:()=>void,fail:(e:unknown)=>void){
+ const r=tx.objectStore('settings').get(COSTS_KEY);r.onsuccess=()=>{try{
+  if(r.result===undefined){done();return}
+  workspace(tx,r.result,w=>{
+   const h=w.registry,referenced=h.history.snapshots.some(x=>x.documentId===value.id)||h.allocations.events.some(x=>x.kind==='ALLOCATE'&&x.allocation.target.kind==='DOCUMENT'&&x.allocation.target.id===value.id);
+   if(referenced&&canon(w.refs.costRefs.documents.find(x=>x.id===value.id))!==canon(value))throw Error('Document avec historique de coûts : utilisez les commandes métier.');
+   done();
+  },fail);
+ }catch(e){fail(e)}};
+}
+export function readCostWorkspace(repo:Repository):Promise<CostWorkspace>{return repo.transaction([...COST_STORES],'readonly',(tx,set,fail)=>readWorkspace(tx,set,fail))}
+export function mutateCosts(repo:Repository,expected:CostWorkspace,command:CostRegistryCommand):Promise<CostRegistry>{
+ return repo.transaction([...COST_STORES],'readwrite',(tx,set,fail)=>readWorkspace(tx,current=>{
+  if(canon(current)!==canon(expected))throw Error('Coûts ou références modifiés : actualisez.');
+  const old=current.registry;
+  if(!obj(command))throw Error('Commande coûts invalide.');
+  let next=old;
+  if(command.kind==='ENABLE'&&Object.keys(command).length===2&&typeof command.enabled==='boolean'){
+   if(old.enabled!==command.enabled)next={...old,enabled:command.enabled};
+  }else if(command.kind==='HISTORY'&&Object.keys(command).length===2){
+   if(!old.enabled)throw Error('Module coûts désactivé.');
+   next={...old,history:applyCostCommand(old.history,old.history.revision,command.command,current.refs.costRefs,new Date().toISOString())};
+  }else if(command.kind==='ALLOCATION'&&Object.keys(command).length===2){
+   if(!old.enabled)throw Error('Module coûts désactivé.');
+   if(command.command?.kind==='ALLOCATE'&&command.command.allocation?.target?.kind==='PROJECT'&&!current.projectsEnabled)throw Error('Module dossiers désactivé.');
+   next={...old,allocations:applyAllocationCommand(old.allocations,old.allocations.revision,command.command,current.refs,new Date().toISOString())};
+  }else throw Error('Commande coûts invalide.');
+  if(next!==old){
+   if(old.revision===Number.MAX_SAFE_INTEGER)throw Error('Révision coûts épuisée.');
+   next=readCostRegistry({...next,revision:old.revision+1},current.refs);
+   tx.objectStore('settings').put(next,COSTS_KEY);
+  }
+  set(next);
+ },fail));
 }

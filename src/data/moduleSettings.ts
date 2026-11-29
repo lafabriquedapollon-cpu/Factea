@@ -46,7 +46,7 @@ export function readModuleConfiguration(repo:Repository):Promise<{business:Busin
 }
 /** Activity and explicitly selected modules commit together; no partial reset on failure. */
 export function configureActivityModules(repo:Repository,expectedBusiness:BusinessState,expected:ModuleReview,command:Extract<BusinessCommand,{kind:'CONFIGURE'}>,choices:ModuleSettings['enabled'],projects?:{expectedRevision:number;enabled:boolean}):Promise<void>{
- return repo.transaction(['settings','catalog','clients','documents'],'readwrite',(tx,set,fail)=>{
+ return repo.costTransaction(['settings','catalog','clients','documents'],(tx,set,fail)=>{
   const s=tx.objectStore('settings'),b=s.get(BUSINESS_KEY),m=s.get(MODULE_SETTINGS_KEY),l=s.get(LEDGER_KEY),c=tx.objectStore('catalog').getAll(),pr=s.get(PROJECTS_KEY),cl=tx.objectStore('clients').getAll(),d=tx.objectStore('documents').getAll();let pending=7;
   const finish=()=>{if(--pending)return;try{
    const current=storedBusinessState(b.result,c.result),review=reviewFrom(m.result,l.result);
