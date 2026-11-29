@@ -262,3 +262,6 @@ body:has(.app-shell){background:var(--signature-ivory)}
 
 /* R20 E3: explicit horizontal checkbox alignment overrides inherited label layout. */
 .r20-profit label.r20-check{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:10px;min-height:44px;padding:6px 0;cursor:pointer}.r20-profit label.r20-check input[type=checkbox]{width:24px;height:24px;min-width:24px;min-height:24px;margin:0;accent-color:#225b43}.r20-profit label.r20-check span{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+
+/* R20.1: one compact case control, 44px targets, no permanent second toolbar row. */
+.rich-case{position:relative;flex:none}.rich-case-menu{position:absolute;top:calc(100% + 3px);left:0;display:flex;gap:3px;padding:4px;background:#fff;border:1px solid #ded5c8;border-radius:9px;box-shadow:0 4px 16px #59432230;z-index:10}.view-editor .rich-toolbar .rich-case-menu button{min-width:44px;min-height:44px}.view-editor .rich-toolbar .rich-case>button{font-weight:700}
