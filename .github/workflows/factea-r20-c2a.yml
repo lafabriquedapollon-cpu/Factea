@@ -1,4 +1,4 @@
-name: FACTEA R20 E3 and F integrated certification (no deploy)
+name: FACTEA R20 F final module matrix and regression (no deploy)
 on:
   push:
     branches: [qa/r20-c2a-backup-fence]
@@ -80,6 +80,27 @@ jobs:
           OLD_RELEASE_DIST: ${{ runner.temp }}/r19/dist
           RESCUE_DIST: ${{ runner.temp }}/rescue-release
         run: node --experimental-strip-types tests/browser-r20-release-certification.mjs "${{ matrix.engine }}"
+      - name: F all 64 module combinations and accessibility
+        if: ${{ !cancelled() && steps.build-rescue.outcome == 'success' }}
+        run: PROOF="$RUNNER_TEMP/r20-c2a/f-matrix" BEFORE_DIST="$PWD/dist" node --experimental-strip-types tests/browser-r20-ux-matrix.mjs "${{ matrix.engine }}"
+      - name: F legacy module manager and onboarding
+        if: ${{ !cancelled() && steps.build-rescue.outcome == 'success' }}
+        run: |
+          set -e
+          PROOF="$RUNNER_TEMP/r20-c2a/f-manager" BEFORE_DIST="$PWD/dist" node --experimental-strip-types tests/browser-r20-module-manager.mjs "${{ matrix.engine }}"
+          PROOF="$RUNNER_TEMP/r20-c2a/f-onboarding" BEFORE_DIST="$PWD/dist" node --experimental-strip-types tests/browser-r19-onboarding.mjs "${{ matrix.engine }}"
+      - name: F core finance and assistant regression
+        if: ${{ !cancelled() && steps.build-rescue.outcome == 'success' }}
+        run: |
+          set -e
+          export BEFORE_DIST="$RUNNER_TEMP/r19/dist"
+          for name in r15-assistant r14-management r14-credit-ui; do
+            PROOF="$RUNNER_TEMP/r20-c2a/f-$name" node --experimental-strip-types "tests/browser-$name.mjs" "${{ matrix.engine }}"
+          done
+          unset BEFORE_DIST
+          for name in r13-treasury r13-reminders r13-receipt-report; do
+            PROOF="$RUNNER_TEMP/r20-c2a/f-$name" SOURCE=R20 node --experimental-strip-types "tests/browser-$name.mjs" "${{ matrix.engine }}"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
