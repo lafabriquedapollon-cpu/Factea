@@ -1,3 +1,4 @@
+import {PROJECTS_KEY,readProjectRegistry} from './projectRegistry.ts';
 import {BUSINESS_KEY,storedBusinessState} from './businessState.ts';
 import type {BusinessState} from './businessState.ts';
 import {applyBusinessCommand} from '../domain/businessProfile.ts';
@@ -44,9 +45,9 @@ export function readModuleConfiguration(repo:Repository):Promise<{business:Busin
  });
 }
 /** Activity and explicitly selected modules commit together; no partial reset on failure. */
-export function configureActivityModules(repo:Repository,expectedBusiness:BusinessState,expected:ModuleReview,command:Extract<BusinessCommand,{kind:'CONFIGURE'}>,choices:ModuleSettings['enabled']):Promise<void>{
- return repo.transaction(['settings','catalog'],'readwrite',(tx,set,fail)=>{
-  const s=tx.objectStore('settings'),b=s.get(BUSINESS_KEY),m=s.get(MODULE_SETTINGS_KEY),l=s.get(LEDGER_KEY),c=tx.objectStore('catalog').getAll();let pending=4;
+export function configureActivityModules(repo:Repository,expectedBusiness:BusinessState,expected:ModuleReview,command:Extract<BusinessCommand,{kind:'CONFIGURE'}>,choices:ModuleSettings['enabled'],projects?:{expectedRevision:number;enabled:boolean}):Promise<void>{
+ return repo.transaction(['settings','catalog','clients','documents'],'readwrite',(tx,set,fail)=>{
+  const s=tx.objectStore('settings'),b=s.get(BUSINESS_KEY),m=s.get(MODULE_SETTINGS_KEY),l=s.get(LEDGER_KEY),c=tx.objectStore('catalog').getAll(),pr=s.get(PROJECTS_KEY),cl=tx.objectStore('clients').getAll(),d=tx.objectStore('documents').getAll();let pending=7;
   const finish=()=>{if(--pending)return;try{
    const current=storedBusinessState(b.result,c.result),review=reviewFrom(m.result,l.result);
    if(current.stock.revision!==expectedBusiness.stock.revision)throw Error('Journal de stock modifié : actualisez.');
@@ -55,8 +56,9 @@ export function configureActivityModules(repo:Repository,expectedBusiness:Busine
    if(review.settings.enabled.expenses&&!selected.expenses&&review.ledgerRevision!==expected.ledgerRevision)throw Error('Dépenses modifiées depuis la vérification : actualisez.');
    const profile=applyBusinessCommand(current.profile,expectedBusiness.profile.revision,command,current.stock,c.result);
    let modules=review.settings;for(const id of STORED_MODULE_IDS)modules=applyModuleCommand(modules,modules.revision,{id,enabled:selected[id]});
+   if(projects!==undefined){const p=readProjectRegistry(pr.result,{clients:cl.result,documents:d.result});if(p.revision!==projects.expectedRevision||typeof projects.enabled!=='boolean')throw Error('Dossiers modifiés : actualisez.');if(p.enabled!==projects.enabled){if(p.revision===Number.MAX_SAFE_INTEGER)throw Error('Révision dossiers invalide.');s.put({...p,enabled:projects.enabled,revision:p.revision+1},PROJECTS_KEY);}}
    s.put({...current,profile},BUSINESS_KEY);s.put(modules,MODULE_SETTINGS_KEY);set(undefined);
   }catch(e){fail(e)}};
-  for(const r of [b,m,l,c])r.onsuccess=finish;
+  for(const r of [b,m,l,c,pr,cl,d])r.onsuccess=finish;
  });
 }

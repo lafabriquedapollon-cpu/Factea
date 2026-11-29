@@ -1,0 +1,61 @@
+name: FACTEA R19 D2A onboarding and backup UI (no deploy)
+on:
+  push:
+    branches: [qa/r19-d2a-onboarding-backup]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Unit tests, parser, release and service worker
+        run: |
+          mkdir -p "$RUNNER_TEMP/r19-d2a"
+          set -o pipefail
+          for script in tests/browser-*.mjs; do node --check "$script"; done
+          echo R19_BROWSER_SYNTAX_PASS
+          npm test | tee "$RUNNER_TEMP/r19-d2a/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r19-d2a/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r19-d2a/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r19-d2a/sw.json"
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Project transaction and reference guards
+        run: PROOF="$RUNNER_TEMP/r19-d2a/projects" node tests/browser-r19-project-persistence.mjs "${{ matrix.engine }}"
+      - name: V7 project backup and atomic restore
+        run: PROOF="$RUNNER_TEMP/r19-d2a/v7" node tests/browser-r19-backup-v7.mjs "${{ matrix.engine }}"
+      - name: Real module transaction guards
+        run: PROOF="$RUNNER_TEMP/r19-d2a/modules" node tests/browser-r18-module-persistence.mjs "${{ matrix.engine }}"
+      - name: Existing ledger and stock regression
+        if: ${{ !cancelled() }}
+        run: |
+          for name in r14-ledger r16-stock r18-backup-v6 r18-configure-modules; do PROOF="$RUNNER_TEMP/r19-d2a/$name" node "tests/browser-$name.mjs" "${{ matrix.engine }}"; done
+      - name: Project workspace UI and R18 module regression
+        run: |
+          PROOF="$RUNNER_TEMP/r19-d2a/ui" BEFORE_DIST="$PWD/dist" node --experimental-strip-types tests/browser-r19-project-ui.mjs "${{ matrix.engine }}"
+          PROOF="$RUNNER_TEMP/r19-d2a/r18-modules" BEFORE_DIST="$PWD/dist" node --experimental-strip-types tests/browser-r18-module-manager.mjs "${{ matrix.engine }}"
+      - name: Onboarding and V7 restore review
+        run: PROOF="$RUNNER_TEMP/r19-d2a/onboarding" BEFORE_DIST="$PWD/dist" node --experimental-strip-types tests/browser-r19-onboarding.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r19-d2a-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r19-d2a/
+          retention-days: 30
