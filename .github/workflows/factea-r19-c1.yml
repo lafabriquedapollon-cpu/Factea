@@ -25,6 +25,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/r19-c1"
           set -o pipefail
+          for script in tests/browser-*.mjs; do node --check "$script"; done
+          echo R19_BROWSER_SYNTAX_PASS
           npm test | tee "$RUNNER_TEMP/r19-c1/tests.log"
           node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r19-c1/parser.log"
           npm run build:release
