@@ -1,4 +1,4 @@
-name: FACTEA R20 C2b atomic costs and V8 regression (no deploy)
+name: FACTEA R20 D profitability and review (no deploy)
 on:
   push:
     branches: [qa/r20-c2a-backup-fence]
@@ -54,6 +54,8 @@ jobs:
         run: PROOF="$RUNNER_TEMP/r20-c2a/fence" node tests/browser-r20-version-fence.mjs "${{ matrix.engine }}"
       - name: Atomic cost commands and reference races
         run: PROOF="$RUNNER_TEMP/r20-c2a/c2b" node tests/browser-r20-cost-transactions.mjs "${{ matrix.engine }}"
+      - name: Profitability totals and persistent completeness reviews
+        run: PROOF="$RUNNER_TEMP/r20-c2a/d" node tests/browser-r20-profitability.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
