@@ -51,3 +51,15 @@ export function guardProjectReference(tx:IDBTransaction,change:ReferenceMutation
   a.onsuccess=finish;b.onsuccess=finish;
  }catch(e){fail(e)}};
 }
+
+/** Legacy copies cannot erase projects; explicit newer registries cannot erase or reassign existing dossiers. */
+export function restoredProjects(current:unknown,incoming:unknown,currentRefs:ProjectReferences,nextRefs:ProjectReferences):ProjectRegistry|undefined{
+ const old=current===undefined?undefined:readProjectRegistry(current,currentRefs);
+ if(incoming===undefined)return old===undefined?undefined:readProjectRegistry(old,nextRefs);
+ const next=readProjectRegistry(incoming,nextRefs);
+ if(old){
+  if(next.revision<old.revision||next.state.revision<old.state.revision||(next.revision===old.revision&&JSON.stringify(next)!==JSON.stringify(old))||(next.state.revision===old.state.revision&&JSON.stringify(next.state)!==JSON.stringify(old.state)))throw Error('Restauration refusée : registre dossiers ancien ou en conflit.');
+  for(const p of old.state.projects){const found=next.state.projects.find(x=>x.id===p.id);if(!found||found.clientId!==p.clientId||found.createdAt!==p.createdAt)throw Error('Restauration refusée : dossier existant absent ou réattribué.');}
+ }
+ return next;
+}

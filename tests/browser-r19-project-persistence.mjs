@@ -34,12 +34,12 @@ try{
  await reject(()=>repo.deleteDraft('d1'),/incohérent/);await reject(()=>repo.removeMemory('clients','c1'),/introuvable/);
  await repo.saveDraft({...d,object:'Salon modifié'});const final=await repo.finalize({...d,object:'Salon modifié'},company);check(final.clientId==='c1'&&final.status==='FINALIZED','core finalization allowed OFF');
  const converted=await repo.convert('d1','FACTURE');check(converted.kind==='created','core conversion allowed OFF');check((await readProjects(repo)).state.links.length===1,'no implicit link');await repo.cancel('d1');check((await readProjects(repo)).state.links.length===1,'cancel keeps link');
- await reject(()=>exportBackup(repo),/non qualifiée/);await reject(()=>restoreBackup(repo,core),/non qualifiée/);eq(await readProjects(repo),state,'backup guard preserves');
+ const v7=await exportBackup(repo);check(v7.version===7,'V7 export');eq(v7.projects,state,'V7 registry exact');await reject(()=>restoreBackup(repo,core),/Restauration refusée/);eq(await readProjects(repo),state,'backup guard preserves');
  state=await mutateProjects(repo,state.revision,enable);const race=await Promise.allSettled([mutateProjects(repo,state.revision,off),mutateProjects(other,state.revision,{kind:'PROJECT',command:{kind:'EDIT',id:'p1',title:'Salon 2',description:''}})]);check(race.filter(x=>x.status==='fulfilled').length===1,'CAS race');
  state=await readProjects(repo);if(!state.enabled)state=await mutateProjects(repo,state.revision,enable);
  const draft={...newDocument('DEVIS',20),id:'d2',clientId:'c2',client:'Beta'};await repo.saveDraft(draft);state=await mutateProjects(repo,state.revision,{kind:'PROJECT',command:{kind:'CREATE',id:'p2',clientId:'c2',title:'Deux',description:''}});
  const race2=await Promise.allSettled([mutateProjects(repo,state.revision,{kind:'PROJECT',command:{kind:'LINK',projectId:'p2',documentId:'d2'}}),other.deleteDraft('d2')]);check(race2.filter(x=>x.status==='fulfilled').length===1,'link/delete race');await readProjects(repo);
  const db=await repo.open();check(db.version===5&&db.objectStoreNames.length===5,'unchanged schema');db.close();
- return {pass:true,offDefault:true,offGuards:4,protectedReferences:true,finalizeAtomic:true,coreOff:true,backupFailClosed:true,casRace:true,linkDeleteRace:true,dbVersion:5};
+ return {pass:true,offDefault:true,offGuards:4,protectedReferences:true,finalizeAtomic:true,coreOff:true,backupV7:true,casRace:true,linkDeleteRace:true,dbVersion:5};
  });assert(result.pass);fs.writeFileSync(out+'/'+engine+'.json',JSON.stringify(result,null,2));console.log('R19_B_PASS',engine,result);
 }finally{await browser?.close();server.kill()}
