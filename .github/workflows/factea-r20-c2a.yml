@@ -1,4 +1,4 @@
-name: FACTEA R20 E2 cost workflows (no deploy)
+name: FACTEA R20 E3 and F integrated certification (no deploy)
 on:
   push:
     branches: [qa/r20-c2a-backup-fence]
@@ -8,7 +8,7 @@ jobs:
   audit:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +33,18 @@ jobs:
           npm run build:release
           cp dist/precache.json "$RUNNER_TEMP/r20-c2a/precache.json"
           node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r20-c2a/sw.json"
+      - name: Build exact R19 production and R20 rescue
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r19" 57aeece24c35d475acf22a07aa39a4fbf7806702
+          (cd "$RUNNER_TEMP/r19" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
+          node -e 'const c=require(process.argv[1]);if(c.cache!=="factea-reconstruction-dev-e70a0e5cf2a23c8bcdf90252")throw Error("R19 build mismatch")' "$RUNNER_TEMP/r19/dist/precache.json"
+          mv dist "$RUNNER_TEMP/normal-release"
+          npm run build:rescue
+          mv dist "$RUNNER_TEMP/rescue-release"
+          mv "$RUNNER_TEMP/normal-release" dist
+          tar -czf "$RUNNER_TEMP/r20-c2a/normal-build.tar.gz" -C dist .
+          tar -czf "$RUNNER_TEMP/r20-c2a/rescue-build.tar.gz" -C "$RUNNER_TEMP/rescue-release" .
+          (cd "$RUNNER_TEMP/r20-c2a" && sha256sum normal-build.tar.gz rescue-build.tar.gz > build-sha256.txt)
       - name: Browser setup
         run: |
           echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
@@ -60,6 +72,12 @@ jobs:
         run: PROOF="$RUNNER_TEMP/r20-c2a/e1-after" node --experimental-strip-types tests/browser-r20-ux-after.mjs "${{ matrix.engine }}"
       - name: E2 cost versions allocations reviews and independent access
         run: PROOF="$RUNNER_TEMP/r20-c2a/e2-workflows" node --experimental-strip-types tests/browser-r20-cost-ui.mjs "${{ matrix.engine }}"
+      - name: F exact R19 migration offline costs and V8 rescue
+        env:
+          UPGRADE_PROOF: ${{ runner.temp }}/r20-c2a/f-upgrade
+          OLD_RELEASE_DIST: ${{ runner.temp }}/r19/dist
+          RESCUE_DIST: ${{ runner.temp }}/rescue-release
+        run: node --experimental-strip-types tests/browser-r20-release-certification.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
