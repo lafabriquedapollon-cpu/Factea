@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Repository} from '../data/repository.ts';
 import {readCostWorkspace,mutateCosts} from '../data/costRegistry.ts';
 import type {CostWorkspace,CostRegistryCommand} from '../data/costRegistry.ts';
@@ -43,7 +43,7 @@ export function ProfitabilityWorkspace({repo,initialProject,clients,catalog,onBa
  const projectInvoiceCosts=mode==='DOSSIERS'&&projectRow?.basis==='INVOICES'&&(projectRow.summary.partialCount>0||projectRow.summary.completeCount>0);
  const snapshot=doc&&w?latestCostSnapshot(w.registry.history,doc.id):undefined;
  const chosenSnapshot=snapshot?.id??'';
- useEffect(()=>{if(editBasis.current)return;const saved=snapshot?.lines??[];setChoices(Object.fromEntries(saved.map(l=>[l.lineId,{amount:l.source.kind==='MANUAL'?(l.source.totalCents/100).toFixed(2):'',certainty:l.source.certainty,rateId:l.source.kind==='RATE'?l.source.rateId:''}])));setReviewed(snapshot?.reviewedComplete??false)},[target,chosenSnapshot,mode,resetEpoch]);
+ useLayoutEffect(()=>{if(editBasis.current)return;const saved=snapshot?.lines??[];setChoices(Object.fromEntries(saved.map(l=>[l.lineId,{amount:l.source.kind==='MANUAL'?(l.source.totalCents/100).toFixed(2):'',certainty:l.source.certainty,rateId:l.source.kind==='RATE'?l.source.rateId:''}])));setReviewed(snapshot?.reviewedComplete??false)},[target,chosenSnapshot,mode,resetEpoch]);
  const docTitle=(id:string)=>{const d=w?.documents.find(x=>x.id===id);return d?d.number+' · '+(d.object||d.client):id};
  const clientTitle=(id:string)=>{const c=clients.find(x=>x.id===id);return c?(c.company||c.name):id||'Client non renseigné'};
  const costRates=(line:{unit:string})=>w?.registry.history.rates.filter(r=>r.unit===line.unit&&r.effectiveDate<=(doc?.date??'')&&r.recordedAt.slice(0,10)<=isoDay())??[];
