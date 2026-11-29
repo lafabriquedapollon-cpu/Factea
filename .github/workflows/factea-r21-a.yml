@@ -1,4 +1,4 @@
-name: FACTEA R21 A valuation core (no deploy)
+name: FACTEA R21 B cost evidence and inventory (no deploy)
 on:
   push:
     branches: [qa/r21-a-valuation-core]
@@ -17,19 +17,19 @@ jobs:
         with:
           node-version: '22.16.0'
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Pure valuation and integrated unit regression
+      - name: Valuation evidence and integrated unit regression
         run: |
-          mkdir -p "$RUNNER_TEMP/r21-a"
+          mkdir -p "$RUNNER_TEMP/r21-b"
           set -o pipefail
-          npm test | tee "$RUNNER_TEMP/r21-a/tests.log"
-          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r21-a/parser.log"
+          npm test | tee "$RUNNER_TEMP/r21-b/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r21-b/parser.log"
           npm run build:release
-          cp dist/precache.json "$RUNNER_TEMP/r21-a/precache.json"
-          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r21-a/sw.json"
+          cp dist/precache.json "$RUNNER_TEMP/r21-b/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r21-b/sw.json"
           node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/r21-a-valuation-core"]!==false)throw Error("unsafe QA")'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: r21-a-${{ github.sha }}
-          path: ${{ runner.temp }}/r21-a/
+          name: r21-b-${{ github.sha }}
+          path: ${{ runner.temp }}/r21-b/
           retention-days: 30
