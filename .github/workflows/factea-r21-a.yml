@@ -1,0 +1,80 @@
+name: FACTEA R21 final V9 module matrix and regression (no deploy)
+on:
+  push:
+    branches: [qa/r21-a-valuation-core]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Valuation evidence and integrated unit regression
+        id: normal_build
+        run: |
+          mkdir -p "$RUNNER_TEMP/r21-final"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r21-final/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r21-final/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r21-final/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r21-final/sw.json"
+          node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/r21-a-valuation-core"]!==false)throw Error("unsafe QA")'
+      - name: Rescue build and preserve normal build
+        id: rescue_build
+        run: |
+          mv dist "$RUNNER_TEMP/r21-normal"
+          npm run build:rescue
+          mv dist "$RUNNER_TEMP/r21-rescue"
+          mv "$RUNNER_TEMP/r21-normal" dist
+      - name: Browser setup
+        id: browser_setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Real DB7 to DB8 and V9 backup
+        run: PROOF="$RUNNER_TEMP/r21-final/v9" node tests/browser-r21-backup-v9.mjs "${{ matrix.engine }}"
+      - name: Atomic stock and valuation transactions
+        run: PROOF="$RUNNER_TEMP/r21-final/atomic" node tests/browser-r21-stock-value-transactions.mjs "${{ matrix.engine }}"
+      - name: Checkout exact production reference
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0942b373fa8f981f8b9fc9affe691512363dbfac
+          path: r20-reference
+          persist-credentials: false
+      - name: Build exact R20.1 reference
+        id: reference_build
+        working-directory: r20-reference
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:release
+      - name: E BEFORE exact production stock UI
+        run: BEFORE_DIST="$GITHUB_WORKSPACE/r20-reference/dist" PROOF="$RUNNER_TEMP/r21-final/before" node --experimental-strip-types tests/browser-r21-stock-before.mjs "${{ matrix.engine }}"
+      - name: E AFTER stock valuation UI
+        run: PROOF="$RUNNER_TEMP/r21-final/after" node --experimental-strip-types tests/browser-r21-stock-after.mjs "${{ matrix.engine }}"
+      - name: F1 real R20.1 migration, offline valuation and V9 rescue
+        if: ${{ !cancelled() && steps.normal_build.outcome == 'success' && steps.rescue_build.outcome == 'success' && steps.browser_setup.outcome == 'success' && steps.reference_build.outcome == 'success' }}
+        run: OLD_RELEASE_DIST="$GITHUB_WORKSPACE/r20-reference/dist" RESCUE_DIST="$RUNNER_TEMP/r21-rescue" UPGRADE_PROOF="$RUNNER_TEMP/r21-final/f1" node --experimental-strip-types tests/browser-r21-f1-migration.mjs "${{ matrix.engine }}"
+      - name: R20.1 editor and PDF regression
+        run: PROOF="$RUNNER_TEMP/r21-final/r20-1" node --experimental-strip-types tests/browser-r20-1-after.mjs "${{ matrix.engine }}"
+      - name: V9 all 64 module combinations and accessibility
+        run: BEFORE_DIST="$GITHUB_WORKSPACE/r20-reference/dist" PROOF="$RUNNER_TEMP/r21-final/matrix" node --experimental-strip-types tests/browser-r21-module-matrix.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r21-final-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r21-final/
+          retention-days: 30

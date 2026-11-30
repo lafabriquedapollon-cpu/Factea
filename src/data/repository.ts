@@ -1,7 +1,7 @@
 import {COSTS_KEY,guardCostGraph,guardCostDocumentPut} from './costRegistry.ts';
 import {LEDGER_KEY} from './expenseLedger.ts';
 import {PROJECTS_KEY,guardProjectReference} from './projectRegistry.ts';
-import {BUSINESS_KEY,storedBusinessState} from './businessState.ts';
+import {BUSINESS_KEY,storedBusinessState,guardStockDeliveryGraph} from './businessState.ts';
 import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {validateBusinessStock} from '../domain/businessProfile.ts';
 import{conversionCandidates,conversionSnapshot}from '../domain/commercial.ts';
@@ -10,11 +10,11 @@ import{rememberDocument,norm,clientConflict}from './memory.ts';
 import{validRaster}from"../pdf/identity.ts";
 import type {CommercialDocument,Company,Client,CatalogItem,Counter,PaymentMethod,DocumentType} from '../domain/types.ts';
 import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment,copyDocument} from '../domain/documents.ts';
-export const DB_NAME='facture-pwa';export const DB_VERSION=7;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
+export const DB_NAME='facture-pwa';export const DB_VERSION=8;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
 export type ConversionResult={kind:'created';document:CommercialDocument}|{kind:'existing';documents:CommercialDocument[];snapshot:string[]};
 export class Repository {
  constructor(readonly name=DB_NAME){}
- /** V7 fences R19 and older writers; no store/data rewrite. */
+ /** V8 fences R20.1 and older writers; no store/data rewrite. */
  open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
  const req=indexedDB.open(this.name,DB_VERSION);let cancelled=false;
  req.onblocked=()=>{cancelled=true;reject(Error('Fermez les autres sessions FACTEA puis réessayez. Mise à niveau bloquée.'))};
@@ -30,9 +30,9 @@ export class Repository {
  /** Domain writes touching the cost graph are validated before and after queued changes, inside one atomic transaction. */
  costTransaction<T>(names:Store[],fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
   const scope:Store[]=[...new Set<Store>([...names,'settings','clients','documents','catalog'])];
-  return this.transaction<T>(scope,'readwrite',(tx,set,fail)=>guardCostGraph(tx,()=>{
-   try{fn(tx,value=>guardCostGraph(tx,()=>set(value),fail),fail)}catch(e){fail(e)}
-  },fail));
+  return this.transaction<T>(scope,'readwrite',(tx,set,fail)=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>{
+   try{fn(tx,value=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>set(value),fail),fail),fail)}catch(e){fail(e)}
+  },fail),fail));
  }
  get<T>(store:Store,key:IDBValidKey):Promise<T|undefined>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).get(key);r.onsuccess=()=>set(r.result)})}
  all<T>(store:Store):Promise<T[]>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).getAll();r.onsuccess=()=>set(r.result)})}
