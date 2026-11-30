@@ -1,0 +1,75 @@
+name: FACTEA R22 final V10 migration and 128 module combinations (no deploy)
+on:
+  push:
+    branches: [qa/r22-contracts]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Contract recurrence and full unit regression
+        run: |
+          mkdir -p "$RUNNER_TEMP/r22-c"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r22-c/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r22-c/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r22-c/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r22-c/sw.json"
+          node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/r22-contracts"]!==false)throw Error("unsafe QA")'
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Real DB8 to DB9 and V10 contract transactions
+        run: PROOF="$RUNNER_TEMP/r22-c/transactions" node tests/browser-r22-contract-v10.mjs "${{ matrix.engine }}"
+      - name: Regression R21 atomic stock and delivery
+        run: PROOF="$RUNNER_TEMP/r22-c/r21-atomic" node tests/browser-r21-stock-value-transactions.mjs "${{ matrix.engine }}"
+      - name: E AFTER contracts UI
+        run: AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/r22-c/after" node --experimental-strip-types tests/browser-r22-after.mjs "${{ matrix.engine }}"
+      - name: Rescue build and preserve normal build
+        run: |
+          mv dist "$RUNNER_TEMP/r22-normal"
+          npm run build:rescue
+          mv dist "$RUNNER_TEMP/r22-rescue"
+          mv "$RUNNER_TEMP/r22-normal" dist
+      - name: Checkout exact R21 reference
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 765e48ab29eaffde630c790e82a28e2d6174543a
+          path: r21-reference
+          persist-credentials: false
+      - name: Build exact R21 reference
+        working-directory: r21-reference
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:release
+      - name: E BEFORE production reference
+        run: BEFORE_DIST="$GITHUB_WORKSPACE/r21-reference/dist" PROOF="$RUNNER_TEMP/r22-c/before" node --experimental-strip-types tests/browser-r22-before.mjs "${{ matrix.engine }}"
+      - name: F real R21 migration and offline contract draft with V10 rescue
+        run: OLD_RELEASE_DIST="$GITHUB_WORKSPACE/r21-reference/dist" RESCUE_DIST="$RUNNER_TEMP/r22-rescue" UPGRADE_PROOF="$RUNNER_TEMP/r22-c/f-migration" node --experimental-strip-types tests/browser-r22-release-migration.mjs "${{ matrix.engine }}"
+      - name: R20.1 editor and PDF regression
+        run: PROOF="$RUNNER_TEMP/r22-c/r20-1" node --experimental-strip-types tests/browser-r20-1-after.mjs "${{ matrix.engine }}"
+      - name: F V10 all 128 module combinations and accessibility
+        run: BEFORE_DIST="$GITHUB_WORKSPACE/r21-reference/dist" PROOF="$RUNNER_TEMP/r22-c/f-matrix" node --experimental-strip-types tests/browser-r22-module-matrix.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r22-c-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r22-c/
+          retention-days: 30

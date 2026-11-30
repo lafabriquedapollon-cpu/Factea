@@ -268,3 +268,6 @@ body:has(.app-shell){background:var(--signature-ivory)}
 
 /* R21: optional valuation in the existing stock workspace, no dashboard change. */
 .stock-polish .r21-value-summary{overflow-wrap:anywhere}.r21-value-summary>small{display:block;font-size:12px;color:#625e56}.r21-value-summary>strong{display:block;font-size:22px;line-height:1.2;margin:4px 0}.r21-value-summary p{font-size:13px;margin:5px 0}.r21-value-summary button{margin:4px 0}.r21-value-fields{border:1px solid #e3dbce;border-radius:9px;padding:9px;margin:8px 0;min-width:0;background:#fffdf9}.r21-value-fields h3{font-size:15px;margin:0 0 5px}.r21-value-fields p{font-size:12px;margin:5px 0}.r21-fee{border-top:1px solid #e3dbce;margin:8px 0;padding:8px 0;min-width:0}.stock-current small{font-size:12px}.stock-item b small{font-weight:500}.stock-movement small{overflow-wrap:anywhere}
+
+/* R22 agenda: one full-width column, unlike the icon/copy/switch module row. */
+.r22-contracts .r22-occurrence{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid #e8e0d4;min-width:0}.r22-contracts .r22-occurrence .r18-module-copy{gap:6px}.r22-contracts .r22-occurrence button{width:100%;white-space:normal;overflow-wrap:normal;min-height:44px}
