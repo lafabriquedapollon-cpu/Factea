@@ -1,0 +1,35 @@
+name: FACTEA R23 A accounting transfer core (no deploy)
+on:
+  push:
+    branches: [qa/r23-accounting-exports]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: R23 core and full regression
+        run: |
+          mkdir -p "$RUNNER_TEMP/r23-a"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/r23-a/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r23-a/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r23-a/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r23-a/sw.json"
+          node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/r23-accounting-exports"]!==false)throw Error("unsafe QA");if(require("./dist/precache.json").cache!=="factea-reconstruction-dev-07f2c29ad4fb2417ebe808e9")throw Error("unexpected runtime change")'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r23-a-${{ github.sha }}
+          path: ${{ runner.temp }}/r23-a/
+          retention-days: 30
