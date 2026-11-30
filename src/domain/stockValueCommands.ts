@@ -68,7 +68,7 @@ export function readStockValueRegister(stockInput:unknown,raw:unknown){
    const proof=receipt(x.proof),totals=receiptTotals(proof);
    if(proof.kind==='KNOWN'){
     for(const p of [proof.goods,...proof.direct]){if(parts.has(p.id))return fail('Identifiant de composante de coût déjà utilisé.');parts.add(p.id)}
-    if(totals.totalCents===null||totals.certainty==='UNKNOWN')return fail('Total incohérent.');
+    if(totals.totalCents===null)return fail('Total incohérent.');
     events.push({id:b.id,stockRevision:b.stockRevision,kind:'RECEIPT',movementId:m.id,totalCents:totals.totalCents,certainty:totals.certainty,reason:proof.reason});
    }
    receiptRevisions.add(x.stockRevision);records.push({...b,kind:'RECEIPT',movementId:m.id,proof});
