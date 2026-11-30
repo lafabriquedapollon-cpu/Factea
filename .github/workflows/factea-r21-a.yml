@@ -1,4 +1,4 @@
-name: FACTEA R21 B cost evidence and inventory (no deploy)
+name: FACTEA R21 C1 backup V9 and DB8 fence (no deploy)
 on:
   push:
     branches: [qa/r21-a-valuation-core]
@@ -8,7 +8,11 @@ jobs:
   audit:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -19,17 +23,26 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Valuation evidence and integrated unit regression
         run: |
-          mkdir -p "$RUNNER_TEMP/r21-b"
+          mkdir -p "$RUNNER_TEMP/r21-c1"
           set -o pipefail
-          npm test | tee "$RUNNER_TEMP/r21-b/tests.log"
-          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r21-b/parser.log"
+          npm test | tee "$RUNNER_TEMP/r21-c1/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r21-c1/parser.log"
           npm run build:release
-          cp dist/precache.json "$RUNNER_TEMP/r21-b/precache.json"
-          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r21-b/sw.json"
+          cp dist/precache.json "$RUNNER_TEMP/r21-c1/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r21-c1/sw.json"
           node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/r21-a-valuation-core"]!==false)throw Error("unsafe QA")'
+      - name: Rescue build
+        run: npm run build:rescue
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Real DB7 to DB8 and V9 backup
+        run: PROOF="$RUNNER_TEMP/r21-c1/v9" node tests/browser-r21-backup-v9.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: r21-b-${{ github.sha }}
-          path: ${{ runner.temp }}/r21-b/
+          name: r21-c1-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r21-c1/
           retention-days: 30
