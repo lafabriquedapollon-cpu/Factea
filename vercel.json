@@ -118,7 +118,8 @@
       "qa/r20-c1-allocation-core": false,
       "qa/r20-c2a-backup-fence": false,
       "qa/r20-1-editor-polish": false,
-      "qa/r21-a-valuation-core": false
+      "qa/r21-a-valuation-core": false,
+      "qa/r22-contracts": false
     }
   },
   "buildCommand": "npm run build:release",
