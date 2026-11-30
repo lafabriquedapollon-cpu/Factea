@@ -92,7 +92,7 @@ export function appendContractCommand(raw:unknown,expectedRevision:number,comman
 /** Contract lifecycle at a civil date, not the last scheduled future status. */
 export function contractStateAt(c:ContractView,day:string){
  if(!date(day))return fail('Date de consultation invalide.');
- const entry=c.timeline.findLast(x=>x.effectiveDate<=day);
+ const entry=[...c.timeline].reverse().find(x=>x.effectiveDate<=day);
  if(!entry)return {status:'PENDING' as const,terms:null};
  return {status:c.schedule.endDate!==null&&day>c.schedule.endDate?'ENDED' as const:entry.status,terms:structuredClone(entry.terms)};
 }
