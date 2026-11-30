@@ -55,7 +55,7 @@ export function replayValuation(stockInput:unknown,input:unknown){
   group.push(e);byRevision.set(e.stockRevision,group);seen.add(e.id);last=e.stockRevision;events.push(e)
  }
  const balances=new Map<string,ValuedBalance>(),deltas=new Map<string,number>(),movements:ValuedMovement[]=[],checkpoints:ValuationCheckpoint[]=[];
- const beforeById=new Map<string,Valued>(),movementById=new Map<string,ValuedMovement>(),lastChange=new Map<string,string>();
+ const beforeById=new Map<string,Valued>(),movementById=new Map<string,ValuedMovement>(),lastChange=new Map<string,string>(),previousChange=new Map<string,string|undefined>();
  const val=(b:Valued):Valued=>({valueCents:b.valueCents,certainty:b.certainty});
  for(const [index,m] of stock.movements.entries()){
   const group=byRevision.get(index+1)??[],receipt=group[0]?.kind==='RECEIPT'?group[0]:undefined,correction=group[0]?.kind==='REVERSAL'?group[0]:undefined;
@@ -80,7 +80,8 @@ export function replayValuation(stockInput:unknown,input:unknown){
   }
   balances.set(m.articleId,{articleId:m.articleId,unit:m.unit,quantityMilli,...next});
   const result:ValuedMovement={movementId:m.id,articleId:m.articleId,kind:m.kind,deltaMilli:delta,quantityMilli,inCostCents,outCostCents,movementCertainty,balance:val(next)};
-  beforeById.set(m.id,val(old));movementById.set(m.id,result);lastChange.set(m.articleId,m.id);movements.push(result);
+  beforeById.set(m.id,val(old));movementById.set(m.id,result);previousChange.set(m.id,lastChange.get(m.articleId));
+  if(correction){const previous=previousChange.get(m.reversesId);if(previous)lastChange.set(m.articleId,previous);else lastChange.delete(m.articleId)}else lastChange.set(m.articleId,m.id);movements.push(result);
   for(const e of group)if(e.kind==='CHECKPOINT'){
    const b=balances.get(e.articleId);
    if(!b||b.quantityMilli!==e.quantityMilli||(!b.quantityMilli&&e.totalCents!==0))return fail('Inventaire valorisé incompatible avec le solde de cette révision.');
@@ -94,7 +95,8 @@ export function replayValuation(stockInput:unknown,input:unknown){
  for(const i of items){if(i.valueCents===null)unknownItems++;else if(i.certainty==='ESTIMATED')estimated+=BigInt(i.valueCents);else confirmed+=BigInt(i.valueCents)}
  const knownSubtotalCents=safe(confirmed+estimated);
  const ledger:ValuationLedger={version:1,revision:events.length,events};
- return {ledger,stockRevision:stock.revision,items,movements,checkpoints,confirmedCents:safe(confirmed),estimatedCents:safe(estimated),knownSubtotalCents,unknownItems,totalValueCents:unknownItems?null:knownSubtotalCents};
+ const correctableMovementIds=[...lastChange.values()].filter(id=>{const m=movementById.get(id)!;return m.kind!=='OPENING'&&m.kind!=='REVERSAL'});
+ return {ledger,stockRevision:stock.revision,items,movements,checkpoints,correctableMovementIds,confirmedCents:safe(confirmed),estimatedCents:safe(estimated),knownSubtotalCents,unknownItems,totalValueCents:unknownItems?null:knownSubtotalCents};
 }
 /** Pure proposal only. Caller must atomically validate quantity, profile, valuation revisions
  * and actual current journal before any write; receipt evidence must be tied to the new movement. */
