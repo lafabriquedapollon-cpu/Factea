@@ -1,7 +1,7 @@
 import {COSTS_KEY,guardCostGraph,guardCostDocumentPut} from './costRegistry.ts';
 import {LEDGER_KEY} from './expenseLedger.ts';
 import {PROJECTS_KEY,guardProjectReference} from './projectRegistry.ts';
-import {BUSINESS_KEY,storedBusinessState} from './businessState.ts';
+import {BUSINESS_KEY,storedBusinessState,guardStockDeliveryGraph} from './businessState.ts';
 import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {validateBusinessStock} from '../domain/businessProfile.ts';
 import{conversionCandidates,conversionSnapshot}from '../domain/commercial.ts';
@@ -30,9 +30,9 @@ export class Repository {
  /** Domain writes touching the cost graph are validated before and after queued changes, inside one atomic transaction. */
  costTransaction<T>(names:Store[],fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
   const scope:Store[]=[...new Set<Store>([...names,'settings','clients','documents','catalog'])];
-  return this.transaction<T>(scope,'readwrite',(tx,set,fail)=>guardCostGraph(tx,()=>{
-   try{fn(tx,value=>guardCostGraph(tx,()=>set(value),fail),fail)}catch(e){fail(e)}
-  },fail));
+  return this.transaction<T>(scope,'readwrite',(tx,set,fail)=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>{
+   try{fn(tx,value=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>set(value),fail),fail),fail)}catch(e){fail(e)}
+  },fail),fail));
  }
  get<T>(store:Store,key:IDBValidKey):Promise<T|undefined>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).get(key);r.onsuccess=()=>set(r.result)})}
  all<T>(store:Store):Promise<T[]>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).getAll();r.onsuccess=()=>set(r.result)})}

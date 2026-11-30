@@ -1,4 +1,4 @@
-name: FACTEA R21 D1 corrections and E BEFORE (no deploy)
+name: FACTEA R21 D2 delivery links and E BEFORE (no deploy)
 on:
   push:
     branches: [qa/r21-a-valuation-core]
@@ -23,13 +23,13 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Valuation evidence and integrated unit regression
         run: |
-          mkdir -p "$RUNNER_TEMP/r21-d1"
+          mkdir -p "$RUNNER_TEMP/r21-d2"
           set -o pipefail
-          npm test | tee "$RUNNER_TEMP/r21-d1/tests.log"
-          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r21-d1/parser.log"
+          npm test | tee "$RUNNER_TEMP/r21-d2/tests.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r21-d2/parser.log"
           npm run build:release
-          cp dist/precache.json "$RUNNER_TEMP/r21-d1/precache.json"
-          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r21-d1/sw.json"
+          cp dist/precache.json "$RUNNER_TEMP/r21-d2/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r21-d2/sw.json"
           node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/r21-a-valuation-core"]!==false)throw Error("unsafe QA")'
       - name: Rescue build
         run: npm run build:rescue
@@ -39,9 +39,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
           "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
       - name: Real DB7 to DB8 and V9 backup
-        run: PROOF="$RUNNER_TEMP/r21-d1/v9" node tests/browser-r21-backup-v9.mjs "${{ matrix.engine }}"
+        run: PROOF="$RUNNER_TEMP/r21-d2/v9" node tests/browser-r21-backup-v9.mjs "${{ matrix.engine }}"
       - name: Atomic stock and valuation transactions
-        run: PROOF="$RUNNER_TEMP/r21-d1/atomic" node tests/browser-r21-stock-value-transactions.mjs "${{ matrix.engine }}"
+        run: PROOF="$RUNNER_TEMP/r21-d2/atomic" node tests/browser-r21-stock-value-transactions.mjs "${{ matrix.engine }}"
       - name: Checkout exact production reference
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -54,10 +54,10 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build:release
       - name: E BEFORE exact production stock UI
-        run: BEFORE_DIST="$GITHUB_WORKSPACE/r20-reference/dist" PROOF="$RUNNER_TEMP/r21-d1/before" node --experimental-strip-types tests/browser-r21-stock-before.mjs "${{ matrix.engine }}"
+        run: BEFORE_DIST="$GITHUB_WORKSPACE/r20-reference/dist" PROOF="$RUNNER_TEMP/r21-d2/before" node --experimental-strip-types tests/browser-r21-stock-before.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: r21-d1-${{ matrix.engine }}-${{ github.sha }}
-          path: ${{ runner.temp }}/r21-d1/
+          name: r21-d2-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r21-d2/
           retention-days: 30

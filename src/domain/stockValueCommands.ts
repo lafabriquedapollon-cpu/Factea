@@ -10,7 +10,8 @@ export type DirectCost=CostPart&{category:'FREIGHT'|'DUTY'|'OTHER_DIRECT'};
 export type ReceiptProof={kind:'UNKNOWN';reason:string}|{kind:'KNOWN';goods:CostPart;direct:DirectCost[];reason:string};
 export type CheckpointProof={totalCents:number;certainty:ValuationCertainty;reference:string;reason:string};
 type RecordBase={id:string;stockRevision:number;recordedOn:string};
-export type StockValueRecord=(RecordBase&{kind:'RECEIPT';movementId:string;proof:ReceiptProof})|(RecordBase&{kind:'CHECKPOINT';articleId:string;quantityMilli:number;proof:CheckpointProof})|(RecordBase&{kind:'REVERSAL';movementId:string;reversesId:string;reason:string});
+export type DeliveryLink={documentId:string;lineId:string;documentNumber:string;documentDate:string;designation:string;articleId:string;unit:string;lineQuantityMilli:number;quantityMilli:number};
+export type StockValueRecord=(RecordBase&{kind:'RECEIPT';movementId:string;proof:ReceiptProof})|(RecordBase&{kind:'CHECKPOINT';articleId:string;quantityMilli:number;proof:CheckpointProof})|(RecordBase&{kind:'REVERSAL';movementId:string;reversesId:string;reason:string})|(RecordBase&{kind:'DELIVERY';movementId:string;link:DeliveryLink});
 export type StockValueRegister={version:1;revision:number;records:StockValueRecord[]};
 export type ValueExpected={profileRevision:number;stockRevision:number;valueRevision:number};
 export type ValueCommand={kind:'MOVE';movement:StockCommand;cost:ReceiptProof|null}|{kind:'CHECKPOINT';id:string;articleId:string;quantityMilli:number;proof:CheckpointProof};
@@ -75,6 +76,9 @@ export function readStockValueRegister(stockInput:unknown,raw:unknown){
   }else if(x.kind==='REVERSAL'&&keys(x,['id','stockRevision','recordedOn','kind','movementId','reversesId','reason'])&&text(x.movementId,200)&&text(x.reversesId,200)&&text(x.reason,500)){
    const m=stock.movements[x.stockRevision-1];if(lastRevision===x.stockRevision||m.kind!=='REVERSAL'||m.id!==x.movementId||m.reversesId!==x.reversesId||m.reason!==x.reason||x.recordedOn<m.date)return fail('Preuve de correction incompatible.');
    records.push({...b,kind:'REVERSAL',movementId:m.id,reversesId:m.reversesId,reason:x.reason});events.push({id:b.id,stockRevision:b.stockRevision,kind:'REVERSAL',movementId:m.id,reversesId:m.reversesId,reason:x.reason});
+  }else if(x.kind==='DELIVERY'&&keys(x,['id','stockRevision','recordedOn','kind','movementId','link'])&&text(x.movementId,200)){
+   const m=stock.movements[x.stockRevision-1],l=x.link;if(lastRevision===x.stockRevision||m.kind!=='OUT'||m.id!==x.movementId||x.recordedOn<m.date||!obj(l)||!keys(l,['documentId','lineId','documentNumber','documentDate','designation','articleId','unit','lineQuantityMilli','quantityMilli'])||!text(l.documentId,200)||!text(l.lineId,200)||!text(l.documentNumber,200)||!date(l.documentDate)||l.documentDate>m.date||typeof l.designation!=='string'||!l.designation.trim()||l.designation.length>20000||l.articleId!==m.articleId||l.unit!==m.unit||l.quantityMilli!==m.quantityMilli||!int(l.lineQuantityMilli)||l.lineQuantityMilli< m.quantityMilli||l.lineQuantityMilli>STOCK_MAX_QUANTITY)return fail('Lien de livraison incompatible.');
+   records.push({...b,kind:'DELIVERY',movementId:m.id,link:{documentId:l.documentId,lineId:l.lineId,documentNumber:l.documentNumber,documentDate:l.documentDate,designation:l.designation,articleId:m.articleId,unit:m.unit,lineQuantityMilli:l.lineQuantityMilli,quantityMilli:m.quantityMilli}});
   }else if(x.kind==='CHECKPOINT'&&keys(x,['id','stockRevision','recordedOn','kind','articleId','quantityMilli','proof'])&&text(x.articleId,200)&&int(x.quantityMilli)&&x.quantityMilli<=STOCK_MAX_QUANTITY){
    const last=latest.get(x.articleId);if(!last||x.recordedOn<last)return fail('Inventaire avant le dernier mouvement.');
    const proof=checkpoint(x.proof);records.push({...b,kind:'CHECKPOINT',articleId:x.articleId,quantityMilli:x.quantityMilli,proof});
