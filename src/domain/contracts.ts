@@ -109,8 +109,8 @@ export function readContractRegistry(raw:unknown,refs:ContractRefs){
  }}
  return {registry,enabled,contracts:[...byId.values()],handled:[...handled.values()]};
 }
-export function appendContractCommand(raw:unknown,expectedRevision:number,command:ContractCommand,refs:ContractRefs,today:string):ContractRegistry{
- const {registry}=readContractRegistry(raw,refs);
+export function appendContractCommand(raw:unknown,expectedRevision:number,command:ContractCommand,refs:ContractRefs,today:string,previousRefs:ContractRefs=refs):ContractRegistry{
+ const {registry}=readContractRegistry(raw,previousRefs);
  if(registry.revision!==expectedRevision)return fail('Contrats modifiés : actualisez.');
  return readContractRegistry({version:1,revision:registry.revision+1,events:[...registry.events,{recordedOn:today,command}]},refs).registry;
 }

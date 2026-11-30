@@ -37,7 +37,7 @@ export function mutateOccurrence(repo:Repository,expected:ContractWorkspace,acti
   const today=localDate(now),r=readContractRegistry(current.registry,current),key=occurrenceKey(action.contractId,action.scheduledDate),prior=r.handled.find(o=>o.key===key);
   const docs=tx.objectStore('documents'),settings=tx.objectStore('settings');
   const commit=(command:OccurrenceCommand,documents:CommercialDocument[],write:()=>void)=>{
-   const next=appendContractCommand(current.registry,current.registry.revision,command,{clients:current.clients,documents},today);
+   const next=appendContractCommand(current.registry,current.registry.revision,command,{clients:current.clients,documents},today,current);
    write();settings.put(next,CONTRACTS_KEY);set({...current,registry:next,documents});
   };
   if(action.kind==='PREPARE'&&Object.keys(action).length===4){
