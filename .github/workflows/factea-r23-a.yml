@@ -1,4 +1,4 @@
-name: FACTEA R23 A/B/C and D BEFORE (no deploy)
+name: FACTEA R23 D accountant UI and regression (no deploy)
 on:
   push:
     branches: [qa/r23-accounting-exports]
@@ -8,7 +8,7 @@ jobs:
   audit:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -31,7 +31,7 @@ jobs:
           npm run build:release
           cp dist/precache.json "$RUNNER_TEMP/r23-a/precache.json"
           node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r23-a/sw.json"
-          node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/r23-accounting-exports"]!==false)throw Error("unsafe QA");if(require("./dist/precache.json").cache!=="factea-reconstruction-dev-07f2c29ad4fb2417ebe808e9")throw Error("unexpected runtime change")'
+          node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/r23-accounting-exports"]!==false)throw Error("unsafe QA")'
       - name: Browser setup
         run: |
           echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
@@ -39,11 +39,26 @@ jobs:
           "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
       - name: R23 B actual read-only IndexedDB snapshot
         run: PROOF="$RUNNER_TEMP/r23-a/snapshot" node tests/browser-r23-accounting-snapshot.mjs "${{ matrix.engine }}"
+      - name: Checkout exact R22 reference
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9f73ab1e30b674cb71f42bb78aa77a98edbbe5b4
+          path: r22-reference
+          persist-credentials: false
+      - name: Build exact R22 reference
+        working-directory: r22-reference
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:release
       - name: D BEFORE exact R22 runtime
-        run: BEFORE_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/r23-a/before" node --experimental-strip-types tests/browser-r23-before.mjs "${{ matrix.engine }}"
+        run: BEFORE_DIST="$GITHUB_WORKSPACE/r22-reference/dist" PROOF="$RUNNER_TEMP/r23-a/before" node --experimental-strip-types tests/browser-r23-before.mjs "${{ matrix.engine }}"
+      - name: D AFTER and actual ZIP download
+        run: |
+          AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/r23-a/after" node --experimental-strip-types tests/browser-r23-after.mjs "${{ matrix.engine }}"
+          python3 tests/verify-r23-actual-zip.py "$RUNNER_TEMP/r23-a/after/actual.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: r23-abc-${{ matrix.engine }}-${{ github.sha }}
+          name: r23-d-${{ matrix.engine }}-${{ github.sha }}
           path: ${{ runner.temp }}/r23-a/
           retention-days: 30
