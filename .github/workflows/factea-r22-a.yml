@@ -1,4 +1,4 @@
-name: FACTEA R22 D2 atomic occurrences and B/C regression (no deploy)
+name: FACTEA R22 E contracts UI and D2 regression (no deploy)
 on:
   push:
     branches: [qa/r22-contracts]
@@ -40,6 +40,8 @@ jobs:
         run: PROOF="$RUNNER_TEMP/r22-c/transactions" node tests/browser-r22-contract-v10.mjs "${{ matrix.engine }}"
       - name: Regression R21 atomic stock and delivery
         run: PROOF="$RUNNER_TEMP/r22-c/r21-atomic" node tests/browser-r21-stock-value-transactions.mjs "${{ matrix.engine }}"
+      - name: E AFTER contracts UI
+        run: AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/r22-c/after" node --experimental-strip-types tests/browser-r22-after.mjs "${{ matrix.engine }}"
       - name: Rescue build
         run: npm run build:rescue
       - name: Checkout exact R21 reference
