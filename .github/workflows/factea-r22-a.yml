@@ -1,4 +1,4 @@
-name: FACTEA R22 D1 draft proposal and B/C regression (no deploy)
+name: FACTEA R22 D2 atomic occurrences and B/C regression (no deploy)
 on:
   push:
     branches: [qa/r22-contracts]
