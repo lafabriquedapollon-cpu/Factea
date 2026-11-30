@@ -1,4 +1,4 @@
-name: FACTEA R23 A/B accounting transfer and readonly snapshot (no deploy)
+name: FACTEA R23 A/B/C and D BEFORE (no deploy)
 on:
   push:
     branches: [qa/r23-accounting-exports]
@@ -25,7 +25,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/r23-a"
           set -o pipefail
-          npm test | tee "$RUNNER_TEMP/r23-a/tests.log"
+          R23_BUNDLE_PROOF="$RUNNER_TEMP/r23-a/sample.zip" npm test | tee "$RUNNER_TEMP/r23-a/tests.log"
+          python3 tests/verify-r23-bundle.py "$RUNNER_TEMP/r23-a/sample.zip" | tee "$RUNNER_TEMP/r23-a/zip.log"
           node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r23-a/parser.log"
           npm run build:release
           cp dist/precache.json "$RUNNER_TEMP/r23-a/precache.json"
@@ -38,9 +39,11 @@ jobs:
           "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
       - name: R23 B actual read-only IndexedDB snapshot
         run: PROOF="$RUNNER_TEMP/r23-a/snapshot" node tests/browser-r23-accounting-snapshot.mjs "${{ matrix.engine }}"
+      - name: D BEFORE exact R22 runtime
+        run: BEFORE_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/r23-a/before" node --experimental-strip-types tests/browser-r23-before.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: r23-ab-${{ matrix.engine }}-${{ github.sha }}
+          name: r23-abc-${{ matrix.engine }}-${{ github.sha }}
           path: ${{ runner.temp }}/r23-a/
           retention-days: 30
