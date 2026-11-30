@@ -10,7 +10,7 @@ export type DirectCost=CostPart&{category:'FREIGHT'|'DUTY'|'OTHER_DIRECT'};
 export type ReceiptProof={kind:'UNKNOWN';reason:string}|{kind:'KNOWN';goods:CostPart;direct:DirectCost[];reason:string};
 export type CheckpointProof={totalCents:number;certainty:ValuationCertainty;reference:string;reason:string};
 type RecordBase={id:string;stockRevision:number;recordedOn:string};
-export type StockValueRecord=(RecordBase&{kind:'RECEIPT';movementId:string;proof:ReceiptProof})|(RecordBase&{kind:'CHECKPOINT';articleId:string;quantityMilli:number;proof:CheckpointProof});
+export type StockValueRecord=(RecordBase&{kind:'RECEIPT';movementId:string;proof:ReceiptProof})|(RecordBase&{kind:'CHECKPOINT';articleId:string;quantityMilli:number;proof:CheckpointProof})|(RecordBase&{kind:'REVERSAL';movementId:string;reversesId:string;reason:string});
 export type StockValueRegister={version:1;revision:number;records:StockValueRecord[]};
 export type ValueExpected={profileRevision:number;stockRevision:number;valueRevision:number};
 export type ValueCommand={kind:'MOVE';movement:StockCommand;cost:ReceiptProof|null}|{kind:'CHECKPOINT';id:string;articleId:string;quantityMilli:number;proof:CheckpointProof};
@@ -72,6 +72,9 @@ export function readStockValueRegister(stockInput:unknown,raw:unknown){
     events.push({id:b.id,stockRevision:b.stockRevision,kind:'RECEIPT',movementId:m.id,totalCents:totals.totalCents,certainty:totals.certainty,reason:proof.reason});
    }
    receiptRevisions.add(x.stockRevision);records.push({...b,kind:'RECEIPT',movementId:m.id,proof});
+  }else if(x.kind==='REVERSAL'&&keys(x,['id','stockRevision','recordedOn','kind','movementId','reversesId','reason'])&&text(x.movementId,200)&&text(x.reversesId,200)&&text(x.reason,500)){
+   const m=stock.movements[x.stockRevision-1];if(lastRevision===x.stockRevision||m.kind!=='REVERSAL'||m.id!==x.movementId||m.reversesId!==x.reversesId||m.reason!==x.reason||x.recordedOn<m.date)return fail('Preuve de correction incompatible.');
+   records.push({...b,kind:'REVERSAL',movementId:m.id,reversesId:m.reversesId,reason:x.reason});events.push({id:b.id,stockRevision:b.stockRevision,kind:'REVERSAL',movementId:m.id,reversesId:m.reversesId,reason:x.reason});
   }else if(x.kind==='CHECKPOINT'&&keys(x,['id','stockRevision','recordedOn','kind','articleId','quantityMilli','proof'])&&text(x.articleId,200)&&int(x.quantityMilli)&&x.quantityMilli<=STOCK_MAX_QUANTITY){
    const last=latest.get(x.articleId);if(!last||x.recordedOn<last)return fail('Inventaire avant le dernier mouvement.');
    const proof=checkpoint(x.proof);records.push({...b,kind:'CHECKPOINT',articleId:x.articleId,quantityMilli:x.quantityMilli,proof});
@@ -92,13 +95,14 @@ export function proposeStockValue(profileInput:unknown,stockInput:unknown,regist
  if(!profile.stockEnabled||!date(today)||!obj(command))return fail('Stock désactivé ou commande invalide.');
  let stock:StockLedger=current.stock,record:StockValueRecord|undefined;
  if(command.kind==='MOVE'&&keys(command,['kind','movement','cost'])){
-  const m=command.movement;if(!obj(m)||m.kind==='REVERSAL')return fail('Correction de stock à qualifier séparément.');
+  const m=command.movement;if(!obj(m))return fail('Mouvement invalide.');
   stock=applyProfiledStockCommand(profile,expected.profileRevision,stock,expected.stockRevision,m,catalog,today);
   const saved=stock.movements.at(-1)!;
   if(incoming(saved.kind)){
    const proof=receipt(command.cost);
    record={id:saved.id,stockRevision:stock.revision,recordedOn:today,kind:'RECEIPT',movementId:saved.id,proof};
-  }else if(command.cost!==null)return fail('Une sortie utilise le CMP, pas un prix saisi.');
+  }else if(command.cost!==null)return fail('Une sortie ou correction utilise le coût historique, pas un prix saisi.');
+  else if(saved.kind==='REVERSAL')record={id:saved.id,stockRevision:stock.revision,recordedOn:today,kind:'REVERSAL',movementId:saved.id,reversesId:saved.reversesId,reason:saved.reason};
  }else if(command.kind==='CHECKPOINT'&&keys(command,['kind','id','articleId','quantityMilli','proof'])){
   if(classificationOf(profile,command.articleId)!=='PRODUCT_TRACKED')return fail('Produit suivi obligatoire.');
   record={id:command.id,stockRevision:stock.revision,recordedOn:today,kind:'CHECKPOINT',articleId:command.articleId,quantityMilli:command.quantityMilli,proof:checkpoint(command.proof)};

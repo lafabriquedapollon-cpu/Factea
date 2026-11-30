@@ -8,15 +8,16 @@ export function readStockValueState(stockInput:unknown,raw:unknown):StockValueSt
  const stock=parseStock(stockInput);
  if(!obj(raw)||Object.keys(raw).length!==3||raw.version!==1||typeof raw.baseStockRevision!=='number'||!Number.isSafeInteger(raw.baseStockRevision)||raw.baseStockRevision<0||raw.baseStockRevision>stock.revision||!Object.hasOwn(raw,'register'))throw Error('Base de valorisation invalide.');
  const base=raw.baseStockRevision,{register}=readStockValueRegister(stock,raw.register);
- const receipts=new Set<number>();
+ const receipts=new Set<number>(),corrections=new Set<number>(),positions=new Map(stock.movements.map((m,i)=>[m.id,i+1]));
  for(const r of register.records){
-  if(r.stockRevision<base||(r.kind==='RECEIPT'&&r.stockRevision<=base))throw Error('Preuve de valorisation rétroactive.');
+  if(r.stockRevision<base||(r.kind!=='CHECKPOINT'&&r.stockRevision<=base))throw Error('Preuve de valorisation rétroactive.');
   if(r.kind==='RECEIPT')receipts.add(r.stockRevision);
+  if(r.kind==='REVERSAL'){if((positions.get(r.reversesId)??0)<=base)throw Error('Correction valorisée d’un mouvement historique refusée.');corrections.add(r.stockRevision);}
  }
  for(let i=base;i<stock.movements.length;i++){
   const m=stock.movements[i];
   if(['OPENING','IN','ADJUST_IN'].includes(m.kind)&&!receipts.has(i+1))throw Error('Entrée sans preuve de valorisation explicite.');
-  if(m.kind==='REVERSAL')throw Error('Correction valorisée non prise en charge.');
+  if(m.kind==='REVERSAL'&&!corrections.has(i+1))throw Error('Correction sans preuve de valorisation explicite.');
  }
  return {version:1,baseStockRevision:base,register};
 }
@@ -39,7 +40,7 @@ export function restoredStockValue(oldStock:unknown,oldRaw:unknown,nextStock:unk
  const state=readStockValueState(next,nextRaw);
  if(state.baseStockRevision!==prior.baseStockRevision||state.register.revision<prior.register.revision||prior.register.records.some((r,i)=>canon(r)!==canon(state.register.records[i])))throw Error('Restauration refusée : historique de valorisation absent ou en conflit.');
  for(const r of state.register.records.slice(prior.register.revision)){
-  if(r.stockRevision<old.revision||(r.kind==='RECEIPT'&&r.stockRevision<=old.revision))throw Error('Restauration refusée : preuve de valorisation rétroactive.');
+  if(r.stockRevision<old.revision||(r.kind!=='CHECKPOINT'&&r.stockRevision<=old.revision))throw Error('Restauration refusée : preuve de valorisation rétroactive.');
  }
  return state;
 }
