@@ -54,7 +54,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build:release
       - name: E BEFORE production reference
-        run: BEFORE_DIST="$GITHUB_WORKSPACE/r21-reference/dist" PROOF="$RUNNER_TEMP/r22-c/before" node --experimental-strip-types tests/browser-r22-cefore.mjs "${{ matrix.engine }}"
+        run: BEFORE_DIST="$GITHUB_WORKSPACE/r21-reference/dist" PROOF="$RUNNER_TEMP/r22-c/before" node --experimental-strip-types tests/browser-r22-before.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
