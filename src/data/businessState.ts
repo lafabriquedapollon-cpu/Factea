@@ -1,3 +1,5 @@
+import {emptyStockValueRegister,proposeStockValue,readStockValueRegister} from '../domain/stockValueCommands.ts';
+import type {ValueCommand} from '../domain/stockValueCommands.ts';
 import {readStockValueState,restoredStockValue} from './stockValueState.ts';
 import type {StockValueState} from './stockValueState.ts';
 import type {Repository} from './repository.ts';
@@ -29,7 +31,7 @@ export function restoredBusinessState(current:unknown,incoming:BusinessState|und
  return {...next,...(valuation===undefined?{}:{valuation})}
 }
 function transact<T>(repo:Repository,mode:IDBTransactionMode,fn:(state:BusinessState,catalog:CatalogItem[],write:(s:BusinessState)=>void)=>T):Promise<T>{
- return repo.transaction(['settings','catalog'],mode,(tx,set,fail)=>{const settings=tx.objectStore('settings'),a=settings.get(BUSINESS_KEY),b=tx.objectStore('catalog').getAll();let pending=2;const done=()=>{if(--pending)return;try{const catalog=b.result as CatalogItem[],state=storedBusinessState(a.result,catalog);set(fn(state,catalog,next=>settings.put(next,BUSINESS_KEY)))}catch(e){fail(e)}};a.onsuccess=done;b.onsuccess=done})
+ return repo.transaction(['settings','catalog'],mode,(tx,set,fail)=>{const settings=tx.objectStore('settings'),a=settings.get(BUSINESS_KEY),b=tx.objectStore('catalog').getAll();let pending=2;const done=()=>{if(--pending)return;try{const catalog=b.result as CatalogItem[],state=storedBusinessState(a.result,catalog);set(fn(state,catalog,next=>settings.put(parseBusinessState(next,catalog),BUSINESS_KEY)))}catch(e){fail(e)}};a.onsuccess=done;b.onsuccess=done})
 }
 export const readBusinessState=(repo:Repository)=>transact(repo,'readonly',state=>state);
 export function mutateBusinessProfile(repo:Repository,expectedProfile:number,expectedStock:number,command:BusinessCommand):Promise<BusinessState>{
@@ -40,3 +42,37 @@ export function mutateStock(repo:Repository,expectedProfile:number,expectedStock
 }
 
 export const readBusinessSnapshot=(repo:Repository)=>transact(repo,'readonly',(state,catalog)=>({state,catalog}));
+
+export type StockValueWorkspace={state:BusinessState;catalog:CatalogItem[]};
+export type StockValueMutation={kind:'ACTIVATE'}|ValueCommand;
+const canonical=(v:unknown):string=>JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+function sameWorkspace(a:StockValueWorkspace,b:StockValueWorkspace){
+ const ordered=(w:StockValueWorkspace)=>({state:w.state,catalog:[...w.catalog].sort((x,y)=>x.id<y.id?-1:x.id>y.id?1:0)});
+ return canonical(ordered(a))===canonical(ordered(b));
+}
+export const readStockValueWorkspace=(repo:Repository):Promise<StockValueWorkspace>=>readBusinessSnapshot(repo);
+export function stockValueReport(w:StockValueWorkspace){
+ const s=parseBusinessState(w.state,w.catalog);
+ if(!s.profile.stockEnabled||!s.valuation)throw Error('Valorisation du stock non activée.');
+ return readStockValueRegister(s.stock,s.valuation.register).valuation;
+}
+/** One read/write transaction over settings/catalog. The quantity and proof journals
+ * are committed as one validated BusinessState, never as two independent writes.
+ * The entire reviewed state and catalogue are compared, not just revision counters. */
+export function mutateStockValue(repo:Repository,expected:StockValueWorkspace,command:StockValueMutation,today:string):Promise<StockValueWorkspace>{
+ return transact(repo,'readwrite',(state,catalog,write)=>{
+  if(!expected||!sameWorkspace({state,catalog},expected))throw Error('Stock, profil, valorisation ou catalogue modifié : actualisez.');
+  if(!state.profile.stockEnabled)throw Error('Gestion de stock désactivée.');
+  let next:BusinessState;
+  if(command?.kind==='ACTIVATE'){
+   if(Object.keys(command).length!==1||state.valuation!==undefined)throw Error('Activation de valorisation invalide ou déjà effectuée.');
+   next={...state,valuation:{version:1,baseStockRevision:state.stock.revision,register:emptyStockValueRegister()}};
+  }else{
+   const valuation=state.valuation;if(!valuation)throw Error('Activez d’abord la valorisation du stock.');
+   const proposal=proposeStockValue(state.profile,state.stock,valuation.register,{profileRevision:state.profile.revision,stockRevision:state.stock.revision,valueRevision:valuation.register.revision},command,catalog,today);
+   next={...state,stock:proposal.stock,valuation:{...valuation,register:proposal.register}};
+  }
+  next=parseBusinessState(next,catalog);write(next);
+  return {state:next,catalog};
+ });
+}
