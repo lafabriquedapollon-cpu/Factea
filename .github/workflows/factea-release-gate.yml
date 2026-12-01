@@ -1,7 +1,7 @@
 name: FACTEA unified release qualification (no deploy)
 on:
   push:
-    branches: [release/r9-history-safe, qa/hardening-h4-resilience]
+    branches: [release/r9-history-safe, qa/hardening-h4-resilience, qa/hardening-h5-performance]
 permissions:
   contents: read
 jobs:
@@ -78,6 +78,12 @@ jobs:
       - name: H4A real backup file recovery and malformed UTF8 rejection
         if: matrix.engine != 'core'
         run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" BEFORE_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/factea-r9/proof/h4a" node --experimental-strip-types tests/browser-hardening-h4a.mjs "${{ matrix.engine }}"
+      - name: H4B storage abort recovery and actual CSP
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/h4b" node tests/browser-hardening-h4b.mjs "${{ matrix.engine }}"
+      - name: H5A performance baseline synthetic history
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/h5a" node tests/browser-hardening-h5a.mjs "${{ matrix.engine }}"
       - name: Dependency advisory inventory (diagnostic, no automatic fix)
         if: matrix.engine == 'core'
         run: |

@@ -124,7 +124,8 @@
       "qa/hardening-h1-finance": false,
       "qa/hardening-h2-concurrency": false,
       "qa/hardening-h3-gate": false,
-      "qa/hardening-h4-resilience": false
+      "qa/hardening-h4-resilience": false,
+      "qa/hardening-h5-performance": false
     }
   },
   "buildCommand": "npm run build:release",
