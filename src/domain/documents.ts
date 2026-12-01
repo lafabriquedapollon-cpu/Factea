@@ -24,3 +24,12 @@ export function applyPayment(d:CommercialDocument,input:{amount:number;date:stri
 
 /** Current recorded balance including historical scheduled payments. No data mutation. */
 export function recordedInvoiceBalance(d:CommercialDocument){try{if(d.type!=='FACTURE'||!['FINALIZED','PAID'].includes(d.status)||!validDate(d.date))return null;if(!d.lines.length||!Number.isFinite(d.globalDiscountPercent)||d.globalDiscountPercent<0||d.globalDiscountPercent>100||d.lines.some(l=>![l.quantity,l.unitPriceHT,l.vatRate,l.discountPercent].every(Number.isFinite)||l.quantity<=0||l.unitPriceHT<0||l.vatRate<0||l.vatRate>100||l.discountPercent<0||l.discountPercent>100))return null;const total=safeMoneyCents(safeCalculatedTotals(d).totalTTC);let paid=0;const ids=new Set<string>();for(const p of d.payments){if(!p.id||ids.has(p.id)||!validDate(p.date)||p.date<d.date||p.amount<=0||safeMoneyCents(p.amount)<=0||Math.abs(p.amount-safeMoneyCents(p.amount)/100)>1e-7)return null;ids.add(p.id);paid+=safeMoneyCents(p.amount);if(!Number.isSafeInteger(paid)||paid>total)return null}if(d.status==='PAID'&&paid!==total)return null;return{total,paid,remaining:total-paid}}catch{return null}}
+
+/** Current position through a civil date. Future invoice and payments excluded, original recorded status untouched. */
+export function currentInvoiceBalance(d:CommercialDocument,today:string){
+ if(!validDate(today))throw Error('Date de situation invalide');
+ const b=recordedInvoiceBalance(d);if(!b)return null;
+ if(d.date>today)return{total:0,paid:0,remaining:0};
+ const paid=d.payments.filter(p=>p.date<=today).reduce((n,p)=>n+safeMoneyCents(p.amount),0);
+ return{total:b.total,paid,remaining:b.total-paid};
+}

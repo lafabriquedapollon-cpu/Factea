@@ -1,6 +1,6 @@
 import type {CommercialDocument,Client} from './types.ts';
 import {invoiceBalance} from './dashboard.ts';
-import {validDate} from './documents.ts';
+import {validDate,currentInvoiceBalance,localDate} from './documents.ts';
 
 export type CommercialIssueCode='DUPLICATE_ID'|'MISSING_SOURCE'|'AMBIGUOUS_SOURCE'|'CLIENT_CONFLICT'|'CYCLE'|'UNUSUAL_LINK'|'MULTIPLE_INVOICES'|'INVALID_INVOICE'|'DUPLICATE_NUMBER'|'DUPLICATE_PAYMENT'|'CANCELLED_WITH_PAYMENTS'|'UNSAFE_TOTAL';
 export type CommercialIssue={code:CommercialIssueCode;documentIds:string[]};
@@ -41,12 +41,15 @@ export function commercialCycle(docs:readonly CommercialDocument[],focusId:strin
 }
 
 /** Exact client ID, lifetime totals in integer cents. No write or reconciliation by inference. */
-export function clientAccount(docs:readonly CommercialDocument[],clientId:string){
+export function clientAccount(docs:readonly CommercialDocument[],clientId:string,today=localDate()){
+ if(!validDate(today))throw Error('Date de situation invalide');
  if(!clientId.trim())throw Error('Identifiant client obligatoire');
  const linked=docs.filter(d=>d.clientId===clientId).sort(order),groups=groupIds(docs),issues:CommercialIssue[]=[];
  let billed=0,collected=0,remaining=0,outstanding=0,invalid=false;
  const rows:{document:CommercialDocument;balance:ReturnType<typeof invoiceBalance>}[]=[];
  const numbers=new Map<string,string>(),payments=new Map<string,string>();
+ const related=new Set(linked.map(d=>d.id));for(const d of docs){if(d.type!=='FACTURE'||d.status==='DRAFT')continue;for(const p of d.payments){const other=payments.get(p.id);if(other!==undefined&&other!==d.id&&(related.has(other)||related.has(d.id))){issues.push(issue('DUPLICATE_PAYMENT',[other,d.id]));invalid=true}payments.set(p.id,d.id)}}
+ let excludedFutureInvoices=0,excludedFuturePayments=0;
  for(const d of linked){
   if((groups.get(d.id)?.length??0)>1){issues.push(issue('DUPLICATE_ID',[d.id]));invalid=true}
   if(d.type==='FACTURE'&&d.status==='CANCELLED'&&d.payments.length)issues.push(issue('CANCELLED_WITH_PAYMENTS',[d.id]));
@@ -54,12 +57,12 @@ export function clientAccount(docs:readonly CommercialDocument[],clientId:string
   const number=d.number.trim().toUpperCase(),other=numbers.get(number);
   if(!number||other!==undefined){issues.push(issue('DUPLICATE_NUMBER',other===undefined?[d.id]:[other,d.id]));invalid=true}
   numbers.set(number,d.id);
-  for(const p of d.payments){const other=payments.get(p.id);if(other!==undefined&&other!==d.id){issues.push(issue('DUPLICATE_PAYMENT',[other,d.id]));invalid=true}payments.set(p.id,d.id)}
-  const balance=invoiceBalance(d);rows.push({document:d,balance});if(!balance){issues.push(issue('INVALID_INVOICE',[d.id]));invalid=true;continue}
+  const balance=currentInvoiceBalance(d,today);if(!balance){issues.push(issue('INVALID_INVOICE',[d.id]));invalid=true;continue}
+  excludedFuturePayments+=d.payments.filter(p=>p.date>today).length;if(d.date>today){excludedFutureInvoices++;continue}rows.push({document:d,balance});
   billed+=balance.total;collected+=balance.paid;remaining+=balance.remaining;if(balance.remaining>0)outstanding++;
  }
  if(![billed,collected,remaining].every(Number.isSafeInteger)||billed-collected!==remaining){invalid=true;issues.push(issue('UNSAFE_TOTAL',rows.map(r=>r.document.id)))}
- return{documents:linked,invoices:rows,issues,finance:invalid?null:{billedCents:billed,collectedCents:collected,remainingCents:remaining,outstanding},cancelledWithPayments:linked.filter(d=>d.type==='FACTURE'&&d.status==='CANCELLED'&&d.payments.length>0)};
+ return{today,excludedFutureInvoices,excludedFuturePayments,documents:linked,invoices:rows,issues,finance:invalid?null:{billedCents:billed,collectedCents:collected,remainingCents:remaining,outstanding},cancelledWithPayments:linked.filter(d=>d.type==='FACTURE'&&d.status==='CANCELLED'&&d.payments.length>0)};
 }
 export function unassignedDocuments(docs:readonly CommercialDocument[],clients:readonly Client[]){
  const ids=new Set(clients.map(c=>c.id));return docs.filter(d=>!d.clientId||!ids.has(d.clientId)).sort(order);
@@ -72,7 +75,7 @@ export function existingConversions(docs:readonly CommercialDocument[],sourceId:
 export function accountEvents(account:ReturnType<typeof clientAccount>){
  if(!account.finance)return null;
  const events:{date:string;documentId:string;kind:'invoice'|'payment';id:string;amountCents:number}[]=[];
- for(const {document:d,balance:b} of account.invoices){if(!b||!validDate(d.date))return null;events.push({date:d.date,documentId:d.id,kind:'invoice',id:d.id,amountCents:b.total});for(const p of d.payments)events.push({date:p.date,documentId:d.id,kind:'payment',id:p.id,amountCents:-Math.round(p.amount*100)})}
+ for(const {document:d,balance:b} of account.invoices){if(!b||!validDate(d.date))return null;events.push({date:d.date,documentId:d.id,kind:'invoice',id:d.id,amountCents:b.total});for(const p of d.payments.filter(p=>p.date<=account.today))events.push({date:p.date,documentId:d.id,kind:'payment',id:p.id,amountCents:-Math.round(p.amount*100)})}
  events.sort((a,b)=>compare(a.date,b.date)||compare(a.kind,b.kind)||compare(a.documentId,b.documentId)||compare(a.id,b.id));let running=0;return events.map(e=>({...e,balanceCents:running+=e.amountCents}));
 }
 

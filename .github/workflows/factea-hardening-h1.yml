@@ -1,4 +1,4 @@
-name: FACTEA Hardening H1A financial admission (no deploy)
+name: FACTEA Hardening H1B current-date coherence (no deploy)
 on:
   push:
     branches: [qa/hardening-h1-finance]
@@ -35,9 +35,11 @@ jobs:
           "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
       - name: H1A atomic write and recovery guards
         run: PROOF="$RUNNER_TEMP/h1/transaction" node tests/browser-hardening-h1a.mjs "${{ matrix.engine }}"
+      - name: H1B actual financial screens and PDF
+        run: AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/h1/after" node --experimental-strip-types tests/browser-hardening-h1b-after.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: h1a-${{ matrix.engine }}-${{ github.sha }}
+          name: h1b-${{ matrix.engine }}-${{ github.sha }}
           path: ${{ runner.temp }}/h1/
           retention-days: 30
