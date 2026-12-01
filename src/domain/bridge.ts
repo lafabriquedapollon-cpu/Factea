@@ -1,11 +1,13 @@
 import type {CatalogItem} from './types.ts';
 import {assistantNorm} from './smartAssistant.ts';
+import {extractBridgeRequest} from './bridgeLexicon.ts';
+import type {BridgeRequest} from './bridgeLexicon.ts';
 export const BRIDGE_VERSION=1 as const;
 export const BRIDGE_MAX_LENGTH=2000;
 type CatalogRef=Pick<CatalogItem,'id'|'designation'|'unit'>;
 export type BridgeCandidate={articleId:string;designation:string;unit:string};
 export type BridgeLiteral={articleText:string;query:string;quantity:number;quotedAmount:number;priceBasis:'UNSPECIFIED';quantityCandidateIds:string[]};
-export type BridgeAnalysis={ok:false;reason:string}|{ok:true;version:1;candidates:BridgeCandidate[];matchCount:number;quantity:number|null;unitPriceHT:number|null;literal:BridgeLiteral|null;notes:string[];requiresConfirmation:true};
+export type BridgeAnalysis={ok:false;reason:string}|{ok:true;version:1;candidates:BridgeCandidate[];matchCount:number;quantity:number|null;unitPriceHT:number|null;literal:BridgeLiteral|null;request:BridgeRequest|null;notes:string[];requiresConfirmation:true};
 const bad=(reason:string):BridgeAnalysis=>({ok:false,reason});
 const boundary='[^\\p{L}\\p{N}]';
 const escape=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -61,8 +63,17 @@ export function analyzeBridgeMessage(raw:string,catalog:readonly CatalogRef[]):B
    if(matches.length===1&&allowed.includes(matches[0].row.id))quantity=q;
   }
  }
+ let request:BridgeRequest|null=null;
+ if(!ambiguous&&!literal&&unitPriceHT===null){
+  request=extractBridgeRequest(s,usable);
+  if(request){
+   const ids=new Set(request.candidateIds);
+   matches.splice(0,matches.length,...usable.filter(a=>ids.has(a.id)).map(row=>({row,aliases:[]})));
+   quantity=matches.length===1&&request.quantityCandidateIds.includes(matches[0].row.id)?request.quantity:null;
+  }
+ }
  if(matches.length!==1)notes.push(matches.length?'Plusieurs correspondances : choisissez l’article.':'Aucun article reconnu : recherchez-le manuellement.');
- if(ambiguous||quantity===null)notes.push(literal?'Quantité lue à confirmer avec l’article choisi.':'Quantité à vérifier ou saisir.');
- if(unitPriceHT===null)notes.push(literal?'Montant sans base de prix : précisez unitaire ou total, HT ou TTC, puis saisissez le prix unitaire HT.':'Prix unitaire HT à saisir ou confirmer ; aucune estimation automatique.');
- return {ok:true,version:BRIDGE_VERSION,candidates:matches.slice(0,20).map(({row})=>({articleId:row.id,designation:row.designation,unit:row.unit})),matchCount:matches.length,quantity,unitPriceHT,literal,notes,requiresConfirmation:true};
+ if(ambiguous||quantity===null)notes.push(literal||request?'Quantité lue à confirmer avec l’article choisi.':'Quantité à vérifier ou saisir.');
+ if(unitPriceHT===null)notes.push(literal?'Montant sans base de prix : précisez unitaire ou total, HT ou TTC, puis saisissez le prix unitaire HT.':request?'Prix non communiqué : saisissez le prix unitaire HT et la TVA après vérification.':'Prix unitaire HT à saisir ou confirmer ; aucune estimation automatique.');
+ return {ok:true,version:BRIDGE_VERSION,candidates:matches.slice(0,20).map(({row})=>({articleId:row.id,designation:row.designation,unit:row.unit})),matchCount:matches.length,quantity,unitPriceHT,literal,request,notes,requiresConfirmation:true};
 }
