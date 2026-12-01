@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {backupJsonBlob,readBackupJson} from '../src/data/backupFile.ts';
+import {MAX_BACKUP_BYTES} from '../src/data/encryptedBackup.ts';
+test('H4A JSON file round trip retains Unicode and raw legacy shape',async()=>{const x={version:2,company:{name:'Équipement العربية'},documents:[],value:'😀'};assert.deepEqual(await readBackupJson(backupJsonBlob(x)),x);assert(!('counters'in await readBackupJson(backupJsonBlob(x))))});
+test('H4A rejects invalid UTF8 instead of replacing bytes silently',async()=>{const bytes=new Uint8Array([34,0xc3,0x28,34]);await assert.rejects(readBackupJson(new Blob([bytes])),/UTF-8/);await assert.rejects(readBackupJson(new Blob(['{'])),/JSON invalide/);await assert.rejects(readBackupJson(new Blob()),/vide/)});
+test('H4A bounded bytes before read, reject inconsistent read',async()=>{let read=false;await assert.rejects(readBackupJson({size:MAX_BACKUP_BYTES+1,arrayBuffer(){read=true;throw Error('unexpected')}}),/volumineuse/);assert.equal(read,false);await assert.rejects(readBackupJson({size:2,async arrayBuffer(){return new Uint8Array([34]).buffer}}),/incomplète/)});
+test('H4A byte ceiling includes multibyte data and JSON envelope',()=>{assert.equal(backupJsonBlob('x'.repeat(MAX_BACKUP_BYTES-2)).size,MAX_BACKUP_BYTES);assert.throws(()=>backupJsonBlob('x'.repeat(MAX_BACKUP_BYTES-1)),/volumineuse/);assert.throws(()=>backupJsonBlob('é'.repeat(MAX_BACKUP_BYTES/2)),/volumineuse/)});

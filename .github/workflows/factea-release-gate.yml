@@ -1,14 +1,14 @@
-name: FACTEA R9 release migration (no deploy)
+name: FACTEA unified release qualification (no deploy)
 on:
   push:
-    branches: [release/r9-history-safe]
+    branches: [release/r9-history-safe, qa/hardening-h4-resilience]
 permissions:
   contents: read
 jobs:
   release:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -29,7 +29,14 @@ jobs:
           "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps chromium webkit
           echo "FACTEA_CHROMIUM=$(node -e 'console.log(require(process.argv[1]).chromium.executablePath())' "$RUNNER_TEMP/factea-playwright/node_modules/playwright")" >> "$GITHUB_ENV"
       - run: npm run build
+      - name: H3A actual multipage roundtrip (both engines)
+        if: matrix.engine != 'core'
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          PROOF: ${{ runner.temp }}/factea-r9/proof/h3a
+        run: node tests/browser-hardening-h3a.mjs "${{ matrix.engine }}"
       - name: Existing regression suite
+        if: always() && !cancelled()
         run: python3 scripts/run-r9-ci.py --workspace "$RUNNER_TEMP/factea-r9" --playwright "$RUNNER_TEMP/factea-playwright/node_modules/playwright" --chromium "${FACTEA_CHROMIUM:-/usr/bin/chromium}" --engine "${{ matrix.engine }}"
       - name: Release build and manifest
         run: |
@@ -41,6 +48,47 @@ jobs:
           PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
           RELEASE_PROOF: ${{ runner.temp }}/factea-r9/proof/release
         run: node tests/browser-release-gate.mjs "${{ matrix.engine }}"
+      - name: H1A atomic write and recovery guards
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/hardening/transaction" node tests/browser-hardening-h1a.mjs "${{ matrix.engine }}"
+      - name: H1B actual financial screens and PDF
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/factea-r9/proof/hardening/after" node --experimental-strip-types tests/browser-hardening-h1b-after.mjs "${{ matrix.engine }}"
+      - name: H2A real two-page CAS transactions
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/hardening/h2a" node tests/browser-hardening-h2a.mjs "${{ matrix.engine }}"
+      - name: R22 contractual graph regression
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/hardening/contracts" node tests/browser-r22-contract-v10.mjs "${{ matrix.engine }}"
+      - name: H2B real memory and restore races
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/hardening/h2b" node tests/browser-hardening-h2b.mjs "${{ matrix.engine }}"
+      - name: Build exact production R23 and candidate rescue
+        if: matrix.engine != 'core'
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r23-old" bfd116c34a56be456452b54580b488292e75203d
+          (cd "$RUNNER_TEMP/r23-old" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
+          mv dist "$RUNNER_TEMP/h2b-normal"
+          npm run build:rescue
+          mv dist "$RUNNER_TEMP/h2b-rescue"
+          mv "$RUNNER_TEMP/h2b-normal" dist
+      - name: H2B actual SW migration DB9 to DB10, offline export and rescue
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" OLD_RELEASE_DIST="$RUNNER_TEMP/r23-old/dist" RESCUE_DIST="$RUNNER_TEMP/h2b-rescue" UPGRADE_PROOF="$RUNNER_TEMP/factea-r9/proof/hardening/h2b-release" node --experimental-strip-types tests/browser-hardening-h2b-release.mjs "${{ matrix.engine }}"
+      - name: H4A real backup file recovery and malformed UTF8 rejection
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" BEFORE_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/factea-r9/proof/h4a" node --experimental-strip-types tests/browser-hardening-h4a.mjs "${{ matrix.engine }}"
+      - name: Dependency advisory inventory (diagnostic, no automatic fix)
+        if: matrix.engine == 'core'
+        run: |
+          mkdir -p "$RUNNER_TEMP/factea-r9/proof/security"
+          set +e
+          npm audit --json > "$RUNNER_TEMP/factea-r9/proof/security/npm-audit.json"
+          code=$?
+          set -e
+          printf '%s\n' "$code" > "$RUNNER_TEMP/factea-r9/proof/security/npm-audit-exit.txt"
+          npm ls --all --json > "$RUNNER_TEMP/factea-r9/proof/security/npm-tree.json"
+          node scripts/verify-vendor.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

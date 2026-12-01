@@ -1,3 +1,4 @@
+import {readBackupJson} from '../data/backupFile.ts';
 import {BackupBusinessSummary} from './BackupBusinessSummary.tsx';
 import {EncryptedBackupInput} from './EncryptedBackupInput.tsx';
 import{LocalFile}from'./LocalFile.tsx';
@@ -22,7 +23,7 @@ export function ReleaseGate({children}:{children:ReactNode}){
   }catch(e){setStage('blocked');setError(String(e))}
  };
  useEffect(()=>{void inspect()},[]);
- const choose=async(f:File|undefined)=>{if(busy)return;setBackup(null);setError('');setConfirmed(false);setManualCounters(false);if(!f)return;setBusy(true);try{if(f.size>50*1024*1024)throw Error('Sauvegarde trop volumineuse');const raw=JSON.parse(await f.text());const parsed=parseBackup(raw);if(!Array.isArray(raw.counters)){for(const t of DOCUMENT_TYPES){const key=t+':'+parsed.company.numberingBaseline.year;parsed.company.numberingBaseline.lastUsed[t]=Math.max(parsed.company.numberingBaseline.lastUsed[t],parsed.counters.find(c=>c.key===key)?.last??0)}}setBackup(parsed);setManualCounters(!Array.isArray(raw.counters));}catch(e){setError(String(e))}finally{setBusy(false)}};
+ const choose=async(f:File|undefined)=>{if(busy)return;setBackup(null);setError('');setConfirmed(false);setManualCounters(false);if(!f)return;setBusy(true);try{const raw=await readBackupJson(f);const parsed=parseBackup(raw);const hasCounters=Array.isArray((raw as {counters?:unknown}).counters);if(!hasCounters){for(const t of DOCUMENT_TYPES){const key=t+':'+parsed.company.numberingBaseline.year;parsed.company.numberingBaseline.lastUsed[t]=Math.max(parsed.company.numberingBaseline.lastUsed[t],parsed.counters.find(c=>c.key===key)?.last??0)}}setBackup(parsed);setManualCounters(!hasCounters);}catch(e){setError(String(e))}finally{setBusy(false)}};
  const restore=async()=>{
   if(!backup||!confirmed||busy)return;setBusy(true);setError('');
   try{
