@@ -1,3 +1,4 @@
+import {localDate,validDate} from '../domain/documents.ts';
 import {expenseSummary,validExpense} from '../domain/expenses.ts';
 import type {Expense,ExpensePayment} from '../domain/expenses.ts';
 import type {Repository} from './repository.ts';
@@ -23,11 +24,11 @@ export function parseLedger(input:unknown):Ledger{
  return{version:1,revision:input.revision,suppliers,expenses};
 }
 export function storedLedger(x:unknown):Ledger{return x===undefined?emptyLedger():parseLedger(x)}
-export function applyLedgerCommand(current:Ledger,expectedRevision:number,cmd:LedgerCommand):Ledger{
- const l=parseLedger(current);need(l.revision===expectedRevision,'Registre modifié dans une autre session : actualisez.');need(Number.isSafeInteger(l.revision+1),'Révision épuisée');
+export function applyLedgerCommand(current:Ledger,expectedRevision:number,cmd:LedgerCommand,today=localDate()):Ledger{
+ need(validDate(today),'Date de référence invalide');const l=parseLedger(current);need(l.revision===expectedRevision,'Registre modifié dans une autre session : actualisez.');need(Number.isSafeInteger(l.revision+1),'Révision épuisée');
  if(cmd.kind==='supplier'){need(!l.suppliers.some(s=>s.id===cmd.supplier.id),'Fournisseur déjà enregistré');l.suppliers.push(cmd.supplier)}
- else if(cmd.kind==='expense'){const e=cmd.expense;need(e.status==='RECORDED'&&e.payments.length===0,'Enregistrer les paiements séparément');need(!l.expenses.some(d=>d.id===e.id),'Dépense déjà enregistrée');const s=l.suppliers.find(s=>s.id===e.supplierId);need(!e.supplierId||s,'Fournisseur introuvable');l.expenses.push({...e,supplierName:s?.name??e.supplierName})}
- else if(cmd.kind==='pay'||cmd.kind==='void'){const i=l.expenses.findIndex(e=>e.id===cmd.id);need(i>=0,'Dépense introuvable');const e=l.expenses[i];need(e.status==='RECORDED','Dépense annulée');if(cmd.kind==='void'){need(!e.payments.length,'Une dépense payée exige une régularisation');l.expenses[i]={...e,status:'VOID'}}else l.expenses[i]={...e,payments:[...e.payments,cmd.payment]}}
+ else if(cmd.kind==='expense'){const e=cmd.expense;need(validDate(e.date)&&e.date<=today,'Dépense future interdite');need(e.status==='RECORDED'&&e.payments.length===0,'Enregistrer les paiements séparément');need(!l.expenses.some(d=>d.id===e.id),'Dépense déjà enregistrée');const s=l.suppliers.find(s=>s.id===e.supplierId);need(!e.supplierId||s,'Fournisseur introuvable');l.expenses.push({...e,supplierName:s?.name??e.supplierName})}
+ else if(cmd.kind==='pay'||cmd.kind==='void'){const i=l.expenses.findIndex(e=>e.id===cmd.id);need(i>=0,'Dépense introuvable');const e=l.expenses[i];need(e.status==='RECORDED','Dépense annulée');if(cmd.kind==='void'){need(!e.payments.length,'Une dépense payée exige une régularisation');l.expenses[i]={...e,status:'VOID'}}else{need(validDate(cmd.payment.date)&&cmd.payment.date<=today&&!e.payments.some(p=>p.date>today),'Règlement futur interdit ou historique à régulariser');l.expenses[i]={...e,payments:[...e.payments,cmd.payment]}}}
  else throw Error('Action registre inconnue');
  return parseLedger({...l,revision:l.revision+1});
 }

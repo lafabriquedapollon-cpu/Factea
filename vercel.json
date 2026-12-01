@@ -120,7 +120,8 @@
       "qa/r20-1-editor-polish": false,
       "qa/r21-a-valuation-core": false,
       "qa/r22-contracts": false,
-      "qa/r23-accounting-exports": false
+      "qa/r23-accounting-exports": false,
+      "qa/hardening-h1-finance": false
     }
   },
   "buildCommand": "npm run build:release",
