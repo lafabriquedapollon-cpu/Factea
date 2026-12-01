@@ -1,0 +1,59 @@
+name: Bridge natural phrasing QA (no deploy)
+on:
+  pull_request:
+    branches: [release/r9-history-safe]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  core:
+    if: github.event.repository.private == true && github.head_ref == 'qa/bridge-v1-natural'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:release
+  browser:
+    if: github.event.repository.private == true && github.head_ref == 'qa/bridge-v1-natural'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: |
+          git worktree add --detach "$RUNNER_TEMP/bridge-before" ff3a907d83aa6af18e39faef340ea0d837935548
+          (cd "$RUNNER_TEMP/bridge-before" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:release)
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:release
+      - run: npm install --prefix "$RUNNER_TEMP/bridge-pw" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+      - run: '"$RUNNER_TEMP/bridge-pw/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}'
+      - run: |
+          export PW_PATH="$RUNNER_TEMP/bridge-pw/node_modules/playwright"
+          TEST_DIST="$RUNNER_TEMP/bridge-before/dist" PROOF="$RUNNER_TEMP/bridge-proof/before" node --experimental-strip-types tests/browser-bridge-natural.mjs "${{ matrix.engine }}" before
+          TEST_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/bridge-proof/after" node --experimental-strip-types tests/browser-bridge-natural.mjs "${{ matrix.engine }}" after
+          AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/bridge-proof/regression" node --experimental-strip-types tests/browser-bridge-after.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bridge-natural-${{ matrix.engine }}
+          path: ${{ runner.temp }}/bridge-proof/
+          if-no-files-found: warn
+          retention-days: 14
