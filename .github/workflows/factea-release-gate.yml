@@ -84,6 +84,9 @@ jobs:
       - name: H5A performance baseline synthetic history
         if: matrix.engine != 'core'
         run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/h5a" node tests/browser-hardening-h5a.mjs "${{ matrix.engine }}"
+      - name: H5B populated V10 graph and endurance
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/h5b" node tests/browser-hardening-h5b.mjs "${{ matrix.engine }}"
       - name: Dependency advisory inventory (diagnostic, no automatic fix)
         if: matrix.engine == 'core'
         run: |
