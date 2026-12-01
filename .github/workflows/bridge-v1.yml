@@ -1,4 +1,4 @@
-name: Bridge V1 B2 and BEFORE (no deploy)
+name: Bridge V1 B3 B4 integration (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -21,7 +21,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run build:release
-  before:
+  after:
     if: github.event.repository.private == true && github.head_ref == 'qa/bridge-v1'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -38,19 +38,16 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - run: |
-          git worktree add --detach "$RUNNER_TEMP/bridge-base" 64460e0d906cc6c9237aaee052bed97954d0c932
-          cd "$RUNNER_TEMP/bridge-base"
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run build:release
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:release
       - run: npm install --prefix "$RUNNER_TEMP/bridge-pw" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
       - run: '"$RUNNER_TEMP/bridge-pw/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}'
       - run: |
-          PW_PATH="$RUNNER_TEMP/bridge-pw/node_modules/playwright" BEFORE_DIST="$RUNNER_TEMP/bridge-base/dist" PROOF="$RUNNER_TEMP/bridge-before" BASE_SHA=64460e0d906cc6c9237aaee052bed97954d0c932 node --experimental-strip-types tests/browser-bridge-before.mjs "${{ matrix.engine }}"
+          PW_PATH="$RUNNER_TEMP/bridge-pw/node_modules/playwright" AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/bridge-after" node --experimental-strip-types tests/browser-bridge-after.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: bridge-before-${{ matrix.engine }}
-          path: ${{ runner.temp }}/bridge-before/
+          name: bridge-after-${{ matrix.engine }}
+          path: ${{ runner.temp }}/bridge-after/
           if-no-files-found: warn
           retention-days: 14
