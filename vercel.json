@@ -127,7 +127,8 @@
       "qa/hardening-h4-resilience": false,
       "qa/hardening-h5-performance": false,
       "qa/hardening-h6-preparation": false,
-      "qa/hardening-h6-certification": false
+      "qa/hardening-h6-certification": false,
+      "qa/commercial-c0-hestia": false
     }
   },
   "buildCommand": "npm run build:release",

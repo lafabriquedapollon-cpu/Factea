@@ -1,0 +1,47 @@
+name: C0 HESTIA synthetic commercial proof (no deploy)
+on:
+  pull_request:
+    branches: [release/r9-history-safe]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  scenario:
+    if: github.event.repository.private == true && github.head_ref == 'qa/commercial-c0-hestia'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --prefix "$RUNNER_TEMP/c0-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+      - run: '"$RUNNER_TEMP/c0-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}'
+      - run: |
+          PW_PATH="$RUNNER_TEMP/c0-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/c0-proof" node tests/browser-c0-hestia.mjs "${{ matrix.engine }}"
+          python3 - <<'PY'
+          import zipfile,json,hashlib,os
+          p=os.environ['RUNNER_TEMP']+'/c0-proof/actual.zip'
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              m=json.loads(z.read('manifest.json'))
+              for f in m['files']:
+                  assert hashlib.sha256(z.read(f['name'])).hexdigest()==f['sha256']
+              assert m['counts']['sales']==1 and m['counts']['purchases']==5 and m['counts']['receipts']==2
+          print('C0 independent ZIP PASS')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c0-hestia-${{ matrix.engine }}
+          path: ${{ runner.temp }}/c0-proof/
+          if-no-files-found: warn
+          retention-days: 14
