@@ -1,7 +1,7 @@
 name: FACTEA unified release qualification (no deploy)
 on:
   push:
-    branches: [release/r9-history-safe, qa/hardening-h4-resilience, qa/hardening-h5-performance]
+    branches: [release/r9-history-safe, qa/hardening-h4-resilience, qa/hardening-h5-performance, qa/hardening-h6-certification]
 permissions:
   contents: read
 jobs:
@@ -87,6 +87,36 @@ jobs:
       - name: H5B populated V10 graph and endurance
         if: matrix.engine != 'core'
         run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/h5b" node tests/browser-hardening-h5b.mjs "${{ matrix.engine }}"
+      - name: H6 independent accounting ZIP sample
+        if: matrix.engine == 'core'
+        run: |
+          mkdir -p "$RUNNER_TEMP/factea-r9/proof/h6"
+          R23_BUNDLE_PROOF="$RUNNER_TEMP/factea-r9/proof/h6/sample.zip" node --experimental-strip-types --test tests/r23-accounting-bundle.test.mjs
+          python3 tests/verify-r23-bundle.py "$RUNNER_TEMP/factea-r9/proof/h6/sample.zip"
+          cp dist/precache.json "$RUNNER_TEMP/factea-r9/proof/h6/precache.json"
+      - name: H6 actual costs and stock transaction guards
+        if: matrix.engine != 'core'
+        run: |
+          export PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright"
+          PROOF="$RUNNER_TEMP/factea-r9/proof/h6/costs" node tests/browser-r20-cost-transactions.mjs "${{ matrix.engine }}"
+          PROOF="$RUNNER_TEMP/factea-r9/proof/h6/stock" node tests/browser-r21-stock-value-transactions.mjs "${{ matrix.engine }}"
+      - name: H6 actual accounting snapshot and ZIP
+        if: matrix.engine != 'core'
+        run: |
+          export PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright"
+          PROOF="$RUNNER_TEMP/factea-r9/proof/h6/snapshot" node tests/browser-r23-accounting-snapshot.mjs "${{ matrix.engine }}"
+          AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/factea-r9/proof/h6/accounting" node --experimental-strip-types tests/browser-r23-after.mjs "${{ matrix.engine }}"
+          python3 tests/verify-r23-actual-zip.py "$RUNNER_TEMP/factea-r9/proof/h6/accounting/actual.zip"
+          python3 tests/verify-r23-actual-zip.py "$RUNNER_TEMP/factea-r9/proof/hardening/h2b-release/offline-export.zip"
+      - name: H6 editor and PDF regression
+        if: matrix.engine != 'core'
+        run: PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" PROOF="$RUNNER_TEMP/factea-r9/proof/h6/editor" node --experimental-strip-types tests/browser-r20-1-after.mjs "${{ matrix.engine }}"
+      - name: H6 all 128 module combinations and accounting invariance
+        if: matrix.engine != 'core'
+        run: |
+          PW_PATH="$RUNNER_TEMP/factea-playwright/node_modules/playwright" BEFORE_DIST="$RUNNER_TEMP/r23-old/dist" PROOF="$RUNNER_TEMP/factea-r9/proof/h6/matrix" node --experimental-strip-types tests/browser-r23-module-matrix.mjs "${{ matrix.engine }}"
+          python3 tests/verify-r23-actual-zip.py "$RUNNER_TEMP/factea-r9/proof/h6/matrix/matrix-reference.zip"
+          cp dist/precache.json "$RUNNER_TEMP/factea-r9/proof/h6/precache.json"
       - name: Dependency advisory inventory (diagnostic, no automatic fix)
         if: matrix.engine == 'core'
         run: |
@@ -98,6 +128,10 @@ jobs:
           printf '%s\n' "$code" > "$RUNNER_TEMP/factea-r9/proof/security/npm-audit-exit.txt"
           npm ls --all --json > "$RUNNER_TEMP/factea-r9/proof/security/npm-tree.json"
           node scripts/verify-vendor.mjs
+      - name: H6 fail closed on unavailable npm advisory report or high-critical findings
+        if: matrix.engine == 'core'
+        run: |
+          node -e 'const fs=require("fs"),p=process.argv[1],a=JSON.parse(fs.readFileSync(p+"/npm-audit.json")),v=a.metadata?.vulnerabilities;if(a.error||!v||!Number.isSafeInteger(v.total)||!Number.isSafeInteger(v.high)||!Number.isSafeInteger(v.critical)||v.high+v.critical>0)throw Error("Advisory report unavailable or serious findings");console.log("H6_NPM_AUDIT",v)' "$RUNNER_TEMP/factea-r9/proof/security"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

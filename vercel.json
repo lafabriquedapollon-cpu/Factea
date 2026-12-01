@@ -125,7 +125,9 @@
       "qa/hardening-h2-concurrency": false,
       "qa/hardening-h3-gate": false,
       "qa/hardening-h4-resilience": false,
-      "qa/hardening-h5-performance": false
+      "qa/hardening-h5-performance": false,
+      "qa/hardening-h6-preparation": false,
+      "qa/hardening-h6-certification": false
     }
   },
   "buildCommand": "npm run build:release",
