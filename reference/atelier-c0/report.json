@@ -1,0 +1,141 @@
+{
+  "pass": true,
+  "syntheticOnly": true,
+  "quote": {
+    "revenueCents": 1800000,
+    "confirmedCostCents": 0,
+    "estimatedCostCents": 1460000,
+    "documentCount": 1,
+    "completeCount": 1,
+    "confirmedCount": 0,
+    "unknownCount": 0,
+    "partialCount": 0,
+    "estimateCount": 1,
+    "knownRevenueCents": 1800000,
+    "projectedMarginCents": 340000,
+    "confirmedMarginCents": null,
+    "projectedRateBps": 1889,
+    "confirmedRateBps": null,
+    "projectedMarkupBps": 2329,
+    "confirmedMarkupBps": null
+  },
+  "actual": {
+    "revenueCents": 1800000,
+    "confirmedCostCents": 1500000,
+    "estimatedCostCents": 0,
+    "documentCount": 1,
+    "completeCount": 1,
+    "confirmedCount": 1,
+    "unknownCount": 0,
+    "partialCount": 0,
+    "estimateCount": 0,
+    "knownRevenueCents": 1800000,
+    "projectedMarginCents": 300000,
+    "confirmedMarginCents": 300000,
+    "projectedRateBps": 1667,
+    "confirmedRateBps": 1667,
+    "projectedMarkupBps": 2000,
+    "confirmedMarkupBps": 2000
+  },
+  "consolidated": {
+    "revenueCents": 1800000,
+    "confirmedCostCents": 1500000,
+    "estimatedCostCents": 0,
+    "documentCount": 1,
+    "completeCount": 1,
+    "confirmedCount": 1,
+    "unknownCount": 0,
+    "partialCount": 0,
+    "estimateCount": 0,
+    "knownRevenueCents": 1800000,
+    "projectedMarginCents": 300000,
+    "confirmedMarginCents": 300000,
+    "projectedRateBps": 1667,
+    "confirmedRateBps": 1667,
+    "projectedMarkupBps": 2000,
+    "confirmedMarkupBps": 2000
+  },
+  "priceFloorCents": 1946667,
+  "varianceCents": 40000,
+  "payments": [
+    6000,
+    15600
+  ],
+  "writes": 22,
+  "pdfBytes": 2842,
+  "zipBytes": 5921,
+  "accounting": {
+    "schema": 1,
+    "kind": "FACTEA_ACCOUNTING_TRANSFER",
+    "currency": "MAD",
+    "basis": "CURRENT_RECORDED_STATE",
+    "from": "2026-12-01",
+    "to": "2026-12-01",
+    "referenceDate": "2026-12-01",
+    "currentCompany": {
+      "name": "ATELIER FICTIF",
+      "ice": "",
+      "ifNumber": ""
+    },
+    "ledgerPresent": true,
+    "counts": {
+      "sales": 1,
+      "purchases": 5,
+      "receipts": 2,
+      "disbursements": 0,
+      "issues": 0,
+      "unknownHistoricalIssuer": 0
+    },
+    "totalsCents": {
+      "salesHTCents": 1800000,
+      "salesVATCents": 360000,
+      "salesTTCCents": 2160000,
+      "purchasesHTCents": 1500000,
+      "purchasesTTCCents": 1500000,
+      "receiptsCents": 2160000,
+      "disbursementsCents": 0,
+      "unknownPurchaseHTCount": 0
+    },
+    "files": [
+      {
+        "name": "01_ventes.csv",
+        "bytes": 394,
+        "sha256": "df2b856a9aa4ebbf042968870dc60c2f52ebcea046c5b8cf59550efcb0ed3b5d"
+      },
+      {
+        "name": "02_depenses.csv",
+        "bytes": 565,
+        "sha256": "09a75c9dc02f5e41f2b6c11051d2f108883a6a36027a3b98e63ae39acd14838f"
+      },
+      {
+        "name": "03_encaissements.csv",
+        "bytes": 549,
+        "sha256": "74d05d0d14b913091a68634cfb1e5840d192b4398054e77ca2a5690bb1502976"
+      },
+      {
+        "name": "04_decaissements.csv",
+        "bytes": 101,
+        "sha256": "48dc83d91b80a6a8109327eaf352226515ef9b31bc24c41f5acbb276068b3c7d"
+      },
+      {
+        "name": "05_points_a_verifier.csv",
+        "bytes": 82,
+        "sha256": "1d3eb9dab199bf4aedfb748400fbc4441a5710e3b4e911b74b6b9fd8d3e25eea"
+      },
+      {
+        "name": "LIRE_MOI.txt",
+        "bytes": 1788,
+        "sha256": "2599ae6f8eaf165abe15a57dea17f56e9726634c0d64c2c69d0fe3994411d12a"
+      }
+    ]
+  },
+  "elapsedMs": 310,
+  "limitations": [
+    "domain/API recipe, not timed manual UI",
+    "cost calculation input and allocations manual",
+    "WhatsApp text link generated only, no transmission",
+    "no BOM or automatic cost estimate"
+  ],
+  "errors": [],
+  "external": []
+}
