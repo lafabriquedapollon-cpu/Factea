@@ -128,7 +128,8 @@
       "qa/hardening-h5-performance": false,
       "qa/hardening-h6-preparation": false,
       "qa/hardening-h6-certification": false,
-      "qa/bridge-v1": false
+      "qa/bridge-v1": false,
+      "qa/bridge-v1-natural": false
     }
   },
   "buildCommand": "npm run build:release",
