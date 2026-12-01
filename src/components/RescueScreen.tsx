@@ -1,6 +1,7 @@
+import {backupJsonBlob} from '../data/backupFile.ts';
 import {useState,useRef} from 'react';
 import {readRescueBackup} from '../data/rescue.ts';
-import {encryptBackup,decryptBackup,MAX_BACKUP_BYTES} from '../data/encryptedBackup.ts';
+import {encryptBackup,decryptBackup} from '../data/encryptedBackup.ts';
 import {BackupBusinessSummary} from './BackupBusinessSummary.tsx';
 import type {Backup} from '../data/backup.ts';
 function download(blob:Blob,ext:string){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='FACTEA-secours-'+new Date().toISOString().slice(0,10)+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -11,7 +12,7 @@ export function RescueScreen(){
  const run=async(kind:'read'|'json'|'encrypted')=>{if(lock.current||!confirmed)return;lock.current=true;setBusy(true);setError('');setNotice('');const a=secret.current?.value??'',b=repeat.current?.value??'';clear();try{
   if(kind==='encrypted'&&a!==b)throw Error('Les phrases secrètes ne correspondent pas.');
   const fresh=await readRescueBackup();setSnapshot(fresh);
-  if(kind==='json'){const json=JSON.stringify(fresh.backup,null,2);if(new TextEncoder().encode(json).length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');download(new Blob([json],{type:'application/json'}),'.json')}
+  if(kind==='json'){download(backupJsonBlob(fresh.backup),'.json')}
   if(kind==='encrypted'){const bytes=await encryptBackup(fresh.backup,a);await decryptBackup(bytes,a);download(new Blob([bytes],{type:'application/octet-stream'}),'.factea')}
   if(kind!=='read')setNotice('Export demandé. Vérifiez le fichier téléchargé et conservez-le séparément.');
  }catch(e){setSnapshot(null);setError(e instanceof Error?e.message:String(e))}finally{lock.current=false;setBusy(false)}};

@@ -5,7 +5,7 @@ import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {BUSINESS_KEY} from './businessState.ts';
 import {LEDGER_KEY} from './expenseLedger.ts';
 
-import{parseBackup}from './backup.ts';
+import{parseBackup,assertFinancialAdmission}from './backup.ts';
 import type{Backup}from './backup.ts';
 import{Repository}from './repository.ts';
 export const RELEASE=import.meta.env.MODE==='release';
@@ -15,7 +15,7 @@ export const releaseRepo=new Repository(RELEASE_DB);
 export async function releaseReady(repo=releaseRepo){return (await repo.get<number>('settings',READY_KEY))===1}
 /** Initialize a separate database exactly once. All five stores plus the ready marker commit together. */
 export async function initializeRelease(input:unknown,repo=releaseRepo){
- const b=parseBackup(input);
+ const b=parseBackup(input);assertFinancialAdmission(b.documents);
  await repo.transaction<void>(['documents','settings','clients','catalog','counters'],'readwrite',(tx,set,fail)=>{
   const names=['documents','settings','clients','catalog','counters'] as const;
   let pending=names.length,occupied=false;

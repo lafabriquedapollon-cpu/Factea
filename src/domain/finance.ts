@@ -17,3 +17,14 @@ export function unitHTFromTTC(ttc:number,vat:number){return Math.round((roundMon
 export function unitTTCFromHT(ht:number,vat:number){return roundMoney(validPrice(ht)*(1+validVat(vat)/100))}
 export const htAtNewVatKeepingTTC=(ht:number,oldVat:number,newVat:number)=>unitHTFromTTC(unitTTCFromHT(ht,oldVat),newVat);
 
+
+/** Admission guard: preserve canonical rounding, reject unsafe monetary totals. */
+export function safeMoneyCents(n:number):number{
+ const c=Math.round(n*100);if(!Number.isFinite(n)||n<0||!Number.isSafeInteger(c))throw Error('Montant hors limites monétaires sûres');return c;
+}
+export function safeCalculatedTotals(doc:{lines:readonly FinancialLine[];globalDiscountPercent:number}){
+ for(const l of doc.lines){safeMoneyCents(lineGross(l));safeMoneyCents(lineNet(l))}
+ const t=calculate(doc);for(const x of Object.values(t))safeMoneyCents(x);
+ if(safeMoneyCents(t.totalHT)+safeMoneyCents(t.totalVAT)!==safeMoneyCents(t.totalTTC))throw Error('Totaux monétaires incohérents');
+ return t;
+}

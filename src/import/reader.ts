@@ -13,18 +13,38 @@ function generatedText(items:any[],pageIndex:number,state:GeneratedState):string
  positions.sort((a,b)=>Math.abs(b.y-a.y)>2?b.y-a.y:a.x-b.x);const rows:(typeof positions)[]=[];
  for(const item of positions){const row=rows.find(r=>Math.abs(r[0].y-item.y)<=2);if(row)row.push(item);else rows.push([item])}
  const merge=(r:typeof positions)=>{let t='',end=0;for(const x of r){if(t&&!/\s$/.test(t)&&!/^\s/.test(x.text)&&x.x-end>.7)t+=' ';t+=x.text;end=x.x+x.width}return t.trim()};
- let table=false,footer=false;const out=state.out;
+ let table=false,footer=false;let columns:{label:string;right:number}[]=[],leftLimit=0;const out=state.out;
  for(const r0 of rows){const r=r0.sort((a,b)=>a.x-b.x),first=r[0].text.trim(),low=r[0].y<160;
  if(low&&r.length===1&&/^Coordonnées\s*:/i.test(first)){footer=true;continue}
  if(footer&&low&&r.length===1)continue;
  if(low&&r.length===1&&/^Page \d+ \/ \d+$/.test(first))continue;
  if(pageIndex>1&&r[0].y>(297-24)*72/25.4&&r.length<=2)continue;
  if(/^(Client|Objet)\s*:$/i.test(first)){table=false;state.previous=-1;out.push(first+' '+merge(r.slice(1)));continue}
- if(/^DÉSIGNATION$/i.test(first)&&r.some(x=>/^PU HT$/i.test(x.text.trim()))){table=true;out.push(r.map(x=>x.text.trim()).join('\t'));continue}
+ if(/^DÉSIGNATION$/i.test(first)&&r.some(x=>/^PU HT$/i.test(x.text.trim()))){
+ const labels=r.map(x=>x.text.trim().toUpperCase()),expected=['DÉSIGNATION','UNITÉ','QTÉ','PU HT',...(labels.includes('TVA %')?['TVA %']:[]),...(labels.includes('REMISE %')?['REMISE %']:[]),'TOTAL HT'];
+ if(JSON.stringify(labels)===JSON.stringify(expected)){
+  table=true;columns=r.slice(1).map((x,i)=>({label:expected[i+1],right:x.x+x.width}));
+  const freed=14*(Number(!labels.includes('TVA %'))+Number(!labels.includes('REMISE %')));
+  leftLimit=(80+freed)*72/25.4;
+  out.push(r.map(x=>x.text.trim()).join('\t'));continue;
+ }
+ table=false;state.previous=-1;out.push(r.map(x=>x.text.trim()).join('\t'));out.push('STRUCTURE PDF AMBIGUË');continue
+ }
  if(table&&(/^(Total|Remise globale|Le client|Page\s)/i.test(first))){table=false;state.previous=-1}
- if(table){const left=r.filter(x=>x.x<80*72/25.4),rest=r.filter(x=>x.x>=80*72/25.4);
- if(left.length&&rest.length===6){out.push([merge(left),...rest.map(x=>x.text.trim())].join('\t'));state.previous=out.length-1;continue}
+ if(table){const left=r.filter(x=>x.x<leftLimit),rest=r.filter(x=>x.x>=leftLimit);
  if(left.length&&rest.length===0&&state.previous>=0){const cells=out[state.previous].split('\t');cells[0]+=' '+merge(left);out[state.previous]=cells.join('\t');continue}
+ if(left.length&&rest.length){
+  const values=columns.map(()=>[] as typeof positions);let ambiguous=false;
+  for(const cell of rest){const matches=columns.map((c,i)=>({i,delta:Math.abs(cell.x+cell.width-c.right)})).filter(c=>c.delta<=3);
+   if(matches.length!==1){ambiguous=true;break}values[matches[0].i].push(cell)}
+  // V1 generator omits zero VAT/discount cells when their column exists. Never infer required cells.
+  const cells=values.map((v,i)=>v.length===1?v[0].text.trim():!v.length&&['TVA %','REMISE %'].includes(columns[i].label)?'0':'');
+  if(!ambiguous&&values.every(v=>v.length<=1)&&cells.every(Boolean)){
+   out.push([merge(left),...cells].join('\t'));state.previous=out.length-1;continue
+  }
+ }
+ // Do not discard an ambiguous line or attach its continuation to another article.
+ state.previous=-1;out.push('STRUCTURE PDF AMBIGUË');continue
  }
  out.push(r.map(x=>x.text.trim()).join('\t'));
  }return out.join('\n');
