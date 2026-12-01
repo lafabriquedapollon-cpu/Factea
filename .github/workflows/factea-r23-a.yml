@@ -1,0 +1,82 @@
+name: FACTEA R23 E final accounting release certification (no deploy)
+on:
+  push:
+    branches: [qa/r23-accounting-exports]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: R23 core and full regression
+        run: |
+          mkdir -p "$RUNNER_TEMP/r23-a"
+          set -o pipefail
+          R23_BUNDLE_PROOF="$RUNNER_TEMP/r23-a/sample.zip" npm test | tee "$RUNNER_TEMP/r23-a/tests.log"
+          python3 tests/verify-r23-bundle.py "$RUNNER_TEMP/r23-a/sample.zip" | tee "$RUNNER_TEMP/r23-a/zip.log"
+          node src/import/parser-safety-v3.test.mjs | tee "$RUNNER_TEMP/r23-a/parser.log"
+          npm run build:release
+          cp dist/precache.json "$RUNNER_TEMP/r23-a/precache.json"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/r23-a/sw.json"
+          node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/r23-accounting-exports"]!==false)throw Error("unsafe QA")'
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: R23 B actual read-only IndexedDB snapshot
+        run: PROOF="$RUNNER_TEMP/r23-a/snapshot" node tests/browser-r23-accounting-snapshot.mjs "${{ matrix.engine }}"
+      - name: Checkout exact R22 reference
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9f73ab1e30b674cb71f42bb78aa77a98edbbe5b4
+          path: r22-reference
+          persist-credentials: false
+      - name: Build exact R22 reference
+        working-directory: r22-reference
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:release
+      - name: D BEFORE exact R22 runtime
+        run: BEFORE_DIST="$GITHUB_WORKSPACE/r22-reference/dist" PROOF="$RUNNER_TEMP/r23-a/before" node --experimental-strip-types tests/browser-r23-before.mjs "${{ matrix.engine }}"
+      - name: D AFTER and actual ZIP download
+        run: |
+          AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/r23-a/after" node --experimental-strip-types tests/browser-r23-after.mjs "${{ matrix.engine }}"
+          python3 tests/verify-r23-actual-zip.py "$RUNNER_TEMP/r23-a/after/actual.zip"
+      - name: Rescue build and preserve normal build
+        run: |
+          mv dist "$RUNNER_TEMP/r23-normal"
+          npm run build:rescue
+          mv dist "$RUNNER_TEMP/r23-rescue"
+          mv "$RUNNER_TEMP/r23-normal" dist
+      - name: R22 V10 and transaction regression
+        run: PROOF="$RUNNER_TEMP/r23-a/contracts" node --experimental-strip-types tests/browser-r22-contract-v10.mjs "${{ matrix.engine }}"
+      - name: R20.1 editor and PDF regression
+        run: PROOF="$RUNNER_TEMP/r23-a/editor" node --experimental-strip-types tests/browser-r20-1-after.mjs "${{ matrix.engine }}"
+      - name: E actual R22 service worker upgrade, offline export, V10 rescue
+        run: |
+          OLD_RELEASE_DIST="$GITHUB_WORKSPACE/r22-reference/dist" RESCUE_DIST="$RUNNER_TEMP/r23-rescue" UPGRADE_PROOF="$RUNNER_TEMP/r23-a/release" node --experimental-strip-types tests/browser-r23-release.mjs "${{ matrix.engine }}"
+          python3 tests/verify-r23-actual-zip.py "$RUNNER_TEMP/r23-a/release/offline-export.zip"
+      - name: E all 128 module combinations, invariant export
+        run: |
+          BEFORE_DIST="$GITHUB_WORKSPACE/r22-reference/dist" PROOF="$RUNNER_TEMP/r23-a/matrix" node --experimental-strip-types tests/browser-r23-module-matrix.mjs "${{ matrix.engine }}"
+          python3 tests/verify-r23-actual-zip.py "$RUNNER_TEMP/r23-a/matrix/matrix-reference.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r23-e-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/r23-a/
+          retention-days: 30
