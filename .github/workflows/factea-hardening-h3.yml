@@ -1,0 +1,57 @@
+name: FACTEA H3 legacy gate reconciliation (no deploy)
+on:
+  push:
+    branches: [qa/hardening-h3-gate]
+permissions:
+  contents: read
+jobs:
+  release:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [core, chrome, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Browser setup
+        if: matrix.engine != 'core'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps chromium webkit
+          echo "FACTEA_CHROMIUM=$(node -e 'console.log(require(process.argv[1]).chromium.executablePath())' "$RUNNER_TEMP/factea-playwright/node_modules/playwright")" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: H3A actual multipage roundtrip (both engines)
+        if: matrix.engine != 'core'
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          PROOF: ${{ runner.temp }}/factea-r9/proof/h3a
+        run: node tests/browser-hardening-h3a.mjs "${{ matrix.engine }}"
+      - name: Existing regression suite
+        if: always() && !cancelled()
+        run: python3 scripts/run-r9-ci.py --workspace "$RUNNER_TEMP/factea-r9" --playwright "$RUNNER_TEMP/factea-playwright/node_modules/playwright" --chromium "${FACTEA_CHROMIUM:-/usr/bin/chromium}" --engine "${{ matrix.engine }}"
+      - name: Release build and manifest
+        run: |
+          npm run build:release
+          node -e 'const fs=require("fs"),assert=require("node:assert/strict");assert.equal(JSON.parse(fs.readFileSync("dist/manifest.webmanifest")).name,"FACTEA");assert(fs.readFileSync("dist/index.html","utf8").includes("<title>FACTEA</title>"))'
+      - name: Release mode migration tests
+        if: matrix.engine != 'core'
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          RELEASE_PROOF: ${{ runner.temp }}/factea-r9/proof/release
+        run: node tests/browser-release-gate.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: release-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/factea-r9/proof/
+          if-no-files-found: warn
+          retention-days: 14
