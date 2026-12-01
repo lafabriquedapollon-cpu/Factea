@@ -1,0 +1,49 @@
+name: FACTEA Hardening H2A reviewed record concurrency (no deploy)
+on:
+  push:
+    branches: [qa/hardening-h2-concurrency]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: H1A core and all existing units
+        run: |
+          mkdir -p "$RUNNER_TEMP/h1"
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/h1/tests.log"
+          npm run build:release
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/h1/sw.json"
+      - name: Browser setup
+        run: |
+          echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: H1A atomic write and recovery guards
+        run: PROOF="$RUNNER_TEMP/h1/transaction" node tests/browser-hardening-h1a.mjs "${{ matrix.engine }}"
+      - name: H1B actual financial screens and PDF
+        run: AFTER_DIST="$GITHUB_WORKSPACE/dist" PROOF="$RUNNER_TEMP/h1/after" node --experimental-strip-types tests/browser-hardening-h1b-after.mjs "${{ matrix.engine }}"
+      - name: H2A real two-page CAS transactions
+        run: PROOF="$RUNNER_TEMP/h1/h2a" node tests/browser-hardening-h2a.mjs "${{ matrix.engine }}"
+      - name: R22 contractual graph regression
+        run: PROOF="$RUNNER_TEMP/h1/contracts" node tests/browser-r22-contract-v10.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: h2a-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/h1/
+          retention-days: 30

@@ -121,7 +121,8 @@
       "qa/r21-a-valuation-core": false,
       "qa/r22-contracts": false,
       "qa/r23-accounting-exports": false,
-      "qa/hardening-h1-finance": false
+      "qa/hardening-h1-finance": false,
+      "qa/hardening-h2-concurrency": false
     }
   },
   "buildCommand": "npm run build:release",
