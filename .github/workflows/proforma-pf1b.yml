@@ -1,0 +1,38 @@
+name: FACTEA PF1-B isolated IndexedDB and conversion qualification
+on:
+  pull_request:
+    branches: [release/r9-history-safe]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event.repository.private == true && github.head_ref == 'qa/proforma-pf1-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Actual browser and scratch candidate
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+        run: node labs/proforma-pf1/browser.mjs "${{ matrix.engine }}"
+      - name: Read evidence and verify product tree unchanged
+        if: always() && !cancelled()
+        run: |
+          if test -f pf1b-${{ matrix.engine }}.json; then cat pf1b-${{ matrix.engine }}.json; sha256sum pf1b-${{ matrix.engine }}.json; fi
+          git diff --exit-code cdc6c1541a6034c6d413e62aa82af35e7b5563c5 -- src

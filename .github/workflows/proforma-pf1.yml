@@ -2,7 +2,7 @@ name: FACTEA PF1 isolated proforma feasibility (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
-    types: [opened, synchronize, reopened]
+    types: [opened]
 permissions:
   contents: read
 jobs:
