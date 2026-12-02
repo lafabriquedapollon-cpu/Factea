@@ -1,4 +1,4 @@
-name: FACTEA Parser360 P0c semantic label feasibility (no deploy)
+name: FACTEA Parser360 P0c deskew feasibility (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
@@ -22,6 +22,7 @@ jobs:
           PROOF="$RUNNER_TEMP/parser360/baseline.json" node --experimental-strip-types labs/parser360/baseline.mjs
           node src/import/parser-safety-v3.test.mjs
           node --experimental-strip-types labs/parser360/semantic-holdout.mjs
+          node labs/parser360/deskew.test.mjs
           sha256sum "$RUNNER_TEMP/parser360/baseline.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
