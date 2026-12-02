@@ -1,4 +1,4 @@
-name: FACTEA PF2-B2a migration fence and regression (no deploy)
+name: FACTEA PF2-B2b activated persistence and regression (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]

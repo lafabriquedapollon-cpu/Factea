@@ -1,7 +1,7 @@
 import type {MarkRange} from "./richText.ts";
 export const DOCUMENT_TYPES = ['DEVIS','FACTURE','BL','BC'] as const;
 export type LegacyDocumentType = typeof DOCUMENT_TYPES[number];
-/** PF2-A: typed domain, not yet registered for storage or UI. */
+/** Storage supports five types; legacy UI registry remains four until PF3. */
 export const ALL_DOCUMENT_TYPES = [...DOCUMENT_TYPES,'PROFORMA'] as const;
 export type DocumentType = typeof ALL_DOCUMENT_TYPES[number];
 export type ProformaAdvance={kind:'FIXED';value:number}|{kind:'PERCENT';value:number}; // cents / basis points

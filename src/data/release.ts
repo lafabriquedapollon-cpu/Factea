@@ -5,6 +5,7 @@ import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {BUSINESS_KEY} from './businessState.ts';
 import {LEDGER_KEY} from './expenseLedger.ts';
 
+import {proformaCompany} from '../domain/proforma.ts';
 import{parseBackup,assertFinancialAdmission,assertBackupWriteEnabled}from './backup.ts';
 import type{Backup}from './backup.ts';
 import{Repository}from './repository.ts';
@@ -27,7 +28,7 @@ export async function initializeRelease(input:unknown,repo=releaseRepo){
     try{
      if(occupied)throw Error('Base de destination non vide : reprise refusée, aucun écrasement.');
      for(const n of ['documents','clients','catalog','counters']as const)for(const x of b[n])tx.objectStore(n).add(x);
-     tx.objectStore('settings').add(b.company,'company');
+     tx.objectStore('settings').add(proformaCompany(b.company,b.documents),'company');
      if(b.ledger!==undefined)tx.objectStore('settings').add(b.ledger,LEDGER_KEY);if(b.business!==undefined)tx.objectStore('settings').add(b.business,BUSINESS_KEY);
      if(b.modules!==undefined)tx.objectStore('settings').add(b.modules,MODULE_SETTINGS_KEY);if(b.projects!==undefined)tx.objectStore('settings').add(b.projects,PROJECTS_KEY);if(b.costs!==undefined)tx.objectStore('settings').add(b.costs,COSTS_KEY);if(b.contracts!==undefined)tx.objectStore('settings').add(b.contracts,CONTRACTS_KEY);
      tx.objectStore('settings').add(1,READY_KEY);
