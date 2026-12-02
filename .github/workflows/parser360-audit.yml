@@ -1,32 +1,22 @@
-name: FACTEA Parser360 P0c guided grid native feasibility (no deploy)
+name: FACTEA Parser360 P0c guided review contract (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
 permissions:
   contents: read
 jobs:
-  guided-grid:
+  guided-review:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Install native OCR and geometry dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3-opencv python3-numpy tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng
-          tesseract --version
-          /usr/bin/python3 -c 'import cv2,numpy; print(cv2.__version__,numpy.__version__)'
-      - name: Guided grid synthetic native qualification
-        env:
-          OMP_THREAD_LIMIT: '2'
-          GRID_PROOF: ${{ runner.temp }}/guided-grid.json
-        run: /usr/bin/python3 labs/parser360/guided_grid_test.py
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          name: parser360-guided-grid-native
-          path: ${{ runner.temp }}/guided-grid.json
-          retention-days: 30
+          node-version: '22.16.0'
+      - name: Verify guided review with actual finance and draft constructor
+        run: |
+          node --experimental-strip-types labs/parser360/guided-review.test.mjs
+          node src/import/parser-safety-v3.test.mjs
