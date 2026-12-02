@@ -1,4 +1,4 @@
-name: FACTEA Parser360 P0b actual reader benchmark (no deploy)
+name: FACTEA Parser360 P0b2 message baseline and audio corpus (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
@@ -65,4 +65,34 @@ jobs:
           path: |
             ${{ runner.temp }}/parser360-reader/
             ${{ runner.temp }}/corpus/manifest.json
+          retention-days: 30
+
+  message-audio:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Benchmark unchanged Bridge transcript extraction
+        env:
+          PROOF: ${{ runner.temp }}/p360-messages
+        run: node --experimental-strip-types labs/parser360/messages.mjs
+      - name: Generate synthetic French speech without remote speech API
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends espeak-ng
+          espeak-ng --version
+          python3 labs/parser360/audio-baseline.py "$RUNNER_TEMP/p360-audio"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: parser360-messages-audio
+          path: |
+            ${{ runner.temp }}/p360-messages/
+            ${{ runner.temp }}/p360-audio/
           retention-days: 30
