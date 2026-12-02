@@ -1,0 +1,11 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import{createRequire}from'node:module';import{preview}from'vite';
+const {chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH),out=process.env.DEVICE_OUT,proof=process.env.PROOF;assert(out&&proof);fs.mkdirSync(proof,{recursive:true});
+const s=await preview({configFile:false,build:{outDir:out},preview:{host:'127.0.0.1',port:18769,strictPort:true}}),origin='http://127.0.0.1:18769';
+try{for(const [name,engine]of Object.entries({chromium,webkit})){const browser=await engine.launch();try{
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'}),external=[],errors=[],failed=[];
+ await ctx.route('**/*',r=>{const url=r.request().url();if(url.startsWith(origin+'/')||/^(data:|blob:)/.test(url))return r.continue();external.push(url);return r.abort()});
+ const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>failed.push({url:r.url(),reason:r.failure()?.errorText}));
+ await page.goto(origin+'/');await page.getByRole('button',{name:'Lancer les vérifications'}).click();await page.waitForFunction(()=>!!window.deviceProof,{},{timeout:180000});
+ const report=await page.evaluate(()=>window.deviceProof);await page.getByRole('button',{name:'Analyser le message'}).click();const proposal=JSON.parse(await page.locator('#proposal').textContent());assert.equal(proposal.status,'CONFIRMATION_REQUIRED');assert.equal(proposal.lines.length,2);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ const observed={...report,engine:name,external,errors,failed};fs.writeFileSync(proof+'/'+name+'.json',JSON.stringify(observed,null,2));await page.screenshot({path:proof+'/'+name+'.png',fullPage:true});console.log('P360_DEVICE_SMOKE',JSON.stringify({engine:name,passed:report.passed,total:report.total,qualified:report.qualified,external,errors,failed}));assert(report.qualified,JSON.stringify(report));assert.deepEqual(external,[]);assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
+ }finally{await browser.close()}}}finally{await new Promise((resolve,reject)=>s.httpServer.close(e=>e?reject(e):resolve()))}
