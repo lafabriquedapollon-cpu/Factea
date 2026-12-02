@@ -1,6 +1,8 @@
-import {RELEASE_DB} from '../src/data/release.ts';
-import {DB_VERSION} from '../src/data/repository.ts';
 import fs from 'node:fs';import path from 'node:path';import http from 'node:http';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {defaultCompany,newDocument,localDate} from '../src/domain/documents.ts';import {parseBackup} from '../src/data/backup.ts';
+const releaseSource=fs.readFileSync('src/data/release.ts','utf8'),repositorySource=fs.readFileSync('src/data/repository.ts','utf8');
+const RELEASE_DB=releaseSource.match(/export\s+const\s+RELEASE_DB\s*=\s*['"]([^'"]+)['"]/)?.[1];
+const DB_VERSION=Number(repositorySource.match(/export\s+const\s+DB_VERSION\s*=\s*(\d+)/)?.[1]);
+assert.equal(RELEASE_DB,'facture-pwa-production-r9');assert.equal(DB_VERSION,10);
 const engine=process.argv[2],out=process.env.PROOF;fs.mkdirSync(out,{recursive:true});const {chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH);
 const headers=Object.fromEntries(JSON.parse(fs.readFileSync('vercel.json')).headers[0].headers.map(h=>[h.key,h.value]));const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.wasm':'application/wasm','.gz':'application/gzip'};
 let root=path.resolve(process.env.BEFORE_DIST),originUnavailable=false,blockedRequests=0;const server=http.createServer((req,res)=>{if(originUnavailable){blockedRequests++;return res.writeHead(503,{'Cache-Control':'no-store'}).end('Origin unavailable for offline qualification')}const u=new URL(req.url,'http://localhost'),f=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();res.writeHead(200,{...headers,'Content-Type':mime[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(f))});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await(engine==='webkit'?webkit:chromium).launch(),errors=[],geometry=[];
@@ -8,7 +10,7 @@ const today=localDate(),year=Number(today.slice(0,4)),c={...defaultCompany(year)
 const fixture5=parseBackup({...fixture,version:5,business:{version:1,profile:{version:1,revision:2,activity:'MIXED',activityDetail:'Tapisserie',stockEnabled:true,classifications:[{articleId:'a1',kind:'PRODUCT_TRACKED'}]},stock:{version:1,revision:2,movements:[{id:'m1',articleId:'a1',designation:'Gants',unit:'Boîte',date:today,kind:'OPENING',quantityMilli:10500,reason:'Inventaire',reversesId:''},{id:'m2',articleId:'a1',designation:'Gants',unit:'Boîte',date:today,kind:'OUT',quantityMilli:2250,reason:'Sortie test',reversesId:''}]}}});
 
 const off=parseBackup({...fixture5,business:{...fixture5.business,profile:{...fixture5.business.profile,stockEnabled:false}}});
-const dimensions=[[390,844],[430,844],[768,1024],[1024,768],[1280,800],[1440,900],[1920,1080]];
+const dimensions=process.env.DESKTOP_SMOKE==='1'?[[1024,768]]:[[390,844],[430,844],[768,1024],[1024,768],[1280,800],[1440,900],[1920,1080]];
 const report={baseline:process.env.SOURCE,engine,dimensions,observations:[],errors:[],externalRequests:[],scope:'synthetic legacy V5 fixture; browser geometry only; not a production release qualification'};
 const btn=(p,n)=>p.getByRole('button',{name:n,exact:true});
 const view=(p,n)=>p.locator('.app-shell.view-'+n);
@@ -58,4 +60,4 @@ try{
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2))}
 console.log(JSON.stringify({engine,source:report.baseline,observations:report.observations.length,overflow:report.observations.filter(x=>x.overflow).map(x=>[x.dim,x.label]),errors:report.errors,external:report.externalRequests.length}));
-if(report.errors.length||report.externalRequests.length||report.observations.length!==105)process.exitCode=1;
+if(report.errors.length||report.externalRequests.length||report.observations.length!==dimensions.length*15)process.exitCode=1;

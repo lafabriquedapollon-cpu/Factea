@@ -61,6 +61,8 @@ jobs:
           mkdir -p "$PROOF"
           cp dist/precache.json "$PROOF/precache.json"
           node --check tests/browser-desktop-before.mjs
+          mkdir -p "$PROOF/smoke"
+          DESKTOP_SMOKE=1 PROOF="$PROOF/smoke" node --experimental-strip-types tests/browser-desktop-before.mjs "$ENGINE"
           node --experimental-strip-types tests/browser-desktop-before.mjs "$ENGINE"
       - name: Upload evidence even on failure
         if: always()
