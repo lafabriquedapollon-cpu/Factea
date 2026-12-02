@@ -9,7 +9,7 @@ export function validateProformaTerms(d:Pick<CommercialDocument,'type'|'lines'|'
  const raw:unknown=d.proformaTerms;if(raw===undefined)return;
  if(d.type!=='PROFORMA'||!record(raw)||Object.keys(raw).some(k=>!['remark','delay','validity','advance'].includes(k)))throw Error('Conditions proforma invalides');
  for(const [key,max] of Object.entries(PROFORMA_LIMITS)){if(own(raw,key)&&(typeof raw[key]!=='string'||(raw[key] as string).length>max))throw Error('Conditions proforma invalides : '+key)}
- if(own(raw,'advance')){const a=raw.advance;if(!record(a)||Object.keys(a).length!==2||!own(a,'kind')||!own(a,'value')||!safeInt(a.value)||!['FIXED','PERCENT'].includes(String(a.kind)))throw Error('Avance invalide');const total=safeMoneyCents(safeCalculatedTotals(d).totalTTC);if(a.value>(a.kind==='FIXED'?total:10000))throw Error('Avance supérieure au plafond')}
+ if(own(raw,'advance')){const a=raw.advance;if(!record(a)||Object.keys(a).length!==2||!own(a,'kind')||!own(a,'value')||!safeInt(a.value)||(a.kind!=='FIXED'&&a.kind!=='PERCENT'))throw Error('Avance invalide');const total=safeMoneyCents(safeCalculatedTotals(d).totalTTC);if(a.value>(a.kind==='FIXED'?total:10000))throw Error('Avance supérieure au plafond')}
 }
 /** Requested amount only. BigInt avoids overflow and rounds half a cent upwards. */
 export function proformaAdvanceSummary(d:Pick<CommercialDocument,'type'|'lines'|'globalDiscountPercent'|'proformaTerms'>){

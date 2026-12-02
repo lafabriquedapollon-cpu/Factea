@@ -20,4 +20,6 @@ jobs:
           node-version: '22.16.0'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
-      - run: npm run build:release
+      - name: Release build and typecheck
+        if: always() && !cancelled()
+        run: npm run build:release

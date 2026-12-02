@@ -16,7 +16,8 @@ import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment,c
 export const DB_NAME='facture-pwa';export const DB_VERSION=10;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
 export type ConversionResult={kind:'created';document:CommercialDocument}|{kind:'existing';documents:CommercialDocument[];snapshot:string[]};
 export class Repository {
- constructor(readonly name=DB_NAME){}
+ readonly name:string;
+ constructor(name=DB_NAME){this.name=name}
  /** V10 fences pre-Hardening writers; no store/data rewrite. */
  open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
  const req=indexedDB.open(this.name,DB_VERSION);let cancelled=false;
