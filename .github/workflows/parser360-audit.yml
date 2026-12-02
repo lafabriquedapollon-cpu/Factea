@@ -1,14 +1,14 @@
-name: FACTEA Parser360 external authored scanned-PDF diagnostic (no deploy)
+name: FACTEA Parser360 two-document Excel formatting regression (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
 permissions:
   contents: read
 jobs:
-  external-diagnostic:
+  two-documents:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -16,24 +16,23 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - name: Freeze independent public fixtures before browser execution
-        run: python3 labs/parser360/external-fetch.py "$RUNNER_TEMP/external-corpus"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: |
+          node labs/parser360/excel-money.test.mjs
+          node src/import/parser-safety-v3.test.mjs
           npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
-          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Measure actual reader and router, no remote inference
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Two-document equivalent regression
         env:
-          CORPUS: ${{ runner.temp }}/external-corpus
-          PROOF: ${{ runner.temp }}/external-proof
+          CORPUS: ${{ runner.temp }}/two-documents
+          PROOF: ${{ runner.temp }}/two-proof
           PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
-        run: node labs/parser360/external-browser.mjs
+        run: |
+          python3 labs/parser360/two-documents.py "$CORPUS"
+          node labs/parser360/two-documents-browser.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: parser360-independent-diagnostic
-          path: |
-            ${{ runner.temp }}/external-corpus/frozen.json
-            ${{ runner.temp }}/external-corpus/LICENSE
-            ${{ runner.temp }}/external-proof/
+          name: parser360-two-document-proof
+          path: ${{ runner.temp }}/two-proof/
           retention-days: 30

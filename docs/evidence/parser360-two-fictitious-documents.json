@@ -1,0 +1,58 @@
+{
+  "scope": "Exact delivered bytes tested locally under Node 22.16.0 using qualified diagnostic bundle with local filesystem vendor resolver, observation exports and skia-canvas DOMMatrix/Path2D/ImageData support; no browser, no product persistence. PDF text layer only. Test result summary transcribed from local execution.",
+  "baseline": "b5ab7618560986003666e15f336dd9760b4fd8fb",
+  "results": [
+    {
+      "file": "FACTEA-devis-fictif-PDF.pdf",
+      "sha256": "cc23d357b9565e4d068b3276b22f31427284963aaebce3185382811dc5cc8c03",
+      "before": "READY_EXACT",
+      "after": "READY_EXACT",
+      "linesExact": 3,
+      "totals": [
+        2203,
+        413.3,
+        2616.3
+      ],
+      "changes": []
+    },
+    {
+      "file": "FACTEA-devis-fictif-Excel.xlsx",
+      "sha256": "004c0f53d9e02e4438a544f92626d98388b3d6ff3546f2e31f5f2ecb4a21e1ac",
+      "before": "REVIEW_REQUIRED",
+      "beforeIssues": [
+        "P0_STRUCTURE",
+        "P0_NUMERIC",
+        "P0_TOTALS_MISSING"
+      ],
+      "after": "READY_EXACT",
+      "linesExact": 3,
+      "totals": [
+        4946.5,
+        877.3,
+        5823.8
+      ],
+      "changes": [
+        [
+          "2,626.50",
+          "2626.50"
+        ],
+        [
+          "1,200.00",
+          "1200.00"
+        ],
+        [
+          "1,120.00",
+          "1120.00"
+        ],
+        [
+          "4,946.50",
+          "4946.50"
+        ],
+        [
+          "5,823.80",
+          "5823.80"
+        ]
+      ]
+    }
+  ]
+}
