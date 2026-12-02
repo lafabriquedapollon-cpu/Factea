@@ -1,4 +1,4 @@
-name: FACTEA PF3-C conditional PDF and mobile AFTER (no deploy)
+name: FACTEA PF4-A full release and offline certification (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -26,7 +26,7 @@ jobs:
   browser:
     if: github.event.repository.private == true && github.head_ref == 'qa/proforma-pf2-core'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -59,9 +59,42 @@ jobs:
         run: |
           npm run build:release
           node --experimental-strip-types tests/browser-proforma-ui.mjs "${{ matrix.engine }}"
+      - name: Verify release precache and import parser
+        run: |
+          mkdir -p "$RUNNER_TEMP/pf4"
+          node scripts/qualify-r9-sw.mjs dist "$RUNNER_TEMP/pf4/sw.json"
+          node src/import/parser-safety-v3.test.mjs
+      - name: Build exact pre-PF base
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: cdc6c1541a6034c6d413e62aa82af35e7b5563c5
+          path: pf4-reference
+          persist-credentials: false
+      - name: Build historical reference release
+        working-directory: pf4-reference
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:release
+      - name: Build rescue separately
+        run: |
+          mv dist "$RUNNER_TEMP/pf4-normal"
+          npm run build:rescue
+          mv dist "$RUNNER_TEMP/pf4-rescue"
+          mv "$RUNNER_TEMP/pf4-normal" dist
+      - name: PF4 actual release migration, offline PDF, accounting, rescue and fresh encrypted restore
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          OLD_RELEASE_DIST: ${{ github.workspace }}/pf4-reference/dist
+          RESCUE_DIST: ${{ runner.temp }}/pf4-rescue
+          UPGRADE_PROOF: ${{ runner.temp }}/pf4/release
+        run: |
+          node --experimental-strip-types tests/browser-proforma-release.mjs "${{ matrix.engine }}"
+          python3 tests/verify-r23-actual-zip.py "$RUNNER_TEMP/pf4/release/offline-export.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: pf3-pdf-${{ matrix.engine }}-${{ github.event.pull_request.head.sha }}
-          path: ${{ runner.temp }}/pf3-pdf/
+          name: pf4-release-${{ matrix.engine }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/pf3-pdf/
+            ${{ runner.temp }}/pf4/
           retention-days: 30
