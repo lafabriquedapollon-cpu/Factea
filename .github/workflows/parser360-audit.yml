@@ -1,11 +1,11 @@
-name: FACTEA Parser360 P0c guided review contract (no deploy)
+name: FACTEA Parser360 P0c bounded natural message feasibility (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
 permissions:
   contents: read
 jobs:
-  guided-review:
+  natural-message:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -16,7 +16,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - name: Verify guided review with actual finance and draft constructor
-        run: |
-          node --experimental-strip-types labs/parser360/guided-review.test.mjs
-          node src/import/parser-safety-v3.test.mjs
+      - name: Evaluate bounded FR and Darija transcript proposal
+        env:
+          PROOF: ${{ runner.temp }}/natural-message.json
+        run: node labs/parser360/natural-message.test.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: parser360-natural-message
+          path: ${{ runner.temp }}/natural-message.json
+          retention-days: 30
