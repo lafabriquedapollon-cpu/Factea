@@ -1,4 +1,4 @@
-name: FACTEA PF2-A typed domain and legacy regression (no deploy)
+name: FACTEA PF2-B1 backup format and legacy regression (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]

@@ -39,3 +39,7 @@ export function withProformaNumbering(c:Company,reserved:readonly string[]=[]):P
 export function assertLegacyDocumentWrite(d:Pick<CommercialDocument,'type'|'proformaTerms'>):void{
  if(d.type==='PROFORMA'||d.proformaTerms!==undefined)throw Error('Proforma : persistance non activée');
 }
+
+/** Metadata detection uses own keys so null/undefined placeholders cannot smuggle a new schema. */
+export function hasProformaNumbering(c:Company):boolean{return !!((record(c?.numberingPrefixes)&&own(c.numberingPrefixes,'PROFORMA'))||(record(c?.numberingBaseline?.lastUsed)&&own(c.numberingBaseline.lastUsed,'PROFORMA'))||(record(c?.shareMessageTemplates)&&own(c.shareMessageTemplates,'PROFORMA')))}
+export function assertLegacyCompanyWrite(c:Company):void{if(hasProformaNumbering(c))throw Error('Proforma : persistance non activée')}
