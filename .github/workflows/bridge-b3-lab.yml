@@ -41,7 +41,9 @@ jobs:
           sha256sum inputs.json references_REVIEW_REQUIRED.json run.mjs > "$RUNNER_TEMP/bridge-proof/sha256.txt"
       - name: Pinned runtime and dependency audit
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact @huggingface/transformers@3.8.1
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact @huggingface/transformers@4.3.2
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          node -e 'const l=require("./package-lock.json");if(l.packages["node_modules/@huggingface/transformers"].version!=="4.3.2")throw Error("runtime pin changed")'
           cp package-lock.json "$RUNNER_TEMP/bridge-proof/"
           npm audit --json > "$RUNNER_TEMP/bridge-proof/npm-audit.json" || true
           npm audit --audit-level=high
