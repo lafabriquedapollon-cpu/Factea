@@ -1,0 +1,23 @@
+{
+  "e5": {
+    "id": "Xenova/multilingual-e5-small",
+    "revision": "ae61bf0193ce3851dc8a45147e459b04ed783d8a",
+    "dtype": "q8",
+    "onnx": "model_quantized.onnx",
+    "task": "feature-extraction"
+  },
+  "qwen": {
+    "id": "onnx-community/Qwen3-0.6B-ONNX",
+    "revision": "a7b503b1c3f7e98e8f80b6d565f47807a5007d9c",
+    "dtype": "q4f16",
+    "onnx": "model_q4f16.onnx",
+    "task": "text-generation"
+  },
+  "smol": {
+    "id": "HuggingFaceTB/SmolLM3-3B-ONNX",
+    "revision": "a91ed44aac643515ffe38aae1e49c7213bb4ddc0",
+    "dtype": "q4f16",
+    "onnx": "model_q4f16.onnx",
+    "task": "text-generation"
+  }
+}

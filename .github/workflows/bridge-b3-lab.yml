@@ -1,0 +1,79 @@
+name: Bridge B3 model diagnostic (isolated, no deploy)
+on:
+  pull_request:
+    branches: [release/r9-history-safe]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: factea-bridge-b3-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.event.repository.private == true && github.head_ref == 'qa/bridge-lab-b3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        model: [e5, qwen, smol]
+    defaults:
+      run:
+        shell: bash
+        working-directory: labs/bridge-b3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Hardware and exact corpus
+        run: |
+          mkdir -p "$RUNNER_TEMP/bridge-proof"
+          { uname -a; lscpu; free -m; df -h .; node -v; python3 --version; } > "$RUNNER_TEMP/bridge-proof/hardware.txt"
+          cat "$RUNNER_TEMP/bridge-proof/hardware.txt"
+          python3 corpus.py
+          node --check run.mjs
+          python3 -m py_compile prepare.py score.py
+          sha256sum inputs.json references_REVIEW_REQUIRED.json run.mjs > "$RUNNER_TEMP/bridge-proof/sha256.txt"
+      - name: Pinned runtime and dependency audit
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact @huggingface/transformers@4.3.2
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          node -e 'const l=require("./package-lock.json");if(l.packages["node_modules/@huggingface/transformers"].version!=="4.3.2")throw Error("runtime pin changed")'
+          cp package-lock.json "$RUNNER_TEMP/bridge-proof/"
+          npm audit --json > "$RUNNER_TEMP/bridge-proof/npm-audit.json" || true
+          npm audit --audit-level=high
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Download pinned public model and verify origin hashes
+        timeout-minutes: 8
+        run: |
+          python3 prepare.py "${{ matrix.model }}" "$RUNNER_TEMP/bridge-proof"
+      - name: Offline inference with bounded budget
+        run: |
+          NODE=$(command -v node)
+          PROOF="$RUNNER_TEMP/bridge-proof"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- /bin/bash -c 'set -eu; ip -o link show; test -z "$(ip -4 route show)"; test -z "$(ip -6 route show)"; echo NETWORK_NAMESPACE_NO_ROUTES' > "$PROOF/network.txt"
+          set +e
+          timeout --signal=TERM --kill-after=10s 720s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" FACTEA_LAB_NETWORK_ISOLATED=1 OMP_NUM_THREADS=2 "$NODE" run.mjs "${{ matrix.model }}" "$PROOF" > "$PROOF/inference.log" 2>&1
+          code=$?
+          set -e
+          echo "$code" > "$PROOF/inference-exit.txt"
+          tail -n 40 "$PROOF/inference.log"
+          if [ "$code" -ne 0 ]; then echo "Diagnostic incomplete/failed; no full-corpus qualification"; fi
+      - name: Score only observed outputs (including partial)
+        if: always()
+        run: |
+          if [ -f inputs.json ] && [ -f references_REVIEW_REQUIRED.json ]; then
+            python3 score.py "${{ matrix.model }}" "$RUNNER_TEMP/bridge-proof"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bridge-b3-${{ matrix.model }}
+          path: ${{ runner.temp }}/bridge-proof/
+          if-no-files-found: warn
+          retention-days: 7
