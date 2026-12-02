@@ -1,0 +1,32 @@
+name: FACTEA PF1 isolated proforma feasibility (no deploy)
+on:
+  pull_request:
+    branches: [release/r9-history-safe]
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  lab:
+    if: github.event.repository.private == true && github.head_ref == 'qa/proforma-pf1-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Baseline release regression
+        run: npm test
+      - name: Isolated candidate probes
+        if: always() && !cancelled()
+        run: node --experimental-transform-types labs/proforma-pf1/qualify.mjs
+      - name: Evidence and tracked source check
+        if: always() && !cancelled()
+        run: |
+          if test -f pf1-report.json; then cat pf1-report.json; sha256sum pf1-report.json; fi
+          git diff --exit-code HEAD -- src
