@@ -1,14 +1,14 @@
-name: FACTEA Parser360 P0c catalog generalization (no deploy)
+name: FACTEA Parser360 P0c integrated browser qualification (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
 permissions:
   contents: read
 jobs:
-  natural-message:
+  baseline:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -16,18 +16,70 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - name: Evaluate bounded FR and Darija transcript proposal
-        env:
-          PROOF: ${{ runner.temp }}/natural-message.json
+      - name: Reproduce exact baseline and record gaps
         run: |
+          mkdir -p "$RUNNER_TEMP/parser360"
+          PROOF="$RUNNER_TEMP/parser360/baseline.json" node --experimental-strip-types labs/parser360/baseline.mjs
+          node src/import/parser-safety-v3.test.mjs
+          node --experimental-strip-types labs/parser360/semantic-holdout.mjs
+          node labs/parser360/deskew.test.mjs
+          node --experimental-strip-types labs/parser360/purchase-order.test.mjs
+          node --experimental-strip-types labs/parser360/route-document.test.mjs
+          node --experimental-strip-types labs/parser360/multi-source.test.mjs
+          node labs/parser360/source-metadata.test.mjs
           node labs/parser360/natural-message.test.mjs
           node labs/parser360/catalog-generalization.test.mjs
           node --experimental-strip-types labs/parser360/message-review.test.mjs
           node --experimental-strip-types labs/parser360/guided-review.test.mjs
-          node src/import/parser-safety-v3.test.mjs
+          node --experimental-strip-types labs/parser360/metadata-multicell.test.mjs
+          ROUNDING_PROOF="$RUNNER_TEMP/parser360/rounding-audit.json" node --experimental-strip-types labs/parser360/rounding-audit.mjs
+          sha256sum "$RUNNER_TEMP/parser360/baseline.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: parser360-natural-message
-          path: ${{ runner.temp }}/natural-message.json
+          name: parser360-baseline
+          path: ${{ runner.temp }}/parser360/
           retention-days: 30
+
+  reader:
+    if: github.event.repository.private == true
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Freeze synthetic file corpus
+        run: |
+          python3 labs/parser360/generate.py "$RUNNER_TEMP/corpus"
+          python3 labs/parser360/generate-unseen.py "$RUNNER_TEMP/unseen"
+      - name: Run actual browser reader and deterministic draft creation
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          CORPUS: ${{ runner.temp }}/corpus
+          PROOF: ${{ runner.temp }}/parser360-reader
+          UNSEEN: ${{ runner.temp }}/unseen
+        run: |
+          node labs/parser360/browser.mjs "${{ matrix.engine }}"
+          sha256sum "$RUNNER_TEMP/parser360-reader/report.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: parser360-reader-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/parser360-reader/
+            ${{ runner.temp }}/corpus/manifest.json
+            ${{ runner.temp }}/unseen/manifest.json
+          retention-days: 30
+
