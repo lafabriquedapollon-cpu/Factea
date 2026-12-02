@@ -58,7 +58,7 @@ jobs:
           PROOF: ${{ runner.temp }}/pf3-before
         run: |
           npm run build:release
-          node tests/browser-proforma-before.mjs "${{ matrix.engine }}"
+          node --experimental-strip-types tests/browser-proforma-before.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
