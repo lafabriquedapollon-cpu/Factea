@@ -1,7 +1,7 @@
 import{useRef}from'react';
 import{matchesScope,parsePeriod,monthPeriods}from '../domain/dashboard.ts';import type{HistoryScope}from '../domain/dashboard.ts';
 import type{CommercialDocument,DocumentType}from'../domain/types.ts';import{calculate}from'../domain/finance.ts';
-export const labels={DEVIS:'Devis',FACTURE:'Facture',BL:'Bon de livraison',BC:'Bon de commande'};
+export const labels={DEVIS:'Devis',FACTURE:'Facture',BL:'Bon de livraison',BC:'Bon de commande',PROFORMA:'Facture proforma'};
 export const statusLabels={DRAFT:'Brouillon',FINALIZED:'Finalisé',PAID:'Payé',CANCELLED:'Annulé'};
 export const money=(n:number)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'MAD'}).format(n);
 export const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
