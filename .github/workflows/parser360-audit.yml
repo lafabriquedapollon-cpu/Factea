@@ -1,4 +1,4 @@
-name: FACTEA Parser360 P0c OCR spatial and local ASR feasibility (no deploy)
+name: FACTEA Parser360 P0c OCR spatial correction (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
@@ -67,65 +67,3 @@ jobs:
             ${{ runner.temp }}/corpus/manifest.json
           retention-days: 30
 
-  message-audio:
-    if: github.event.repository.private == true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '22.16.0'
-      - name: Benchmark unchanged Bridge transcript extraction
-        env:
-          PROOF: ${{ runner.temp }}/p360-messages
-        run: node --experimental-strip-types labs/parser360/messages.mjs
-      - name: Generate synthetic French speech without remote speech API
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends espeak-ng
-          espeak-ng --version
-          python3 labs/parser360/audio-baseline.py "$RUNNER_TEMP/p360-audio"
-      - name: Build pinned local ASR reference and verify model bytes
-        run: |
-          sudo apt-get install -y --no-install-recommends cmake build-essential ffmpeg time
-          git clone --depth 1 --branch v1.8.2 https://github.com/ggml-org/whisper.cpp.git "$RUNNER_TEMP/whisper"
-          git -C "$RUNNER_TEMP/whisper" rev-parse HEAD
-          cmake -S "$RUNNER_TEMP/whisper" -B "$RUNNER_TEMP/whisper/build" -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=OFF -DWHISPER_BUILD_TESTS=OFF
-          cmake --build "$RUNNER_TEMP/whisper/build" --target whisper-cli -j 2
-          mkdir -p "$RUNNER_TEMP/whisper-models"
-          cd "$RUNNER_TEMP/whisper-models"
-          for model in tiny base; do
-            curl --fail --location --retry 2 --max-time 180 -o "ggml-$model.bin" "https://huggingface.co/ggerganov/whisper.cpp/resolve/fb5ed9369c26eaf08392504d8446da431e0fffb9/ggml-$model.bin"
-          done
-          printf '%s\n' 'bd577a113a864445d4c299885e0cb97d4ba92b5f  ggml-tiny.bin' '465707469ff3a37a2b9b8d8f89f2f99de7299dac  ggml-base.bin' | sha1sum -c -
-          sha256sum ggml-*.bin
-      - name: Native CPU comparison (synthetic only)
-        run: |
-          mkdir -p "$RUNNER_TEMP/p360-asr"
-          for f in "$RUNNER_TEMP/p360-audio"/fr-*.wav; do
-            ffmpeg -nostdin -loglevel error -i "$f" -ar 16000 -ac 1 -c:a pcm_s16le "$f.tmp.wav"
-            mv "$f.tmp.wav" "$f"
-          done
-          python3 - <<'PY'
-          import os,json,hashlib,wave
-          from pathlib import Path
-          p=Path(os.environ['RUNNER_TEMP'])/'p360-audio'
-          m=json.loads((p/'audio-manifest.json').read_text())
-          for x in m:
-              f=p/x['file']; x['sha256']=hashlib.sha256(f.read_bytes()).hexdigest()
-              with wave.open(str(f),'rb') as w: x['seconds']=w.getnframes()/w.getframerate()
-          (p/'audio-manifest.json').write_text(json.dumps(m,ensure_ascii=False,indent=2))
-          PY
-          python3 labs/parser360/asr-native.py "$RUNNER_TEMP/whisper/build/bin/whisper-cli" "$RUNNER_TEMP/whisper-models" "$RUNNER_TEMP/p360-audio" "$RUNNER_TEMP/p360-asr"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: parser360-messages-audio
-          path: |
-            ${{ runner.temp }}/p360-messages/
-            ${{ runner.temp }}/p360-audio/
-            ${{ runner.temp }}/p360-asr/
-          retention-days: 30
