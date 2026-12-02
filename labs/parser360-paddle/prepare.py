@@ -11,6 +11,8 @@ for key,name in [('det','PP-OCRv6_small_det'),('rec','PP-OCRv6_small_rec')]:
   if res.geturl()!=url: raise RuntimeError('unexpected redirect')
   raw=res.read(100*1024*1024+1)
  if len(raw)>100*1024*1024: raise RuntimeError('asset too large')
+ expected={'det':'d218f6fbf0f1c23d2161bd6ac7f5eaa6104fa89955c09290497e31008e2618e4','rec':'d267ab077a44a0eedb1ea8f8c542d263f211de8e9d7a029bf9fcfff7e5a88fb1'}
+ if hashlib.sha256(raw).hexdigest()!=expected[key]: raise RuntimeError('model hash mismatch')
  path.write_bytes(raw)
  with tarfile.open(path,'r:') as t:
   members=t.getmembers()
