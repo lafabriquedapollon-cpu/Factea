@@ -1,0 +1,25 @@
+import assert from'node:assert/strict';import{inspectPurchaseOrder,evaluatePurchaseOrder}from'./purchase-order.mjs';import*as Q from'../../src/import/quote.ts';import{calculate}from'../../src/domain/finance.ts';
+const L={...Q,calculate},h=['Article','Designation','Unite com.','Qte com.','Date livr.','Remise','Prix net','Montant Net'],a=['A','Tissu','PIE','10,000','01/12/2026','','120','1200'],b=['B','Housse','PIE','3','01/12/2026','','50','150'],meta=[['Client','CLIENT TEST'],['Objet','BC TEST'],['Date','01/12/2026'],['Devise','MAD']],totals=[['Sous-total','1350'],['Montant HT','1350'],['Montant TVA','255'],['Montant TTC','1605']],rows=[...meta,h,a,b,...totals];
+const doc=(r=rows)=>({kind:'EXCEL',name:'test.xlsx',text:r.map(x=>x.join('\t')).join('\n'),tables:[r],warnings:[]});
+const confirm=(s,rates=[20,10])=>{const p=inspectPurchaseOrder(s);return{snapshot:p.snapshot,basis:'NET_HT',blankDiscountConfirmed:true,rows:(p.items??[]).map((x,i)=>({key:x.key,confirmed:true,vatRate:rates[i]}))}};
+const ok=doc(),c=confirm(ok);let count=0;function test(name,fn){fn();count++;console.log('P360_BC_TEST',name,'PASS')}
+const run=(s,cf)=>evaluatePurchaseOrder(s,cf,L);
+test('without-confirmation',()=>assert.equal(run(ok,null).status,'CONFIRMATION_REQUIRED'));
+test('correct-confirmation',()=>{const before=JSON.stringify(ok);const x=run(ok,c);assert.equal(x.status,'READY');assert.deepEqual([x.actual.totalHT,x.actual.totalVAT,x.actual.totalTTC],[1350,255,1605]);assert.deepEqual(x.actual.lines.map(l=>l.vatRate),[20,10]);assert(x.provenance.every(r=>r.sourceVat===null&&r.vatSource==='HUMAN_CONFIRMED'));assert.equal(JSON.stringify(ok),before)});
+test('wrong-tax',()=>assert.equal(run(ok,confirm(ok,[20,20])).accepted,false));
+test('unconfirmed-rate',()=>assert.equal(run(ok,{...c,rows:[{...c.rows[0],confirmed:false},c.rows[1]]}).accepted,false));
+test('missing-rate',()=>assert.equal(run(ok,{...c,rows:c.rows.slice(0,1)}).accepted,false));
+test('wrong-basis',()=>assert.equal(run(ok,{...c,basis:'TTC'}).accepted,false));
+test('unconfirmed-remise',()=>assert.equal(run(ok,{...c,blankDiscountConfirmed:false}).accepted,false));
+test('nonblank-remise',()=>{const s=doc(rows.map(r=>r===a?r.map((x,i)=>i===5?'10':x):r));assert.equal(run(s,confirm(s)).accepted,false)});
+test('wrong-ttc',()=>{const s=doc([...rows.slice(0,-1),['Montant TTC','1605.01']]);assert.equal(run(s,confirm(s)).accepted,false)});
+test('wrong-row-price',()=>{const s=doc(rows.map(r=>r===a?r.map((x,i)=>i===6?'121':x):r));assert.equal(run(s,confirm(s)).accepted,false)});
+test('missing-row',()=>{const s=doc(rows.filter(r=>r!==b));assert.equal(run(s,confirm(s,[20])).accepted,false)});
+test('duplicate-row',()=>{const s=doc([...meta,h,a,b,a,...totals]);assert.equal(run(s,confirm(s,[20,10,20])).accepted,false)});
+test('stale-confirmation',()=>{const s=doc(rows.map(r=>r===a?r.map((x,i)=>i===1?'Autre tissu':x):r));assert.equal(run(s,c).accepted,false)});
+test('subtotal-mismatch',()=>{const s=doc(rows.map(r=>r[0]==='Sous-total'?['Sous-total','1349']:r));assert.equal(run(s,confirm(s)).accepted,false)});
+test('conflicting-totals',()=>{const s=doc([...rows,['Montant TTC','1605']]);assert.equal(run(s,confirm(s)).accepted,false)});
+test('duplicate-metadata',()=>{const s=doc([...meta,['Client','AUTRE'],h,a,b,...totals]);assert.equal(run(s,confirm(s)).accepted,false)});
+test('multiple-tables',()=>assert.equal(run({...ok,tables:[rows,rows]},c).accepted,false));
+test('missing-quote-date',()=>{const s=doc(rows.filter(r=>r[0]!=='Date'));assert.equal(run(s,confirm(s)).accepted,false)});
+console.log('P360_BC_UNIT '+count+'/18');
