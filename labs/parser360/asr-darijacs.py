@@ -15,9 +15,12 @@ attribution={'author':'Ministry of Artificial Intelligence, Digital Transformati
 p=pq.ParquetFile(parquet)
 names=p.schema_arrow.names
 print('P360_DARIJACS_SCHEMA',json.dumps({'columns':names,'rows':p.metadata.num_rows}))
-candidates=[k for k in ['text','transcription','sentence','transcript','reference','transcription_corrected'] if k in names]
-assert 'audio' in names and len(candidates)==1, 'unresolved reference schema: '+str(names)
-ref=candidates[0]
+# Bind to exact observed pinned Probe schema; never score against prior model outputs.
+expected=['id','audio_length','type','Text','darija-stt-solutions-2607_tr','observations','Does it fail and where','audio']
+assert names==expected and p.metadata.num_rows==109, 'unexpected pinned Probe schema: '+str(names)
+ref='Text'
+assert str(p.schema_arrow.field(ref).type) in ('string','large_string'), 'invalid reference type'
+(out/'manifest.json').write_text(json.dumps({'attribution':attribution,'stage':'schema_verified','referenceColumn':ref,'schema':names,'rows':109},indent=2))
 table=p.read(columns=['audio',ref]).to_pylist()
 def normalize(s):
     s=unicodedata.normalize('NFKC',s).lower()
