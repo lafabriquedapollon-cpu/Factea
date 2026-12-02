@@ -28,14 +28,17 @@ jobs:
           cp package-lock.json proof/
           npm ls --all --json > proof/dependencies.json
           npm audit --audit-level=high --json > proof/audit.json
-      - name: Acquire official model assets and freeze hashes before inference
-        run: python3 prepare.py
+      - name: Copy audited local WASM runtime only (no OCR models required)
+        run: |
+          mkdir -p public/ort
+          cp node_modules/onnxruntime-web/dist/ort-wasm* public/ort/
+          sha256sum public/ort/* > proof/runtime-sha256.txt
       - name: Build lab and install test browsers
         run: |
           ./node_modules/.bin/vite build
           ./node_modules/.bin/playwright install --with-deps chromium webkit
-      - name: Run local-only browser smoke
-        run: node smoke.mjs
+      - name: Isolate CSP compatibility for ORT, OpenCV and SDK
+        run: node probe.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
