@@ -1,4 +1,4 @@
-name: FACTEA Parser360 P0c metadata conflict guard requalification (no deploy)
+name: FACTEA Parser360 P0c multicell metadata and rounding audit (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
@@ -27,6 +27,8 @@ jobs:
           node --experimental-strip-types labs/parser360/route-document.test.mjs
           node --experimental-strip-types labs/parser360/multi-source.test.mjs
           node labs/parser360/source-metadata.test.mjs
+          node --experimental-strip-types labs/parser360/metadata-multicell.test.mjs
+          ROUNDING_PROOF="$RUNNER_TEMP/parser360/rounding-audit.json" node --experimental-strip-types labs/parser360/rounding-audit.mjs
           sha256sum "$RUNNER_TEMP/parser360/baseline.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
