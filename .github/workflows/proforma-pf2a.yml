@@ -1,4 +1,4 @@
-name: FACTEA PF3-A transversal audit and mobile BEFORE (no deploy)
+name: FACTEA PF3-B mobile proforma interface (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -52,16 +52,16 @@ jobs:
         run: |
           if test -f pf2b2a-${{ matrix.engine }}.json; then cat pf2b2a-${{ matrix.engine }}.json; sha256sum pf2b2a-${{ matrix.engine }}.json; fi
 
-      - name: Build release and capture actual unchanged UI
+      - name: Build release and qualify mobile proforma UI
         env:
           PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
-          PROOF: ${{ runner.temp }}/pf3-before
+          PROOF: ${{ runner.temp }}/pf3-ui
         run: |
           npm run build:release
-          node --experimental-strip-types tests/browser-proforma-before.mjs "${{ matrix.engine }}"
+          node --experimental-strip-types tests/browser-proforma-ui.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: pf3-before-${{ matrix.engine }}-${{ github.event.pull_request.head.sha }}
-          path: ${{ runner.temp }}/pf3-before/
+          name: pf3-ui-${{ matrix.engine }}-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/pf3-ui/
           retention-days: 30

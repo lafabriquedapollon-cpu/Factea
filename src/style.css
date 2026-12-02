@@ -279,3 +279,17 @@ body:has(.app-shell){background:var(--signature-ivory)}
 
 /* Bridge V1: existing FACTEA palette, no global layout changes. */
 .smart-assistant .smart-bridge-entry{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border:1px solid #dcc8a8;background:#fffdf9;color:#80551f;padding:10px 14px;border-radius:10px;font-weight:700;margin:0 0 12px;text-align:left}.smart-bridge>small{font-size:11px;letter-spacing:.09em;font-weight:700;color:#80551f}.smart-bridge textarea{width:100%;min-width:0;box-sizing:border-box;min-height:110px;resize:vertical;padding:10px;font-size:16px;line-height:1.45;border:1px solid #d5c9b7;border-radius:8px;background:#fff;color:#252821}.smart-bridge textarea:focus-visible,.smart-bridge-entry:focus-visible{outline:2px solid #80551f;outline-offset:2px}.smart-bridge-review{margin-top:12px;padding:10px;border:1px solid #dcc8a8;border-radius:10px;background:#f8f1e6;overflow-wrap:anywhere}.smart-bridge-review h3{margin:0 0 6px;font-size:15px}.smart-bridge-review p{margin:5px 0}
+
+/* PF3 mobile: retain all existing four tiles and add an independent compact Proforma row. */
+.type-mark.PROFORMA{background:#e3e9e1;color:#355843;font-weight:750}
+.sheet-types button.proforma-create{grid-column:1/-1;flex-direction:row;align-items:center;min-height:56px}
+.r17-dashboard .emerald-counts .proforma-count{grid-column:1/-1;min-height:44px;flex-direction:row;justify-content:flex-start;padding:5px 10px;gap:8px}
+.r17-dashboard .emerald-counts .proforma-count strong{margin-left:auto;font-size:18px}
+.r17-dashboard .emerald-counts .proforma-count .type-mark{font-size:11px;min-width:29px;height:26px;padding:4px}
+.history-tabs{display:flex;flex-wrap:wrap}.history-tabs button{min-width:44px;min-height:44px;white-space:nowrap;flex:1 1 auto}
+.proforma-notice{margin:7px 0;padding:8px 10px;border-radius:9px;background:#f4ecdf;color:#60492d;font-size:12px;line-height:1.4}
+.view-editor .proforma-conditions input,.view-editor .proforma-conditions select,.view-editor .proforma-conditions textarea{width:100%;min-width:0}
+.proforma-forecast{background:#f4ecdf;border:1px solid #ded5c8;border-radius:9px;padding:8px 10px;margin:7px 0;color:#252821}
+.proforma-forecast>div{display:flex;justify-content:space-between;gap:6px;align-items:baseline;flex-wrap:wrap;line-height:1.45;font-size:13px}
+.proforma-forecast strong{font-variant-numeric:tabular-nums}
+.proforma-error{color:#8b281f;font-size:13px;background:#fbe9e1;border-radius:8px;padding:8px}
