@@ -1,4 +1,4 @@
-name: FACTEA Parser360 P0c unified document route feasibility (no deploy)
+name: FACTEA Parser360 P0c multi-source feasibility (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
@@ -25,6 +25,7 @@ jobs:
           node labs/parser360/deskew.test.mjs
           node --experimental-strip-types labs/parser360/purchase-order.test.mjs
           node --experimental-strip-types labs/parser360/route-document.test.mjs
+          node --experimental-strip-types labs/parser360/multi-source.test.mjs
           sha256sum "$RUNNER_TEMP/parser360/baseline.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

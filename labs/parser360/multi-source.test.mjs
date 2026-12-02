@@ -1,0 +1,32 @@
+import assert from'node:assert/strict';import{combineReviewedSources}from'./multi-source.mjs';import{calculate,safeCalculatedTotals}from'../../src/domain/finance.ts';import{newDocument,validDate}from'../../src/domain/documents.ts';
+export function runMultiTests(){
+ const L={calculate,safeCalculatedTotals,newDocument,validDate};
+ const make=(n,over={})=>{const lines=[{designation:'ARTICLE '+n,unit:'PIE',quantity:2,unitPriceHT:100+n,vatRate:20,discountPercent:0}];const actual={type:'DEVIS',status:'DRAFT',number:'',payments:[],client:'CLIENT TEST',object:'SOURCE '+n,date:'2026-12-01',lines,...calculate({lines,globalDiscountPercent:0})};return{sha256:n.toString(16).padStart(64,'0'),reference:'BC-'+n,clientIdentity:'CLIENT-ID-1',currency:'MAD',routed:{status:'READY',accepted:true,route:'structured-labels',actual},...over}};
+ const a=make(1),b=make(2),entries=[a,b];const review=combineReviewedSources(entries,null,L);assert.equal(review.status,'CONFIRMATION_REQUIRED');const confirmation={snapshot:review.snapshot,clientIdentity:'CLIENT-ID-1',confirmed:true,object:'DEVIS REGROUPE',date:'2026-12-02'};
+ const change=(e,k,v)=>({...e,routed:{...e.routed,actual:{...e.routed.actual,[k]:v}}});
+ const run=(arr,cf=confirmation)=>combineReviewedSources(arr,cf,L);let n=0;const test=(id,fn)=>{fn();n++;console.log('P360_MULTI_TEST',id,'PASS')};
+ test('two-sources',()=>{const before=JSON.stringify(entries),x=run(entries);assert(x.accepted);assert.equal(x.actual.lines.length,2);assert.equal(x.totals.totalHT,406);assert.equal(x.totals.totalVAT,81.2);assert.equal(x.totals.totalTTC,487.2);assert.equal(x.provenance[1].start,1);assert.equal(JSON.stringify(entries),before);assert.equal(x.actual.number,'');assert.equal(x.actual.status,'DRAFT')});
+ test('no-confirmation',()=>assert.equal(run(entries,null).status,'CONFIRMATION_REQUIRED'));
+ test('different-client-name',()=>assert.equal(run([a,change(b,'client','AUTRE')]).accepted,false));
+ test('different-client-id',()=>assert.equal(run([a,{...b,clientIdentity:'CLIENT-ID-2'}]).accepted,false));
+ test('different-currency',()=>assert.equal(run([a,{...b,currency:'EUR'}]).accepted,false));
+ test('missing-identity',()=>assert.equal(run([a,{...b,clientIdentity:''}]).accepted,false));
+ test('missing-reference',()=>assert.equal(run([a,{...b,reference:''}]).accepted,false));
+ test('missing-hash',()=>assert.equal(run([a,{...b,sha256:''}]).accepted,false));
+ test('duplicate-hash',()=>assert.equal(run([a,{...b,sha256:a.sha256}]).accepted,false));
+ test('duplicate-reference-different-hash',()=>assert.equal(run([a,{...b,reference:' bc-1 '}]).accepted,false));
+ test('invalid-source',()=>assert.equal(run([a,{...b,routed:{...b.routed,status:'REVIEW_REQUIRED',accepted:false}}]).accepted,false));
+ test('unconfirmed-BC',()=>assert.equal(run([a,{...b,routed:{status:'CONFIRMATION_REQUIRED',accepted:false,route:'purchase-order'}}]).accepted,false));
+ test('tampered-source-total',()=>assert.equal(run([a,change(b,'totalTTC',999)]).accepted,false));
+ test('tampered-source-row',()=>assert.equal(run([a,change(b,'lines',[{...b.routed.actual.lines[0],quantity:3}])]).accepted,false));
+ test('source-global-discount',()=>assert.equal(run([a,change(b,'globalDiscount',10)]).accepted,false));
+ test('stale-confirmation',()=>assert.equal(run([a,{...b,reference:'BC-3'}]).accepted,false));
+ test('reordered-source-confirmation',()=>assert.equal(run([b,a]).accepted,false));
+ test('invalid-date',()=>assert.equal(run(entries,{...confirmation,date:'2026-02-30'}).accepted,false));
+ test('missing-final-object',()=>assert.equal(run(entries,{...confirmation,object:''}).accepted,false));
+ test('same-designation-not-deduped',()=>{const c=change(b,'lines',[{...b.routed.actual.lines[0],designation:a.routed.actual.lines[0].designation}]);const p=run([a,c],null);assert.equal(p.status,'CONFIRMATION_REQUIRED');const x=run([a,c],{...confirmation,snapshot:p.snapshot});assert.equal(x.actual.lines.length,2)});
+ test('rounding-incompatibility',()=>{const small=e=>{const lines=[{designation:'ARRONDI',unit:'PIE',quantity:1,unitPriceHT:.03,vatRate:20,discountPercent:0}];return{...e,routed:{...e.routed,actual:{...e.routed.actual,lines,...calculate({lines,globalDiscountPercent:0})}}}};assert.equal(run([small(a),small(b)],null).accepted,false);assert.equal(run([small(a),small(b)],null).reason,'aggregate rounding mismatch')});
+ test('already-numbered',()=>assert.equal(run([a,change(b,'number','D-123')]).accepted,false));
+ console.log('P360_MULTI_UNIT '+n+'/22');return n;
+}
+runMultiTests();
