@@ -1,4 +1,4 @@
-name: FACTEA PF2-B2b activated persistence and regression (no deploy)
+name: FACTEA PF3-A transversal audit and mobile BEFORE (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -51,3 +51,17 @@ jobs:
         if: always() && !cancelled()
         run: |
           if test -f pf2b2a-${{ matrix.engine }}.json; then cat pf2b2a-${{ matrix.engine }}.json; sha256sum pf2b2a-${{ matrix.engine }}.json; fi
+
+      - name: Build release and capture actual unchanged UI
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+          PROOF: ${{ runner.temp }}/pf3-before
+        run: |
+          npm run build:release
+          node tests/browser-proforma-before.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pf3-before-${{ matrix.engine }}-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/pf3-before/
+          retention-days: 30

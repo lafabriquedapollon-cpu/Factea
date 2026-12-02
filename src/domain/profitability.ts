@@ -71,7 +71,7 @@ export function profitabilityReport(docs:readonly CommercialDocument[],costs:rea
  for(const d of docs){if(!d||!id(d.id)||seen.has(d.id))return invalid('Identifiant document invalide ou dupliqué.');seen.add(d.id)}
  for(const c of costs){if(!c||!id(c.documentId)||!seen.has(c.documentId)||byCost.has(c.documentId))return invalid('Coût sans document ou dupliqué.');byCost.set(c.documentId,parseCostCoverage(c.coverage))}
  for(const d of docs){
-  if(!['FACTURE','DEVIS','BC','BL'].includes(d.type)||!['DRAFT','FINALIZED','PAID','CANCELLED'].includes(d.status))return invalid('Type ou statut invalide.');
+  if(!['FACTURE','DEVIS','BC','BL','PROFORMA'].includes(d.type)||!['DRAFT','FINALIZED','PAID','CANCELLED'].includes(d.status))return invalid('Type ou statut invalide.');
   if(d.type!=='FACTURE'&&d.type!=='DEVIS'){excluded.otherTypes++;continue}
   if(d.status==='DRAFT'){excluded.drafts++;continue}
   if(d.status==='CANCELLED'){excluded.cancelled++;continue}
