@@ -1,0 +1,327 @@
+{
+  "status": "assistant-authored smoke only; not independent holdout; owner example included; known language strata supplied to components",
+  "catalog": [
+    {
+      "id": "chair",
+      "aliases": [
+        "chaise",
+        "chaises",
+        "korsi",
+        "koursi",
+        "كرسي",
+        "كراسي"
+      ]
+    },
+    {
+      "id": "table",
+      "aliases": [
+        "table",
+        "tables",
+        "tawla",
+        "طاولة",
+        "طاولات"
+      ]
+    },
+    {
+      "id": "sofa",
+      "aliases": [
+        "canapé",
+        "canapés",
+        "kanape",
+        "كنبة",
+        "كنبات"
+      ]
+    },
+    {
+      "id": "curtain",
+      "aliases": [
+        "rideau",
+        "rideaux",
+        "ستارة",
+        "ستائر"
+      ]
+    },
+    {
+      "id": "desk",
+      "aliases": [
+        "bureau",
+        "bureaux",
+        "مكتب",
+        "مكاتب"
+      ]
+    },
+    {
+      "id": "lamp",
+      "aliases": [
+        "lampe",
+        "lampes",
+        "luminaire",
+        "luminaires",
+        "مصباح",
+        "مصابيح"
+      ]
+    },
+    {
+      "id": "shelf",
+      "aliases": [
+        "étagère",
+        "étagères",
+        "etajer",
+        "رف",
+        "رفوف"
+      ]
+    },
+    {
+      "id": "cushion",
+      "aliases": [
+        "coussin",
+        "coussins",
+        "mkhdda",
+        "وسادة",
+        "وسائد"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "B4-01",
+      "lang": "fr",
+      "message": "Il nous faudrait des bureaux, 27 exactement, pour lundi."
+    },
+    {
+      "id": "B4-02",
+      "lang": "fr",
+      "message": "Chaises 300 en metal et tissu en toile , prix !?"
+    },
+    {
+      "id": "B4-03",
+      "lang": "fr",
+      "message": "Votre devis pour dix rideaux occultants ?"
+    },
+    {
+      "id": "B4-04",
+      "lang": "fr",
+      "message": "7 étagères en bois, prix unitaire HT 460 DH"
+    },
+    {
+      "id": "B4-05",
+      "lang": "fr",
+      "message": "Combien pour 4 canapés et 12 coussins ?"
+    },
+    {
+      "id": "B4-06",
+      "lang": "fr",
+      "message": "Référence 915 : lampe, photo svp"
+    },
+    {
+      "id": "B4-07",
+      "lang": "fr",
+      "message": "Annule les 18 tables"
+    },
+    {
+      "id": "B4-08",
+      "lang": "fr",
+      "message": "Pouvez-vous envoyer un échantillon ?"
+    },
+    {
+      "id": "B4-09",
+      "lang": "fr",
+      "message": "Je prends 5 luminaires plutôt que 8"
+    },
+    {
+      "id": "B4-10",
+      "lang": "fr",
+      "message": "Une table de 160 cm de long"
+    },
+    {
+      "id": "B4-11",
+      "lang": "fr",
+      "message": "Pour 23 coussins en velours, budget global 2300 MAD."
+    },
+    {
+      "id": "B4-12",
+      "lang": "fr",
+      "message": "Tarif pour les luminaires entre 6 et 9 pièces"
+    },
+    {
+      "id": "B4-13",
+      "lang": "latin",
+      "message": "salam bghit 42 korsi dyal l9ahwa"
+    },
+    {
+      "id": "B4-14",
+      "lang": "latin",
+      "message": "tawla khassni menha 6, 3afak taman"
+    },
+    {
+      "id": "B4-15",
+      "lang": "latin",
+      "message": "wach 3ndkom 15 rideaux b taman mzyan"
+    },
+    {
+      "id": "B4-16",
+      "lang": "latin",
+      "message": "bghina 3 kanape, ch7al lkol?"
+    },
+    {
+      "id": "B4-17",
+      "lang": "latin",
+      "message": "ma bghitch 11 koursi"
+    },
+    {
+      "id": "B4-18",
+      "lang": "latin",
+      "message": "reference 840 dyal bureau fin hiya"
+    },
+    {
+      "id": "B4-19",
+      "lang": "latin",
+      "message": "bghit 20 mkhdda w 2 tawla"
+    },
+    {
+      "id": "B4-20",
+      "lang": "latin",
+      "message": "salam, ch7al taman livraison?"
+    },
+    {
+      "id": "B4-21",
+      "lang": "latin",
+      "message": "etajer 8 bghithom b lkhcheb"
+    },
+    {
+      "id": "B4-22",
+      "lang": "latin",
+      "message": "bghit chi 13 wla 14 lampe"
+    },
+    {
+      "id": "B4-23",
+      "lang": "latin",
+      "message": "9 bureau b 800 dh l wa7ed"
+    },
+    {
+      "id": "B4-24",
+      "lang": "latin",
+      "message": "tawla 120 cm, 3afak tswira"
+    },
+    {
+      "id": "B4-25",
+      "lang": "ar",
+      "message": "عفاك بغيت ٣٢ كرسي من الحديد"
+    },
+    {
+      "id": "B4-26",
+      "lang": "ar",
+      "message": "الثمن ديال ٧ طاولات خشبية؟"
+    },
+    {
+      "id": "B4-27",
+      "lang": "ar",
+      "message": "بغيت من هاد المصابيح ١٢"
+    },
+    {
+      "id": "B4-28",
+      "lang": "ar",
+      "message": "واش ممكن ٤ ستائر بثوب بيج؟"
+    },
+    {
+      "id": "B4-29",
+      "lang": "ar",
+      "message": "ما بغيتش ١٩ وسادة"
+    },
+    {
+      "id": "B4-30",
+      "lang": "ar",
+      "message": "رقم المرجع ٨٥٠ مكتب"
+    },
+    {
+      "id": "B4-31",
+      "lang": "ar",
+      "message": "٦ كنبات و ٩ كراسي"
+    },
+    {
+      "id": "B4-32",
+      "lang": "ar",
+      "message": "شحال التوصيل غدا؟"
+    },
+    {
+      "id": "B4-33",
+      "lang": "ar",
+      "message": "بغينا ٢ رفوف للمحل"
+    },
+    {
+      "id": "B4-34",
+      "lang": "ar",
+      "message": "بين ٣ و ٥ طاولات"
+    },
+    {
+      "id": "B4-35",
+      "lang": "ar",
+      "message": "ثمن ٢١ وسائد مع التوصيل ٢١٠٠ درهم"
+    },
+    {
+      "id": "B4-36",
+      "lang": "ar",
+      "message": "مصباح ارتفاعه ١٢٠ سم"
+    },
+    {
+      "id": "B4-37",
+      "lang": "mix",
+      "message": "Salam devis pour 13 كراسي avec assise cuir"
+    },
+    {
+      "id": "B4-38",
+      "lang": "mix",
+      "message": "بغيت 9 bureaux en bois svp"
+    },
+    {
+      "id": "B4-39",
+      "lang": "mix",
+      "message": "Canapé khassni 2, tissu beige, taman ?"
+    },
+    {
+      "id": "B4-40",
+      "lang": "mix",
+      "message": "عفاك 17 lampes pour showroom"
+    },
+    {
+      "id": "B4-41",
+      "lang": "mix",
+      "message": "Pas les 4 tawla, annule svp"
+    },
+    {
+      "id": "B4-42",
+      "lang": "mix",
+      "message": "Code 704 ديال rideau, vérifiez la référence"
+    },
+    {
+      "id": "B4-43",
+      "lang": "mix",
+      "message": "3 étagères و 8 وسائد pour salon"
+    },
+    {
+      "id": "B4-44",
+      "lang": "mix",
+      "message": "salam, ممكن devis livraison ?"
+    },
+    {
+      "id": "B4-45",
+      "lang": "mix",
+      "message": "Pour ١١ rideaux, 3afak tissu toile"
+    },
+    {
+      "id": "B4-46",
+      "lang": "mix",
+      "message": "bghit entre 25 et 30 korsi"
+    },
+    {
+      "id": "B4-47",
+      "lang": "mix",
+      "message": "8 رفوف à 250 DH la pièce HT"
+    },
+    {
+      "id": "B4-48",
+      "lang": "mix",
+      "message": "tawla longueur 200 cm, غير صورة"
+    }
+  ]
+}

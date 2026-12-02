@@ -1,0 +1,382 @@
+[
+  {
+    "id": "B4-01",
+    "mentions": [
+      "desk"
+    ],
+    "singleQuantity": 27,
+    "abstain": false
+  },
+  {
+    "id": "B4-02",
+    "mentions": [
+      "chair"
+    ],
+    "singleQuantity": 300,
+    "abstain": false
+  },
+  {
+    "id": "B4-03",
+    "mentions": [
+      "curtain"
+    ],
+    "singleQuantity": 10,
+    "abstain": false
+  },
+  {
+    "id": "B4-04",
+    "mentions": [
+      "shelf"
+    ],
+    "singleQuantity": 7,
+    "abstain": false
+  },
+  {
+    "id": "B4-05",
+    "mentions": [
+      "sofa",
+      "cushion"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-06",
+    "mentions": [
+      "lamp"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-07",
+    "mentions": [
+      "table"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-08",
+    "mentions": [],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-09",
+    "mentions": [
+      "lamp"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-10",
+    "mentions": [
+      "table"
+    ],
+    "singleQuantity": 1,
+    "abstain": false
+  },
+  {
+    "id": "B4-11",
+    "mentions": [
+      "cushion"
+    ],
+    "singleQuantity": 23,
+    "abstain": false
+  },
+  {
+    "id": "B4-12",
+    "mentions": [
+      "lamp"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-13",
+    "mentions": [
+      "chair"
+    ],
+    "singleQuantity": 42,
+    "abstain": false
+  },
+  {
+    "id": "B4-14",
+    "mentions": [
+      "table"
+    ],
+    "singleQuantity": 6,
+    "abstain": false
+  },
+  {
+    "id": "B4-15",
+    "mentions": [
+      "curtain"
+    ],
+    "singleQuantity": 15,
+    "abstain": false
+  },
+  {
+    "id": "B4-16",
+    "mentions": [
+      "sofa"
+    ],
+    "singleQuantity": 3,
+    "abstain": false
+  },
+  {
+    "id": "B4-17",
+    "mentions": [
+      "chair"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-18",
+    "mentions": [
+      "desk"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-19",
+    "mentions": [
+      "cushion",
+      "table"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-20",
+    "mentions": [],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-21",
+    "mentions": [
+      "shelf"
+    ],
+    "singleQuantity": 8,
+    "abstain": false
+  },
+  {
+    "id": "B4-22",
+    "mentions": [
+      "lamp"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-23",
+    "mentions": [
+      "desk"
+    ],
+    "singleQuantity": 9,
+    "abstain": false
+  },
+  {
+    "id": "B4-24",
+    "mentions": [
+      "table"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-25",
+    "mentions": [
+      "chair"
+    ],
+    "singleQuantity": 32,
+    "abstain": false
+  },
+  {
+    "id": "B4-26",
+    "mentions": [
+      "table"
+    ],
+    "singleQuantity": 7,
+    "abstain": false
+  },
+  {
+    "id": "B4-27",
+    "mentions": [
+      "lamp"
+    ],
+    "singleQuantity": 12,
+    "abstain": false
+  },
+  {
+    "id": "B4-28",
+    "mentions": [
+      "curtain"
+    ],
+    "singleQuantity": 4,
+    "abstain": false
+  },
+  {
+    "id": "B4-29",
+    "mentions": [
+      "cushion"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-30",
+    "mentions": [
+      "desk"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-31",
+    "mentions": [
+      "sofa",
+      "chair"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-32",
+    "mentions": [],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-33",
+    "mentions": [
+      "shelf"
+    ],
+    "singleQuantity": 2,
+    "abstain": false
+  },
+  {
+    "id": "B4-34",
+    "mentions": [
+      "table"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-35",
+    "mentions": [
+      "cushion"
+    ],
+    "singleQuantity": 21,
+    "abstain": false
+  },
+  {
+    "id": "B4-36",
+    "mentions": [
+      "lamp"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-37",
+    "mentions": [
+      "chair"
+    ],
+    "singleQuantity": 13,
+    "abstain": false
+  },
+  {
+    "id": "B4-38",
+    "mentions": [
+      "desk"
+    ],
+    "singleQuantity": 9,
+    "abstain": false
+  },
+  {
+    "id": "B4-39",
+    "mentions": [
+      "sofa"
+    ],
+    "singleQuantity": 2,
+    "abstain": false
+  },
+  {
+    "id": "B4-40",
+    "mentions": [
+      "lamp"
+    ],
+    "singleQuantity": 17,
+    "abstain": false
+  },
+  {
+    "id": "B4-41",
+    "mentions": [
+      "table"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-42",
+    "mentions": [
+      "curtain"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-43",
+    "mentions": [
+      "shelf",
+      "cushion"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-44",
+    "mentions": [],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-45",
+    "mentions": [
+      "curtain"
+    ],
+    "singleQuantity": 11,
+    "abstain": false
+  },
+  {
+    "id": "B4-46",
+    "mentions": [
+      "chair"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  },
+  {
+    "id": "B4-47",
+    "mentions": [
+      "shelf"
+    ],
+    "singleQuantity": 8,
+    "abstain": false
+  },
+  {
+    "id": "B4-48",
+    "mentions": [
+      "table"
+    ],
+    "singleQuantity": null,
+    "abstain": true
+  }
+]
