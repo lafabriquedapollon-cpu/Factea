@@ -11,12 +11,14 @@ function value(s){
 const escape=s=>s.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
 const nPattern='(?:\\d+(?:[.,]\\d{1,6})?|'+Object.keys(numbers).sort((a,b)=>b.length-a.length).map(escape).join('|')+')';
 const halt=(reason)=>({status:'REVIEW_REQUIRED',lines:[],reason,requiresConfirmation:true});
-const aliases={chair:['chaise','chaises'],cover:['housse','housses'],fabric:['tissu','tissus']};
-const unitForms={'piece':'piece','pieces':'piece','metre':'metre','metres':'metre'};
-const unitPriceForms={'par piece':'piece','piece':'piece','chacune':'piece','chacun':'piece','l piece':'piece','للقطعة':'piece','le metre':'metre','par metre':'metre','l metre':'metre'};
+// Derive only the exact designation and a bounded lexical plural, never the ID.
+const aliases=d=>/^\p{L}{3,80}$/u.test(d)&&!/[sxz]$/u.test(d)?[d,d+'s']:[d];
+const unsafe=/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/u;
+const unitForms={'piece':'piece','pieces':'piece','unite':'piece','unites':'piece','u':'piece','pc':'piece','pcs':'piece','metre':'metre','metres':'metre','m':'metre'};
+const unitPriceForms={'par piece':'piece','par unite':'piece','piece':'piece','chacune':'piece','chacun':'piece','l piece':'piece','للقطعة':'piece','le metre':'metre','par metre':'metre','l metre':'metre'};
 const basisPattern=Object.keys(unitPriceForms).sort((a,b)=>b.length-a.length).map(escape).join('|');
 export function proposeMessage(original,catalog){
- if(typeof original!=='string'||original.length>1500||!Array.isArray(catalog)||catalog.length>1000)return halt('input limit');
+ if(typeof original!=='string'||unsafe.test(original)||original.length>1500||!Array.isArray(catalog)||catalog.length>1000)return halt('input limit');
  let s=normalize(original);if(!s||/[\r\n]/.test(s))return halt('empty or multiline');
  // No silent dropping of commercially meaningful text. Whitelist full clauses.
  if(/(?:^|[\s,;])(?:pas|non|ne|mais|entre|ou|finalement|sauf|sans|remise|acompte|ttc|total|eur|usd|ma|machi)(?=$|[\s,;])|(?:ما\s|بغيتش|مابغيتش|مش)|[-−+€$%]/u.test(s))return halt('negation, ambiguity or unsupported commercial term');
@@ -26,10 +28,10 @@ export function proposeMessage(original,catalog){
  const parts=[];let start=0;
  for(const m of s.matchAll(/;\s*|,\s+(?:w\s+)?|\s+(?:et|w|و)\s+/gu)){parts.push(s.slice(start,m.index).trim());start=m.index+m[0].length}parts.push(s.slice(start).trim());
  if(parts.length>20||parts.some(p=>!p))return halt('invalid clause count');
- const available=[];
+ const available=[],seen=new Set();
  for(const item of catalog){
-  if(!item||typeof item.id!=='string'||typeof item.designation!=='string'||typeof item.unit!=='string')continue;
-  const d=normalize(item.designation),a=aliases[item.id]??[d];for(const name of new Set([d,...a]))available.push({name:normalize(name),item});
+  if(!item||typeof item.id!=='string'||!item.id.trim()||seen.has(item.id)||unsafe.test(item.id)||typeof item.designation!=='string'||typeof item.unit!=='string'||unsafe.test(item.designation)||unsafe.test(item.unit)||!item.designation.trim()||item.designation.length>160||item.unit.length>80)return halt('invalid catalog');
+  seen.add(item.id);const d=normalize(item.designation);for(const name of aliases(d))available.push({name,item});
  }
  const names=[...new Set(available.map(x=>x.name))].sort((a,b)=>b.length-a.length);
  if(!names.length||names.some(x=>!x))return halt('catalog missing');
@@ -42,7 +44,7 @@ export function proposeMessage(original,catalog){
   const matched=available.filter(x=>x.name===name);const unique=[...new Map(matched.map(x=>[x.item.id,x.item])).values()];
   if(unique.length!==1)return halt('ambiguous article');
   const item=unique[0],qty=value(q),price=value(p),unit=unitForms[normalize(item.unit)];
-  if(qty===null||qty<=0||price===null||!unit)return halt('invalid quantity or price');
+  if(qty===null||qty<=0||price===null||!unit||unit==='piece'&&!Number.isInteger(qty))return halt('invalid quantity or price');
   if(quantityUnit&&unitForms[quantityUnit]!==unit||basis&&unitPriceForms[basis]!==unit)return halt('unit conflict');
   // Both the unit-price basis AND HT need to be explicit. Never infer from context.
   const explicit=Boolean(ht&&basis);

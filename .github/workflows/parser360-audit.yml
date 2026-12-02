@@ -1,50 +1,33 @@
-name: FACTEA Parser360 P0c public Darija audio diagnostic (no deploy)
+name: FACTEA Parser360 P0c catalog generalization (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
 permissions:
   contents: read
 jobs:
-  darijacs-native:
+  natural-message:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Install local diagnostic dependencies
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Evaluate bounded FR and Darija transcript proposal
+        env:
+          PROOF: ${{ runner.temp }}/natural-message.json
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake build-essential ffmpeg time python3-venv
-          python3 -m venv "$RUNNER_TEMP/p360-env"
-          "$RUNNER_TEMP/p360-env/bin/pip" install --only-binary=:all: pyarrow==19.0.1
-      - name: Fetch pinned public dataset and verify bytes
-        run: |
-          curl --fail --location --retry 2 --max-time 180 --max-filesize 70000000 -o "$RUNNER_TEMP/probe.parquet" "https://huggingface.co/datasets/Morocco-MITNRA-Labs/DarijaCS-asr-eval/resolve/e2f4d96bbf1009101534d48e7c05bd28f19c0506/data/DarijaCS-Probe/train-00000-of-00001.parquet"
-          printf '%s  %s\n' 91ed7a426174b09ae765c574f6ccefe2e9c39f55700795fdcd9fc9acb69da784 "$RUNNER_TEMP/probe.parquet" | sha256sum -c -
-      - name: Build pinned native ASR and verify models
-        run: |
-          git clone --depth 1 --branch v1.8.2 https://github.com/ggml-org/whisper.cpp.git "$RUNNER_TEMP/whisper"
-          test "$(git -C "$RUNNER_TEMP/whisper" rev-parse HEAD)" = "4979e04f5dcaccb36057e059bbaed8a2f5288315"
-          cmake -S "$RUNNER_TEMP/whisper" -B "$RUNNER_TEMP/whisper/build" -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=OFF -DWHISPER_BUILD_TESTS=OFF
-          cmake --build "$RUNNER_TEMP/whisper/build" --target whisper-cli -j 2
-          mkdir -p "$RUNNER_TEMP/whisper-models"
-          cd "$RUNNER_TEMP/whisper-models"
-          for model in tiny base small; do
-            curl --fail --location --retry 2 --max-time 240 --max-filesize 510000000 -o "ggml-$model.bin" "https://huggingface.co/ggerganov/whisper.cpp/resolve/fb5ed9369c26eaf08392504d8446da431e0fffb9/ggml-$model.bin"
-          done
-          printf '%s\n' 'bd577a113a864445d4c299885e0cb97d4ba92b5f  ggml-tiny.bin' '465707469ff3a37a2b9b8d8f89f2f99de7299dac  ggml-base.bin' '55356645c2b361a969dfd0ef2c5a50d530afd8d5  ggml-small.bin' | sha1sum -c -
-          sha256sum ggml-*.bin
-      - name: Diagnostic public Darija subset
-        run: |
-          "$RUNNER_TEMP/p360-env/bin/python" labs/parser360/asr-darijacs.py "$RUNNER_TEMP/probe.parquet" "$RUNNER_TEMP/whisper/build/bin/whisper-cli" "$RUNNER_TEMP/whisper-models" "$RUNNER_TEMP/p360-darijacs"
+          node labs/parser360/natural-message.test.mjs
+          node labs/parser360/catalog-generalization.test.mjs
+          node --experimental-strip-types labs/parser360/message-review.test.mjs
+          node --experimental-strip-types labs/parser360/guided-review.test.mjs
+          node src/import/parser-safety-v3.test.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: parser360-public-darijacs-diagnostic
-          path: |
-            ${{ runner.temp }}/p360-darijacs/manifest.json
-            ${{ runner.temp }}/p360-darijacs/partial.json
-            ${{ runner.temp }}/p360-darijacs/report.json
+          name: parser360-natural-message
+          path: ${{ runner.temp }}/natural-message.json
           retention-days: 30
