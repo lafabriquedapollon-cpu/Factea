@@ -1,0 +1,13 @@
+// Isolated feasibility study; never imported by product runtime.
+// Geometry only: no fixed columns, fixture truth or inferred financial data.
+function spatial(tsv){
+ const words=String(tsv??'').split(/\r?\n/).slice(1).map(line=>line.split('\t')).filter(c=>c[0]==='5'&&c.length>=12&&c.slice(11).join('\t').trim()).map(c=>({x:Number(c[6]),y:Number(c[7]),w:Number(c[8]),h:Number(c[9]),conf:Number(c[10]),text:c.slice(11).join('\t').trim()}));
+ if(!words.length||words.some(w=>![w.x,w.y,w.w,w.h,w.conf].every(Number.isFinite)||w.w<=0||w.h<=0))return{words:[],text:''};
+ const heights=words.map(w=>w.h).sort((a,b)=>a-b),height=heights[Math.floor(heights.length/2)];const lines=[];
+ for(const w of words.sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2))){const mid=w.y+w.h/2;let row=lines.find(r=>Math.abs(r.center-mid)<=height*.65);if(!row){row={center:mid,words:[]};lines.push(row)}row.words.push(w);row.center=row.words.reduce((n,p)=>n+p.y+p.h/2,0)/row.words.length}
+ return{words,text:lines.sort((a,b)=>a.center-b.center).map(row=>{let last=null,text='';for(const w of row.words.sort((a,b)=>a.x-b.x)){if(last)text+=w.x-last.x-last.w>Math.max(12,height*1.25)?'\t':' ';text+=w.text;last=w}return text}).join('\n')};
+}
+export async function compareSpatial(file,L){
+ const {default:ocr}=await import('/vendor/tesseract.esm.min.js');const worker=await ocr.createWorker(['fra','eng'],1,{workerPath:location.origin+'/ocr/worker.min.js',corePath:location.origin+'/ocr/tesseract-core-lstm.wasm.js',langPath:location.origin+'/ocr/',workerBlobURL:false,cacheMethod:'none'});const results=[];
+ try{for(const psm of ['3','6','11']){await worker.setParameters({tessedit_pageseg_mode:psm});const start=performance.now();const {data}=await worker.recognize(file,{},{text:true,tsv:true});const s=spatial(data.tsv);const review=L.prepareReview({kind:'IMAGE',name:file.name,text:s.text,tables:[],warnings:['OCR experimental spatial']});const v=L.validateReview(review),draft=v.status==='READY'?L.toDraft(review):null;results.push({psm,ms:Math.round(performance.now()-start),words:s.words.length,extracted:s.text,plain:data.text,accepted:!!draft,issues:v.issues.map(i=>i.code),rawLines:review.raw.lines,actual:draft?{client:draft.client,object:draft.object,date:draft.date,lines:draft.lines.map(({designation,unit,quantity,unitPriceHT,vatRate,discountPercent})=>({designation,unit,quantity,unitPriceHT,vatRate,discountPercent})),...L.calculate(draft),type:draft.type,status:draft.status,number:draft.number,payments:draft.payments}:null})}}finally{await worker.terminate()}return results;
+}
