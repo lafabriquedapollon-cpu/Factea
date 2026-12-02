@@ -1,4 +1,4 @@
-name: FACTEA PF3-B mobile proforma interface (no deploy)
+name: FACTEA PF3-C conditional PDF and mobile AFTER (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -55,13 +55,13 @@ jobs:
       - name: Build release and qualify mobile proforma UI
         env:
           PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
-          PROOF: ${{ runner.temp }}/pf3-ui
+          PROOF: ${{ runner.temp }}/pf3-pdf
         run: |
           npm run build:release
           node --experimental-strip-types tests/browser-proforma-ui.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: pf3-ui-${{ matrix.engine }}-${{ github.event.pull_request.head.sha }}
-          path: ${{ runner.temp }}/pf3-ui/
+          name: pf3-pdf-${{ matrix.engine }}-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/pf3-pdf/
           retention-days: 30
