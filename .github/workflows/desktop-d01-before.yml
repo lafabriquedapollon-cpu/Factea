@@ -1,0 +1,72 @@
+name: Desktop D01 BEFORE (evidence only)
+on:
+  pull_request:
+    branches: [release/r9-history-safe]
+    paths:
+      - 'tests/browser-desktop-before.mjs'
+      - '.github/workflows/desktop-d01-before.yml'
+permissions:
+  contents: read
+concurrency:
+  group: desktop-d01-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  before:
+    if: github.event.pull_request.head.ref == 'qa/desktop-d01-before'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      SOURCE: cdc6c1541a6034c6d413e62aa82af35e7b5563c5
+      ENGINE: ${{ matrix.engine }}
+    steps:
+      - name: Audit harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: audit
+          persist-credentials: false
+      - name: Exact release source
+        uses: actions/checkout@v4
+        with:
+          ref: cdc6c1541a6034c6d413e62aa82af35e7b5563c5
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+      - name: Verify exact baseline and build
+        working-directory: baseline
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          npm ci
+          npm run build:release
+          node scripts/qualify-r9-sw.mjs dist
+          git diff --exit-code
+          sha256sum dist/precache.json
+      - name: Prepare pinned Playwright (isolated)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --ignore-scripts --no-audit playwright@1.57.0
+          node "$RUNNER_TEMP/pw/node_modules/playwright/cli.js" install --with-deps "$ENGINE"
+      - name: Capture BEFORE
+        working-directory: baseline
+        run: |
+          cp ../audit/tests/browser-desktop-before.mjs tests/browser-desktop-before.mjs
+          export PW_PATH="$RUNNER_TEMP/pw/node_modules/playwright"
+          export BEFORE_DIST="$PWD/dist"
+          export PROOF="$GITHUB_WORKSPACE/proof"
+          mkdir -p "$PROOF"
+          cp dist/precache.json "$PROOF/precache.json"
+          node --check tests/browser-desktop-before.mjs
+          node --experimental-strip-types tests/browser-desktop-before.mjs "$ENGINE"
+      - name: Upload evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-d01-before-${{ matrix.engine }}-${{ github.event.pull_request.head.sha }}
+          path: proof/
+          if-no-files-found: warn
+          retention-days: 14
