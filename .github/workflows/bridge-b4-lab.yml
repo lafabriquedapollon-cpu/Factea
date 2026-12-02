@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        candidate: [symbolic, nlpjs] # GLiNER.js held: unresolved high-severity dependencies
+        candidate: [symbolic, nlpjs, glinerpy] # GLiNER.js remains held; official Python runtime diagnostic only
     defaults:
       run:
         shell: bash
@@ -38,11 +38,12 @@ jobs:
           python3 -m py_compile *.py
           for f in *.mjs; do node --check "$f"; done
       - name: Pin and audit npm dependencies
+        if: matrix.candidate != 'glinerpy'
         run: |
           case "${{ matrix.candidate }}" in
             symbolic) PKGS="@microsoft/recognizers-text-suite@1.3.1";;
             nlpjs) PKGS="@nlpjs/core@4.26.1 @nlpjs/nlp@4.27.0 @nlpjs/lang-fr@4.26.1 @nlpjs/lang-ar@4.26.1";;
-            gliner) PKGS="gliner@0.0.19";;
+            *) exit 2;;
           esac
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact $PKGS
           cp package-lock.json "$RUNNER_TEMP/b4-proof/"
@@ -60,8 +61,22 @@ jobs:
           "$RUNNER_TEMP/b4-venv/bin/python" -m pip install --only-binary=:all: hassil==3.13.0 pip-audit==2.10.1
           "$RUNNER_TEMP/b4-venv/bin/python" -m pip freeze --all > "$RUNNER_TEMP/b4-proof/pip-freeze.txt"
           "$RUNNER_TEMP/b4-venv/bin/pip-audit" --format json --output "$RUNNER_TEMP/b4-proof/pip-audit.json"
+      - name: Official GLiNER CPU Python environment and audit
+        if: matrix.candidate == 'glinerpy'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/b4-venv"
+          PY="$RUNNER_TEMP/b4-venv/bin/python"
+          P="$RUNNER_TEMP/b4-proof"
+          "$PY" -m pip install --only-binary=:all: pip==26.3
+          "$PY" -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu --report "$P/torch-install.json" torch
+          "$PY" -m pip freeze | grep '^torch==' > "$P/torch-constraint.txt"
+          test -s "$P/torch-constraint.txt"
+          "$PY" -m pip install --only-binary=:all: -c "$P/torch-constraint.txt" --report "$P/gliner-install.json" 'gliner[onnx]==0.2.30' pip-audit==2.10.1
+          "$PY" -m pip check
+          "$PY" -m pip freeze --all > "$P/pip-freeze.txt"
+          "$RUNNER_TEMP/b4-venv/bin/pip-audit" --format json --output "$P/pip-audit.json"
       - name: Pin and verify public quantized model
-        if: matrix.candidate == 'gliner'
+        if: matrix.candidate == 'glinerpy'
         run: python3 prepare.py gliner "$RUNNER_TEMP/b4-proof"
       - name: Offline component smoke
         run: |
@@ -74,7 +89,7 @@ jobs:
           case "${{ matrix.candidate }}" in
             symbolic) run_offline "$RUNNER_TEMP/b4-venv/bin/python" hass.py "$P"; run_offline "$NODE" recognizers.mjs "$P";;
             nlpjs) run_offline "$NODE" nlp.mjs "$P";;
-            gliner) run_offline "$NODE" gliner.mjs "$P";;
+            glinerpy) run_offline "$RUNNER_TEMP/b4-venv/bin/python" gliner_py.py "$P";;
           esac
       - name: Score actual results only
         if: always()

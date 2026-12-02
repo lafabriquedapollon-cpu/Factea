@@ -10,7 +10,7 @@ with get(url) as r: meta=json.load(r)
 assert meta['sha']==m['revision'] and not meta.get('gated') and not meta.get('private')
 (proof/'upstream.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2))
 siblings=meta['siblings']; target='onnx/'+m['onnx']
-selected=[s for s in siblings if (s['rfilename']==target or s['rfilename'].startswith(target+'_data') or s['rfilename'].startswith(target+'.data') or ('/' not in s['rfilename'] and s['rfilename'] in {'config.json','tokenizer.json','tokenizer_config.json','special_tokens_map.json','generation_config.json','added_tokens.json','vocab.json','merges.txt','tokenizer.model','sentencepiece.bpe.model','chat_template.jinja','README.md','LICENSE','LICENSE.txt'}))]
+selected=[s for s in siblings if (s['rfilename']==target or s['rfilename'].startswith(target+'_data') or s['rfilename'].startswith(target+'.data') or ('/' not in s['rfilename'] and s['rfilename'] in {'config.json','gliner_config.json','spiece.model','tokenizer.json','tokenizer_config.json','special_tokens_map.json','generation_config.json','added_tokens.json','vocab.json','merges.txt','tokenizer.model','sentencepiece.bpe.model','chat_template.jinja','README.md','LICENSE','LICENSE.txt'}))]
 assert any(s['rfilename']==target for s in selected),('missing exact variant',target)
 total=sum(s.get('size',0) for s in selected)
 assert total>0 and total<4*1024**3 and shutil.disk_usage(here).free>total+2*1024**3,('disk budget',total)
