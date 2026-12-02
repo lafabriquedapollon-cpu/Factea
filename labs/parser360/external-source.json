@@ -1,0 +1,153 @@
+{
+  "sourceRepo": "sinouw/doc-ai-pipeline",
+  "revision": "466bf56f255ff7f114e7261ecdc12c43a4e51c9f",
+  "author": "Yassine El Ouni",
+  "license": "MIT",
+  "scope": "Independent authored synthetic scanned invoices; no real customer data per author; not a valid MAD DEVIS corpus",
+  "ids": [
+    "fr-001",
+    "fr-002",
+    "fr-003",
+    "fr-006",
+    "fr-010",
+    "fr-012",
+    "ar-001",
+    "ar-002",
+    "ar-003",
+    "ar-006",
+    "ar-010",
+    "ar-012"
+  ],
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha": "0b53ab21b28f03f91f590784edb49d7a55fd04fc",
+      "size": 1072
+    },
+    {
+      "path": "data/test/ar-001.json",
+      "sha": "ffbbb1f1a42156d06bc456e7aa2d9c707dc75c03",
+      "size": 1193
+    },
+    {
+      "path": "data/test/ar-001.pdf",
+      "sha": "779678e94a7fd212a54dccba673fb03b501e77cc",
+      "size": 334300
+    },
+    {
+      "path": "data/test/ar-002.json",
+      "sha": "3337f289de911c82538a96a4cc1f8c1282c1576c",
+      "size": 1531
+    },
+    {
+      "path": "data/test/ar-002.pdf",
+      "sha": "9176f229be71b57c2ec219acc1f2f44be1a8edaa",
+      "size": 500737
+    },
+    {
+      "path": "data/test/ar-003.json",
+      "sha": "dd7029dda5177decc679ab3b0dde306529c03dce",
+      "size": 1190
+    },
+    {
+      "path": "data/test/ar-003.pdf",
+      "sha": "d50b59e0e0b7b708f46af151a4445d7d1144ec61",
+      "size": 441817
+    },
+    {
+      "path": "data/test/ar-006.json",
+      "sha": "5d9b3270a6380e4bd076ceebbc79ad26d5682649",
+      "size": 876
+    },
+    {
+      "path": "data/test/ar-006.pdf",
+      "sha": "6b72447f77a82bda6949aebc5048a693b642ec60",
+      "size": 338567
+    },
+    {
+      "path": "data/test/ar-010.json",
+      "sha": "cf0c92fd59d036fb503099280d79edc498627edb",
+      "size": 1345
+    },
+    {
+      "path": "data/test/ar-010.pdf",
+      "sha": "d727f8199ff9f2a8eaebf1737173695b1c0bc753",
+      "size": 339555
+    },
+    {
+      "path": "data/test/ar-012.json",
+      "sha": "4f1e8c50e6af3bf2bbdf6ef354bcba82f23fecc9",
+      "size": 1345
+    },
+    {
+      "path": "data/test/ar-012.pdf",
+      "sha": "ddd0c5b321aea3c9c9db073ecb5a15ef6630cf48",
+      "size": 478800
+    },
+    {
+      "path": "data/test/fr-001.json",
+      "sha": "5d3c1052a578d946fe64fb53d1ac44d4e812a87a",
+      "size": 1448
+    },
+    {
+      "path": "data/test/fr-001.pdf",
+      "sha": "afee34556a29b8735524ea87f08c0346884ee8bf",
+      "size": 343543
+    },
+    {
+      "path": "data/test/fr-002.json",
+      "sha": "5cd1a61040f4e4ba669e9bd83ad8eb1502fb4e0e",
+      "size": 1441
+    },
+    {
+      "path": "data/test/fr-002.pdf",
+      "sha": "5bbb146065f18115a22a7b02c5ec38b893758a75",
+      "size": 396411
+    },
+    {
+      "path": "data/test/fr-003.json",
+      "sha": "29ad38d0f40899b52fc5d63134ef154b04d63f67",
+      "size": 1306
+    },
+    {
+      "path": "data/test/fr-003.pdf",
+      "sha": "d552434cee79c6315505b210db79f0892421b665",
+      "size": 460400
+    },
+    {
+      "path": "data/test/fr-006.json",
+      "sha": "ba2c96555ff1ceb99b24432eb83d98c5164beb8e",
+      "size": 1136
+    },
+    {
+      "path": "data/test/fr-006.pdf",
+      "sha": "cb6abb25753dffb27c94889cf7fe8ece3db50f4f",
+      "size": 298867
+    },
+    {
+      "path": "data/test/fr-010.json",
+      "sha": "4c185ea7ff98a5167c33ed67e2aeb54a1806f6bd",
+      "size": 986
+    },
+    {
+      "path": "data/test/fr-010.pdf",
+      "sha": "b78130326d362913166c6c130dbe5a0181cb9188",
+      "size": 339733
+    },
+    {
+      "path": "data/test/fr-012.json",
+      "sha": "65f12ce1c5d09c3dcdb2b1d772fe02599408cd5b",
+      "size": 819
+    },
+    {
+      "path": "data/test/fr-012.pdf",
+      "sha": "fd39b41575e4f9bb3bb6ed57cf279d004a0a77e9",
+      "size": 467261
+    },
+    {
+      "path": "data/test/manifest.json",
+      "sha": "50656082cdef5bba05cf885e87dc74e7183277a9",
+      "size": 3618
+    }
+  ]
+}
