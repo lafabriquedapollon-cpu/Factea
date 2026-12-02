@@ -1,4 +1,4 @@
-name: FACTEA PF2-B1 backup format and legacy regression (no deploy)
+name: FACTEA PF2-B2a migration fence and regression (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -23,3 +23,31 @@ jobs:
       - name: Release build and typecheck
         if: always() && !cancelled()
         run: npm run build:release
+  browser:
+    if: github.event.repository.private == true && github.head_ref == 'qa/proforma-pf2-core'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea528caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Real IndexedDB migration and rescue
+        env:
+          PW_PATH: ${{ runner.temp }}/factea-playwright/node_modules/playwright
+        run: node tests/browser-proforma-pf2b2a.mjs "${{ matrix.engine }}"
+      - name: Evidence
+        if: always() && !cancelled()
+        run: |
+          if test -f pf2b2a-${{ matrix.engine }}.json; then cat pf2b2a-${{ matrix.engine }}.json; sha256sum pf2b2a-${{ matrix.engine }}.json; fi

@@ -1,4 +1,4 @@
-import {assertLegacyDocumentWrite,assertLegacyCompanyWrite} from '../domain/proforma.ts';
+import {assertLegacyDocumentWrite,assertLegacyCompanyWrite,withProformaNumbering} from '../domain/proforma.ts';
 import {recordSnapshot,assertReviewedRecord} from './reviewedRecord.ts';
 import {CONTRACTS_KEY,guardContractGraph} from './contractRegistry.ts';
 import {COSTS_KEY,guardCostGraph,guardCostDocumentPut} from './costRegistry.ts';
@@ -13,12 +13,12 @@ import{rememberDocument,norm,clientConflict}from './memory.ts';
 import{validRaster}from"../pdf/identity.ts";
 import type {CommercialDocument,Company,Client,CatalogItem,Counter,PaymentMethod,DocumentType} from '../domain/types.ts';
 import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment,copyDocument} from '../domain/documents.ts';
-export const DB_NAME='facture-pwa';export const DB_VERSION=10;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
+export const DB_NAME='facture-pwa';export const DB_VERSION=11;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
 export type ConversionResult={kind:'created';document:CommercialDocument}|{kind:'existing';documents:CommercialDocument[];snapshot:string[]};
 export class Repository {
  readonly name:string;
  constructor(name=DB_NAME){this.name=name}
- /** V10 fences pre-Hardening writers; no store/data rewrite. */
+ /** V11 fences older writers before PF activation. Preserve every existing store and record. */
  open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
  const req=indexedDB.open(this.name,DB_VERSION);let cancelled=false;
  req.onblocked=()=>{cancelled=true;reject(Error('Fermez les autres sessions FACTEA puis réessayez. Mise à niveau bloquée.'))};
@@ -26,6 +26,23 @@ export class Repository {
  const old=e.oldVersion,db=req.result;
  if(old>=3){if(db.objectStoreNames.length!==Object.keys(STORE_KEYS).length||Object.entries(STORE_KEYS).some(([n,key])=>!db.objectStoreNames.contains(n)||tx.objectStore(n).keyPath!==key))throw Error('Schéma FACTEA non reconnu : aucune migration effectuée.')}
  else for(const[n,key]of Object.entries(STORE_KEYS))if(!db.objectStoreNames.contains(n))db.createObjectStore(n,key?{keyPath:key}:undefined);
+ if(old>=3){
+  // Fail closed on partial/unknown schemas, never recreate or delete historical stores.
+  const settings=tx.objectStore('settings'),docs=tx.objectStore('documents'),counters=tx.objectStore('counters');
+  const a=settings.get('company'),b=docs.getAll(),c=counters.getAll();let pending=3;
+  const checked=()=>{if(--pending!==0)return;try{
+   const company=a.result as Company|undefined;
+   if(company!==undefined){
+    assertLegacyCompanyWrite(company);
+    // Validate migration feasibility against both current and previously issued prefixes.
+    withProformaNumbering(company, (b.result as CommercialDocument[]).filter(d=>d.status!=='DRAFT').map(d=>d.number.replace(/-\d{4}-\d+$/,'')));
+   }
+   for(const d of b.result as CommercialDocument[])assertLegacyDocumentWrite(d);
+   for(const n of c.result as Counter[])if(!/^(DEVIS|FACTURE|BL|BC):\d{4}$/.test(n.key)||!Number.isSafeInteger(n.last)||n.last<0)throw Error('Compteur historique invalide');
+  }catch(e){cancelled=true;tx.abort();reject(e)}};
+  a.onsuccess=checked;b.onsuccess=checked;c.onsuccess=checked;
+ }
+
  }catch(error){cancelled=true;tx.abort();reject(error)}};
  req.onsuccess=()=>{const db=req.result;if(cancelled){db.close();return}db.onversionchange=()=>db.close();resolve(db)};
  req.onerror=()=>{if(!cancelled)reject(req.error)};
