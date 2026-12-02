@@ -1,4 +1,4 @@
-name: FACTEA Parser360 P0c bounded natural message feasibility (no deploy)
+name: FACTEA Parser360 P0c message financial review (no deploy)
 on:
   push:
     branches: [qa/parser360-audit]
@@ -19,7 +19,11 @@ jobs:
       - name: Evaluate bounded FR and Darija transcript proposal
         env:
           PROOF: ${{ runner.temp }}/natural-message.json
-        run: node labs/parser360/natural-message.test.mjs
+        run: |
+          node labs/parser360/natural-message.test.mjs
+          node --experimental-strip-types labs/parser360/message-review.test.mjs
+          node --experimental-strip-types labs/parser360/guided-review.test.mjs
+          node src/import/parser-safety-v3.test.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
