@@ -1,0 +1,158 @@
+{
+  "version": "P360-device-lab-1",
+  "scope": "synthetic contract/reader diagnostic, simulated approvals, no product persistence, UX or offline certification",
+  "secureContext": true,
+  "viewport": {
+    "width": 430,
+    "height": 775
+  },
+  "elapsedMs": 7187,
+  "passed": 29,
+  "total": 29,
+  "results": [
+    {
+      "id": "text-mixed-vat-two-lines",
+      "pass": true
+    },
+    {
+      "id": "text-darija-generic-catalog",
+      "pass": true
+    },
+    {
+      "id": "text-ambiguous-price",
+      "pass": true
+    },
+    {
+      "id": "text-no-approval",
+      "pass": true
+    },
+    {
+      "id": "text-stale-approval",
+      "pass": true
+    },
+    {
+      "id": "text-stale-catalog",
+      "pass": true
+    },
+    {
+      "id": "text-negation",
+      "pass": true
+    },
+    {
+      "id": "text-fractional-piece",
+      "pass": true
+    },
+    {
+      "id": "text-unsupported-currency",
+      "pass": true
+    },
+    {
+      "id": "text-unrecognized-clause",
+      "pass": true
+    },
+    {
+      "id": "document-reconciled",
+      "pass": true
+    },
+    {
+      "id": "document-conflicting-client",
+      "pass": true
+    },
+    {
+      "id": "document-wrong-total",
+      "pass": true
+    },
+    {
+      "id": "document-no-text-fallback",
+      "pass": true
+    },
+    {
+      "id": "audio-unsupported",
+      "pass": true
+    },
+    {
+      "id": "guided-correction",
+      "pass": true
+    },
+    {
+      "id": "guided-no-confirmation",
+      "pass": true
+    },
+    {
+      "id": "guided-stale-source",
+      "pass": true
+    },
+    {
+      "id": "guided-stale-field",
+      "pass": true
+    },
+    {
+      "id": "guided-no-computed-source-total",
+      "pass": true
+    },
+    {
+      "id": "pdf-00",
+      "pass": true,
+      "ms": 1108,
+      "route": "structured-labels",
+      "accepted": true
+    },
+    {
+      "id": "xlsx-04",
+      "pass": true,
+      "ms": 503,
+      "route": "structured-labels",
+      "accepted": true
+    },
+    {
+      "id": "docx-00",
+      "pass": true,
+      "ms": 426,
+      "route": "structured-labels",
+      "accepted": true
+    },
+    {
+      "id": "csv-00",
+      "pass": true,
+      "ms": 175,
+      "route": "structured-labels",
+      "accepted": true
+    },
+    {
+      "id": "txt-00",
+      "pass": true,
+      "ms": 176,
+      "route": "structured-labels",
+      "accepted": true
+    },
+    {
+      "id": "bc-0",
+      "pass": true,
+      "ms": 194,
+      "route": "purchase-order",
+      "accepted": true
+    },
+    {
+      "id": "pdf-06",
+      "pass": true,
+      "ms": 290,
+      "route": "structured-labels",
+      "accepted": false
+    },
+    {
+      "id": "xlsx-07",
+      "pass": true,
+      "ms": 185,
+      "route": "structured-labels",
+      "accepted": false
+    },
+    {
+      "id": "photo-0",
+      "pass": true,
+      "ms": 3903,
+      "route": "image-spatial",
+      "accepted": true
+    }
+  ],
+  "qualified": true
+}
