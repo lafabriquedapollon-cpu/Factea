@@ -1,0 +1,13 @@
+{
+  "name": "factea-paddle-lab",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@paddleocr/paddleocr-js": "0.4.2"
+  },
+  "devDependencies": {
+    "vite": "7.3.8",
+    "playwright": "1.57.0"
+  }
+}
