@@ -1,13 +1,20 @@
-import fs from'node:fs';import path from'node:path';import assert from'node:assert/strict';import {spawn} from'node:child_process';import {createRequire} from'node:module';import{createHash}from'node:crypto';
+import fs from'node:fs';import path from'node:path';import assert from'node:assert/strict';import {createServer} from'vite';import {createRequire} from'node:module';import{createHash}from'node:crypto';
 const engine=process.argv[2],out=process.env.PROOF,corpus=process.env.CORPUS;assert(out&&corpus);fs.mkdirSync(out,{recursive:true});const cases=JSON.parse(fs.readFileSync(corpus+'/manifest.json','utf8'));const{chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH);const origin='http://127.0.0.1:18765';
-const vite=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','18765','--strictPort'],{stdio:['ignore','pipe','pipe']});let logs='';vite.stdout.on('data',b=>logs+=b);vite.stderr.on('data',b=>logs+=b);
-await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Vite startup timeout '+logs)),30000);const ready=b=>{if(String(b).includes('Local:')){clearTimeout(timer);resolve()}};vite.stdout.on('data',ready);vite.once('exit',c=>{clearTimeout(timer);reject(Error('Vite exited '+c+' '+logs))})});
-const browser=await(engine==='webkit'?webkit:chromium).launch();const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const external=[],errors=[],failed=[],results=[];await ctx.route('**/*',r=>{const u=r.request().url();if(u.startsWith(origin+'/')||/^(blob:|data:)/.test(u))return r.continue();external.push(u);return r.abort()});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>failed.push({url:r.url(),error:r.failure()?.errorText}));await page.route(origin+'/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8><title>Parser360 lab</title>'}));
+// Await the actual server listen promise, not a human-readable CLI banner.
+const vite=await createServer({server:{host:'127.0.0.1',port:18765,strictPort:true,hmr:false}});
+let browser,ctx,page;const external=[],errors=[],failed=[],results=[];
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const normalize=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toUpperCase();
-try{await page.goto(origin);await page.evaluate(async()=>{window.lab={...await import('/src/import/reader.ts'),...await import('/src/import/quote.ts'),...await import('/src/domain/finance.ts')};});
+try{
+ await vite.listen();const addr=vite.httpServer?.address();assert(addr&&typeof addr==='object'&&addr.port===18765,'Vite listener not ready');
+ const probe=await fetch(origin+'/',{signal:AbortSignal.timeout(15000)});assert(probe.ok,'Vite HTTP probe failed '+probe.status);await probe.text();console.log('P360_SERVER_READY',origin,probe.status);
+ browser=await(engine==='webkit'?webkit:chromium).launch();ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ await ctx.route('**/*',r=>{const u=r.request().url();if(u.startsWith(origin+'/')||/^(blob:|data:)/.test(u))return r.continue();external.push(u);return r.abort()});
+ page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>failed.push({url:r.url(),error:r.failure()?.errorText}));
+ await page.route(origin+'/parser360-lab.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8><title>Parser360 lab</title>'}));
+ await page.goto(origin+'/parser360-lab.html');await page.evaluate(async()=>{window.lab={...await import('/src/import/reader.ts'),...await import('/src/import/quote.ts'),...await import('/src/domain/finance.ts')};});
 for(const c of cases){
- const data=c.file?fs.readFileSync(c.file):null;if(data)assert.equal(hash(data),c.sha256,c.id);
+ const data=c.file?fs.readFileSync(path.resolve(c.sourceRoot==='repo'?process.cwd():corpus,c.file)):null;if(data)assert.equal(hash(data),c.sha256,c.id);
  let timer;const start=Date.now();
  let result;
  try{result=await Promise.race([page.evaluate(async({c,bytes})=>{
@@ -24,4 +31,4 @@ for(const c of cases){
 }
 const valid=results.filter(x=>x.goal==='valid'),review=results.filter(x=>x.goal==='review');const summary={engine,cases:results.length,valid:valid.length,validExact:valid.filter(x=>x.exact).length,validAccepted:valid.filter(x=>x.accepted).length,review:review.length,reviewBlocked:review.filter(x=>!x.accepted).length,unsafeAccepted:results.filter(x=>x.accepted&&(x.goal==='review'||!x.exact)).map(x=>x.id),external,errors,failed,manifestSHA256:hash(fs.readFileSync(corpus+'/manifest.json')),productQualified:false};
 fs.writeFileSync(out+'/report.json',JSON.stringify({summary,results},null,2));console.log('P360_READER_BASELINE',JSON.stringify(summary));assert.equal(results.length,cases.length);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);assert(results.some(x=>x.exact),'harness sanity: at least one exact known-good import');assert(results.some(x=>!x.accepted),'harness sanity: at least one blocked input');
-}finally{fs.writeFileSync(out+'/vite.log',logs);await ctx.close();await browser.close();vite.kill('SIGTERM')}
+}catch(e){fs.writeFileSync(out+'/failure.json',JSON.stringify({error:String(e.stack??e),results:results.length,external,errors,failed},null,2));throw e}finally{try{await ctx?.close()}finally{try{await browser?.close()}finally{await vite.close()}}}

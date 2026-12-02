@@ -1,7 +1,7 @@
 """Deterministic synthetic corpus; no owner data; freeze manifest before browser execution."""
 import ast, csv, json, sys, hashlib
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 from xml.sax.saxutils import escape
 from decimal import Decimal
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True)
@@ -19,7 +19,13 @@ def register(id,fmt,rows,goal,truth,variant):
         with file.open('w',encoding='utf-8',newline='') as s:csv.writer(s).writerows(rows)
     elif fmt=='txt':file.write_text('\n'.join('\t'.join(r) for r in rows),encoding='utf-8')
     else:raise ValueError(fmt)
-    cases.append(dict(id=id,format=fmt,file=str(file.resolve()),sha256=hashlib.sha256(file.read_bytes()).hexdigest(),goal=goal,truth=truth,variant=variant))
+    # Canonicalize only ZIP metadata, keeping original generated entry bytes.
+    if fmt in ('xlsx','docx'):
+        with ZipFile(file) as z: entries=[(n,z.read(n)) for n in z.namelist()]
+        with ZipFile(file,'w',ZIP_DEFLATED) as z:
+            for name,content in entries:
+                info=ZipInfo(name,(2026,12,1,0,0,0));info.compress_type=ZIP_DEFLATED;z.writestr(info,content)
+    cases.append(dict(id=id,format=fmt,file=file.name,sourceRoot='corpus',sha256=hashlib.sha256(file.read_bytes()).hexdigest(),goal=goal,truth=truth,variant=variant))
 def material(i):
     client=f'CLIENT TEST {i:02d}';obj=f'COMMANDE TEST {i:02d}'
     rate=0 if i%4==0 else 20
@@ -56,14 +62,14 @@ for i in range(4):
 truth=dict(client='CLIENT P0B',object='TEST MIXTE P0B',date='2026-11-26',lines=[dict(designation='ARTICLE A',unit='Piece',quantity=2,unitPriceHT=100,vatRate=10,discountPercent=10),dict(designation='ARTICLE B',unit='Piece',quantity=3,unitPriceHT=50,vatRate=20,discountPercent=0)],ht=297,vat=43.2,ttc=340.2)
 for name,goal in [('mixed-onepage.pdf','valid'),('mixed-twopages.pdf','valid'),('mixed.docx','valid'),('mixed.xlsx','valid'),('wrong-total.pdf','review'),('wrong-breakdown.pdf','review'),('missing-total.pdf','review'),('wrong-total.docx','review'),('wrong-total.xlsx','review')]:
     f=Path('fixtures/p0b')/name
-    cases.append(dict(id='legacy-'+name,format=f.suffix[1:],file=str(f.resolve()),sha256=hashlib.sha256(f.read_bytes()).hexdigest(),goal=goal,truth=truth,variant='historical'))
+    cases.append(dict(id='legacy-'+name,format=f.suffix[1:],file=f.as_posix(),sourceRoot='repo',sha256=hashlib.sha256(f.read_bytes()).hexdigest(),goal=goal,truth=truth,variant='historical'))
 # Raster input recipe, actual file bytes generated in browser, fixed truth before OCR.
 for i in range(8):
     meta,h,a,b,t,truth=material(20+i)
     cases.append(dict(id=f'photo-{i}',format='png' if i%2==0 else 'jpg',goal='review' if i==7 else 'valid',truth=truth,variant=['clean','jpeg','low-contrast','small-print','rotation','rotation-jpeg','grid','wrong-total'][i],rows=meta+[h,a,b]+(t if i!=7 else t[:-1]+[['Total TTC',str(truth['ttc']+1)]])))
 # Unsupported/malformed input fixtures: no audio recognition claimed.
 for id,fmt,data in [('audio-wav','wav',b'RIFF'+b'\0'*4+b'WAVE'),('fake-pdf','pdf',b'not pdf'),('fake-office','xlsx',b'not zip'),('empty-text','txt',b'')]:
-    f=out/(id+'.'+fmt);f.write_bytes(data);cases.append(dict(id=id,format=fmt,file=str(f.resolve()),sha256=hashlib.sha256(data).hexdigest(),goal='review',truth=None,variant='unsupported-or-malformed'))
+    f=out/(id+'.'+fmt);f.write_bytes(data);cases.append(dict(id=id,format=fmt,file=f.name,sourceRoot='corpus',sha256=hashlib.sha256(data).hexdigest(),goal='review',truth=None,variant='unsupported-or-malformed'))
 assert len(cases)==65
 (out/'manifest.json').write_text(json.dumps(cases,ensure_ascii=False,indent=2),encoding='utf-8')
 print('P360_CORPUS_FROZEN',len(cases),hashlib.sha256((out/'manifest.json').read_bytes()).hexdigest())
