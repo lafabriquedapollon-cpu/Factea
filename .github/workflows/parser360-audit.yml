@@ -1,0 +1,30 @@
+name: FACTEA Parser360 P0 baseline audit (no deploy)
+on:
+  push:
+    branches: [qa/parser360-audit]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Reproduce exact baseline and record gaps
+        run: |
+          mkdir -p "$RUNNER_TEMP/parser360"
+          PROOF="$RUNNER_TEMP/parser360/baseline.json" node --experimental-strip-types labs/parser360/baseline.mjs
+          node src/import/parser-safety-v3.test.mjs
+          sha256sum "$RUNNER_TEMP/parser360/baseline.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: parser360-baseline
+          path: ${{ runner.temp }}/parser360/
+          retention-days: 30
