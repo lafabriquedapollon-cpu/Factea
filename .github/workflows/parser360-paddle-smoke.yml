@@ -42,6 +42,18 @@ jobs:
         run: node probe.mjs
       - name: Detect and reconstruct bounded full-page tables
         run: node page-smoke.mjs
+      - name: Package offline Node diagnostic and smoke blank input
+        run: |
+          python3 package-offline.py
+          python3 -c "open('/tmp/p360-blank.rgb','wb').write(bytes([255])*(320*320*3))"
+          node offline/offline.mjs /tmp/p360-blank.rgb 320 320 > proof/offline-blank.json
+          node -e "const r=require('./proof/offline-blank.json');if(r.cells.length||r.assessment.status!=='REVIEW_REQUIRED')process.exit(1);console.log('P360_OFFLINE_BLANK PASS')"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: parser360-offline-node-kit
+          path: labs/parser360-paddle/offline/
+          retention-days: 7
+          compression-level: 6
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
