@@ -10,6 +10,7 @@ for kind in ['FACTURE','BL']:
   assert 'NOTE UNIQUE DE TEST' in p and 'Observations' in p and 'Banque : Banque fictive' in p and 'RIB : 000000000000000000000001' in p and 'ICE : 000000000000001' in p
   assert (p.index('Observations')<p.index('DÉSIGNATION'))==(pos=='above'),(kind,pos)
   assert ('COPIE NON DATÉE' in p)==(kind=='BL')
+  assert bool(re.search(r'Date :\s*_{10,}',p))==(kind=='BL')
   assert ('COPIE PERSONNALISÉE' in p)==(kind=='FACTURE')
   date=re.search(r'\d{4}-\d{2}-\d{2}',original)
   assert date and ((date.group() in p)==(kind=='FACTURE'))
@@ -20,6 +21,8 @@ official=text(root/'FACTURE-original.pdf')
 date=re.search(r'\d{4}-\d{2}-\d{2}',official)
 assert date and date.group() not in undated
 assert 'COPIE NON FISCALE' in undated and 'NON JUSTIFICATIVE' in undated
+assert re.search(r'Date :\s*_{10,}',undated)
+assert not re.search(r'Date :\s*_{10,}',official)
 assert 'COPIE NON FISCALE' not in official
 assert '240,00 MAD' in undated and '200,00 MAD' in undated
 print('DOCUMENT_PRESENTATION_PDF PASS')
