@@ -17,12 +17,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
       - name: Verify no-deploy guard and unchanged source
         run: |
           node -e 'if(require("./vercel.json").git.deploymentEnabled["qa/urgent-document-presentation"]!==false)throw Error("unsafe QA")'
+          git diff --exit-code cdc6c1541a6034c6d413e62aa82af35e7b5563c5 HEAD -- src public package.json package-lock.json scripts
+      - name: Isolated presentation policy assertions
+        run: node labs/document-presentation/presentation.test.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build:release
       - name: Browser setup

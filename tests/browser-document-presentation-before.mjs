@@ -29,7 +29,7 @@ async function shots(name){for(const width of [390,430,768]){await p.setViewport
 try{
  await p.goto(origin);await p.getByLabel('Choisir une sauvegarde JSON').setInputFiles({name:'demo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.getByRole('checkbox').check();await btn('Récupérer et ouvrir FACTEA').click();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();
  for(const d of [invoice,bl]){
-  await btn('Documents').click();await p.getByLabel('Rechercher un document').fill(d.number);await p.getByText(d.number,{exact:true}).first().click();
+  await btn('Documents').click();await p.getByRole('heading',{name:'Historique',exact:true}).waitFor();await btn('Tous').click();await p.getByLabel('Rechercher un document').fill(d.number);const row=p.locator('.history-row').filter({hasText:d.number});await row.waitFor();assert.equal(await row.count(),1);await row.click();
   await p.getByText('Document verrouillé · les données originales ne sont plus modifiables.',{exact:true}).waitFor();
   assert(await p.getByLabel('Date',{exact:true}).isDisabled());if(d.type==='BL')assert(await p.getByLabel('Afficher la date sur le PDF').isDisabled());
   assert.equal(await btn('Modifier la présentation').count(),0);await shots(d.type+'-editor');
@@ -40,4 +40,4 @@ try{
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  fs.writeFileSync(out+'/report.json',JSON.stringify({pass:true,engine,checks,geometry,errors,external},null,2));
  console.log('DOCUMENT_PRESENTATION_BEFORE PASS',JSON.stringify(checks));
-}finally{await ctx.close();await browser.close();server.close();}
+}catch(e){await p.screenshot({path:out+'/failure.png',fullPage:true}).catch(()=>{});fs.writeFileSync(out+'/failure.json',JSON.stringify({error:String(e),checks,geometry,body:await p.locator('body').innerText().catch(()=>''),errors,external},null,2));throw e;}finally{await ctx.close();await browser.close();server.close();}
