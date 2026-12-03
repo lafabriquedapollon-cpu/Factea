@@ -4,7 +4,7 @@ export function PresentationPanel({document:d,value,onChange,onApply,onReset,err
  const patch=(v:Partial<PresentationOptions>)=>onChange({...value,...v}),identity=d.issuerSnapshot?.identity;
  return <section aria-label="Personnaliser la copie PDF" className="recipient-card"><h2>Modifier la présentation</h2><p>Copie PDF temporaire. Le document enregistré et ses données comptables restent inchangés.</p><fieldset disabled={busy}>
  <label className="check"><input type="checkbox" checked={value.observations} onChange={e=>patch({observations:e.target.checked})}/>Afficher les observations</label>
- {value.observations&&<label>Observations<textarea rows={4} maxLength={1000} value={value.text} onChange={e=>patch({text:e.target.value})} placeholder="Instructions de livraison, remarque…"/></label>}
+ {value.observations&&<label>Observations<textarea aria-label="Observations" rows={4} maxLength={1000} value={value.text} onChange={e=>patch({text:e.target.value})} placeholder="Instructions de livraison, remarque…"/></label>}
  <label className="check"><input type="checkbox" disabled={!identity?.bankName?.trim()} checked={value.bank} onChange={e=>patch({bank:e.target.checked})}/>Ajouter le nom de la banque</label>
  <label className="check"><input type="checkbox" disabled={!identity?.rib?.trim()} checked={value.rib} onChange={e=>patch({rib:e.target.checked})}/>Ajouter le RIB</label>
  <label className="check"><input type="checkbox" disabled={!identity?.ice?.trim()} checked={value.ice} onChange={e=>patch({ice:e.target.checked})}/>Ajouter l’ICE</label>
