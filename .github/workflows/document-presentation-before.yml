@@ -49,6 +49,17 @@ jobs:
         run: PROOF="$RUNNER_TEMP/doc-presentation" node tests/browser-revision-store.mjs "${{ matrix.engine }}"
       - name: Real Repository V12 migration and backup restore
         run: PROOF="$RUNNER_TEMP/doc-presentation" node tests/browser-revision-repository.mjs "${{ matrix.engine }}"
+      - name: Revision UI BEFORE exact qualified source
+        run: |
+          OLD="$RUNNER_TEMP/doc-revision-before"
+          git worktree add --detach "$OLD" 385e03126f0a77183e57878df9d3e7ec5cdf757b
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$OLD/node_modules"
+          cp tests/browser-revision-ui.mjs "$OLD/tests/"
+          cd "$OLD"
+          npm run build:release
+          REVISION_BEFORE=1 PROOF="$RUNNER_TEMP/doc-presentation/revision-before" node --experimental-strip-types tests/browser-revision-ui.mjs "${{ matrix.engine }}"
+      - name: Revision UI AFTER same fixtures
+        run: PROOF="$RUNNER_TEMP/doc-presentation/revision-after" node --experimental-strip-types tests/browser-revision-ui.mjs "${{ matrix.engine }}"
       - name: BEFORE reproduce disabled bank on exact previously tested source
         run: |
           BEFORE="$RUNNER_TEMP/doc-bank-before"
