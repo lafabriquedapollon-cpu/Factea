@@ -40,12 +40,12 @@ try{
   };
   const egress=async(d,e,callback,opts)=>{await put(d,e,opts);const stored=await rq(d.transaction('files').objectStore('files').get(e.key));ok(stored&&await hash(stored.data)===e.sha,'committed bytes mismatch');return callback(new Blob([stored.data],{type:'application/pdf'}))};
   const pack=async d=>({schema:1,files:await Promise.all((await all(d)).map(async({data,...e})=>({...e,b64:b64(new Uint8Array(data))})))});
-  const restore=async(d,p,{abort=false}={})=>{
+  const restore=async(d,p,{abort=false,limit=8*1024*1024}={})=>{
    ok(p.schema===1&&Array.isArray(p.files)&&Object.keys(p).sort().join(',')==='files,schema');ok(enc.encode(JSON.stringify(p)).length<=50*1024*1024);
    const rows=[],seen=new Set();
    for(const {b64:s,...e} of p.files){const b=bytes(s);ok(b64(b)===s&&await hash(b)===e.sha);ok(e.key===JSON.stringify([e.doc,e.kind,e.provenance,e.sha])&&!seen.has(e.key));seen.add(e.key);rows.push({...e,data:b.buffer})}
    const t=d.transaction('files','readwrite'),finished=done(t),store=t.objectStore('files'),r=store.getAll();
-   r.onsuccess=()=>{const keys=new Set(r.result.map(x=>x.key));for(const e of rows)if(!keys.has(e.key))store.add(e);if(abort)t.abort()};
+   r.onsuccess=()=>{const existing=new Map(r.result.map(x=>[x.key,x]));let total=r.result.reduce((n,x)=>n+x.data.byteLength,0);for(const e of rows){const old=existing.get(e.key);if(old){if(b64(new Uint8Array(old.data))!==b64(new Uint8Array(e.data))){t.abort();return}}else{total+=e.data.byteLength;if(total>limit){t.abort();return}store.add(e)}}if(abort)t.abort()};
    await finished;
   };
   const same=async(d,p)=>ok(JSON.stringify(await pack(d))===JSON.stringify(p),'archive mismatch');
@@ -69,8 +69,11 @@ try{
   const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),plain=enc.encode(JSON.stringify(p)),cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain));
   await check('AES-GCM exact restoration',async()=>{ok(p.files.length===6);const d=await open('encrypted-lab');await restore(d,JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher))));await same(d,p);d.close()});
   await check('AES-GCM rejects tampering and wrong key',async()=>{const bad=cipher.slice();bad[0]^=1;await reject(()=>crypto.subtle.decrypt({name:'AES-GCM',iv},key,bad));const wrong=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['decrypt']);await reject(()=>crypto.subtle.decrypt({name:'AES-GCM',iv},wrong,cipher))});
+  await check('restore rejects conflicting stored bytes',async()=>{ok(p.files.length===6);const d=await open('conflict-lab');const victim=p.files[0],{b64:_,...meta}=victim;const t=d.transaction('files','readwrite'),finished=done(t);t.objectStore('files').add({...meta,data:Uint8Array.of(1,2,3).buffer});await finished;const before=await pack(d);await reject(()=>restore(d,p));await same(d,before);d.close()});
+  await check('restore cumulative capacity rollback',async()=>{ok(p.files.length===6);const d=await open('capacity-lab');await restore(d,{schema:1,files:p.files.slice(0,1)});const before=await pack(d);await reject(()=>restore(d,p,{limit:bytes(p.files[0].b64).length}));await same(d,before);d.close()});
+  await check('preparation reads durable exact bytes',async()=>{let prepared=null,epoch=0;const prepare=async(e,delay)=>{const ticket=++epoch;await put(db,e);const stored=await rq(db.transaction('files').objectStore('files').get(e.key));ok(await hash(stored.data)===e.sha);await delay;if(ticket===epoch)prepared={key:e.key,file:new File([stored.data],'fixture.pdf',{type:'application/pdf'})}};let release;const slow=new Promise(r=>release=r);const first=prepare(a,slow);await prepare(b,Promise.resolve());release();await first;ok(prepared.key===b.key&&await hash(await prepared.file.arrayBuffer())===b.sha);epoch++;prepared=null;ok(prepared===null)});
   db.close();db2.close();copy.close();
   return {checks,archiveJsonBytes:plain.length,originalResetEqual:orig.sha===reset.sha,fixtureHashes:fixtures.map(({name,sha})=>({name,sha})),scope:'isolated IndexedDB ArrayBuffer/WebCrypto; egress callback simulated; labels supplied by fixtures; no FACTEA repository or production codec integration'};
  },fixtures);
- report.engine=engine;report.external=external;fs.writeFileSync(root+'/pdf-archive-lab-'+engine+'.json',JSON.stringify(report,null,2));console.log('PDF_ARCHIVE_LAB',engine,report.checks.filter(x=>x.pass).length+'/'+report.checks.length,JSON.stringify(report.checks.filter(x=>!x.pass)));assert.equal(report.checks.length,16);assert(report.checks.every(x=>x.pass));assert.deepEqual(external,[]);
+ report.engine=engine;report.external=external;fs.writeFileSync(root+'/pdf-archive-lab-'+engine+'.json',JSON.stringify(report,null,2));console.log('PDF_ARCHIVE_LAB',engine,report.checks.filter(x=>x.pass).length+'/'+report.checks.length,JSON.stringify(report.checks.filter(x=>!x.pass)));assert.equal(report.checks.length,19);assert(report.checks.every(x=>x.pass));assert.deepEqual(external,[]);
 }finally{await browser?.close();server.close()}
