@@ -75,6 +75,8 @@ jobs:
         run: |
           command -v pdftotext || sudo apt-get install -y poppler-utils
           python3 tests/document-presentation-pdf-check.py "$RUNNER_TEMP/doc-presentation"
+      - name: Isolated PDF archive IndexedDB and WebCrypto laboratory
+        run: PROOF="$RUNNER_TEMP/doc-presentation" node tests/browser-pdf-archive-lab.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
