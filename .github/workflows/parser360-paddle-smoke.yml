@@ -45,6 +45,8 @@ jobs:
         run: node probe.mjs
       - name: Detect and reconstruct bounded full-page tables
         run: node page-smoke.mjs
+      - name: Exercise complete spatial designation path
+        run: node spatial-smoke.mjs
       - name: Package offline Node diagnostic and smoke blank input
         run: |
           python3 package-offline.py
