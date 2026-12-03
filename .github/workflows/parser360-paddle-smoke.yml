@@ -28,16 +28,13 @@ jobs:
           cp package-lock.json proof/
           npm ls --all --json > proof/dependencies.json
           npm audit --audit-level=high --json > proof/audit.json
-      - name: Copy audited local WASM runtime only (no OCR models required)
-        run: |
-          mkdir -p public/ort
-          cp node_modules/onnxruntime-web/dist/ort-wasm* public/ort/
-          sha256sum public/ort/* > proof/runtime-sha256.txt
+      - name: Acquire pinned model archives and extract verified ONNX graphs
+        run: python3 prepare.py
       - name: Build lab and install test browsers
         run: |
           ./node_modules/.bin/vite build
           ./node_modules/.bin/playwright install --with-deps chromium webkit
-      - name: Isolate CSP compatibility for ORT, OpenCV and SDK
+      - name: Execute actual OCR model graphs directly under strict CSP
         run: node probe.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

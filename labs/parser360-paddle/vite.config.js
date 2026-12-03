@@ -1,3 +1,3 @@
 import {defineConfig} from 'vite';
 import {resolve} from 'node:path';
-export default defineConfig({build:{rollupOptions:{input:{main:resolve('index.html'),probe:resolve('probe.html')}}}});
+export default defineConfig({build:{rollupOptions:{input:{probe:resolve('probe.html')}}}});

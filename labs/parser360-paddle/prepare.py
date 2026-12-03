@@ -22,8 +22,14 @@ for key,name in [('det','PP-OCRv6_small_det'),('rec','PP-OCRv6_small_rec')]:
   for target in ['inference.onnx','inference.yml']:
    matches=[m for m in members if m.isfile() and pathlib.PurePosixPath(m.name).name==target]
    if len(matches)!=1 or matches[0].size==0: raise RuntimeError('missing/ambiguous model entry')
+  for target,suffix in [('inference.onnx','onnx'),('inference.yml','yml')]:
+   member=next(m for m in members if m.isfile() and pathlib.PurePosixPath(m.name).name==target)
+   data=t.extractfile(member).read()
+   (out/'models'/f'{key}.{suffix}').write_bytes(data)
+   if suffix=='yml': (proof/f'{key}.yml').write_bytes(data)
   cfg=t.extractfile(next(m for m in members if pathlib.PurePosixPath(m.name).name=='inference.yml')).read()
   if name.encode() not in cfg: raise RuntimeError('model config mismatch')
+ path.unlink()
  manifest[key]={'url':url,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
 for p in (root/'node_modules'/'onnxruntime-web'/'dist').glob('ort-wasm*'):
  if p.is_file(): shutil.copyfile(p,out/'ort'/p.name)

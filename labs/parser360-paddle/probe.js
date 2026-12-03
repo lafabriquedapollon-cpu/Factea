@@ -1,34 +1,36 @@
+import * as ort from 'onnxruntime-web/wasm';
 const result=document.getElementById('result');
 const violations=[];
 document.addEventListener('securitypolicyviolation',e=>violations.push({blocked:e.blockedURI,directive:e.violatedDirective}));
 const mode=new URL(location.href).searchParams.get('mode');
-// Minimal ONNX Identity graph, IR v8, opset 13, float32[1].
-const utf=s=>Array.from(new TextEncoder().encode(s));
-const bytes=(n,v)=>[(n<<3)|2,v.length,...v];
-const num=(n,v)=>[n<<3,v];
-const str=(n,v)=>bytes(n,utf(v));
-const value=n=>[...str(1,n),...bytes(2,bytes(1,[...num(1,1),...bytes(2,bytes(1,num(1,1)))]))];
-const graph=[...bytes(1,[...str(1,'X'),...str(2,'Y'),...str(4,'Identity')]),...str(2,'identity'),...bytes(11,value('X')),...bytes(12,value('Y'))];
-const model=Uint8Array.from([...num(1,8),...bytes(7,graph),...bytes(8,num(2,13))]);
-let report={mode,status:'FAIL'};
-try {
- if(mode==='ort'){
-  const ort=await import('onnxruntime-web/wasm');
-  ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=location.origin+'/ort/';
-  const session=await ort.InferenceSession.create(model,{executionProviders:['wasm']});
-  const out=await session.run({X:new ort.Tensor('float32',Float32Array.of(17),[1])});
-  if(out.Y?.data?.[0]!==17)throw Error('identity mismatch');
-  await session.release();report={mode,status:'PASS',identity:17};
- }else if(mode==='opencv'){
-  const mod=await import('@techstark/opencv-js');
-  const cv=await mod.default;
-  if(typeof cv?.Mat!=='function')throw Error('OpenCV Mat unavailable');
-  const mat=new cv.Mat();mat.delete();report={mode,status:'PASS'};
- }else if(mode==='sdk'){
-  const sdk=await import('@paddleocr/paddleocr-js');
-  if(typeof sdk.PaddleOCR?.create!=='function')throw Error('SDK export unavailable');
-  report={mode,status:'PASS',scope:'import only'};
- }else throw Error('unknown probe');
+ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=location.origin+'/ort/';
+let report={mode,status:'FAIL'},session;
+try{
+ if(!['det','rec'].includes(mode))throw Error('unknown model');
+ const begin=performance.now();
+ session=await ort.InferenceSession.create(location.origin+'/models/'+mode+'.onnx',{executionProviders:['wasm']});
+ const loadMs=performance.now()-begin;
+ const inputs=session.inputMetadata.map(x=>({name:x.name,type:x.type,shape:x.shape,isTensor:x.isTensor}));
+ const outputs=session.outputMetadata.map(x=>({name:x.name,type:x.type,shape:x.shape,isTensor:x.isTensor}));
+ report={...report,inputs,outputs,loadMs};
+ if(inputs.length!==1||inputs[0].type!=='float32'||inputs[0].shape.length!==4)throw Error('unsupported input contract; inspect metadata');
+ const preferred=mode==='det'?[1,3,64,128]:[1,3,48,320];
+ const shape=inputs[0].shape.map((x,i)=>typeof x==='number'&&x>0?x:preferred[i]);
+ if(shape[0]!==1||shape[1]!==3||shape.some(x=>!Number.isSafeInteger(x)||x<1)||shape.reduce((a,b)=>a*b,1)>6000000)throw Error('unsafe or unsupported shape');
+ const tensor=new ort.Tensor('float32',new Float32Array(shape.reduce((a,b)=>a*b,1)),shape);
+ report.shape=shape;
+ const start=performance.now();
+ const out=await session.run({[session.inputNames[0]]:tensor});
+ const runMs=performance.now()-start;
+ const actual=Object.entries(out).map(([name,t])=>{
+  const data=t.data;let finite=0,min=Infinity,max=-Infinity;
+  for(const x of data){if(typeof x==='number'&&Number.isFinite(x)){finite++;min=Math.min(min,x);max=Math.max(max,x);}}
+  return {name,type:t.type,dims:t.dims,length:data.length,finite,min,max};
+ });
+ report={...report,runMs,actual};
+ if(!actual.length||actual.some(x=>x.length===0||x.finite!==x.length))throw Error('empty or nonfinite output');
+ report.status='PASS';
 }catch(e){report.error=String(e);report.stack=String(e.stack||'').slice(0,3000);}
+finally{try{await session?.release();}catch(e){report.status='FAIL';report.releaseError=String(e);}}
 await new Promise(r=>setTimeout(r,100));
 result.textContent=JSON.stringify({...report,violations});
