@@ -4,7 +4,7 @@ out=root/'public'; (out/'models').mkdir(parents=True,exist_ok=True); (out/'ort')
 proof=root/'proof';proof.mkdir(exist_ok=True)
 base='https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/'
 manifest={}
-for key,name in [('det','PP-OCRv6_small_det'),('rec','PP-OCRv6_small_rec')]:
+for key,name in [('rec','PP-OCRv6_small_rec')]:
  url=base+name+'_onnx_infer.tar'
  path=out/'models'/f'{key}.tar'
  with urllib.request.urlopen(url,timeout=45) as res:
@@ -37,3 +37,16 @@ if not list((out/'ort').glob('*.wasm')): raise RuntimeError('missing local ORT w
 manifest['ort']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((out/'ort').iterdir())}
 (proof/'assets.json').write_text(json.dumps(manifest,indent=2))
 print('P360_PADDLE_ASSETS',json.dumps(manifest))
+
+# Decode only the exact verified model configuration, never arbitrary YAML.
+import yaml
+cfgpath=out/'models'/'rec.yml'
+if hashlib.sha256(cfgpath.read_bytes()).hexdigest()!='ab078671bb49f06228eadccd34f1bb501e157f7a047095ffb943ba81512c77d1': raise RuntimeError('recognition configuration hash mismatch')
+cfg=yaml.safe_load(cfgpath.read_bytes())
+post=cfg['PostProcess']; chars=post['character_dict']
+if post['name']!='CTCLabelDecode' or len(chars)!=18708 or len(set(chars))!=18708 or any(not isinstance(c,str) or not c for c in chars) or ' ' in chars: raise RuntimeError('unexpected alphabet')
+ops=cfg['PreProcess']['transform_ops']
+if next(x['DecodeImage'] for x in ops if 'DecodeImage' in x)['img_mode']!='BGR' or next(x['RecResizeImg'] for x in ops if 'RecResizeImg' in x)['image_shape']!=[3,48,320]: raise RuntimeError('unexpected preprocessing')
+# Upstream BaseRecLabelDecode appends a space then CTCLabelDecode prepends blank.
+(out/'models'/'alphabet.json').write_text(json.dumps(['']+chars+[' '],ensure_ascii=False),encoding='utf-8')
+(proof/'alphabet-meta.json').write_text(json.dumps({'classes':len(chars)+2,'blank':0,'space':len(chars)+1,'config_sha256':hashlib.sha256(cfgpath.read_bytes()).hexdigest(),'yaml_version':yaml.__version__,'alphabet_sha256':hashlib.sha256((out/'models'/'alphabet.json').read_bytes()).hexdigest()}))

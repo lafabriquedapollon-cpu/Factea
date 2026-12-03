@@ -1,36 +1,29 @@
 import * as ort from 'onnxruntime-web/wasm';
-const result=document.getElementById('result');
+import {decodeCTC} from './ctc.mjs';
 const violations=[];
 document.addEventListener('securitypolicyviolation',e=>violations.push({blocked:e.blockedURI,directive:e.violatedDirective}));
-const mode=new URL(location.href).searchParams.get('mode');
 ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=location.origin+'/ort/';
-let report={mode,status:'FAIL'},session;
-try{
- if(!['det','rec'].includes(mode))throw Error('unknown model');
- const begin=performance.now();
- session=await ort.InferenceSession.create(location.origin+'/models/'+mode+'.onnx',{executionProviders:['wasm']});
- const loadMs=performance.now()-begin;
- const inputs=session.inputMetadata.map(x=>({name:x.name,type:x.type,shape:x.shape,isTensor:x.isTensor}));
- const outputs=session.outputMetadata.map(x=>({name:x.name,type:x.type,shape:x.shape,isTensor:x.isTensor}));
- report={...report,inputs,outputs,loadMs};
- if(inputs.length!==1||inputs[0].type!=='float32'||inputs[0].shape.length!==4)throw Error('unsupported input contract; inspect metadata');
- const preferred=mode==='det'?[1,3,64,128]:[1,3,48,320];
- const shape=inputs[0].shape.map((x,i)=>typeof x==='number'&&x>0?x:preferred[i]);
- if(shape[0]!==1||shape[1]!==3||shape.some(x=>!Number.isSafeInteger(x)||x<1)||shape.reduce((a,b)=>a*b,1)>6000000)throw Error('unsafe or unsupported shape');
- const tensor=new ort.Tensor('float32',new Float32Array(shape.reduce((a,b)=>a*b,1)),shape);
- report.shape=shape;
+let session,alphabet;
+window.initRec=async()=>{
  const start=performance.now();
- const out=await session.run({[session.inputNames[0]]:tensor});
- const runMs=performance.now()-start;
- const actual=Object.entries(out).map(([name,t])=>{
-  const data=t.data;let finite=0,min=Infinity,max=-Infinity;
-  for(const x of data){if(typeof x==='number'&&Number.isFinite(x)){finite++;min=Math.min(min,x);max=Math.max(max,x);}}
-  return {name,type:t.type,dims:t.dims,length:data.length,finite,min,max};
- });
- report={...report,runMs,actual};
- if(!actual.length||actual.some(x=>x.length===0||x.finite!==x.length))throw Error('empty or nonfinite output');
- report.status='PASS';
-}catch(e){report.error=String(e);report.stack=String(e.stack||'').slice(0,3000);}
-finally{try{await session?.release();}catch(e){report.status='FAIL';report.releaseError=String(e);}}
-await new Promise(r=>setTimeout(r,100));
-result.textContent=JSON.stringify({...report,violations});
+ alphabet=await (await fetch('/models/alphabet.json')).json();
+ if(alphabet.length!==18710||alphabet[0]!==''||alphabet.at(-1)!==' ')throw Error('alphabet mismatch');
+ session=await ort.InferenceSession.create('/models/rec.onnx',{executionProviders:['wasm']});
+ return {loadMs:performance.now()-start,inputs:session.inputMetadata,outputs:session.outputMetadata};
+};
+window.recognize=async png=>{
+ const bytes=Uint8Array.from(atob(png.split(',')[1]),c=>c.charCodeAt(0));
+ const img=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+ const H=48,resized=Math.ceil(H*img.width/img.height),W=Math.max(320,Math.ceil(resized/8)*8);
+ if(resized<1||W>1024)throw Error('crop outside bounded aspect ratio');
+ const cv=document.createElement('canvas');cv.width=resized;cv.height=H;
+ const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.fillStyle='white';ctx.fillRect(0,0,resized,H);ctx.drawImage(img,0,0,resized,H);img.close();
+ const rgba=ctx.getImageData(0,0,resized,H).data,buf=new Float32Array(3*H*W);
+ for(let y=0;y<H;y++)for(let x=0;x<resized;x++)for(let c=0;c<3;c++)buf[c*H*W+y*W+x]=rgba[(y*resized+x)*4+2-c]/127.5-1;
+ const start=performance.now();
+ const out=await session.run({[session.inputNames[0]]:new ort.Tensor('float32',buf,[1,3,H,W])});
+ const t=out[session.outputNames[0]], decoded=decodeCTC(t.data,t.dims,alphabet);
+ return {...decoded,runMs:performance.now()-start,shape:[1,3,H,W],outShape:t.dims};
+};
+window.finishRec=async()=>{await session?.release();return violations;};
+document.getElementById('result').textContent='READY';
