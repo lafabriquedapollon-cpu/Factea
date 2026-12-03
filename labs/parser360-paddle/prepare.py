@@ -4,7 +4,7 @@ out=root/'public'; (out/'models').mkdir(parents=True,exist_ok=True); (out/'ort')
 proof=root/'proof';proof.mkdir(exist_ok=True)
 base='https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/'
 manifest={}
-for key,name in [('rec','PP-OCRv6_small_rec')]:
+for key,name in [('det','PP-OCRv6_small_det'),('rec','PP-OCRv6_small_rec')]:
  url=base+name+'_onnx_infer.tar'
  path=out/'models'/f'{key}.tar'
  with urllib.request.urlopen(url,timeout=45) as res:
@@ -50,3 +50,7 @@ if next(x['DecodeImage'] for x in ops if 'DecodeImage' in x)['img_mode']!='BGR' 
 # Upstream BaseRecLabelDecode appends a space then CTCLabelDecode prepends blank.
 (out/'models'/'alphabet.json').write_text(json.dumps(['']+chars+[' '],ensure_ascii=False),encoding='utf-8')
 (proof/'alphabet-meta.json').write_text(json.dumps({'classes':len(chars)+2,'blank':0,'space':len(chars)+1,'config_sha256':hashlib.sha256(cfgpath.read_bytes()).hexdigest(),'yaml_version':yaml.__version__,'alphabet_sha256':hashlib.sha256((out/'models'/'alphabet.json').read_bytes()).hexdigest()}))
+
+# Verify exact previously observed detector config before using bounded approximation.
+detpath=out/'models'/'det.yml'
+if hashlib.sha256(detpath.read_bytes()).hexdigest()!='193f435274bf9f0b5f71a929bbfbcf148282df7e633b34e7c373e8f44741b516': raise RuntimeError('det config hash mismatch')

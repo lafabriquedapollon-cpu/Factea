@@ -28,17 +28,20 @@ jobs:
           cp package-lock.json proof/
           npm ls --all --json > proof/dependencies.json
           npm audit --audit-level=high --json > proof/audit.json
-      - name: Verify decoder units and extract pinned recognition model/config
+      - name: Verify decoder units and extract pinned detection/recognition models
         run: |
           node ctc.test.mjs
+          node geometry.test.mjs
           /usr/bin/python3 -c 'import yaml; print(yaml.__version__)'
           /usr/bin/python3 prepare.py
       - name: Build lab and install test browsers
         run: |
           ./node_modules/.bin/vite build
           ./node_modules/.bin/playwright install --with-deps chromium webkit
-      - name: Exact cropped-text recognition under strict CSP
+      - name: Preserve exact cropped-text regression under strict CSP
         run: node probe.mjs
+      - name: Detect and reconstruct bounded full-page tables
+        run: node page-smoke.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

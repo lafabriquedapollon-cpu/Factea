@@ -27,3 +27,41 @@ window.recognize=async png=>{
 };
 window.finishRec=async()=>{await session?.release();return violations;};
 document.getElementById('result').textContent='READY';
+
+// Detection model only; no supplied cell coordinates, no external requests.
+import {boxesFromMap,mergeNearby,groupRows,assess} from './geometry.mjs';
+let det;
+window.initPage=async()=>{
+ const rec=await window.initRec();const start=performance.now();
+ det=await ort.InferenceSession.create('/models/det.onnx',{executionProviders:['wasm']});
+ return {rec,detLoadMs:performance.now()-start};
+};
+window.readPage=async png=>{
+ const bytes=Uint8Array.from(atob(png.split(',')[1]),c=>c.charCodeAt(0));
+ const img=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+ const width=img.width,height=img.height;
+ if(width<32||height<32||width*height>1200000)throw Error('page bounds');
+ const cv=document.createElement('canvas');cv.width=width;cv.height=height;
+ const g=cv.getContext('2d',{willReadFrequently:true});g.fillStyle='white';g.fillRect(0,0,width,height);g.drawImage(img,0,0);img.close();
+ const W=Math.ceil(width/32)*32,H=Math.ceil(height/32)*32;
+ const resized=document.createElement('canvas');resized.width=W;resized.height=H;
+ const rg=resized.getContext('2d',{willReadFrequently:true});rg.drawImage(cv,0,0,W,H);
+ const pix=rg.getImageData(0,0,W,H).data,buf=new Float32Array(3*W*H);
+ const mean=[.485,.456,.406],std=[.229,.224,.225];
+ for(let i=0;i<W*H;i++)for(let c=0;c<3;c++)buf[c*W*H+i]=(pix[4*i+2-c]/255-mean[c])/std[c];
+ const start=performance.now();
+ const out=await det.run({[det.inputNames[0]]:new ort.Tensor('float32',buf,[1,3,H,W])});
+ const t=out[det.outputNames[0]];if(t.dims.join(',')!==[1,1,H,W].join(','))throw Error('det output shape');
+ const raw=boxesFromMap(t.data,W,H),boxes=mergeNearby(raw).map(b=>({...b,x0:Math.floor(b.x0*width/W),x1:Math.ceil(b.x1*width/W),y0:Math.floor(b.y0*height/H),y1:Math.ceil(b.y1*height/H)}));
+ const detMs=performance.now()-start;
+ const cells=[];
+ for(const b of boxes){
+  const crop=document.createElement('canvas');crop.width=b.x1-b.x0;crop.height=b.y1-b.y0;
+  const cg=crop.getContext('2d');cg.drawImage(cv,b.x0,b.y0,crop.width,crop.height,0,0,crop.width,crop.height);
+  const rec=await window.recognize(crop.toDataURL('image/png'));cells.push({...b,...rec});
+ }
+ // Empty recognized boxes are retained in evidence, never silently fixed.
+ const rows=groupRows(cells).map(r=>r.map(c=>c.text));
+ return {rawCount:raw.length,cells,rows,assessment:assess(rows),detMs,totalMs:performance.now()-start};
+};
+window.finishPage=async()=>{await det?.release();return window.finishRec();};
