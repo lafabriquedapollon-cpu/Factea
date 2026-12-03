@@ -65,3 +65,24 @@ window.readPage=async png=>{
  return {rawCount:raw.length,cells,rows,assessment:assess(rows),detMs,totalMs:performance.now()-start};
 };
 window.finishPage=async()=>{await det?.release();return window.finishRec();};
+
+import {planColumns,lineCrops,bindSpatial} from './spatial.mjs';
+window.readRuledDesignations=async png=>{
+ const base=await window.readPage(png);
+ const bytes=Uint8Array.from(atob(png.split(',')[1]),c=>c.charCodeAt(0));
+ const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+ const w=image.width,h=image.height,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0);image.close();
+ const pix=g.getImageData(0,0,w,h).data,gray=Uint8Array.from({length:w*h},(_,i)=>Math.round(.299*pix[4*i]+.587*pix[4*i+1]+.114*pix[4*i+2]));
+ const evidence={references:[],descriptions:[]};
+ try{
+  const plan=planColumns({width:w,height:h,gray,cells:base.cells});
+  for(const [key,region] of [['references',plan.reference],['descriptions',plan.description]])for(const b of lineCrops(gray,w,h,region,1,1)){
+   const crop=document.createElement('canvas');crop.width=b.x1-b.x0;crop.height=b.y1-b.y0;
+   if(Math.ceil(48*crop.width/crop.height)>1024)throw Error('unresolved oversized crop');
+   crop.getContext('2d').drawImage(cv,b.x0,b.y0,crop.width,crop.height,0,0,crop.width,crop.height);
+   evidence[key].push({...b,x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,...await window.recognize(crop.toDataURL('image/png'))});
+  }
+  return {plan,evidence,designations:bindSpatial(plan,evidence.references,evidence.descriptions),status:'REVIEW_REQUIRED'};
+ }catch(e){return {evidence,designations:{status:'REVIEW_REQUIRED',reason:String(e)},status:'REVIEW_REQUIRED'};}
+};

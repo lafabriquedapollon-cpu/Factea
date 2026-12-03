@@ -33,6 +33,7 @@ jobs:
           node ctc.test.mjs
           node geometry.test.mjs
           node designation.test.mjs
+          node spatial.test.mjs
           python3 -m py_compile column-crops.py
           /usr/bin/python3 -c 'import yaml; print(yaml.__version__)'
           /usr/bin/python3 prepare.py
