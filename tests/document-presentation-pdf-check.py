@@ -25,4 +25,10 @@ assert re.search(r'Date :\s*_{10,}',undated)
 assert not re.search(r'Date :\s*_{10,}',official)
 assert 'COPIE NON FISCALE' not in official
 assert '240,00 MAD' in undated and '200,00 MAD' in undated
+for kind,name in [('BANK-missing','Banque AJOUT MANUEL'),('BANK-legacy','Banque fictive')]:
+ original=text(root/(kind+'-original.pdf')); reset=text(root/(kind+'-reset.pdf')); copy=text(root/(kind+'-copy.pdf'))
+ assert original==reset,(kind,'original mutated')
+ assert 'Banque : '+name in copy,(kind,'missing new bank line')
+ assert 'COPIE PERSONNALISÉE' in copy
+ assert 'Banque AJOUT MANUEL' not in original
 print('DOCUMENT_PRESENTATION_PDF PASS')

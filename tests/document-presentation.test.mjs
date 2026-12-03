@@ -14,3 +14,28 @@ test('reject malformed and unrenderable observations, preserve disabled notes',(
 test('undated invoice consultation is visibly non fiscal on every page; source unchanged',()=>{const d=make('FACTURE');d.lines=Array.from({length:60},(_,i)=>({...d.lines[0],id:'L'+i,designation:'Article '+i+' '+('description '.repeat(10))}));const frozen=JSON.stringify(d);for(const theme of THEME_IDS){const undated=renderPdf(d,c,theme,{...opts,hideDate:true});assert(undated.pageCount>1);assert.equal(undated.layout.filter(x=>x.kind==='non-fiscal-mark').length,undated.pageCount);const original=renderPdf(d,c,theme);assert.equal(original.layout.filter(x=>x.kind==='non-fiscal-mark').length,0);assert.equal(JSON.stringify(d),frozen)}assert.throws(()=>presentationPlan({...d,status:'DRAFT'},{...opts,hideDate:true}));assert.throws(()=>presentationPlan({...d,status:'CANCELLED'},{...opts,hideDate:true}));assert.equal(presentationPlan(make('BL'),{...opts,hideDate:true}).nonFiscal,false)});
 
 test('date field remains visible and blank at original header position on both consultation copies',()=>{for(const type of ['FACTURE','BL'])for(const theme of THEME_IDS){const d=make(type),before=JSON.stringify(d);const r=renderPdf(d,c,theme,{...defaultPresentation(),hideDate:true});const fields=r.layout.filter(x=>x.kind==='blank-date');assert.deepEqual(fields,[{page:1,kind:'blank-date',y:27,end:32}]);assert.equal(renderPdf(d,c,theme).layout.filter(x=>x.kind==='blank-date').length,0);assert.equal(JSON.stringify(d),before)}});
+
+test('bank selection on historical and legacy copies: explicit confirmation, no silent substitution or override',()=>{
+ const d=make('FACTURE'),empty={...d,issuerSnapshot:captureIssuer({...c,bankName:''})},legacy={...d,issuerSnapshot:undefined};
+ const bank={...defaultPresentation(),bank:true},manual={...bank,bankName:'Banque saisie',bankConfirmed:true};
+ const frozen=JSON.stringify([d,empty,legacy,c]);
+ assert.deepEqual(presentationPlan(d,bank,c).rows,['Banque : BANQUE HISTORIQUE']);
+ assert.throws(()=>presentationPlan(d,manual,c),/ne peut pas être remplacé/);
+ assert.throws(()=>presentationPlan(empty,bank,c),/Confirmez/);
+ assert.throws(()=>presentationPlan(empty,{...bank,bankConfirmed:true},c),/Renseignez/);
+ assert.throws(()=>presentationPlan(empty,{...manual,bankConfirmed:false},c),/Confirmez/);
+ assert.deepEqual(presentationPlan(empty,manual,c).rows,['Banque : Banque saisie']);
+ assert.deepEqual(presentationPlan(empty,{...manual,bankName:'Banque saisie',position:'above'},c).rows,['Banque : Banque saisie']);
+ assert.throws(()=>presentationPlan(legacy,bank,c),/Confirmez/);
+ assert.throws(()=>presentationPlan(legacy,manual,c),/ne peut pas être remplacé/);
+ assert.deepEqual(presentationPlan(legacy,{...bank,bankConfirmed:true},c).rows,['Banque : BANQUE HISTORIQUE']);
+ assert.deepEqual(presentationPlan(legacy,manual,{...c,bankName:''}).rows,['Banque : Banque saisie']);
+ assert.throws(()=>presentationPlan(legacy,manual),/Réglages entreprise/);
+ assert.throws(()=>presentationPlan(legacy,{...bank,rib:true,bankConfirmed:true},c),/historique/);
+ assert.throws(()=>presentationPlan(legacy,{...bank,ice:true,bankConfirmed:true},c),/historique/);
+ for(const bankName of ['\nBanque\nAutre','X'.repeat(121),'  ','銀行','Banque\x00'])assert.throws(()=>presentationPlan(empty,{...manual,bankName},c));
+ assert.throws(()=>presentationPlan(empty,{...manual,bank:false},c),/non sélectionnées/);
+ assert.equal(presentationPlan(empty,defaultPresentation(),c),null);
+ for(const theme of THEME_IDS){assert(renderPdf(empty,c,theme,manual).layout.some(x=>x.kind==='observation'));assert(renderPdf(legacy,c,theme,{...bank,bankConfirmed:true}).layout.some(x=>x.kind==='observation'))}
+ assert.equal(JSON.stringify([d,empty,legacy,c]),frozen);
+});
