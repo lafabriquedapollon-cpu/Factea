@@ -30,6 +30,15 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run build:release
+      - name: V12 codec compatibility on pinned Proforma V11 worktree
+        run: |
+          PF="$RUNNER_TEMP/doc-pf-v11"
+          git worktree add --detach "$PF" bcba1cc71cc0a6c3089cf2f9254fcea5c2e4f829
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$PF/node_modules"
+          cp src/domain/invoiceRevision{,Registry,Backup}.ts "$PF/src/domain/"
+          cp tests/invoice-revision-backup.test.mjs "$PF/tests/"
+          cd "$PF"
+          REQUIRE_PF_V11=1 node --experimental-strip-types --test tests/invoice-revision-backup.test.mjs
       - name: Browser setup
         run: |
           echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
