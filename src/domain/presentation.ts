@@ -10,7 +10,6 @@ export function presentationPlan(doc:CommercialDocument,options?:PresentationOpt
  const {observations,text,bank,rib,ice,position,hideDate}=options;
  if([observations,bank,rib,ice,hideDate].some(v=>typeof v!=='boolean')||typeof text!=='string'||!['above','below'].includes(position))throw Error('Options de présentation invalides');
  if(!doc||typeof doc.number!=='string'||!doc.number.trim()||!((doc.type==='FACTURE'&&['FINALIZED','PAID'].includes(doc.status))||(doc.type==='BL'&&doc.status==='FINALIZED')))throw Error('Document non personnalisable');
- if(hideDate&&doc.type!=='BL')throw Error('Date obligatoire sur la facture');
  const checkText=(s:unknown)=>{if(typeof s!=='string'||!s.trim()||s.length>1000||s.split('\n').length>12||/[^\x20-\x7e\xa0-\xff\u0152\u0153\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u20ac\n]/u.test(s))throw Error('Texte vide, trop long ou caractères non pris en charge');return s;};
  const rows=[];
  if(observations)rows.push(checkText(text.replace(/\r\n/g,'\n')));
@@ -22,5 +21,5 @@ export function presentationPlan(doc:CommercialDocument,options?:PresentationOpt
   rows.push(label+checkText(value));
  }
  if(!rows.length&&!hideDate)return null;
- return {position,rows,hideDate,label:hideDate?'COPIE NON DATÉE - NON JUSTIFICATIVE':'COPIE PERSONNALISÉE'};
+ return {position,rows,hideDate,nonFiscal:hideDate&&doc.type==='FACTURE',label:hideDate?'COPIE NON DATÉE - NON JUSTIFICATIVE':'COPIE PERSONNALISÉE'};
 }

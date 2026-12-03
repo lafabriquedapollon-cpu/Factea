@@ -15,4 +15,11 @@ for kind in ['FACTURE','BL']:
   assert date and ((date.group() in p)==(kind=='FACTURE'))
   if kind=='FACTURE':
    assert '240,00 MAD' in p and '200,00 MAD' in p
+undated=text(root/'FACTURE-non-fiscale.pdf')
+official=text(root/'FACTURE-original.pdf')
+date=re.search(r'\d{4}-\d{2}-\d{2}',official)
+assert date and date.group() not in undated
+assert 'COPIE NON FISCALE' in undated and 'NON JUSTIFICATIVE' in undated
+assert 'COPIE NON FISCALE' not in official
+assert '240,00 MAD' in undated and '200,00 MAD' in undated
 print('DOCUMENT_PRESENTATION_PDF PASS')

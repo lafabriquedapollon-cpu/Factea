@@ -10,6 +10,6 @@ export function PresentationPanel({document:d,value,onChange,onApply,onReset,err
  <label className="check"><input type="checkbox" disabled={!identity?.ice?.trim()} checked={value.ice} onChange={e=>patch({ice:e.target.checked})}/>Ajouter l’ICE</label>
  <small>Coordonnées issues de l’identité historique, si disponibles. Les mentions légales existantes sont conservées.</small>
  <label>Position des observations<select value={value.position} onChange={e=>patch({position:e.target.value==='above'?'above':'below'})}><option value="above">Au-dessus du tableau</option><option value="below">En dessous du tableau</option></select></label>
- {d.type==='BL'?<label className="check"><input type="checkbox" checked={value.hideDate} onChange={e=>patch({hideDate:e.target.checked})}/>Masquer la date sur la copie non justificative</label>:<small>La date de la facture reste obligatoire.</small>}
+ <label className="check"><input type="checkbox" checked={value.hideDate} onChange={e=>patch({hideDate:e.target.checked})}/>Masquer la date sur la copie non justificative</label>{d.type==='FACTURE'&&<small>Le masquage crée une copie NON FISCALE, impropre à la justification comptable. La facture officielle reste datée.</small>}
  </fieldset>{error&&<p role="alert">{error}</p>}<button className="primary wide" disabled={busy} onClick={onApply}>Générer la copie PDF</button><button className="wide" disabled={busy} onClick={onReset}>Revenir au document d'origine</button></section>
 }
