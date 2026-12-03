@@ -18,4 +18,12 @@ assert.throws(()=>planColumns({width:w,height:h,gray:new Uint8Array(w*h).fill(24
 assert.throws(()=>planColumns({width:w,height:h,gray,cells:[...cells,cells[0]]}));
 const g=new Uint8Array(160*80).fill(240);for(const y0 of [15,45])for(let y=y0;y<y0+10;y++)for(let x=20;x<120;x++)if(x%7<4)g[y*160+x]=10;
 assert.equal(lineCrops(g,160,80,{x0:0,y0:0,x1:160,y1:80},1,1).length,2);
-console.log('P360_SPATIAL_UNIT 11/11');
+const withRule=g.slice();for(let y=2;y<4;y++)for(let x=0;x<160;x++)withRule[y*160+x]=10;
+const ruleCrops=lineCrops(withRule,160,80,{x0:0,y0:0,x1:160,y1:80},1,1);
+assert.equal(ruleCrops.length,2);
+assert.ok(ruleCrops[0].y0>4);
+const competing=gray.slice();for(let y=30;y<450;y++)competing[y*w+190]=30;
+assert.throws(()=>planColumns({width:w,height:h,gray:competing,cells}),/ambiguous border/);
+const farOnly=gray.slice();for(let y=0;y<155;y++)farOnly[y*w+150]=240;
+assert.throws(()=>planColumns({width:w,height:h,gray:farOnly,cells}),/missing border/);
+console.log('P360_SPATIAL_UNIT 15/15');
