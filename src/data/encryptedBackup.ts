@@ -1,4 +1,4 @@
-import {parseBackup} from './backup.ts';
+import {parseBackup,revisionBackupWire} from './backup.ts';
 import type {Backup} from './backup.ts';
 export const BACKUP_EXTENSION='.factea';
 export const MAX_BACKUP_BYTES=50*1024*1024;
@@ -24,7 +24,7 @@ export function inspectEncryptedEnvelope(bytes:Uint8Array):{version:1;encryptedB
 }
 /** No storage, network, logging, passphrase normalization or recovery key. */
 export async function encryptBackup(input:unknown,password:string):Promise<Uint8Array<ArrayBuffer>>{
- const c=requireCrypto(),validated=parseBackup(input),json=JSON.stringify(validated);
+ const c=requireCrypto(),validated=parseBackup(input),json=JSON.stringify(revisionBackupWire(validated));
  if(json.length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');
  const plain=encoder.encode(json);
  try{if(plain.length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');

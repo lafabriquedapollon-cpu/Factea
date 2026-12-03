@@ -1,3 +1,4 @@
+import {INVOICE_REVISIONS_KEY,guardInvoiceRevisionGraph} from './invoiceRevisionRepository.ts';
 import {recordSnapshot,assertReviewedRecord} from './reviewedRecord.ts';
 import {CONTRACTS_KEY,guardContractGraph} from './contractRegistry.ts';
 import {COSTS_KEY,guardCostGraph,guardCostDocumentPut} from './costRegistry.ts';
@@ -12,16 +13,17 @@ import{rememberDocument,norm,clientConflict}from './memory.ts';
 import{validRaster}from"../pdf/identity.ts";
 import type {CommercialDocument,Company,Client,CatalogItem,Counter,PaymentMethod,DocumentType} from '../domain/types.ts';
 import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment,copyDocument} from '../domain/documents.ts';
-export const DB_NAME='facture-pwa';export const DB_VERSION=10;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
+export const DB_NAME='facture-pwa';export const DB_VERSION=12;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
 export type ConversionResult={kind:'created';document:CommercialDocument}|{kind:'existing';documents:CommercialDocument[];snapshot:string[]};
 export class Repository {
  constructor(readonly name=DB_NAME){}
- /** V10 fences pre-Hardening writers; no store/data rewrite. */
+ /** V12 QA candidate: fence old writers; V11 requires coordinated PF integration. */
  open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
  const req=indexedDB.open(this.name,DB_VERSION);let cancelled=false;
  req.onblocked=()=>{cancelled=true;reject(Error('Fermez les autres sessions FACTEA puis réessayez. Mise à niveau bloquée.'))};
  req.onupgradeneeded=e=>{const tx=req.transaction!;if(cancelled){tx.abort();return}try{
  const old=e.oldVersion,db=req.result;
+ if(old===11)throw Error('Base Proforma V11 : intégration coordonnée requise, aucune migration.');
  if(old>=3){if(db.objectStoreNames.length!==Object.keys(STORE_KEYS).length||Object.entries(STORE_KEYS).some(([n,key])=>!db.objectStoreNames.contains(n)||tx.objectStore(n).keyPath!==key))throw Error('Schéma FACTEA non reconnu : aucune migration effectuée.')}
  else for(const[n,key]of Object.entries(STORE_KEYS))if(!db.objectStoreNames.contains(n))db.createObjectStore(n,key?{keyPath:key}:undefined);
  }catch(error){cancelled=true;tx.abort();reject(error)}};
@@ -32,13 +34,13 @@ export class Repository {
  /** Domain writes touching the cost graph are validated before and after queued changes, inside one atomic transaction. */
  costTransaction<T>(names:Store[],fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
   const scope:Store[]=[...new Set<Store>([...names,'settings','clients','documents','catalog'])];
-  return this.transaction<T>(scope,'readwrite',(tx,set,fail)=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>guardContractGraph(tx,()=>{
-   try{fn(tx,value=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>guardContractGraph(tx,()=>set(value),fail),fail),fail),fail)}catch(e){fail(e)}
-  },fail),fail),fail));
+  return this.transaction<T>(scope,'readwrite',(tx,set,fail)=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>guardContractGraph(tx,()=>guardInvoiceRevisionGraph(tx,()=>{
+   try{fn(tx,value=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>guardContractGraph(tx,()=>guardInvoiceRevisionGraph(tx,()=>set(value),fail),fail),fail),fail),fail)}catch(e){fail(e)}
+  },fail),fail),fail),fail));
  }
  get<T>(store:Store,key:IDBValidKey):Promise<T|undefined>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).get(key);r.onsuccess=()=>set(r.result)})}
  all<T>(store:Store):Promise<T[]>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).getAll();r.onsuccess=()=>set(r.result)})}
- put<T>(store:Store,value:T,key?:IDBValidKey):Promise<void>{if(store==='settings'&&(key===BUSINESS_KEY||key===MODULE_SETTINGS_KEY||key===PROJECTS_KEY||key===COSTS_KEY||key===LEDGER_KEY||key===CONTRACTS_KEY))return Promise.reject(Error('Utilisez les commandes métier.'));if(store==='catalog')return this.costTransaction(['catalog','settings'],(tx,set,fail)=>{const s=tx.objectStore('catalog'),a=s.getAll(),b=tx.objectStore('settings').get(BUSINESS_KEY);let pending=2;const done=()=>{if(--pending)return;try{const items=a.result as CatalogItem[],state=storedBusinessState(b.result,items),item=value as CatalogItem;validateBusinessStock(state.profile,state.stock,[...items.filter(x=>x.id!==item.id),item]);s.put(value,key);set(undefined)}catch(e){fail(e)}};a.onsuccess=done;b.onsuccess=done});if(store==='clients'||store==='documents')return this.costTransaction(['settings','clients','documents'],(tx,set,fail)=>{const write=()=>guardProjectReference(tx,store==='clients'?{store,put:value as Client}:{store,put:value as CommercialDocument},()=>{tx.objectStore(store).put(value,key);set(undefined)},fail);if(store==='documents')guardCostDocumentPut(tx,value as CommercialDocument,write,fail);else write()});return this.transaction([store],'readwrite',(tx,set)=>{tx.objectStore(store).put(value,key);set(undefined)})}
+ put<T>(store:Store,value:T,key?:IDBValidKey):Promise<void>{if(store==='settings'&&(key===BUSINESS_KEY||key===MODULE_SETTINGS_KEY||key===PROJECTS_KEY||key===COSTS_KEY||key===LEDGER_KEY||key===CONTRACTS_KEY||key===INVOICE_REVISIONS_KEY))return Promise.reject(Error('Utilisez les commandes métier.'));if(store==='catalog')return this.costTransaction(['catalog','settings'],(tx,set,fail)=>{const s=tx.objectStore('catalog'),a=s.getAll(),b=tx.objectStore('settings').get(BUSINESS_KEY);let pending=2;const done=()=>{if(--pending)return;try{const items=a.result as CatalogItem[],state=storedBusinessState(b.result,items),item=value as CatalogItem;validateBusinessStock(state.profile,state.stock,[...items.filter(x=>x.id!==item.id),item]);s.put(value,key);set(undefined)}catch(e){fail(e)}};a.onsuccess=done;b.onsuccess=done});if(store==='clients'||store==='documents')return this.costTransaction(['settings','clients','documents'],(tx,set,fail)=>{const write=()=>guardProjectReference(tx,store==='clients'?{store,put:value as Client}:{store,put:value as CommercialDocument},()=>{tx.objectStore(store).put(value,key);set(undefined)},fail);if(store==='documents')guardCostDocumentPut(tx,value as CommercialDocument,write,fail);else write()});return this.transaction([store],'readwrite',(tx,set)=>{tx.objectStore(store).put(value,key);set(undefined)})}
  async listDocuments(){return(await this.all<CommercialDocument>('documents')).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))}
  async company(){return(await this.get<Company>('settings','company'))??defaultCompany()}
  async saveCompany(c:Company,expected:Company|null=null){const reviewed=recordSnapshot(expected);if(!c.name.trim()||!c.address.trim()||!Number.isFinite(c.defaultVatRate)||c.defaultVatRate<0||c.defaultVatRate>100)throw new Error('Société invalide');if(![c.logoDataUrl,c.managerSignatureDataUrl,c.stampOriginalDataUrl,c.stampDataUrl].every(validRaster))throw Error('Image locale invalide');formatNumber('DEVIS',c.numberingBaseline.year,1,c.numberingPrefixes);if(Object.values(c.numberingBaseline.lastUsed).some(n=>!Number.isSafeInteger(n)||n<0||n>999999))throw new Error('Compteur invalide');await this.transaction<void>(['settings','counters'],'readwrite',(tx,set,fail)=>{const settings=tx.objectStore('settings'),prior=settings.get('company');prior.onsuccess=()=>{try{assertReviewedRecord(prior.result??(expected===null?null:defaultCompany()),reviewed,'Société');settings.put(c,'company');const store=tx.objectStore('counters');for(const [type,n] of Object.entries(c.numberingBaseline.lastUsed)){const key=type+':'+c.numberingBaseline.year,r=store.get(key);r.onsuccess=()=>store.put({key,last:Math.max(n,r.result?.last??0)})}set(undefined)}catch(e){fail(e)}}})}
