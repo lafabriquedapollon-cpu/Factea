@@ -1,0 +1,43 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {defaultCompany,newDocument,localDate} from '../src/domain/documents.ts';
+import {captureIssuer} from '../src/domain/issuer.ts';
+import {parseBackup} from '../src/data/backup.ts';
+const engine=process.argv[2],out=process.env.PROOF;
+fs.mkdirSync(out,{recursive:true});
+const {chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH);
+const headers=Object.fromEntries(JSON.parse(fs.readFileSync('vercel.json')).headers[0].headers.map(h=>[h.key,h.value]));
+const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.wasm':'application/wasm','.gz':'application/gzip'};
+const root=path.resolve('dist');
+const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),f=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();res.writeHead(200,{...headers,'Content-Type':mime[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(f))});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await(engine==='webkit'?webkit:chromium).launch();
+const errors=[],external=[],geometry=[],checks=[];
+const now=new Date(),today=localDate(now),year=Number(today.slice(0,4)),ts=now.toISOString();
+const c={...defaultCompany(year),name:'FACTEA DEMO',address:'Adresse fictive Rabat',ice:'000000000000001',bankName:'Banque fictive',rib:'000000000000000000000001',onboardingCompleted:true};
+const client={id:'client-demo',name:'Client DEMO',company:'Client DEMO',address:'Adresse fictive',ice:'000000000000002',ifNumber:'',phone:'',email:'',usageCount:2,createdAt:ts,updatedAt:ts};
+const make=(type,num)=>{const d=newDocument(type,20,'',now);return {...d,client:client.name,clientId:client.id,clientAddress:client.address,clientIce:client.ice,object:'Fournitures de démonstration',number:num,status:'FINALIZED',finalizedAt:ts,issuerSnapshot:captureIssuer(c),lines:[{...d.lines[0],designation:'Article de démonstration',quantity:2,unitPriceHT:100}],showDateOnPdf:true}};
+const invoice=make('FACTURE','F-'+year+'-001'),bl=make('BL','BL-'+year+'-001');
+const fixture=parseBackup({version:4,company:c,documents:[invoice,bl],clients:[client],catalog:[],counters:[],ledger:{version:1,revision:0,suppliers:[],expenses:[]}});
+const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
+await ctx.route('**/*',r=>{if(r.request().url().startsWith(origin)||/^(blob:|data:)/.test(r.request().url()))return r.continue();external.push(r.request().url());return r.abort()});
+const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
+const btn=n=>p.getByRole('button',{name:n,exact:true});
+async function shots(name){for(const width of [390,430,768]){await p.setViewportSize({width,height:844});await p.evaluate(()=>scrollTo(0,0));const g=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert(g.scroll<=g.width+1,'horizontal overflow');geometry.push({name,...g});await p.screenshot({path:out+'/'+name+'-'+width+'.png',fullPage:true});}await p.setViewportSize({width:390,height:844});}
+try{
+ await p.goto(origin);await p.getByLabel('Choisir une sauvegarde JSON').setInputFiles({name:'demo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.getByRole('checkbox').check();await btn('Récupérer et ouvrir FACTEA').click();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();
+ for(const d of [invoice,bl]){
+  await btn('Documents').click();await p.getByLabel('Rechercher un document').fill(d.number);await p.getByText(d.number,{exact:true}).first().click();
+  await p.getByText('Document verrouillé · les données originales ne sont plus modifiables.',{exact:true}).waitFor();
+  assert(await p.getByLabel('Date',{exact:true}).isDisabled());if(d.type==='BL')assert(await p.getByLabel('Afficher la date sur le PDF').isDisabled());
+  assert.equal(await btn('Modifier la présentation').count(),0);await shots(d.type+'-editor');
+  await btn('Aperçu PDF').click();await p.locator('canvas[data-ready=true]').first().waitFor({timeout:30000});await shots(d.type+'-pdf');
+  const download=p.waitForEvent('download');await p.getByRole('link',{name:'Télécharger PDF'}).click();await (await download).saveAs(out+'/'+d.type+'-original.pdf');
+  checks.push({type:d.type,locked:true,dateDisabled:true,pdf:true});await btn("Retour à l'éditeur").click();await btn('Retour').click();
+ }
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ fs.writeFileSync(out+'/report.json',JSON.stringify({pass:true,engine,checks,geometry,errors,external},null,2));
+ console.log('DOCUMENT_PRESENTATION_BEFORE PASS',JSON.stringify(checks));
+}finally{await ctx.close();await browser.close();server.close();}
