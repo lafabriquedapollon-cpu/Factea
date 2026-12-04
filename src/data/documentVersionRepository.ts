@@ -3,7 +3,7 @@ import {DOCUMENT_VERSION_DB,DOCUMENT_VERSION_KEY} from './documentVersionBackup.
 import {INVOICE_REVISIONS_KEY} from './invoiceRevisionRepository.ts';
 import {readInvoiceRevisionRegistry} from '../domain/invoiceRevisionRegistry.ts';
 import type {InvoiceRevisionRegistry} from '../domain/invoiceRevisionRegistry.ts';
-import {readUnifiedVersionRegistry,unifiedVersionHead,registerIssuedVersion,appendUnifiedVersion} from '../domain/documentVersionRegistry.ts';
+import {readUnifiedVersionRegistry,unifiedVersionHead,registerIssuedVersion,appendUnifiedVersion,mergeUnifiedVersionRegistries} from '../domain/documentVersionRegistry.ts';
 import type {UnifiedVersionRegistry} from '../domain/documentVersionRegistry.ts';
 import type {ContinuationRequest} from '../domain/documentVersionContinuation.ts';
 import type {CommercialDocument,Company,Counter} from '../domain/types.ts';
@@ -56,6 +56,18 @@ export class DocumentVersionLabRepository extends Repository{
   };
   req.onsuccess=()=>{const db=req.result;if(stopped){db.close();return}db.onversionchange=()=>db.close();resolve(db)};
  })}
+ /** All guarded domain commands must preserve the entire admitted version prefix. */
+ override costTransaction<T>(names:(keyof typeof STORE_KEYS)[],fn:(tx:IDBTransaction,set:(value:T)=>void,fail:Fail)=>void):Promise<T>{
+  return super.costTransaction<T>(names,(tx,set,fail)=>read(tx,before=>{
+   fn(tx,value=>read(tx,after=>{
+    const merged=mergeUnifiedVersionRegistries(before.versions,after.versions,before.documents,before.legacy,after.documents,after.legacy,after.documents,after.legacy);
+    if(recordSnapshot(merged)!==recordSnapshot(after.versions))throw Error('Historique documentaire supprimé ou tronqué');
+    const old=new Map(before.documents.map(d=>[d.id,d]));
+    for(const d of after.documents)if(d.status!=='DRAFT'&&(!old.has(d.id)||old.get(d.id)?.status==='DRAFT')&&!after.versions.native.some(c=>c.documentId===d.id))throw Error('Finalisation sans version originale interdite');
+    set(value);
+   },fail),fail);
+  },fail));
+ }
  protected override guardVersionGraph(tx:IDBTransaction,done:()=>void,fail:Fail){read(tx,()=>done(),fail)}
  protected override registerFinalizedVersion(tx:IDBTransaction,final:CommercialDocument,company:Company,done:()=>void,fail:Fail){
   read(tx,w=>{const versions=registerIssuedVersion(w.versions,w.documents,w.legacy,final.id,unifiedVersionHead(w.versions),{theme:company.pdfTemplate,options:{...defaultPresentation(),hideDate:!showDate(final)},issuer:final.issuerSnapshot!});tx.objectStore('settings').put(versions,DOCUMENT_VERSION_KEY);done()},fail)
