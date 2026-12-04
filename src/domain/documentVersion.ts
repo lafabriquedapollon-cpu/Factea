@@ -1,4 +1,4 @@
-import type {CommercialDocument,Company,DocumentType,IssuerSnapshot,Status} from './types.ts';
+import type {CommercialDocument,DocumentType,IssuerSnapshot,Status} from './types.ts';
 import {ALL_DOCUMENT_TYPES} from './types.ts';
 import {validateDocument,recordedInvoiceBalance,showDate} from './documents.ts';
 import {validateIssuerSnapshot} from './issuer.ts';
@@ -30,7 +30,7 @@ export type DocumentContentPatch=Partial<Pick<CommercialDocument,typeof editable
 const contentOf=(d:CommercialDocument)=>Object.fromEntries(editableFields.map(k=>[k,d[k]]));
 const fixed=(d:CommercialDocument)=>Object.fromEntries(Object.entries(d).filter(([k])=>!editableFields.includes(k as typeof editableFields[number])));
 const immutableRoot=(d:CommercialDocument)=>{const {status,payments,paymentMethod,updatedAt,paidAt,cancelledAt,...root}=d;return root};
-function checkDoc(d:CommercialDocument){
+function checkDoc(d:CommercialDocument,proposal=false){
  assert(d&&typeof d==='object'&&typeof d.id==='string'&&!!d.id&&typeof d.number==='string'&&!!d.number.trim(),'Document numéroté requis');
  assert(documentActionPolicy(d.type,d.status).createVersion,'Document non modifiable');
  assert(iso(d.createdAt)&&iso(d.finalizedAt)&&iso(d.updatedAt)&&d.createdAt<=d.finalizedAt&&d.finalizedAt<=d.updatedAt,'Chronologie invalide');
@@ -38,7 +38,7 @@ function checkDoc(d:CommercialDocument){
  assert(d.lines.every(l=>typeof l.id==='string'&&!!l.id)&&new Set(d.lines.map(l=>l.id)).size===d.lines.length,'Articles dupliqués');
  const errors=validateDocument(d);assert(!errors.length,errors[0]??'Document invalide');
  assertProformaDocumentWrite(d);
- if(d.type==='FACTURE')assert(recordedInvoiceBalance(d),'Facture incohérente');
+ if(d.type==='FACTURE'){if(!proposal)assert(recordedInvoiceBalance(d),'Facture incohérente');}
  else assert(!d.payments.length&&d.status!=='PAID'&&!d.paidAt,'Encaissement interdit');
  if(d.issuerSnapshot)validateIssuerSnapshot(d.issuerSnapshot);
 }
@@ -76,7 +76,7 @@ export function readDocumentVersionChain(raw:DocumentVersionChain):DocumentVersi
  for(let i=0;i<raw.entries.length;i++){
   const e=raw.entries[i];
   assert(exact(e,['version','parent','kind','document','presentation','reason','createdAt','archive'])&&e.version===i+1&&e.archive==='NOT_ARCHIVED'&&iso(e.createdAt)&&text(e.reason,500)&&!!e.reason.trim(),'Version invalide');
-  checkDoc(e.document);checkPresentation(e.presentation);
+  checkDoc(e.document,e.kind==='RECTIFICATION_PROPOSAL');checkPresentation(e.presentation);
   assert(e.document.id===raw.documentId&&same(fixed(e.document),fixed(root.document)),'Identité ou état protégé modifié');
   assert(same(e.presentation.issuer,root.presentation.issuer),'Identité émetteur modifiée');
   assert(e.createdAt>=e.document.finalizedAt&&(i===0||e.createdAt>=raw.entries[i-1].createdAt),'Ordre temporel invalide');
@@ -101,7 +101,7 @@ export function appendDocumentVersion(chain:DocumentVersionChain,current:Commerc
  assert(documentVersionHead(verified)===expectedHead&&recordSnapshot(current)===expectedCurrent,'Document ou historique modifié');
  checkDoc(current);
  const root=verified.entries[0];
- assert(same(immutableRoot(current),immutableRoot(root.document)),'Original en conflit');
+ assert(same(immutableRoot(current),immutableRoot(root.document))&&root.document.payments.every(p=>current.payments.some(q=>same(p,q)))&&(root.document.status!=='PAID'||current.status==='PAID'),'Original en conflit');
  assert(exact(request,['parent','patch','presentation','reason'])&&Number.isSafeInteger(request.parent)&&request.parent>=1&&request.parent<=verified.entries.length&&text(request.reason,500)&&!!request.reason.trim(),'Demande invalide');
  assert(request.patch&&typeof request.patch==='object'&&!Array.isArray(request.patch)&&Object.keys(request.patch).every(k=>editableFields.includes(k as typeof editableFields[number])),'Champ protégé');
  assert(verified.entries.length<MAX_ENTRIES&&Number.isFinite(now.getTime()),'Limite de versions ou date invalide');
