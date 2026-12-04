@@ -37,6 +37,8 @@ jobs:
           echo "PW_PATH=$RUNNER_TEMP/unified-pw/node_modules/playwright" >> "$GITHUB_ENV"
       - name: Direct source migration, recovery and mixed version transactions
         run: PROOF="$RUNNER_TEMP/unified-proof/repository" node tests/browser-repository-composed.mjs "${{ matrix.engine }}"
+      - name: Isolated DB14 atomic document-version transactions
+        run: PROOF="$RUNNER_TEMP/unified-proof/db14" node tests/browser-document-version-db14.mjs "${{ matrix.engine }}"
       - name: BEFORE exact deployed source
         run: |
           W="$RUNNER_TEMP/share-before"
