@@ -35,5 +35,6 @@ c5013ece16b18f3647dcb6f81f50e89961e26a07 src/components/RescueScreen.tsx
 59ec54966a49752bc79be1a6198cde1f68c4eeea src/domain/versionPdf.ts
 e277ee152693f2bd8fd0d6854c7388c13aa4a6eb src/components/UnifiedVersionPdf.tsx
 948822ffa67f4d013902c7f283c0c1684b999a5a src/data/archiveBackup.ts
-923a776c2d2abadb7adb6400777171fd5edc4bbb src/data/archiveRepository.ts
+48b7c2814e916d58fa3bfbb86adfa4f567ae4c8f src/data/archiveRepository.ts
 f6ff29808b5280f99b1d61e99c34836d9230eacc tests/browser-archive-lab.mjs
+a6b2044ad731f4b084876e5570b77e9dbb42ca3d tests/browser-archive-restore.mjs

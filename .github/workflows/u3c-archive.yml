@@ -41,6 +41,8 @@ jobs:
           echo "PW_PATH=$RUNNER_TEMP/unified-pw/node_modules/playwright" >> "$GITHUB_ENV"
       - name: DB15 archive service and encrypted V14
         run: PROOF="$RUNNER_TEMP/unified-proof/archive" node tests/browser-archive-lab.mjs "${{ matrix.engine }}"
+      - name: DB15 atomic recovery and archive merge
+        run: PROOF="$RUNNER_TEMP/unified-proof/archive-restore" node tests/browser-archive-restore.mjs "${{ matrix.engine }}"
       - name: Full application isolated DB14 navigation
         run: PROOF="$RUNNER_TEMP/unified-proof/app-lab" node tests/browser-unified-app.mjs "${{ matrix.engine }}"
       - name: Direct source migration, recovery and mixed version transactions

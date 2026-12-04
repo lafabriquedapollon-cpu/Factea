@@ -1,6 +1,8 @@
+import {DocumentVersionLabRepository} from './documentVersionRepository.ts';
+import type {UnifiedDocumentBackup} from './documentVersionBackup.ts';
 import {STORE_KEYS} from './repository.ts';
-import {RELEASE,READY_KEY} from './release.ts';
-import {DOCUMENT_VERSION_KEY,documentVersionBackupWire,parseDocumentVersionBackup} from './documentVersionBackup.ts';
+import {RELEASE,READY_KEY,initializeDocumentVersionLab} from './release.ts';
+import {DOCUMENT_VERSION_KEY,documentVersionBackupWire,parseDocumentVersionBackup,parseDocumentVersionInitializationBackup} from './documentVersionBackup.ts';
 import {INVOICE_REVISIONS_KEY} from './invoiceRevisionRepository.ts';
 import {CONTRACTS_KEY} from './contractRegistry.ts';
 import {COSTS_KEY} from './costRegistry.ts';
@@ -8,11 +10,11 @@ import {PROJECTS_KEY} from './projectRegistry.ts';
 import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {BUSINESS_KEY} from './businessState.ts';
 import {LEDGER_KEY} from './expenseLedger.ts';
-import {parseBackup,databaseBackup,attachInvoiceRevisions} from './backup.ts';
+import {parseBackup,databaseBackup,attachInvoiceRevisions,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
 import type {Backup} from './backup.ts';
 import {recordSnapshot} from './reviewedRecord.ts';
 import {archiveId,archiveEntries,archiveMeta,archiveBackupWire,createPdfArchive,parseArchiveBackup} from './archiveBackup.ts';
-import type {PdfArchive} from './archiveBackup.ts';
+import type {PdfArchive,ArchiveBackupWire} from './archiveBackup.ts';
 import {versionPdfPlan} from '../domain/versionPdf.ts';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
 type Raw=Record<string,[IDBValidKey,unknown][]>;
@@ -70,4 +72,78 @@ export async function archiveLabVersion(name:string,id:string,version:number,rev
  const row=await createPdfArchive(entry,bytes),next=await archiveBackupWire(base,[...validated.archives,row]);
  await transact<void>(name,15,'readwrite',(tx,actual,set,fail)=>{try{assert(rawSame(actual,raw),'Base modifiée depuis la revue');tx.objectStore(STORE).add(row,key);tx.objectStore('settings').put(next.index,INDEX);set(undefined)}catch(e){fail(e)}});
  return row
+}
+
+type ArchiveInput={base:UnifiedDocumentBackup;archives:PdfArchive[]};
+async function admit(input:unknown,fresh=false):Promise<ArchiveInput>{
+ const owned=structuredClone(input);
+ if((owned as {version?:unknown}|null)?.version===14){
+  const parsed=await parseArchiveBackup(owned);
+  if(fresh)parseDocumentVersionInitializationBackup((owned as ArchiveBackupWire).base);
+  return parsed
+ }
+ if(owned&&typeof owned==='object'&&(Object.hasOwn(owned,'archives')||Object.hasOwn(owned,'index')))throw Error('Archives hors enveloppe V14');
+ return {base:fresh?parseDocumentVersionInitializationBackup(owned):parseDocumentVersionBackup(owned),archives:[]}
+}
+const wireOf=(b:UnifiedDocumentBackup)=>documentVersionBackupWire(b.base,b.versions);
+async function stage(base:UnifiedDocumentBackup,incoming?:UnifiedDocumentBackup){
+ // The existing DB14 admission/restore machinery is the sole business-data planner.
+ // A private synthetic temporary DB is discarded before any destination commit.
+ const name='factea-docu-lab-u3c-stage-'+crypto.randomUUID();
+ guard(name);assert(!(await indexedDB.databases()).some(d=>d.name===name),'Base temporaire déjà présente');
+ const repo=new DocumentVersionLabRepository(name);
+ try{
+  await initializeDocumentVersionLab(wireOf(base),repo);
+  if(incoming){const current=await exportUnifiedBackup(repo),review=reviewUnifiedBackupRestore(current,incoming);if(!review.ok)throw Error(review.reason);await restoreUnifiedBackup(repo,incoming,current)}
+  return await readRaw(name,14)
+ }finally{await new Promise<void>((resolve,reject)=>{const r=indexedDB.deleteDatabase(name);r.onsuccess=()=>resolve();r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Nettoyage base temporaire bloqué'))})}
+}
+function writeCore(tx:IDBTransaction,raw:Raw,replace:boolean){
+ for(const [name,keyPath] of Object.entries(STORE_KEYS)){const s=tx.objectStore(name);if(replace)s.clear();for(const [key,value] of raw[name]){if(keyPath===null)s.add(value,key);else s.add(value)}}
+}
+function identicalArchive(a:PdfArchive,b:PdfArchive){
+ return same(archiveMeta(a),archiveMeta(b))&&a.bytes.byteLength===b.bytes.byteLength&&a.bytes.every((v,i)=>v===b.bytes[i])
+}
+async function planMerge(raw:Raw,input:ArchiveInput){
+ const local=await parseArchiveBackup(await readWire(raw)),staged=await stage(local.base,input.base),map=new Map(local.archives.map(r=>[r.id,r]));
+ for(const row of input.archives){const old=map.get(row.id);assert(!old||identicalArchive(old,row),'Archives divergentes : restauration refusée');if(!old)map.set(row.id,row)}
+ const rows=[...map.values()],next=await archiveBackupWire(baseOf(staged),rows);
+ return {staged,next,rows,added:rows.filter(r=>!local.archives.some(a=>a.id===r.id))}
+}
+/** Preview uses the same business planner as commit; the reviewed wire is a CAS token, not authority. */
+export async function reviewArchiveLabRestore(name:string,input:unknown){
+ const raw=await readRaw(name,15),expected=await readWire(raw),incoming=await admit(input),plan=await planMerge(raw,incoming);
+ return {expected,next:plan.next,retained:expected.archives.length,added:plan.added.length}
+}
+/** All core stores and new archive/index records commit together; existing PDF bytes are never rewritten. */
+export async function restoreArchiveLab(name:string,input:unknown,expected:unknown,injectAbortForLab=false){
+ const owned=structuredClone(input),reviewed=structuredClone(expected),raw=await readRaw(name,15);
+ const actual=await readWire(raw);await parseArchiveBackup(reviewed);assert(same(actual,reviewed),'Données locales modifiées depuis la revue');
+ const plan=await planMerge(raw,await admit(owned));
+ await transact<void>(name,15,'readwrite',(tx,current,set,fail)=>{try{
+  assert(rawSame(raw,current),'Données locales modifiées depuis la revue');
+  writeCore(tx,plan.staged,true);const archives=tx.objectStore(STORE);for(const row of plan.added)archives.add(row,row.id);
+  tx.objectStore('settings').add(plan.next.index,INDEX);
+  if(injectAbortForLab)throw Error('Annulation de test archive');set(undefined)
+ }catch(e){fail(e)}});
+ return plan.next
+}
+/** Fresh recovery creates all six stores, ready marker, index and PDF bytes in one target versionchange transaction. */
+export async function initializeArchiveLab(input:unknown,name:string,injectAbortForLab=false){
+ guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');assert(!(await indexedDB.databases()).some(d=>d.name===name),'Base de destination déjà présente');
+ const incoming=await admit(input,true),staged=await stage(incoming.base),next=await archiveBackupWire(baseOf(staged),incoming.archives);
+ await new Promise<void>((resolve,reject)=>{
+  const r=indexedDB.open(name,15);let stopped=false,created=false,cause:unknown;
+  r.onblocked=()=>{stopped=true;reject(Error('Initialisation archive bloquée'))};r.onerror=()=>reject(cause??r.error);
+  r.onupgradeneeded=e=>{const tx=r.transaction!;try{
+   assert(!stopped&&e.oldVersion===0,'Base de destination déjà présente');
+   for(const [n,k] of Object.entries(STORE_KEYS))r.result.createObjectStore(n,k?{keyPath:k}:undefined);
+   r.result.createObjectStore(STORE);writeCore(tx,staged,false);
+   for(const row of incoming.archives)tx.objectStore(STORE).add(row,row.id);
+   tx.objectStore('settings').add(next.index,INDEX);
+   if(injectAbortForLab)throw Error('Annulation de test initialisation');created=true
+  }catch(e){cause=e;tx.abort()}};
+  r.onsuccess=()=>{r.result.close();if(!created||stopped)reject(Error('Base de destination déjà présente'));else resolve()}
+ });
+ return next
 }
