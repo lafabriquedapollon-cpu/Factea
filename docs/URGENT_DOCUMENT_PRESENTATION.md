@@ -163,3 +163,5 @@ CI 47307212039, SHA ceec0e7 : coordination 144953157599, Chromium 144953157962, 
 
 ## Qualification PDF et matérialisation — 04/12/2026
 CI 47308316683 GREEN, 21/21 codec, 10/10 Chromium et WebKit, 54 captures/mesures sans erreur JS/externe, 24 AFTER ciblées inspectées, six PDF contrôlés. Score visuel indicatif 9/10, panneau mobile long. Archive 15826644046 SHA256 f6cc8012f709201a09f7e721860d40fd994841a170442abab01218cb264688bd CRC OK. Base PF bcba1cc7, 18 fichiers source manifest exact. Intégration sur qa/unified-invoice-release, garde Vercel false, nouvelle CI directe requise. Aucun deploy. Archive PDF persistante et recette physique non qualifiées, aperçu sans date interne uniquement.
+
+Contrôle indépendant avant publication du ref : 18/18 SHA blobs conformes ; garde Vercel false. Ref créé et HEAD relu identique. Le premier contrôle n'a retourné aucun run push ; ce commit documentaire déclenche la qualification directe sans modifier src. Aucun déploiement autorisé.
