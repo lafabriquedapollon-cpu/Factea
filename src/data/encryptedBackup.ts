@@ -34,6 +34,14 @@ export async function encryptDocumentVersionBackup(input:unknown,password:string
 }
 export async function encryptArchiveBackup(input:unknown,password:string){const validated=await parseArchiveBackup(input);return encryptWire(await archiveBackupWire(validated.base,validated.archives),password)}
 export async function decryptArchiveBackup(bytes:Uint8Array,password:string){return decryptWire(bytes,password,parseArchiveBackup)}
+/** Preserve the authenticated original input, including legacy counter provenance. */
+export async function decryptArchiveImport(bytes:Uint8Array,password:string){
+ return decryptWire(bytes,password,async raw=>{
+  if((raw as {version?:unknown}|null)?.version===14)await parseArchiveBackup(raw);
+  else{if(raw&&typeof raw==='object'&&(Object.hasOwn(raw,'archives')||Object.hasOwn(raw,'index')))throw Error('Archives hors enveloppe V14');parseDocumentVersionBackup(raw)}
+  return raw
+ })
+}
 async function encryptWire(wire:unknown,password:string):Promise<Uint8Array<ArrayBuffer>>{
  const c=requireCrypto(),json=JSON.stringify(wire);
  if(json.length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');

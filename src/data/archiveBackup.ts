@@ -55,3 +55,9 @@ export async function parseArchiveBackup(raw:unknown,limit=ARCHIVE_WIRE_LIMIT){
  const ordered=order(rows);assert(recordSnapshot(w.index)===recordSnapshot(ordered.map(archiveMeta)),'Index archive incohérent');
  return {base,archives:ordered}
 }
+
+/** Compare all backup content except the generated export timestamp. */
+export function archiveWireContent(w:ArchiveBackupWire){
+ const b=parseDocumentVersionBackup(w.base),{exportedAt,...rest}=b.base;
+ return recordSnapshot({base:rest,versions:b.versions,index:w.index,archives:w.archives})
+}

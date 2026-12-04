@@ -15,7 +15,7 @@ import {LEDGER_KEY} from './expenseLedger.ts';
 import {parseBackup,databaseBackup,attachInvoiceRevisions,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
 import type {Backup} from './backup.ts';
 import {recordSnapshot} from './reviewedRecord.ts';
-import {archiveId,archiveEntries,archiveMeta,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT} from './archiveBackup.ts';
+import {archiveId,archiveEntries,archiveMeta,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent} from './archiveBackup.ts';
 import type {PdfArchive,ArchiveBackupWire} from './archiveBackup.ts';
 import {versionPdfPlan} from '../domain/versionPdf.ts';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
@@ -41,7 +41,7 @@ const baseOf=(raw:Raw)=>{
  assert(settings[READY_KEY]===1&&settings.company&&settings[DOCUMENT_VERSION_KEY]&&raw.settings.every(([k])=>typeof k==='string'&&known.has(k)),'Base non initialisée ou réglage inconnu');
  const fields={ledger:settings[LEDGER_KEY],business:settings[BUSINESS_KEY],modules:settings[MODULE_SETTINGS_KEY],projects:settings[PROJECTS_KEY],costs:settings[COSTS_KEY],contracts:settings[CONTRACTS_KEY]};
  const version=fields.contracts!==undefined?10:(fields.business as {valuation?:unknown}|undefined)?.valuation!==undefined?9:fields.costs!==undefined?8:fields.projects!==undefined?7:fields.modules!==undefined?6:fields.business!==undefined?5:fields.ledger!==undefined?4:3;
- const b=attachInvoiceRevisions(parseBackup(databaseBackup({version,...Object.fromEntries(Object.entries(fields).filter(([,v])=>v!==undefined)),documents:values('documents'),clients:values('clients'),catalog:values('catalog'),counters:values('counters'),company:settings.company,exportedAt:'2026-12-04T00:00:00.000Z'} as Backup,14)),settings[INVOICE_REVISIONS_KEY]);
+ const b=attachInvoiceRevisions(parseBackup(databaseBackup({version,...Object.fromEntries(Object.entries(fields).filter(([,v])=>v!==undefined)),documents:values('documents'),clients:values('clients'),catalog:values('catalog'),counters:values('counters'),company:settings.company,exportedAt:new Date().toISOString()} as Backup,14)),settings[INVOICE_REVISIONS_KEY]);
  return parseDocumentVersionBackup(documentVersionBackupWire(b,settings[DOCUMENT_VERSION_KEY]))
 };
 const rowsOf=(raw:Raw)=>raw[STORE].map(([key,value])=>{const row=value as PdfArchive;assert(row&&key===row.id,'Clé archive incohérente');return row});
@@ -115,12 +115,12 @@ async function planMerge(raw:Raw,input:ArchiveInput){
 /** Preview uses the same business planner as commit; the reviewed wire is a CAS token, not authority. */
 export async function reviewArchiveLabRestore(name:string,input:unknown){
  const raw=await readRaw(name,15),expected=await readWire(raw),incoming=await admit(input),plan=await planMerge(raw,incoming);
- return {expected,next:plan.next,retained:expected.archives.length,added:plan.added.length}
+ return {expected,next:plan.next,retained:expected.archives.length,added:plan.added.length,businessReview:reviewUnifiedBackupRestore((await parseArchiveBackup(expected)).base,incoming.base)}
 }
 /** All core stores and new archive/index records commit together; existing PDF bytes are never rewritten. */
 export async function restoreArchiveLab(name:string,input:unknown,expected:unknown,injectAbortForLab=false){
  const owned=structuredClone(input),reviewed=structuredClone(expected),raw=await readRaw(name,15);
- const actual=await readWire(raw);await parseArchiveBackup(reviewed);assert(same(actual,reviewed),'Données locales modifiées depuis la revue');
+ const actual=await readWire(raw);await parseArchiveBackup(reviewed);assert(archiveWireContent(actual)===archiveWireContent(reviewed as ArchiveBackupWire),'Données locales modifiées depuis la revue');
  const plan=await planMerge(raw,await admit(owned));
  await transact<void>(name,15,'readwrite',(tx,current,set,fail)=>{try{
   assert(rawSame(raw,current),'Données locales modifiées depuis la revue');

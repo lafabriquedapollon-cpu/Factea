@@ -11,7 +11,7 @@ try{
  p.on('console',m=>{if(m.text().startsWith('U3C_CHECK'))console.log(m.text())});
  const report=await p.evaluate(async()=>{
  const D=await import('/src/domain/documents.ts'),R=await import('/src/data/documentVersionRepository.ts'),B=await import('/src/data/backup.ts'),K=await import('/src/data/documentVersionBackup.ts'),L=await import('/src/data/release.ts'),P=await import('/src/domain/presentation.ts'),S=await import('/src/data/reviewedRecord.ts'),A=await import('/src/data/archiveBackup.ts'),X=await import('/src/data/archiveRepository.ts'),C=await import('/src/data/encryptedBackup.ts'),Rescue=await import('/src/data/rescue.ts');
- const checks=[],ok=(x,m='assertion failed')=>{if(!x)throw Error(m)},eq=(a,b)=>ok(S.recordSnapshot(a)===S.recordSnapshot(b),'snapshot mismatch'),reject=async(fn,re)=>{try{await fn()}catch(e){ok(re.test(String(e)),String(e));return}throw Error('expected refusal')},check=async(name,fn)=>{await fn();checks.push(name);console.log('U3C_CHECK PASS '+name)};
+ const checks=[],ok=(x,m='assertion failed')=>{if(!x)throw Error(m)},eq=(a,b)=>ok(a?.version===14&&b?.version===14?A.archiveWireContent(a)===A.archiveWireContent(b):S.recordSnapshot(a)===S.recordSnapshot(b),'snapshot mismatch'),reject=async(fn,re)=>{try{await fn()}catch(e){ok(re.test(String(e)),String(e));return}throw Error('expected refusal')},check=async(name,fn)=>{await fn();checks.push(name);console.log('U3C_CHECK PASS '+name)};
 
 
  const {ArchiveLabRepository}=await import('/src/data/archiveLabRepository.ts');
