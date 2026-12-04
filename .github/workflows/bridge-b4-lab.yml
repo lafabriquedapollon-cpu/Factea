@@ -1,4 +1,4 @@
-name: Bridge B4-E language-role development diagnostic (no deploy)
+name: Bridge B4-F numeric-scope regression diagnostic (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -16,7 +16,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: labs/bridge-b4e
+        working-directory: labs/bridge-b4f
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -27,28 +27,31 @@ jobs:
           node-version: '22.16.0'
       - name: Verify source hashes and syntax
         run: |
-          P="$RUNNER_TEMP/b4e-proof"
+          P="$RUNNER_TEMP/b4f-proof"
           mkdir -p "$P"
           sha256sum ../bridge-b4d/{inputs.json,references_REVIEW_REQUIRED.json} roles.mjs run.mjs score.py test.mjs > "$P/source-sha256.txt"
           node --check run.mjs
           node --check roles.mjs
           node --check test.mjs
+          node --check regress-b1.mjs
+          (cd ../bridge-b4b && python3 corpus.py && node prepare.mjs)
           python3 -m py_compile score.py
       - name: Development diagnostic offline
         run: |
-          P="$RUNNER_TEMP/b4e-proof"
+          P="$RUNNER_TEMP/b4f-proof"
           NODE="$(command -v node)"
           sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- /bin/bash -c 'set -eu; test -z "$(ip -4 route show)"; test -z "$(ip -6 route show)"; echo NETWORK_NAMESPACE_NO_ROUTES' | tee "$P/network.txt"
           timeout --signal=TERM --kill-after=5s 60s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$NODE" test.mjs | tee "$P/tests.txt"
           timeout --signal=TERM --kill-after=5s 60s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$NODE" run.mjs "$P"
+          timeout --signal=TERM --kill-after=5s 60s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$NODE" regress-b1.mjs "$P"
       - name: Score provisional references only
         if: always()
         run: |
           cd ../bridge-b4d
-          python3 ../bridge-b4e/score.py "$RUNNER_TEMP/b4e-proof"
+          python3 ../bridge-b4f/score.py "$RUNNER_TEMP/b4f-proof"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: bridge-b4e-diagnostic
-          path: ${{ runner.temp }}/b4e-proof/
+          name: bridge-b4f-diagnostic
+          path: ${{ runner.temp }}/b4f-proof/
           retention-days: 7
