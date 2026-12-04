@@ -52,6 +52,8 @@ jobs:
         run: PROOF="$RUNNER_TEMP/unified-proof/ui" node --experimental-strip-types tests/browser-unified-ui.mjs "${{ matrix.engine }}"
       - name: Unified editor isolated five-type qualification
         run: PROOF="$RUNNER_TEMP/unified-proof/editor" node tests/browser-unified-editor.mjs "${{ matrix.engine }}"
+      - name: Full application isolated DB14 navigation
+        run: PROOF="$RUNNER_TEMP/unified-proof/app-lab" node tests/browser-unified-app.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
