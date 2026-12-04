@@ -183,3 +183,6 @@ CI 47311793127 sur 461678c : Chromium 144968739214 et WebKit 144968739790 succes
 
 ## GO PROD partage individuel — 04/12/2026
 Autorisation explicite propriétaire reçue. CI 47311793127 deux jobs success et diff depuis SHA testé limité à la documentation, vérifiés avant appel. Déploiement direct Vercel dpl_3mHJaRpnfxCPxX9RVfHhd2eQyRLw target production, projet facture-pwa, SHA exact 461678c367f4a48c1c9e2f9f1a566076118524cc ; état initial INITIALIZING. Ancien déploiement dpl_DwjMukaapB5gbx56hTnSdJoor5iA (ddf940c) READY et alias officiel contrôlés avant appel. Aucun changement de schéma DB. Next : READY et résolution domaine officiel sur nouveau SHA, recette native iPhone ; pas de certification avant preuve. Aucun preview.
+
+### Publication vérifiée
+Vercel READY target production, dpl_3mHJaRpnfxCPxX9RVfHhd2eQyRLw sur SHA testé 461678c367f4a48c1c9e2f9f1a566076118524cc ; domaine facture-pwa.vercel.app résolu vers ce même déploiement, aliasError null. Durée buildingAt → ready 22,636 s. Aucun changement de schéma DB. Partage natif réel iPhone reste à vérifier ; partage simulé automatisé GREEN. Sans date : copie non fiscale identifiée ; rectification : proposition non émise. Next : recette physique, puis clôture ; archive historique exacte reste distincte.
