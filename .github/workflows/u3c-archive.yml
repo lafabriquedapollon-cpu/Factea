@@ -31,6 +31,8 @@ jobs:
           set -euo pipefail
           for test in tests/browser-*.mjs; do node --check "$test"; done
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Typecheck before regression and browser setup
+        run: npm run typecheck
       - run: npm test
       - run: npm run build:release
       - name: Browser setup

@@ -38,5 +38,5 @@ e277ee152693f2bd8fd0d6854c7388c13aa4a6eb src/components/UnifiedVersionPdf.tsx
 2ccf35860537cf9642bba172bf97773dde16709b src/data/archiveRepository.ts
 f6ff29808b5280f99b1d61e99c34836d9230eacc tests/browser-archive-lab.mjs
 a6b2044ad731f4b084876e5570b77e9dbb42ca3d tests/browser-archive-restore.mjs
-32e080c9bd0ed30d213de1e6d6075251fb7b7820 src/data/archiveLabRepository.ts
+9771192f28015580cef19e06810848f3aa6a0878 src/data/archiveLabRepository.ts
 e46b5ee34118d275adc7a834c9e970112fc00420 tests/browser-archive-writer.mjs
