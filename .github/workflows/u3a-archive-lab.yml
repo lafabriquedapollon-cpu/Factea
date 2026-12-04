@@ -1,0 +1,51 @@
+name: U3a archive comparative laboratory (no deploy)
+on:
+  push:
+    branches: [qa/u3a-archive-lab]
+permissions:
+  contents: read
+jobs:
+  laboratory:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard exact source and lab-only changes
+        run: |
+          set -euo pipefail
+          node -e 'if(require("./vercel.json").git.deploymentEnabled["qa/u3a-archive-lab"]!==false)throw Error("unsafe QA")'
+          while read -r sha file; do test "$(git hash-object "$file")" = "$sha"; done < docs/unified-source-manifest.txt
+          git diff --exit-code cfbbc58b11dd7bdcbe329d6140d6af4f03828683 -- src package.json package-lock.json
+          node --check labs/u3a-archive/probe.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Browser setup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/u3a-pw" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/u3a-pw/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+          echo "PW_PATH=$RUNNER_TEMP/u3a-pw/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Exact FACTEA render and isolated storage alternatives
+        run: PROOF="$RUNNER_TEMP/u3a-proof/candidate" node labs/u3a-archive/probe.mjs "${{ matrix.engine }}"
+      - name: Rescue BEFORE exact last known deployed source
+        run: |
+          W="$RUNNER_TEMP/u3a-before"
+          git worktree add --detach "$W" ead7a882db47becc0adc0a53b97fec74d428b911
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$W/node_modules"
+          cd "$W"
+          BASE_WIRE="$RUNNER_TEMP/u3a-proof/candidate/baseline-v12.json" PROOF="$RUNNER_TEMP/u3a-proof/before" node "$GITHUB_WORKSPACE/labs/u3a-archive/probe.mjs" "${{ matrix.engine }}" before
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: u3a-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/u3a-proof/
+          retention-days: 30
