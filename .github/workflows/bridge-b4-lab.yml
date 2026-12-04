@@ -1,4 +1,4 @@
-name: Bridge B4-C role-aware lexical diagnostic (no deploy)
+name: Bridge B4-D frozen-candidate stress diagnostic (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -16,6 +16,7 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: labs/bridge-b4d
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -24,39 +25,27 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - name: Freeze known diagnostic and inspect code
+      - name: Verify frozen candidate and source hashes
         run: |
-          P="$RUNNER_TEMP/b4c-proof"
+          P="$RUNNER_TEMP/b4d-proof"
           mkdir -p "$P"
-          cd labs/bridge-b4b
-          python3 corpus.py
-          node prepare.mjs
-          cd ../bridge-b4c
-          node --check roles.mjs
+          test "$(git hash-object ../bridge-b4c/roles.mjs)" = "365799b37920c38e6bf7db79d540aacc1d7616f7"
+          sha256sum inputs.json references_REVIEW_REQUIRED.json run.mjs score.py ../bridge-b4c/roles.mjs > "$P/source-sha256.txt"
           node --check run.mjs
-          node --check test.mjs
           python3 -m py_compile score.py
-          sha256sum *.mjs *.py ../bridge-b4b/{inputs.json,references_REVIEW_REQUIRED.json,engine-inputs.json} > "$P/source-sha256.txt"
-      - name: Offline guard tests and role diagnostic
+      - name: Stress challenge offline
         run: |
-          P="$RUNNER_TEMP/b4c-proof"
+          P="$RUNNER_TEMP/b4d-proof"
           NODE="$(command -v node)"
-          cd labs/bridge-b4c
           sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- /bin/bash -c 'set -eu; test -z "$(ip -4 route show)"; test -z "$(ip -6 route show)"; echo NETWORK_NAMESPACE_NO_ROUTES' | tee "$P/network.txt"
-          run_offline() {
-            timeout --signal=TERM --kill-after=5s 60s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$@"
-          }
-          run_offline "$NODE" test.mjs | tee "$P/tests.txt"
-          run_offline "$NODE" run.mjs "$P"
-      - name: Score actual outputs
+          timeout --signal=TERM --kill-after=5s 60s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$NODE" run.mjs "$P"
+      - name: Score provisional references only
         if: always()
-        working-directory: labs/bridge-b4b
         run: |
-          P="$RUNNER_TEMP/b4c-proof"
-          if test -f inputs.json && test -f references_REVIEW_REQUIRED.json; then python3 ../bridge-b4c/score.py "$P"; else echo 'NO_INPUTS_NO_SCORE'; fi
+          python3 score.py "$RUNNER_TEMP/b4d-proof"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: bridge-b4c-diagnostic
-          path: ${{ runner.temp }}/b4c-proof/
+          name: bridge-b4d-diagnostic
+          path: ${{ runner.temp }}/b4d-proof/
           retention-days: 7

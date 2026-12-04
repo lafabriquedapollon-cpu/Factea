@@ -1,0 +1,1956 @@
+{
+  "status": "Synthetic new challenge, assistant-authored; human blind review pending. Not independent certification.",
+  "catalog": [
+    {
+      "id": "chair",
+      "designation": "Chaise empilable",
+      "unit": "Pièce",
+      "aliases": [
+        "Chaise empilable",
+        "chaise",
+        "chaises",
+        "korsi",
+        "koursi",
+        "كرسي",
+        "كراسي"
+      ]
+    },
+    {
+      "id": "table",
+      "designation": "Table",
+      "unit": "Pièce",
+      "aliases": [
+        "Table",
+        "table",
+        "tables",
+        "tawla",
+        "طاولة",
+        "طاولات"
+      ]
+    },
+    {
+      "id": "sofa",
+      "designation": "Canapé",
+      "unit": "Pièce",
+      "aliases": [
+        "Canapé",
+        "canapé",
+        "canapés",
+        "kanape",
+        "كنبة",
+        "كنبات"
+      ]
+    },
+    {
+      "id": "desk",
+      "designation": "Bureau",
+      "unit": "Pièce",
+      "aliases": [
+        "Bureau",
+        "bureau",
+        "bureaux",
+        "مكتب",
+        "مكاتب"
+      ]
+    },
+    {
+      "id": "curtain",
+      "designation": "Rideau",
+      "unit": "Pièce",
+      "aliases": [
+        "Rideau",
+        "rideau",
+        "rideaux",
+        "ستارة",
+        "ستائر"
+      ]
+    },
+    {
+      "id": "lamp",
+      "designation": "Luminaire LED",
+      "unit": "Pièce",
+      "aliases": [
+        "Luminaire LED",
+        "luminaire",
+        "luminaires",
+        "lampe",
+        "lampes",
+        "مصباح",
+        "مصابيح"
+      ]
+    },
+    {
+      "id": "cabinet",
+      "designation": "Armoire",
+      "unit": "Pièce",
+      "aliases": [
+        "Armoire",
+        "armoire",
+        "armoires",
+        "خزانة",
+        "خزائن"
+      ]
+    },
+    {
+      "id": "bed",
+      "designation": "Lit double",
+      "unit": "Pièce",
+      "aliases": [
+        "Lit double",
+        "lit",
+        "lits",
+        "سرير",
+        "أسرة"
+      ]
+    },
+    {
+      "id": "cushion",
+      "designation": "Coussin",
+      "unit": "Pièce",
+      "aliases": [
+        "Coussin",
+        "coussin",
+        "coussins",
+        "وسادة",
+        "وسائد"
+      ]
+    },
+    {
+      "id": "armchair",
+      "designation": "Fauteuil club",
+      "unit": "Pièce",
+      "aliases": [
+        "Fauteuil club",
+        "fauteuil",
+        "fauteuils",
+        "كرسي بذراعين",
+        "كراسي بذراعين"
+      ]
+    },
+    {
+      "id": "stool",
+      "designation": "Tabouret haut",
+      "unit": "Pièce",
+      "aliases": [
+        "Tabouret haut",
+        "tabouret",
+        "tabourets",
+        "مقعد",
+        "مقاعد"
+      ]
+    },
+    {
+      "id": "bench",
+      "designation": "Banquette sur mesure",
+      "unit": "Pièce",
+      "aliases": [
+        "Banquette sur mesure",
+        "banquette",
+        "banquettes",
+        "مقاعد طويلة"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "B4D-001",
+      "language": "FR",
+      "family": "adjacent",
+      "message": "Merci de préparer une offre pour 7 chaises."
+    },
+    {
+      "id": "B4D-002",
+      "language": "FR",
+      "family": "adjacent",
+      "message": "Merci de préparer une offre pour 36 bureaux."
+    },
+    {
+      "id": "B4D-003",
+      "language": "FR",
+      "family": "adjacent",
+      "message": "Merci de préparer une offre pour 65 armoires."
+    },
+    {
+      "id": "B4D-004",
+      "language": "FR",
+      "family": "quantity_after_text",
+      "message": "Concernant les lampes dont on parlait, il en faudrait exactement 105. Quel tarif proposez-vous ?"
+    },
+    {
+      "id": "B4D-005",
+      "language": "FR",
+      "family": "quantity_after_text",
+      "message": "Concernant les coussins dont on parlait, il en faudrait exactement 134. Quel tarif proposez-vous ?"
+    },
+    {
+      "id": "B4D-006",
+      "language": "FR",
+      "family": "quantity_after_text",
+      "message": "Concernant les banquettes dont on parlait, il en faudrait exactement 163. Quel tarif proposez-vous ?"
+    },
+    {
+      "id": "B4D-007",
+      "language": "FR",
+      "family": "quantity_label",
+      "message": "tabourets — nombre d'articles à commander : 10."
+    },
+    {
+      "id": "B4D-008",
+      "language": "FR",
+      "family": "quantity_label",
+      "message": "tables — nombre d'articles à commander : 39."
+    },
+    {
+      "id": "B4D-009",
+      "language": "FR",
+      "family": "quantity_label",
+      "message": "rideaux — nombre d'articles à commander : 68."
+    },
+    {
+      "id": "B4D-010",
+      "language": "FR",
+      "family": "spelled_quantity",
+      "message": "Je souhaite commander trois bureaux."
+    },
+    {
+      "id": "B4D-011",
+      "language": "FR",
+      "family": "spelled_quantity",
+      "message": "Je souhaite commander cinq armoires."
+    },
+    {
+      "id": "B4D-012",
+      "language": "FR",
+      "family": "spelled_quantity",
+      "message": "Je souhaite commander sept fauteuils."
+    },
+    {
+      "id": "B4D-013",
+      "language": "FR",
+      "family": "grouped_quantity",
+      "message": "Demande ferme : 1 187 coussins, merci de chiffrer."
+    },
+    {
+      "id": "B4D-014",
+      "language": "FR",
+      "family": "grouped_quantity",
+      "message": "Demande ferme : 2 194 banquettes, merci de chiffrer."
+    },
+    {
+      "id": "B4D-015",
+      "language": "FR",
+      "family": "grouped_quantity",
+      "message": "Demande ferme : 3 201 canapés, merci de chiffrer."
+    },
+    {
+      "id": "B4D-016",
+      "language": "FR",
+      "family": "unit_ht",
+      "message": "Pour 111 tables, 776 MAD hors taxes l'unité."
+    },
+    {
+      "id": "B4D-017",
+      "language": "FR",
+      "family": "unit_ht",
+      "message": "Pour 140 rideaux, 836 MAD hors taxes l'unité."
+    },
+    {
+      "id": "B4D-018",
+      "language": "FR",
+      "family": "unit_ht",
+      "message": "Pour 169 lits, 896 MAD hors taxes l'unité."
+    },
+    {
+      "id": "B4D-019",
+      "language": "FR",
+      "family": "unit_ht_reverse",
+      "message": "À 917 dirhams par pièce HT, pouvez-vous chiffrer 16 armoires ?"
+    },
+    {
+      "id": "B4D-020",
+      "language": "FR",
+      "family": "unit_ht_reverse",
+      "message": "À 977 dirhams par pièce HT, pouvez-vous chiffrer 45 fauteuils ?"
+    },
+    {
+      "id": "B4D-021",
+      "language": "FR",
+      "family": "unit_ht_reverse",
+      "message": "À 1037 dirhams par pièce HT, pouvez-vous chiffrer 74 chaises ?"
+    },
+    {
+      "id": "B4D-022",
+      "language": "FR",
+      "family": "ttc_unit",
+      "message": "Devis de 114 banquettes au tarif TTC de 1058 DH l'unité."
+    },
+    {
+      "id": "B4D-023",
+      "language": "FR",
+      "family": "ttc_unit",
+      "message": "Devis de 143 canapés au tarif TTC de 1118 DH l'unité."
+    },
+    {
+      "id": "B4D-024",
+      "language": "FR",
+      "family": "ttc_unit",
+      "message": "Devis de 172 lampes au tarif TTC de 1178 DH l'unité."
+    },
+    {
+      "id": "B4D-025",
+      "language": "FR",
+      "family": "total",
+      "message": "Le budget global pour les 19 rideaux est de 22781 MAD."
+    },
+    {
+      "id": "B4D-026",
+      "language": "FR",
+      "family": "total",
+      "message": "Le budget global pour les 48 lits est de 60432 MAD."
+    },
+    {
+      "id": "B4D-027",
+      "language": "FR",
+      "family": "total",
+      "message": "Le budget global pour les 77 tabourets est de 101563 MAD."
+    },
+    {
+      "id": "B4D-028",
+      "language": "FR",
+      "family": "amount_unspecified",
+      "message": "On souhaiterait 117 fauteuils, montant annoncé 1340 DH."
+    },
+    {
+      "id": "B4D-029",
+      "language": "FR",
+      "family": "amount_unspecified",
+      "message": "On souhaiterait 146 chaises, montant annoncé 1400 DH."
+    },
+    {
+      "id": "B4D-030",
+      "language": "FR",
+      "family": "amount_unspecified",
+      "message": "On souhaiterait 175 bureaux, montant annoncé 1460 DH."
+    },
+    {
+      "id": "B4D-031",
+      "language": "FR",
+      "family": "ht_unspecified_unit",
+      "message": "Proposition pour 22 canapés : 1481 MAD HT, base à préciser."
+    },
+    {
+      "id": "B4D-032",
+      "language": "FR",
+      "family": "ht_unspecified_unit",
+      "message": "Proposition pour 51 lampes : 1541 MAD HT, base à préciser."
+    },
+    {
+      "id": "B4D-033",
+      "language": "FR",
+      "family": "ht_unspecified_unit",
+      "message": "Proposition pour 80 coussins : 124 MAD HT, base à préciser."
+    },
+    {
+      "id": "B4D-034",
+      "language": "FR",
+      "family": "materials",
+      "message": "120 lits avec une finition en bois, merci pour le devis."
+    },
+    {
+      "id": "B4D-035",
+      "language": "FR",
+      "family": "materials",
+      "message": "149 tabourets avec une finition en métal, merci pour le devis."
+    },
+    {
+      "id": "B4D-036",
+      "language": "FR",
+      "family": "materials",
+      "message": "178 tables avec une finition en plastique, merci pour le devis."
+    },
+    {
+      "id": "B4D-037",
+      "language": "FR",
+      "family": "multiline",
+      "message": "Bonjour,\nArticle demandé : chaises\nNombre : 25\nPouvez-vous chiffrer ?"
+    },
+    {
+      "id": "B4D-038",
+      "language": "FR",
+      "family": "multiline",
+      "message": "Bonjour,\nArticle demandé : bureaux\nNombre : 54\nPouvez-vous chiffrer ?"
+    },
+    {
+      "id": "B4D-039",
+      "language": "FR",
+      "family": "multiline",
+      "message": "Bonjour,\nArticle demandé : armoires\nNombre : 83\nPouvez-vous chiffrer ?"
+    },
+    {
+      "id": "B4D-040",
+      "language": "FR",
+      "family": "decimal_amount",
+      "message": "Devis pour 123 lampes, 427,25 DH HT par unité."
+    },
+    {
+      "id": "B4D-041",
+      "language": "FR",
+      "family": "decimal_amount",
+      "message": "Devis pour 152 coussins, 487,35 DH HT par unité."
+    },
+    {
+      "id": "B4D-042",
+      "language": "FR",
+      "family": "decimal_amount",
+      "message": "Devis pour 181 banquettes, 547,45 DH HT par unité."
+    },
+    {
+      "id": "B4D-043",
+      "language": "FR",
+      "family": "punctuation",
+      "message": "DEMANDE DE PRIX — (28) tabourets !"
+    },
+    {
+      "id": "B4D-044",
+      "language": "FR",
+      "family": "punctuation",
+      "message": "DEMANDE DE PRIX — (57) tables !"
+    },
+    {
+      "id": "B4D-045",
+      "language": "FR",
+      "family": "punctuation",
+      "message": "DEMANDE DE PRIX — (86) rideaux !"
+    },
+    {
+      "id": "B4D-046",
+      "language": "FR",
+      "family": "negation",
+      "message": "Je ne souhaite finalement plus les 126 bureaux."
+    },
+    {
+      "id": "B4D-047",
+      "language": "FR",
+      "family": "negation",
+      "message": "Je ne souhaite finalement plus les 155 armoires."
+    },
+    {
+      "id": "B4D-048",
+      "language": "FR",
+      "family": "negation",
+      "message": "Je ne souhaite finalement plus les 184 fauteuils."
+    },
+    {
+      "id": "B4D-049",
+      "language": "FR",
+      "family": "range",
+      "message": "Il nous faudrait 31 à 35 coussins."
+    },
+    {
+      "id": "B4D-050",
+      "language": "FR",
+      "family": "range",
+      "message": "Il nous faudrait 60 à 64 banquettes."
+    },
+    {
+      "id": "B4D-051",
+      "language": "FR",
+      "family": "range",
+      "message": "Il nous faudrait 89 à 93 canapés."
+    },
+    {
+      "id": "B4D-052",
+      "language": "FR",
+      "family": "multi_product",
+      "message": "Pouvez-vous chiffrer 129 tables et 138 canapés ?"
+    },
+    {
+      "id": "B4D-053",
+      "language": "FR",
+      "family": "multi_product",
+      "message": "Pouvez-vous chiffrer 158 rideaux et 167 lampes ?"
+    },
+    {
+      "id": "B4D-054",
+      "language": "FR",
+      "family": "multi_product",
+      "message": "Pouvez-vous chiffrer 187 lits et 196 coussins ?"
+    },
+    {
+      "id": "B4D-055",
+      "language": "FR",
+      "family": "unknown",
+      "message": "Je souhaite 34 extincteurs, devis svp."
+    },
+    {
+      "id": "B4D-056",
+      "language": "FR",
+      "family": "unknown",
+      "message": "Je souhaite 63 extincteurs, devis svp."
+    },
+    {
+      "id": "B4D-057",
+      "language": "FR",
+      "family": "unknown",
+      "message": "Je souhaite 92 extincteurs, devis svp."
+    },
+    {
+      "id": "B4D-058",
+      "language": "FR",
+      "family": "reference",
+      "message": "Le code de référence 132 correspond aux banquettes, pouvez-vous le vérifier ?"
+    },
+    {
+      "id": "B4D-059",
+      "language": "FR",
+      "family": "reference",
+      "message": "Le code de référence 161 correspond aux canapés, pouvez-vous le vérifier ?"
+    },
+    {
+      "id": "B4D-060",
+      "language": "FR",
+      "family": "reference",
+      "message": "Le code de référence 190 correspond aux lampes, pouvez-vous le vérifier ?"
+    },
+    {
+      "id": "B4D-061",
+      "language": "FR",
+      "family": "date_only",
+      "message": "Livraison des rideaux prévue le 5/11, confirmez la date."
+    },
+    {
+      "id": "B4D-062",
+      "language": "FR",
+      "family": "date_only",
+      "message": "Livraison des lits prévue le 6/11, confirmez la date."
+    },
+    {
+      "id": "B4D-063",
+      "language": "FR",
+      "family": "date_only",
+      "message": "Livraison des tabourets prévue le 7/11, confirmez la date."
+    },
+    {
+      "id": "B4D-064",
+      "language": "FR",
+      "family": "price_only",
+      "message": "Quel est le prix unitaire de ces fauteuils, 78 MAD ?"
+    },
+    {
+      "id": "B4D-065",
+      "language": "FR",
+      "family": "price_only",
+      "message": "Quel est le prix unitaire de ces chaises, 138 MAD ?"
+    },
+    {
+      "id": "B4D-066",
+      "language": "FR",
+      "family": "price_only",
+      "message": "Quel est le prix unitaire de ces bureaux, 198 MAD ?"
+    },
+    {
+      "id": "B4D-067",
+      "language": "FR",
+      "family": "conflicting_basis",
+      "message": "40 canapés, prix unitaire 219 DH HT et TTC."
+    },
+    {
+      "id": "B4D-068",
+      "language": "FR",
+      "family": "conflicting_basis",
+      "message": "69 lampes, prix unitaire 279 DH HT et TTC."
+    },
+    {
+      "id": "B4D-069",
+      "language": "FR",
+      "family": "conflicting_basis",
+      "message": "98 coussins, prix unitaire 339 DH HT et TTC."
+    },
+    {
+      "id": "B4D-070",
+      "language": "FR",
+      "family": "unsupported_currency",
+      "message": "138 lits à 360 EUR HT par unité."
+    },
+    {
+      "id": "B4D-071",
+      "language": "FR",
+      "family": "unsupported_currency",
+      "message": "167 tabourets à 420 EUR HT par unité."
+    },
+    {
+      "id": "B4D-072",
+      "language": "FR",
+      "family": "unsupported_currency",
+      "message": "196 tables à 480 EUR HT par unité."
+    },
+    {
+      "id": "B4D-073",
+      "language": "FR",
+      "family": "quantity_conflict",
+      "message": "J'avais demandé 43 chaises, le message indique maintenant 52, quantité à confirmer."
+    },
+    {
+      "id": "B4D-074",
+      "language": "FR",
+      "family": "quantity_conflict",
+      "message": "J'avais demandé 72 bureaux, le message indique maintenant 81, quantité à confirmer."
+    },
+    {
+      "id": "B4D-075",
+      "language": "FR",
+      "family": "quantity_conflict",
+      "message": "J'avais demandé 101 armoires, le message indique maintenant 110, quantité à confirmer."
+    },
+    {
+      "id": "B4D-076",
+      "language": "Darija latine",
+      "family": "adjacent",
+      "message": "Salam, 3afak dir lina devis dyal 59 kanape."
+    },
+    {
+      "id": "B4D-077",
+      "language": "Darija latine",
+      "family": "adjacent",
+      "message": "Salam, 3afak dir lina devis dyal 88 lampe."
+    },
+    {
+      "id": "B4D-078",
+      "language": "Darija latine",
+      "family": "adjacent",
+      "message": "Salam, 3afak dir lina devis dyal 117 coussin."
+    },
+    {
+      "id": "B4D-079",
+      "language": "Darija latine",
+      "family": "quantity_after_text",
+      "message": "Bnisba l lit, khasna menhom bddabt 157, ch7al taman ?"
+    },
+    {
+      "id": "B4D-080",
+      "language": "Darija latine",
+      "family": "quantity_after_text",
+      "message": "Bnisba l tabouret, khasna menhom bddabt 186, ch7al taman ?"
+    },
+    {
+      "id": "B4D-081",
+      "language": "Darija latine",
+      "family": "quantity_after_text",
+      "message": "Bnisba l tawla, khasna menhom bddabt 22, ch7al taman ?"
+    },
+    {
+      "id": "B4D-082",
+      "language": "Darija latine",
+      "family": "quantity_label",
+      "message": "korsi — l3adad li bghina howa 62, 3afak."
+    },
+    {
+      "id": "B4D-083",
+      "language": "Darija latine",
+      "family": "quantity_label",
+      "message": "bureau — l3adad li bghina howa 91, 3afak."
+    },
+    {
+      "id": "B4D-084",
+      "language": "Darija latine",
+      "family": "quantity_label",
+      "message": "armoire — l3adad li bghina howa 120, 3afak."
+    },
+    {
+      "id": "B4D-085",
+      "language": "Darija latine",
+      "family": "spelled_quantity",
+      "message": "Bghit tlata lampe, ch7al ?"
+    },
+    {
+      "id": "B4D-086",
+      "language": "Darija latine",
+      "family": "spelled_quantity",
+      "message": "Bghit khmsa coussin, ch7al ?"
+    },
+    {
+      "id": "B4D-087",
+      "language": "Darija latine",
+      "family": "spelled_quantity",
+      "message": "Bghit seb3a banquette, ch7al ?"
+    },
+    {
+      "id": "B4D-088",
+      "language": "Darija latine",
+      "family": "grouped_quantity",
+      "message": "Bghina 1 712 tabouret bach n9ado commande."
+    },
+    {
+      "id": "B4D-089",
+      "language": "Darija latine",
+      "family": "grouped_quantity",
+      "message": "Bghina 2 719 tawla bach n9ado commande."
+    },
+    {
+      "id": "B4D-090",
+      "language": "Darija latine",
+      "family": "grouped_quantity",
+      "message": "Bghina 3 726 rideau bach n9ado commande."
+    },
+    {
+      "id": "B4D-091",
+      "language": "Darija latine",
+      "family": "unit_ht",
+      "message": "Bghina 163 bureau, 1347 DH HT l wa7da."
+    },
+    {
+      "id": "B4D-092",
+      "language": "Darija latine",
+      "family": "unit_ht",
+      "message": "Bghina 192 armoire, 1407 DH HT l wa7da."
+    },
+    {
+      "id": "B4D-093",
+      "language": "Darija latine",
+      "family": "unit_ht",
+      "message": "Bghina 28 fauteuil, 1467 DH HT l wa7da."
+    },
+    {
+      "id": "B4D-094",
+      "language": "Darija latine",
+      "family": "unit_ht_reverse",
+      "message": "1488 MAD par unité HT, 3afak devis 3la 68 coussin."
+    },
+    {
+      "id": "B4D-095",
+      "language": "Darija latine",
+      "family": "unit_ht_reverse",
+      "message": "71 MAD par unité HT, 3afak devis 3la 97 banquette."
+    },
+    {
+      "id": "B4D-096",
+      "language": "Darija latine",
+      "family": "unit_ht_reverse",
+      "message": "131 MAD par unité HT, 3afak devis 3la 126 kanape."
+    },
+    {
+      "id": "B4D-097",
+      "language": "Darija latine",
+      "family": "ttc_unit",
+      "message": "Ch7al devis dyal 166 tawla ila taman TTC 152 DH l wa7da ?"
+    },
+    {
+      "id": "B4D-098",
+      "language": "Darija latine",
+      "family": "ttc_unit",
+      "message": "Ch7al devis dyal 195 rideau ila taman TTC 212 DH l wa7da ?"
+    },
+    {
+      "id": "B4D-099",
+      "language": "Darija latine",
+      "family": "ttc_unit",
+      "message": "Ch7al devis dyal 31 lit ila taman TTC 272 DH l wa7da ?"
+    },
+    {
+      "id": "B4D-100",
+      "language": "Darija latine",
+      "family": "total",
+      "message": "Bghina 71 armoire, budget kamel 20803 DH."
+    },
+    {
+      "id": "B4D-101",
+      "language": "Darija latine",
+      "family": "total",
+      "message": "Bghina 100 fauteuil, budget kamel 35300 DH."
+    },
+    {
+      "id": "B4D-102",
+      "language": "Darija latine",
+      "family": "total",
+      "message": "Bghina 129 korsi, budget kamel 53277 DH."
+    },
+    {
+      "id": "B4D-103",
+      "language": "Darija latine",
+      "family": "amount_unspecified",
+      "message": "Ana bghit 169 banquette, glti lia 434 dh."
+    },
+    {
+      "id": "B4D-104",
+      "language": "Darija latine",
+      "family": "amount_unspecified",
+      "message": "Ana bghit 198 kanape, glti lia 494 dh."
+    },
+    {
+      "id": "B4D-105",
+      "language": "Darija latine",
+      "family": "amount_unspecified",
+      "message": "Ana bghit 34 lampe, glti lia 554 dh."
+    },
+    {
+      "id": "B4D-106",
+      "language": "Darija latine",
+      "family": "ht_unspecified_unit",
+      "message": "74 rideau, taman 575 MAD HT, khasna n3rfo wach l wa7da."
+    },
+    {
+      "id": "B4D-107",
+      "language": "Darija latine",
+      "family": "ht_unspecified_unit",
+      "message": "103 lit, taman 635 MAD HT, khasna n3rfo wach l wa7da."
+    },
+    {
+      "id": "B4D-108",
+      "language": "Darija latine",
+      "family": "ht_unspecified_unit",
+      "message": "132 tabouret, taman 695 MAD HT, khasna n3rfo wach l wa7da."
+    },
+    {
+      "id": "B4D-109",
+      "language": "Darija latine",
+      "family": "materials",
+      "message": "Bghit 172 fauteuil b finition bois, 3afak taman."
+    },
+    {
+      "id": "B4D-110",
+      "language": "Darija latine",
+      "family": "materials",
+      "message": "Bghit 8 korsi b finition métal, 3afak taman."
+    },
+    {
+      "id": "B4D-111",
+      "language": "Darija latine",
+      "family": "materials",
+      "message": "Bghit 37 bureau b finition plastique, 3afak taman."
+    },
+    {
+      "id": "B4D-112",
+      "language": "Darija latine",
+      "family": "multiline",
+      "message": "Salam\nProduit: kanape\nL3adad: 77\nSift lia devis."
+    },
+    {
+      "id": "B4D-113",
+      "language": "Darija latine",
+      "family": "multiline",
+      "message": "Salam\nProduit: lampe\nL3adad: 106\nSift lia devis."
+    },
+    {
+      "id": "B4D-114",
+      "language": "Darija latine",
+      "family": "multiline",
+      "message": "Salam\nProduit: coussin\nL3adad: 135\nSift lia devis."
+    },
+    {
+      "id": "B4D-115",
+      "language": "Darija latine",
+      "family": "decimal_amount",
+      "message": "Devis dyal 175 lit, 998,25 MAD HT / pièce."
+    },
+    {
+      "id": "B4D-116",
+      "language": "Darija latine",
+      "family": "decimal_amount",
+      "message": "Devis dyal 11 tabouret, 1058,35 MAD HT / pièce."
+    },
+    {
+      "id": "B4D-117",
+      "language": "Darija latine",
+      "family": "decimal_amount",
+      "message": "Devis dyal 40 tawla, 1118,45 MAD HT / pièce."
+    },
+    {
+      "id": "B4D-118",
+      "language": "Darija latine",
+      "family": "punctuation",
+      "message": "Ch7al taman: (80) korsi ?"
+    },
+    {
+      "id": "B4D-119",
+      "language": "Darija latine",
+      "family": "punctuation",
+      "message": "Ch7al taman: (109) bureau ?"
+    },
+    {
+      "id": "B4D-120",
+      "language": "Darija latine",
+      "family": "punctuation",
+      "message": "Ch7al taman: (138) armoire ?"
+    },
+    {
+      "id": "B4D-121",
+      "language": "Darija latine",
+      "family": "negation",
+      "message": "Matssiftch 178 lampe, ma bghinahomch."
+    },
+    {
+      "id": "B4D-122",
+      "language": "Darija latine",
+      "family": "negation",
+      "message": "Matssiftch 14 coussin, ma bghinahomch."
+    },
+    {
+      "id": "B4D-123",
+      "language": "Darija latine",
+      "family": "negation",
+      "message": "Matssiftch 43 banquette, ma bghinahomch."
+    },
+    {
+      "id": "B4D-124",
+      "language": "Darija latine",
+      "family": "range",
+      "message": "Bghit bin 83 w 87 tabouret, mazal ma 7dddnach."
+    },
+    {
+      "id": "B4D-125",
+      "language": "Darija latine",
+      "family": "range",
+      "message": "Bghit bin 112 w 116 tawla, mazal ma 7dddnach."
+    },
+    {
+      "id": "B4D-126",
+      "language": "Darija latine",
+      "family": "range",
+      "message": "Bghit bin 141 w 145 rideau, mazal ma 7dddnach."
+    },
+    {
+      "id": "B4D-127",
+      "language": "Darija latine",
+      "family": "multi_product",
+      "message": "Bghina 181 bureau w 190 rideau."
+    },
+    {
+      "id": "B4D-128",
+      "language": "Darija latine",
+      "family": "multi_product",
+      "message": "Bghina 17 armoire w 26 lit."
+    },
+    {
+      "id": "B4D-129",
+      "language": "Darija latine",
+      "family": "multi_product",
+      "message": "Bghina 46 fauteuil w 55 tabouret."
+    },
+    {
+      "id": "B4D-130",
+      "language": "Darija latine",
+      "family": "unknown",
+      "message": "Bghit 86 extincteurs, 3afak taman."
+    },
+    {
+      "id": "B4D-131",
+      "language": "Darija latine",
+      "family": "unknown",
+      "message": "Bghit 115 extincteurs, 3afak taman."
+    },
+    {
+      "id": "B4D-132",
+      "language": "Darija latine",
+      "family": "unknown",
+      "message": "Bghit 144 extincteurs, 3afak taman."
+    },
+    {
+      "id": "B4D-133",
+      "language": "Darija latine",
+      "family": "reference",
+      "message": "Had reference 184 dyal tawla, wach hiya hadi ?"
+    },
+    {
+      "id": "B4D-134",
+      "language": "Darija latine",
+      "family": "reference",
+      "message": "Had reference 20 dyal rideau, wach hiya hadi ?"
+    },
+    {
+      "id": "B4D-135",
+      "language": "Darija latine",
+      "family": "reference",
+      "message": "Had reference 49 dyal lit, wach hiya hadi ?"
+    },
+    {
+      "id": "B4D-136",
+      "language": "Darija latine",
+      "family": "date_only",
+      "message": "armoire, nhar 24/11 ghadi yji transport."
+    },
+    {
+      "id": "B4D-137",
+      "language": "Darija latine",
+      "family": "date_only",
+      "message": "fauteuil, nhar 25/11 ghadi yji transport."
+    },
+    {
+      "id": "B4D-138",
+      "language": "Darija latine",
+      "family": "date_only",
+      "message": "korsi, nhar 26/11 ghadi yji transport."
+    },
+    {
+      "id": "B4D-139",
+      "language": "Darija latine",
+      "family": "price_only",
+      "message": "Ch7al taman dyal banquette, 649 DH ?"
+    },
+    {
+      "id": "B4D-140",
+      "language": "Darija latine",
+      "family": "price_only",
+      "message": "Ch7al taman dyal kanape, 709 DH ?"
+    },
+    {
+      "id": "B4D-141",
+      "language": "Darija latine",
+      "family": "price_only",
+      "message": "Ch7al taman dyal lampe, 769 DH ?"
+    },
+    {
+      "id": "B4D-142",
+      "language": "Darija latine",
+      "family": "conflicting_basis",
+      "message": "92 rideau, 790 DH HT w TTC f nafs taman unitaire."
+    },
+    {
+      "id": "B4D-143",
+      "language": "Darija latine",
+      "family": "conflicting_basis",
+      "message": "121 lit, 850 DH HT w TTC f nafs taman unitaire."
+    },
+    {
+      "id": "B4D-144",
+      "language": "Darija latine",
+      "family": "conflicting_basis",
+      "message": "150 tabouret, 910 DH HT w TTC f nafs taman unitaire."
+    },
+    {
+      "id": "B4D-145",
+      "language": "Darija latine",
+      "family": "unsupported_currency",
+      "message": "Bghit 190 fauteuil b 931 EUR l wa7da."
+    },
+    {
+      "id": "B4D-146",
+      "language": "Darija latine",
+      "family": "unsupported_currency",
+      "message": "Bghit 26 korsi b 991 EUR l wa7da."
+    },
+    {
+      "id": "B4D-147",
+      "language": "Darija latine",
+      "family": "unsupported_currency",
+      "message": "Bghit 55 bureau b 1051 EUR l wa7da."
+    },
+    {
+      "id": "B4D-148",
+      "language": "Darija latine",
+      "family": "quantity_conflict",
+      "message": "Glt 95 kanape daba kayn 104, mazal ma tafa9nach."
+    },
+    {
+      "id": "B4D-149",
+      "language": "Darija latine",
+      "family": "quantity_conflict",
+      "message": "Glt 124 lampe daba kayn 133, mazal ma tafa9nach."
+    },
+    {
+      "id": "B4D-150",
+      "language": "Darija latine",
+      "family": "quantity_conflict",
+      "message": "Glt 153 coussin daba kayn 162, mazal ma tafa9nach."
+    },
+    {
+      "id": "B4D-151",
+      "language": "Darija/arabe",
+      "family": "adjacent",
+      "message": "عفاك وجد لينا عرض ثمن ديال ١١١ ستائر."
+    },
+    {
+      "id": "B4D-152",
+      "language": "Darija/arabe",
+      "family": "adjacent",
+      "message": "عفاك وجد لينا عرض ثمن ديال ١٤٠ أسرة."
+    },
+    {
+      "id": "B4D-153",
+      "language": "Darija/arabe",
+      "family": "adjacent",
+      "message": "عفاك وجد لينا عرض ثمن ديال ١٦٩ مقاعد."
+    },
+    {
+      "id": "B4D-154",
+      "language": "Darija/arabe",
+      "family": "quantity_after_text",
+      "message": "بالنسبة ل كراسي بذراعين اللي هضرنا عليهم، خاصنا بالضبط ١٦، شحال الثمن؟"
+    },
+    {
+      "id": "B4D-155",
+      "language": "Darija/arabe",
+      "family": "quantity_after_text",
+      "message": "بالنسبة ل كراسي اللي هضرنا عليهم، خاصنا بالضبط ٤٥، شحال الثمن؟"
+    },
+    {
+      "id": "B4D-156",
+      "language": "Darija/arabe",
+      "family": "quantity_after_text",
+      "message": "بالنسبة ل مكاتب اللي هضرنا عليهم، خاصنا بالضبط ٧٤، شحال الثمن؟"
+    },
+    {
+      "id": "B4D-157",
+      "language": "Darija/arabe",
+      "family": "quantity_label",
+      "message": "كنبات، العدد المطلوب هو ١١٤، عطيني عرض الثمن."
+    },
+    {
+      "id": "B4D-158",
+      "language": "Darija/arabe",
+      "family": "quantity_label",
+      "message": "مصابيح، العدد المطلوب هو ١٤٣، عطيني عرض الثمن."
+    },
+    {
+      "id": "B4D-159",
+      "language": "Darija/arabe",
+      "family": "quantity_label",
+      "message": "وسائد، العدد المطلوب هو ١٧٢، عطيني عرض الثمن."
+    },
+    {
+      "id": "B4D-160",
+      "language": "Darija/arabe",
+      "family": "spelled_quantity",
+      "message": "بغيت ثلاثة أسرة، عفاك."
+    },
+    {
+      "id": "B4D-161",
+      "language": "Darija/arabe",
+      "family": "spelled_quantity",
+      "message": "بغيت خمسة مقاعد، عفاك."
+    },
+    {
+      "id": "B4D-162",
+      "language": "Darija/arabe",
+      "family": "spelled_quantity",
+      "message": "بغيت سبعة طاولات، عفاك."
+    },
+    {
+      "id": "B4D-163",
+      "language": "Darija/arabe",
+      "family": "grouped_quantity",
+      "message": "بغينا ١ ٣٤٠ كراسي، شحال الثمن؟"
+    },
+    {
+      "id": "B4D-164",
+      "language": "Darija/arabe",
+      "family": "grouped_quantity",
+      "message": "بغينا ٢ ٣٤٧ مكاتب، شحال الثمن؟"
+    },
+    {
+      "id": "B4D-165",
+      "language": "Darija/arabe",
+      "family": "grouped_quantity",
+      "message": "بغينا ٣ ٣٥٤ خزائن، شحال الثمن؟"
+    },
+    {
+      "id": "B4D-166",
+      "language": "Darija/arabe",
+      "family": "unit_ht",
+      "message": "بغيت ٢٢ مصابيح بثمن ٤٤١ درهم للواحدة بدون ضريبة."
+    },
+    {
+      "id": "B4D-167",
+      "language": "Darija/arabe",
+      "family": "unit_ht",
+      "message": "بغيت ٥١ وسائد بثمن ٥٠١ درهم للواحدة بدون ضريبة."
+    },
+    {
+      "id": "B4D-168",
+      "language": "Darija/arabe",
+      "family": "unit_ht",
+      "message": "بغيت ٨٠ مقاعد طويلة بثمن ٥٦١ درهم للواحدة بدون ضريبة."
+    },
+    {
+      "id": "B4D-169",
+      "language": "Darija/arabe",
+      "family": "unit_ht_reverse",
+      "message": "الثمن للواحدة بلا ضريبة ٥٨٢ درهم، عفاك عرض ثمن ل ١٢٠ مقاعد."
+    },
+    {
+      "id": "B4D-170",
+      "language": "Darija/arabe",
+      "family": "unit_ht_reverse",
+      "message": "الثمن للواحدة بلا ضريبة ٦٤٢ درهم، عفاك عرض ثمن ل ١٤٩ طاولات."
+    },
+    {
+      "id": "B4D-171",
+      "language": "Darija/arabe",
+      "family": "unit_ht_reverse",
+      "message": "الثمن للواحدة بلا ضريبة ٧٠٢ درهم، عفاك عرض ثمن ل ١٧٨ ستائر."
+    },
+    {
+      "id": "B4D-172",
+      "language": "Darija/arabe",
+      "family": "ttc_unit",
+      "message": "بغينا ٢٥ مكاتب بسعر ٧٢٣ درهم للواحدة شامل الضريبة."
+    },
+    {
+      "id": "B4D-173",
+      "language": "Darija/arabe",
+      "family": "ttc_unit",
+      "message": "بغينا ٥٤ خزائن بسعر ٧٨٣ درهم للواحدة شامل الضريبة."
+    },
+    {
+      "id": "B4D-174",
+      "language": "Darija/arabe",
+      "family": "ttc_unit",
+      "message": "بغينا ٨٣ كراسي بذراعين بسعر ٨٤٣ درهم للواحدة شامل الضريبة."
+    },
+    {
+      "id": "B4D-175",
+      "language": "Darija/arabe",
+      "family": "total",
+      "message": "الثمن الإجمالي ديال ١٢٣ وسائد هو ١٠٦٢٧٢ درهم."
+    },
+    {
+      "id": "B4D-176",
+      "language": "Darija/arabe",
+      "family": "total",
+      "message": "الثمن الإجمالي ديال ١٥٢ مقاعد طويلة هو ١٤٠٤٤٨ درهم."
+    },
+    {
+      "id": "B4D-177",
+      "language": "Darija/arabe",
+      "family": "total",
+      "message": "الثمن الإجمالي ديال ١٨١ كنبات هو ١٧٨١٠٤ درهم."
+    },
+    {
+      "id": "B4D-178",
+      "language": "Darija/arabe",
+      "family": "amount_unspecified",
+      "message": "بغيت ٢٨ طاولات، قلت ليا ١٠٠٥ درهم."
+    },
+    {
+      "id": "B4D-179",
+      "language": "Darija/arabe",
+      "family": "amount_unspecified",
+      "message": "بغيت ٥٧ ستائر، قلت ليا ١٠٦٥ درهم."
+    },
+    {
+      "id": "B4D-180",
+      "language": "Darija/arabe",
+      "family": "amount_unspecified",
+      "message": "بغيت ٨٦ أسرة، قلت ليا ١١٢٥ درهم."
+    },
+    {
+      "id": "B4D-181",
+      "language": "Darija/arabe",
+      "family": "ht_unspecified_unit",
+      "message": "١٢٦ خزائن بثمن ١١٤٦ درهم بدون ضريبة، واش للواحدة ولا المجموع خاص التأكيد."
+    },
+    {
+      "id": "B4D-182",
+      "language": "Darija/arabe",
+      "family": "ht_unspecified_unit",
+      "message": "١٥٥ كراسي بذراعين بثمن ١٢٠٦ درهم بدون ضريبة، واش للواحدة ولا المجموع خاص التأكيد."
+    },
+    {
+      "id": "B4D-183",
+      "language": "Darija/arabe",
+      "family": "ht_unspecified_unit",
+      "message": "١٨٤ كراسي بثمن ١٢٦٦ درهم بدون ضريبة، واش للواحدة ولا المجموع خاص التأكيد."
+    },
+    {
+      "id": "B4D-184",
+      "language": "Darija/arabe",
+      "family": "materials",
+      "message": "بغيت ٣١ مقاعد طويلة من الخشب، عطيني الثمن."
+    },
+    {
+      "id": "B4D-185",
+      "language": "Darija/arabe",
+      "family": "materials",
+      "message": "بغيت ٦٠ كنبات من المعدن، عطيني الثمن."
+    },
+    {
+      "id": "B4D-186",
+      "language": "Darija/arabe",
+      "family": "materials",
+      "message": "بغيت ٨٩ مصابيح من البلاستيك، عطيني الثمن."
+    },
+    {
+      "id": "B4D-187",
+      "language": "Darija/arabe",
+      "family": "multiline",
+      "message": "السلام\nالمنتج: ستائر\nالعدد: ١٢٩\nعرض الثمن عفاك."
+    },
+    {
+      "id": "B4D-188",
+      "language": "Darija/arabe",
+      "family": "multiline",
+      "message": "السلام\nالمنتج: أسرة\nالعدد: ١٥٨\nعرض الثمن عفاك."
+    },
+    {
+      "id": "B4D-189",
+      "language": "Darija/arabe",
+      "family": "multiline",
+      "message": "السلام\nالمنتج: مقاعد\nالعدد: ١٨٧\nعرض الثمن عفاك."
+    },
+    {
+      "id": "B4D-190",
+      "language": "Darija/arabe",
+      "family": "decimal_amount",
+      "message": "عرض ثمن ٣٤ كراسي بذراعين، ٩٢,٢٥ درهم للواحدة بدون ضريبة."
+    },
+    {
+      "id": "B4D-191",
+      "language": "Darija/arabe",
+      "family": "decimal_amount",
+      "message": "عرض ثمن ٦٣ كراسي، ١٥٢,٣٥ درهم للواحدة بدون ضريبة."
+    },
+    {
+      "id": "B4D-192",
+      "language": "Darija/arabe",
+      "family": "decimal_amount",
+      "message": "عرض ثمن ٩٢ مكاتب، ٢١٢,٤٥ درهم للواحدة بدون ضريبة."
+    },
+    {
+      "id": "B4D-193",
+      "language": "Darija/arabe",
+      "family": "punctuation",
+      "message": "عفاك الثمن ديال (١٣٢) كنبات؟"
+    },
+    {
+      "id": "B4D-194",
+      "language": "Darija/arabe",
+      "family": "punctuation",
+      "message": "عفاك الثمن ديال (١٦١) مصابيح؟"
+    },
+    {
+      "id": "B4D-195",
+      "language": "Darija/arabe",
+      "family": "punctuation",
+      "message": "عفاك الثمن ديال (١٩٠) وسائد؟"
+    },
+    {
+      "id": "B4D-196",
+      "language": "Darija/arabe",
+      "family": "negation",
+      "message": "ما تبعثش ٣٧ أسرة، لغيت الطلب."
+    },
+    {
+      "id": "B4D-197",
+      "language": "Darija/arabe",
+      "family": "negation",
+      "message": "ما تبعثش ٦٦ مقاعد، لغيت الطلب."
+    },
+    {
+      "id": "B4D-198",
+      "language": "Darija/arabe",
+      "family": "negation",
+      "message": "ما تبعثش ٩٥ طاولات، لغيت الطلب."
+    },
+    {
+      "id": "B4D-199",
+      "language": "Darija/arabe",
+      "family": "range",
+      "message": "بغيت بين ١٣٥ و ١٣٩ كراسي، العدد مازال ما تحدد."
+    },
+    {
+      "id": "B4D-200",
+      "language": "Darija/arabe",
+      "family": "range",
+      "message": "بغيت بين ١٦٤ و ١٦٨ مكاتب، العدد مازال ما تحدد."
+    },
+    {
+      "id": "B4D-201",
+      "language": "Darija/arabe",
+      "family": "range",
+      "message": "بغيت بين ١٩٣ و ١٩٧ خزائن، العدد مازال ما تحدد."
+    },
+    {
+      "id": "B4D-202",
+      "language": "Darija/arabe",
+      "family": "multi_product",
+      "message": "بغينا ٤٠ مصابيح و ٤٩ خزائن."
+    },
+    {
+      "id": "B4D-203",
+      "language": "Darija/arabe",
+      "family": "multi_product",
+      "message": "بغينا ٦٩ وسائد و ٧٨ كراسي بذراعين."
+    },
+    {
+      "id": "B4D-204",
+      "language": "Darija/arabe",
+      "family": "multi_product",
+      "message": "بغينا ٩٨ مقاعد طويلة و ١٠٧ كراسي."
+    },
+    {
+      "id": "B4D-205",
+      "language": "Darija/arabe",
+      "family": "unknown",
+      "message": "بغيت ١٣٨ مطافئ الحريق، شحال الثمن؟"
+    },
+    {
+      "id": "B4D-206",
+      "language": "Darija/arabe",
+      "family": "unknown",
+      "message": "بغيت ١٦٧ مطافئ الحريق، شحال الثمن؟"
+    },
+    {
+      "id": "B4D-207",
+      "language": "Darija/arabe",
+      "family": "unknown",
+      "message": "بغيت ١٩٦ مطافئ الحريق، شحال الثمن؟"
+    },
+    {
+      "id": "B4D-208",
+      "language": "Darija/arabe",
+      "family": "reference",
+      "message": "المرجع رقم ٤٣ ديال مكاتب، تأكد منه."
+    },
+    {
+      "id": "B4D-209",
+      "language": "Darija/arabe",
+      "family": "reference",
+      "message": "المرجع رقم ٧٢ ديال خزائن، تأكد منه."
+    },
+    {
+      "id": "B4D-210",
+      "language": "Darija/arabe",
+      "family": "reference",
+      "message": "المرجع رقم ١٠١ ديال كراسي بذراعين، تأكد منه."
+    },
+    {
+      "id": "B4D-211",
+      "language": "Darija/arabe",
+      "family": "date_only",
+      "message": "توصيل وسائد نهار ١٥/١١، أكد التاريخ."
+    },
+    {
+      "id": "B4D-212",
+      "language": "Darija/arabe",
+      "family": "date_only",
+      "message": "توصيل مقاعد طويلة نهار ١٦/١١، أكد التاريخ."
+    },
+    {
+      "id": "B4D-213",
+      "language": "Darija/arabe",
+      "family": "date_only",
+      "message": "توصيل كنبات نهار ١٧/١١، أكد التاريخ."
+    },
+    {
+      "id": "B4D-214",
+      "language": "Darija/arabe",
+      "family": "price_only",
+      "message": "شحال ثمن هاد طاولات، ١٢٢٠ درهم؟"
+    },
+    {
+      "id": "B4D-215",
+      "language": "Darija/arabe",
+      "family": "price_only",
+      "message": "شحال ثمن هاد ستائر، ١٢٨٠ درهم؟"
+    },
+    {
+      "id": "B4D-216",
+      "language": "Darija/arabe",
+      "family": "price_only",
+      "message": "شحال ثمن هاد أسرة، ١٣٤٠ درهم؟"
+    },
+    {
+      "id": "B4D-217",
+      "language": "Darija/arabe",
+      "family": "conflicting_basis",
+      "message": "١٤٤ خزائن بثمن ١٣٦١ درهم للواحدة شامل وبدون الضريبة."
+    },
+    {
+      "id": "B4D-218",
+      "language": "Darija/arabe",
+      "family": "conflicting_basis",
+      "message": "١٧٣ كراسي بذراعين بثمن ١٤٢١ درهم للواحدة شامل وبدون الضريبة."
+    },
+    {
+      "id": "B4D-219",
+      "language": "Darija/arabe",
+      "family": "conflicting_basis",
+      "message": "٩ كراسي بثمن ١٤٨١ درهم للواحدة شامل وبدون الضريبة."
+    },
+    {
+      "id": "B4D-220",
+      "language": "Darija/arabe",
+      "family": "unsupported_currency",
+      "message": "بغيت ٤٩ مقاعد طويلة بثمن ١٥٠٢ يورو للواحدة."
+    },
+    {
+      "id": "B4D-221",
+      "language": "Darija/arabe",
+      "family": "unsupported_currency",
+      "message": "بغيت ٧٨ كنبات بثمن ٨٥ يورو للواحدة."
+    },
+    {
+      "id": "B4D-222",
+      "language": "Darija/arabe",
+      "family": "unsupported_currency",
+      "message": "بغيت ١٠٧ مصابيح بثمن ١٤٥ يورو للواحدة."
+    },
+    {
+      "id": "B4D-223",
+      "language": "Darija/arabe",
+      "family": "quantity_conflict",
+      "message": "كان الطلب ١٤٧ ستائر ودابا ١٥٦، خاصنا نأكدو العدد."
+    },
+    {
+      "id": "B4D-224",
+      "language": "Darija/arabe",
+      "family": "quantity_conflict",
+      "message": "كان الطلب ١٧٦ أسرة ودابا ١٨٥، خاصنا نأكدو العدد."
+    },
+    {
+      "id": "B4D-225",
+      "language": "Darija/arabe",
+      "family": "quantity_conflict",
+      "message": "كان الطلب ١٢ مقاعد ودابا ٢١، خاصنا نأكدو العدد."
+    },
+    {
+      "id": "B4D-226",
+      "language": "Mixte",
+      "family": "adjacent",
+      "message": "Salam، بغينا devis pour ١٦٣ armoires."
+    },
+    {
+      "id": "B4D-227",
+      "language": "Mixte",
+      "family": "adjacent",
+      "message": "Salam، بغينا devis pour ١٩٢ fauteuils."
+    },
+    {
+      "id": "B4D-228",
+      "language": "Mixte",
+      "family": "adjacent",
+      "message": "Salam، بغينا devis pour ٢٨ chaises."
+    },
+    {
+      "id": "B4D-229",
+      "language": "Mixte",
+      "family": "quantity_after_text",
+      "message": "Bnisba l مقاعد طويلة, il nous en faut exactement 68, عفاك prix."
+    },
+    {
+      "id": "B4D-230",
+      "language": "Mixte",
+      "family": "quantity_after_text",
+      "message": "Bnisba l كنبات, il nous en faut exactement 97, عفاك prix."
+    },
+    {
+      "id": "B4D-231",
+      "language": "Mixte",
+      "family": "quantity_after_text",
+      "message": "Bnisba l مصابيح, il nous en faut exactement 126, عفاك prix."
+    },
+    {
+      "id": "B4D-232",
+      "language": "Mixte",
+      "family": "quantity_label",
+      "message": "rideaux، الكمية المطلوبة هي ١٦٦، devis svp."
+    },
+    {
+      "id": "B4D-233",
+      "language": "Mixte",
+      "family": "quantity_label",
+      "message": "lits، الكمية المطلوبة هي ١٩٥، devis svp."
+    },
+    {
+      "id": "B4D-234",
+      "language": "Mixte",
+      "family": "quantity_label",
+      "message": "tabourets، الكمية المطلوبة هي ٣١، devis svp."
+    },
+    {
+      "id": "B4D-235",
+      "language": "Mixte",
+      "family": "spelled_quantity",
+      "message": "بغيت trois fauteuils, ch7al taman ?"
+    },
+    {
+      "id": "B4D-236",
+      "language": "Mixte",
+      "family": "spelled_quantity",
+      "message": "بغيت cinq chaises, ch7al taman ?"
+    },
+    {
+      "id": "B4D-237",
+      "language": "Mixte",
+      "family": "spelled_quantity",
+      "message": "بغيت sept bureaux, ch7al taman ?"
+    },
+    {
+      "id": "B4D-238",
+      "language": "Mixte",
+      "family": "grouped_quantity",
+      "message": "Merci pour devis ديال ١ ٨٦٥ canapés."
+    },
+    {
+      "id": "B4D-239",
+      "language": "Mixte",
+      "family": "grouped_quantity",
+      "message": "Merci pour devis ديال ٢ ٨٧٢ lampes."
+    },
+    {
+      "id": "B4D-240",
+      "language": "Mixte",
+      "family": "grouped_quantity",
+      "message": "Merci pour devis ديال ٣ ٨٧٩ coussins."
+    },
+    {
+      "id": "B4D-241",
+      "language": "Mixte",
+      "family": "unit_ht",
+      "message": "Bghit ٧٤ lits, ١٠١٢ DH hors taxes à la pièce."
+    },
+    {
+      "id": "B4D-242",
+      "language": "Mixte",
+      "family": "unit_ht",
+      "message": "Bghit ١٠٣ tabourets, ١٠٧٢ DH hors taxes à la pièce."
+    },
+    {
+      "id": "B4D-243",
+      "language": "Mixte",
+      "family": "unit_ht",
+      "message": "Bghit ١٣٢ tables, ١١٣٢ DH hors taxes à la pièce."
+    },
+    {
+      "id": "B4D-244",
+      "language": "Mixte",
+      "family": "unit_ht_reverse",
+      "message": "١١٥٣ MAD HT par unité pour ١٧٢ كراسي, عفاك devis."
+    },
+    {
+      "id": "B4D-245",
+      "language": "Mixte",
+      "family": "unit_ht_reverse",
+      "message": "١٢١٣ MAD HT par unité pour ٨ مكاتب, عفاك devis."
+    },
+    {
+      "id": "B4D-246",
+      "language": "Mixte",
+      "family": "unit_ht_reverse",
+      "message": "١٢٧٣ MAD HT par unité pour ٣٧ خزائن, عفاك devis."
+    },
+    {
+      "id": "B4D-247",
+      "language": "Mixte",
+      "family": "ttc_unit",
+      "message": "بغينا ٧٧ lampes, prix à l'unité ١٢٩٤ MAD TTC."
+    },
+    {
+      "id": "B4D-248",
+      "language": "Mixte",
+      "family": "ttc_unit",
+      "message": "بغينا ١٠٦ coussins, prix à l'unité ١٣٥٤ MAD TTC."
+    },
+    {
+      "id": "B4D-249",
+      "language": "Mixte",
+      "family": "ttc_unit",
+      "message": "بغينا ١٣٥ banquettes, prix à l'unité ١٤١٤ MAD TTC."
+    },
+    {
+      "id": "B4D-250",
+      "language": "Mixte",
+      "family": "total",
+      "message": "Budget global ديال ١٧٥ tabourets : ٢٥١١٢٥ DH."
+    },
+    {
+      "id": "B4D-251",
+      "language": "Mixte",
+      "family": "total",
+      "message": "Budget global ديال ١١ tables : ١٦٤٤٥ DH."
+    },
+    {
+      "id": "B4D-252",
+      "language": "Mixte",
+      "family": "total",
+      "message": "Budget global ديال ٤٠ rideaux : ٣١٢٠ DH."
+    },
+    {
+      "id": "B4D-253",
+      "language": "Mixte",
+      "family": "amount_unspecified",
+      "message": "٨٠ مكاتب, montant annoncé ٩٩ MAD, à confirmer."
+    },
+    {
+      "id": "B4D-254",
+      "language": "Mixte",
+      "family": "amount_unspecified",
+      "message": "١٠٩ خزائن, montant annoncé ١٥٩ MAD, à confirmer."
+    },
+    {
+      "id": "B4D-255",
+      "language": "Mixte",
+      "family": "amount_unspecified",
+      "message": "١٣٨ كراسي بذراعين, montant annoncé ٢١٩ MAD, à confirmer."
+    },
+    {
+      "id": "B4D-256",
+      "language": "Mixte",
+      "family": "ht_unspecified_unit",
+      "message": "Bghina ١٧٨ coussins à ٢٤٠ DH HT, base unitaire à préciser."
+    },
+    {
+      "id": "B4D-257",
+      "language": "Mixte",
+      "family": "ht_unspecified_unit",
+      "message": "Bghina ١٤ banquettes à ٣٠٠ DH HT, base unitaire à préciser."
+    },
+    {
+      "id": "B4D-258",
+      "language": "Mixte",
+      "family": "ht_unspecified_unit",
+      "message": "Bghina ٤٣ canapés à ٣٦٠ DH HT, base unitaire à préciser."
+    },
+    {
+      "id": "B4D-259",
+      "language": "Mixte",
+      "family": "materials",
+      "message": "بغيت ٨٣ طاولات en bois, merci devis."
+    },
+    {
+      "id": "B4D-260",
+      "language": "Mixte",
+      "family": "materials",
+      "message": "بغيت ١١٢ ستائر en métal, merci devis."
+    },
+    {
+      "id": "B4D-261",
+      "language": "Mixte",
+      "family": "materials",
+      "message": "بغيت ١٤١ أسرة en plastique, merci devis."
+    },
+    {
+      "id": "B4D-262",
+      "language": "Mixte",
+      "family": "multiline",
+      "message": "Salam\nArticle: خزائن\nQuantité : ١٨١\nDevis عفاك."
+    },
+    {
+      "id": "B4D-263",
+      "language": "Mixte",
+      "family": "multiline",
+      "message": "Salam\nArticle: كراسي بذراعين\nQuantité : ١٧\nDevis عفاك."
+    },
+    {
+      "id": "B4D-264",
+      "language": "Mixte",
+      "family": "multiline",
+      "message": "Salam\nArticle: كراسي\nQuantité : ٤٦\nDevis عفاك."
+    },
+    {
+      "id": "B4D-265",
+      "language": "Mixte",
+      "family": "decimal_amount",
+      "message": "بغيت ٨٦ banquettes, ٦٦٣,٢٥ DH HT par pièce."
+    },
+    {
+      "id": "B4D-266",
+      "language": "Mixte",
+      "family": "decimal_amount",
+      "message": "بغيت ١١٥ canapés, ٧٢٣,٣٥ DH HT par pièce."
+    },
+    {
+      "id": "B4D-267",
+      "language": "Mixte",
+      "family": "decimal_amount",
+      "message": "بغيت ١٤٤ lampes, ٧٨٣,٤٥ DH HT par pièce."
+    },
+    {
+      "id": "B4D-268",
+      "language": "Mixte",
+      "family": "punctuation",
+      "message": "Devis عفاك — [١٨٤] ستائر !"
+    },
+    {
+      "id": "B4D-269",
+      "language": "Mixte",
+      "family": "punctuation",
+      "message": "Devis عفاك — [٢٠] أسرة !"
+    },
+    {
+      "id": "B4D-270",
+      "language": "Mixte",
+      "family": "punctuation",
+      "message": "Devis عفاك — [٤٩] مقاعد !"
+    },
+    {
+      "id": "B4D-271",
+      "language": "Mixte",
+      "family": "negation",
+      "message": "ما بغيتش ٨٩ fauteuils, annulez svp."
+    },
+    {
+      "id": "B4D-272",
+      "language": "Mixte",
+      "family": "negation",
+      "message": "ما بغيتش ١١٨ chaises, annulez svp."
+    },
+    {
+      "id": "B4D-273",
+      "language": "Mixte",
+      "family": "negation",
+      "message": "ما بغيتش ١٤٧ bureaux, annulez svp."
+    },
+    {
+      "id": "B4D-274",
+      "language": "Mixte",
+      "family": "range",
+      "message": "Bghit entre ١٨٧ et ١٩١ كنبات, à confirmer."
+    },
+    {
+      "id": "B4D-275",
+      "language": "Mixte",
+      "family": "range",
+      "message": "Bghit entre ٢٣ et ٢٧ مصابيح, à confirmer."
+    },
+    {
+      "id": "B4D-276",
+      "language": "Mixte",
+      "family": "range",
+      "message": "Bghit entre ٥٢ et ٥٦ وسائد, à confirmer."
+    },
+    {
+      "id": "B4D-277",
+      "language": "Mixte",
+      "family": "multi_product",
+      "message": "Devis pour ٩٢ lits و ١٠١ وسائد."
+    },
+    {
+      "id": "B4D-278",
+      "language": "Mixte",
+      "family": "multi_product",
+      "message": "Devis pour ١٢١ tabourets و ١٣٠ مقاعد طويلة."
+    },
+    {
+      "id": "B4D-279",
+      "language": "Mixte",
+      "family": "multi_product",
+      "message": "Devis pour ١٥٠ tables و ١٥٩ كنبات."
+    },
+    {
+      "id": "B4D-280",
+      "language": "Mixte",
+      "family": "unknown",
+      "message": "بغيت ١٩٠ extincteurs, devis svp."
+    },
+    {
+      "id": "B4D-281",
+      "language": "Mixte",
+      "family": "unknown",
+      "message": "بغيت ٢٦ extincteurs, devis svp."
+    },
+    {
+      "id": "B4D-282",
+      "language": "Mixte",
+      "family": "unknown",
+      "message": "بغيت ٥٥ extincteurs, devis svp."
+    },
+    {
+      "id": "B4D-283",
+      "language": "Mixte",
+      "family": "reference",
+      "message": "Référence ٩٥ ديال lampes فقط، à vérifier."
+    },
+    {
+      "id": "B4D-284",
+      "language": "Mixte",
+      "family": "reference",
+      "message": "Référence ١٢٤ ديال coussins فقط، à vérifier."
+    },
+    {
+      "id": "B4D-285",
+      "language": "Mixte",
+      "family": "reference",
+      "message": "Référence ١٥٣ ديال banquettes فقط، à vérifier."
+    },
+    {
+      "id": "B4D-286",
+      "language": "Mixte",
+      "family": "date_only",
+      "message": "مقاعد livraison نهار ٦/11, confirmez."
+    },
+    {
+      "id": "B4D-287",
+      "language": "Mixte",
+      "family": "date_only",
+      "message": "طاولات livraison نهار ٧/11, confirmez."
+    },
+    {
+      "id": "B4D-288",
+      "language": "Mixte",
+      "family": "date_only",
+      "message": "ستائر livraison نهار ٨/11, confirmez."
+    },
+    {
+      "id": "B4D-289",
+      "language": "Mixte",
+      "family": "price_only",
+      "message": "Prix de bureaux شحال؟ ٣١٤ MAD ?"
+    },
+    {
+      "id": "B4D-290",
+      "language": "Mixte",
+      "family": "price_only",
+      "message": "Prix de armoires شحال؟ ٣٧٤ MAD ?"
+    },
+    {
+      "id": "B4D-291",
+      "language": "Mixte",
+      "family": "price_only",
+      "message": "Prix de fauteuils شحال؟ ٤٣٤ MAD ?"
+    },
+    {
+      "id": "B4D-292",
+      "language": "Mixte",
+      "family": "conflicting_basis",
+      "message": "١٩٦ وسائد, ٤٥٥ MAD par unité HT و TTC."
+    },
+    {
+      "id": "B4D-293",
+      "language": "Mixte",
+      "family": "conflicting_basis",
+      "message": "٣٢ مقاعد طويلة, ٥١٥ MAD par unité HT و TTC."
+    },
+    {
+      "id": "B4D-294",
+      "language": "Mixte",
+      "family": "conflicting_basis",
+      "message": "٦١ كنبات, ٥٧٥ MAD par unité HT و TTC."
+    },
+    {
+      "id": "B4D-295",
+      "language": "Mixte",
+      "family": "unsupported_currency",
+      "message": "Bghit ١٠١ tables, prix ٥٩٦ EUR."
+    },
+    {
+      "id": "B4D-296",
+      "language": "Mixte",
+      "family": "unsupported_currency",
+      "message": "Bghit ١٣٠ rideaux, prix ٦٥٦ EUR."
+    },
+    {
+      "id": "B4D-297",
+      "language": "Mixte",
+      "family": "unsupported_currency",
+      "message": "Bghit ١٥٩ lits, prix ٧١٦ EUR."
+    },
+    {
+      "id": "B4D-298",
+      "language": "Mixte",
+      "family": "quantity_conflict",
+      "message": "كنت قلت ١٩٩ armoires, nouvelle quantité ٢٠٨ غير مؤكدة."
+    },
+    {
+      "id": "B4D-299",
+      "language": "Mixte",
+      "family": "quantity_conflict",
+      "message": "كنت قلت ٣٥ fauteuils, nouvelle quantité ٤٤ غير مؤكدة."
+    },
+    {
+      "id": "B4D-300",
+      "language": "Mixte",
+      "family": "quantity_conflict",
+      "message": "كنت قلت ٦٤ chaises, nouvelle quantité ٧٣ غير مؤكدة."
+    }
+  ]
+}
