@@ -22,4 +22,5 @@ c48c1d28068e6490063c688c3bb5d32eca6d5a3e src/domain/invoiceRevisionBackup.ts
 1609586a484d68bd2954223110cc3eaae77012e0 src/domain/invoiceRevisionRegistry.ts
 491ca9771d27e2fb14942b658770df4b9e75d4f8 src/domain/presentation.ts
 f4da6f5b24d2fbb4593ecbfbc4c0d84eabf91f4b src/pdf/render.ts
-7e37a8ea638c89f624615f89e0975eeabedd8042 src/style.css
+82987b18a027863f3a5b166b8adf64d7db250d0a src/style.css
+3f6976440f85dc90983e4d8fd8523fc7fb9286a3 src/components/UnifiedDocumentEditor.tsx
