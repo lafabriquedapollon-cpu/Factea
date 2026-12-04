@@ -1,3 +1,7 @@
+import {INVOICE_REVISIONS_KEY,guardInvoiceRevisionGraph} from './invoiceRevisionRepository.ts';
+import {readInvoiceRevisionRegistry} from '../domain/invoiceRevisionRegistry.ts';
+import {assertProformaGraph} from '../domain/proformaGraph.ts';
+import {hasProformaNumbering} from '../domain/proforma.ts';
 import {assertLegacyDocumentWrite,assertLegacyCompanyWrite,proformaCompany,assertProformaDocumentWrite} from '../domain/proforma.ts';
 import {recordSnapshot,assertReviewedRecord} from './reviewedRecord.ts';
 import {CONTRACTS_KEY,guardContractGraph} from './contractRegistry.ts';
@@ -14,12 +18,12 @@ import{rememberDocument,norm,clientConflict}from './memory.ts';
 import{validRaster}from"../pdf/identity.ts";
 import type {CommercialDocument,Company,Client,CatalogItem,Counter,PaymentMethod,DocumentType} from '../domain/types.ts';
 import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment,copyDocument} from '../domain/documents.ts';
-export const DB_NAME='facture-pwa';export const DB_VERSION=11;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
+export const DB_NAME='facture-pwa';export const DB_VERSION=13;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
 export type ConversionResult={kind:'created';document:CommercialDocument}|{kind:'existing';documents:CommercialDocument[];snapshot:string[]};
 export class Repository {
  readonly name:string;
  constructor(name=DB_NAME){this.name=name}
- /** V11 fences older writers and atomically extends historical numbering. */
+ /** QA candidate: DB13 coordinates two previously independent DB11/12 variants. Backup wire remains V12. */
  open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
  const req=indexedDB.open(this.name,DB_VERSION);let cancelled=false;
  req.onblocked=()=>{cancelled=true;reject(Error('Fermez les autres sessions FACTEA puis réessayez. Mise à niveau bloquée.'))};
@@ -28,20 +32,28 @@ export class Repository {
  if(old>=3){if(db.objectStoreNames.length!==Object.keys(STORE_KEYS).length||Object.entries(STORE_KEYS).some(([n,key])=>!db.objectStoreNames.contains(n)||tx.objectStore(n).keyPath!==key))throw Error('Schéma FACTEA non reconnu : aucune migration effectuée.')}
  else for(const[n,key]of Object.entries(STORE_KEYS))if(!db.objectStoreNames.contains(n))db.createObjectStore(n,key?{keyPath:key}:undefined);
  if(old>=3){
-  // Fail closed on partial/unknown schemas, never recreate or delete historical stores.
+  // Distinguish historical branches by original database version; preserve raw records.
   const settings=tx.objectStore('settings'),docs=tx.objectStore('documents'),counters=tx.objectStore('counters');
-  const a=settings.get('company'),b=docs.getAll(),c=counters.getAll();let pending=3;
+  const a=settings.get('company'),b=docs.getAll(),c=counters.getAll(),r=settings.get(INVOICE_REVISIONS_KEY);let pending=4;
   const checked=()=>{if(--pending!==0)return;try{
-   const company=a.result as Company|undefined;
-   if(company!==undefined){
-    assertLegacyCompanyWrite(company);
-    // Validate migration feasibility against both current and previously issued prefixes.
-    const next=proformaCompany(company,b.result as CommercialDocument[]);settings.put(next,'company');
+   const company=a.result as Company|undefined,documents=b.result as CommercialDocument[],revisionRaw=r.result;
+   const pf=old===11;
+   if(old<3||old>12)throw Error('Version historique non reconnue');
+   if(old!==12&&revisionRaw!==undefined)throw Error('Registre inattendu dans une ancienne base');
+   if(pf){
+    if(company!==undefined&&!hasProformaNumbering(company))throw Error('Numérotation V11 manquante');
+    if(company===undefined&&documents.length)throw Error('Société V11 manquante');
+    assertProformaGraph(documents);
+    if(company!==undefined)proformaCompany(company,documents);
+   }else{
+    if(company!==undefined)assertLegacyCompanyWrite(company);
+    for(const d of documents)assertLegacyDocumentWrite(d);
    }
-   for(const d of b.result as CommercialDocument[])assertLegacyDocumentWrite(d);
-   for(const n of c.result as Counter[])if(!/^(DEVIS|FACTURE|BL|BC):\d{4}$/.test(n.key)||!Number.isSafeInteger(n.last)||n.last<0)throw Error('Compteur historique invalide');
+   for(const n of c.result as Counter[])if(!(pf?/^(DEVIS|FACTURE|BL|BC|PROFORMA):\d{4}$/:/^(DEVIS|FACTURE|BL|BC):\d{4}$/).test(n.key)||!Number.isSafeInteger(n.last)||n.last<0)throw Error('Compteur historique invalide');
+   readInvoiceRevisionRegistry(revisionRaw,documents);
+   if(!pf&&company!==undefined)settings.put(proformaCompany(company,documents),'company');
   }catch(e){cancelled=true;tx.abort();reject(e)}};
-  a.onsuccess=checked;b.onsuccess=checked;c.onsuccess=checked;
+  a.onsuccess=checked;b.onsuccess=checked;c.onsuccess=checked;r.onsuccess=checked;
  }
 
  }catch(error){cancelled=true;tx.abort();reject(error)}};
@@ -52,13 +64,16 @@ export class Repository {
  /** Domain writes touching the cost graph are validated before and after queued changes, inside one atomic transaction. */
  costTransaction<T>(names:Store[],fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
   const scope:Store[]=[...new Set<Store>([...names,'settings','clients','documents','catalog'])];
-  return this.transaction<T>(scope,'readwrite',(tx,set,fail)=>readProformaGraph(tx,before=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>guardContractGraph(tx,()=>{
-   try{fn(tx,value=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>guardContractGraph(tx,()=>guardProformaGraph(tx,before,()=>set(value),fail),fail),fail),fail),fail)}catch(e){fail(e)}
-  },fail),fail),fail),fail));
+  return this.transaction<T>(scope,'readwrite',(tx,set,fail)=>{
+   const guards=(done:()=>void)=>guardCostGraph(tx,()=>guardStockDeliveryGraph(tx,()=>guardContractGraph(tx,()=>guardInvoiceRevisionGraph(tx,done,fail),fail),fail),fail);
+   readProformaGraph(tx,before=>guards(()=>{try{
+    fn(tx,value=>guards(()=>guardProformaGraph(tx,before,()=>set(value),fail)),fail)
+   }catch(e){fail(e)}}),fail);
+  });
  }
  get<T>(store:Store,key:IDBValidKey):Promise<T|undefined>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).get(key);r.onsuccess=()=>set(r.result)})}
  all<T>(store:Store):Promise<T[]>{return this.transaction([store],'readonly',(tx,set)=>{const r=tx.objectStore(store).getAll();r.onsuccess=()=>set(r.result)})}
- put<T>(store:Store,value:T,key?:IDBValidKey):Promise<void>{if(store==='settings'&&key==='company')return this.transaction(['settings','documents'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('settings'),a=s.get('company'),b=tx.objectStore('documents').getAll();let pending=2;const done=()=>{if(--pending)return;try{s.put(proformaCompany(value as Company,b.result,a.result),'company');set(undefined)}catch(e){fail(e)}};a.onsuccess=done;b.onsuccess=done});if(store==='documents')try{assertProformaDocumentWrite(value as CommercialDocument);if((value as CommercialDocument).type==='PROFORMA')throw Error('Utilisez les commandes proforma.')}catch(e){return Promise.reject(e)}if(store==='settings'&&(key===BUSINESS_KEY||key===MODULE_SETTINGS_KEY||key===PROJECTS_KEY||key===COSTS_KEY||key===LEDGER_KEY||key===CONTRACTS_KEY))return Promise.reject(Error('Utilisez les commandes métier.'));if(store==='catalog')return this.costTransaction(['catalog','settings'],(tx,set,fail)=>{const s=tx.objectStore('catalog'),a=s.getAll(),b=tx.objectStore('settings').get(BUSINESS_KEY);let pending=2;const done=()=>{if(--pending)return;try{const items=a.result as CatalogItem[],state=storedBusinessState(b.result,items),item=value as CatalogItem;validateBusinessStock(state.profile,state.stock,[...items.filter(x=>x.id!==item.id),item]);s.put(value,key);set(undefined)}catch(e){fail(e)}};a.onsuccess=done;b.onsuccess=done});if(store==='clients'||store==='documents')return this.costTransaction(['settings','clients','documents'],(tx,set,fail)=>{const write=()=>guardProjectReference(tx,store==='clients'?{store,put:value as Client}:{store,put:value as CommercialDocument},()=>{tx.objectStore(store).put(value,key);set(undefined)},fail);if(store==='documents')readProformaGraph(tx,all=>{const id=(value as CommercialDocument).id;if(commercialCycle(all,id).documents.some(d=>d.type==='PROFORMA'))throw Error('Utilisez les commandes du cycle proforma.');guardCostDocumentPut(tx,value as CommercialDocument,write,fail)},fail);else write()});return this.transaction([store],'readwrite',(tx,set)=>{tx.objectStore(store).put(value,key);set(undefined)})}
+ put<T>(store:Store,value:T,key?:IDBValidKey):Promise<void>{if(store==='settings'&&key==='company')return this.transaction(['settings','documents'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('settings'),a=s.get('company'),b=tx.objectStore('documents').getAll();let pending=2;const done=()=>{if(--pending)return;try{s.put(proformaCompany(value as Company,b.result,a.result),'company');set(undefined)}catch(e){fail(e)}};a.onsuccess=done;b.onsuccess=done});if(store==='documents')try{assertProformaDocumentWrite(value as CommercialDocument);if((value as CommercialDocument).type==='PROFORMA')throw Error('Utilisez les commandes proforma.')}catch(e){return Promise.reject(e)}if(store==='settings'&&(key===BUSINESS_KEY||key===MODULE_SETTINGS_KEY||key===PROJECTS_KEY||key===COSTS_KEY||key===LEDGER_KEY||key===CONTRACTS_KEY||key===INVOICE_REVISIONS_KEY))return Promise.reject(Error('Utilisez les commandes métier.'));if(store==='catalog')return this.costTransaction(['catalog','settings'],(tx,set,fail)=>{const s=tx.objectStore('catalog'),a=s.getAll(),b=tx.objectStore('settings').get(BUSINESS_KEY);let pending=2;const done=()=>{if(--pending)return;try{const items=a.result as CatalogItem[],state=storedBusinessState(b.result,items),item=value as CatalogItem;validateBusinessStock(state.profile,state.stock,[...items.filter(x=>x.id!==item.id),item]);s.put(value,key);set(undefined)}catch(e){fail(e)}};a.onsuccess=done;b.onsuccess=done});if(store==='clients'||store==='documents')return this.costTransaction(['settings','clients','documents'],(tx,set,fail)=>{const write=()=>guardProjectReference(tx,store==='clients'?{store,put:value as Client}:{store,put:value as CommercialDocument},()=>{tx.objectStore(store).put(value,key);set(undefined)},fail);if(store==='documents')readProformaGraph(tx,all=>{const id=(value as CommercialDocument).id;if(commercialCycle(all,id).documents.some(d=>d.type==='PROFORMA'))throw Error('Utilisez les commandes du cycle proforma.');guardCostDocumentPut(tx,value as CommercialDocument,write,fail)},fail);else write()});return this.transaction([store],'readwrite',(tx,set)=>{tx.objectStore(store).put(value,key);set(undefined)})}
  async listDocuments(){return(await this.all<CommercialDocument>('documents')).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))}
  async company(){return this.transaction<Company>(['settings','documents'],'readonly',(tx,set,fail)=>{const a=tx.objectStore('settings').get('company'),b=tx.objectStore('documents').getAll();let pending=2;const done=()=>{if(--pending)return;try{set(proformaCompany(a.result??defaultCompany(),b.result))}catch(e){fail(e)}};a.onsuccess=done;b.onsuccess=done})}
  async saveCompany(c:Company,expected:Company|null=null){const reviewed=recordSnapshot(expected);if(!c.name.trim()||!c.address.trim()||!Number.isFinite(c.defaultVatRate)||c.defaultVatRate<0||c.defaultVatRate>100)throw new Error('Société invalide');if(![c.logoDataUrl,c.managerSignatureDataUrl,c.stampOriginalDataUrl,c.stampDataUrl].every(validRaster))throw Error('Image locale invalide');formatNumber('DEVIS',c.numberingBaseline.year,1,c.numberingPrefixes);if(Object.values(c.numberingBaseline.lastUsed).some(n=>!Number.isSafeInteger(n)||n<0||n>999999))throw new Error('Compteur invalide');await this.transaction<void>(['settings','counters','documents'],'readwrite',(tx,set,fail)=>{const settings=tx.objectStore('settings'),prior=settings.get('company'),dr=tx.objectStore('documents').getAll();let pending=2;const done=()=>{if(--pending)return;try{assertReviewedRecord(prior.result??(expected===null?null:proformaCompany(defaultCompany(),dr.result)),reviewed,'Société');c=proformaCompany(c,dr.result,prior.result);settings.put(c,'company');const store=tx.objectStore('counters');for(const [type,n] of Object.entries(c.numberingBaseline.lastUsed)){const key=type+':'+c.numberingBaseline.year,r=store.get(key);r.onsuccess=()=>store.put({key,last:Math.max(n,r.result?.last??0)})}set(undefined)}catch(e){fail(e)}};prior.onsuccess=done;dr.onsuccess=done})}

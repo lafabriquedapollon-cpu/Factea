@@ -1,3 +1,4 @@
+import {INVOICE_REVISIONS_KEY} from './invoiceRevisionRepository.ts';
 import {CONTRACTS_KEY} from './contractRegistry.ts';
 import {COSTS_KEY} from './costRegistry.ts';
 import {PROJECTS_KEY} from './projectRegistry.ts';
@@ -31,6 +32,7 @@ export async function initializeRelease(input:unknown,repo=releaseRepo){
      tx.objectStore('settings').add(proformaCompany(b.company,b.documents),'company');
      if(b.ledger!==undefined)tx.objectStore('settings').add(b.ledger,LEDGER_KEY);if(b.business!==undefined)tx.objectStore('settings').add(b.business,BUSINESS_KEY);
      if(b.modules!==undefined)tx.objectStore('settings').add(b.modules,MODULE_SETTINGS_KEY);if(b.projects!==undefined)tx.objectStore('settings').add(b.projects,PROJECTS_KEY);if(b.costs!==undefined)tx.objectStore('settings').add(b.costs,COSTS_KEY);if(b.contracts!==undefined)tx.objectStore('settings').add(b.contracts,CONTRACTS_KEY);
+     if(b.revisions!==undefined)tx.objectStore('settings').add(b.revisions,INVOICE_REVISIONS_KEY);
      tx.objectStore('settings').add(1,READY_KEY);
      set(undefined);
     }catch(e){fail(e)}

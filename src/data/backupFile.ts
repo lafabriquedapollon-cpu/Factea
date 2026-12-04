@@ -1,7 +1,10 @@
+import {revisionBackupWire} from './backup.ts';
+import type {Backup} from './backup.ts';
 import {MAX_BACKUP_BYTES} from './encryptedBackup.ts';
 /** Identical bound for import/export. Preserve original records and raw legacy version/counter provenance. */
 export function backupJsonBlob(value:unknown):Blob{
- const text=JSON.stringify(value);
+ const flat=value&&typeof value==='object'&&(value as {version?:unknown}).version===12&&!Object.hasOwn(value,'base');
+ const text=JSON.stringify(flat?revisionBackupWire(value as Backup):value);
  if(typeof text!=='string'||text.length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse ou invalide.');
  const blob=new Blob([text],{type:'application/json'});
  if(blob.size>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');

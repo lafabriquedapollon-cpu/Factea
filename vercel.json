@@ -130,7 +130,8 @@
       "qa/hardening-h6-certification": false,
       "qa/bridge-v1": false,
       "qa/bridge-v1-natural": false,
-      "qa/proforma-pf2-core": false
+      "qa/proforma-pf2-core": false,
+      "qa/unified-invoice-release": false
     }
   },
   "buildCommand": "npm run build:release",
