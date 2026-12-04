@@ -29,6 +29,7 @@ jobs:
           node --check labs/u3a-archive/store-lab.mjs
           node --check labs/u3a-archive/merge-probe.mjs
           node --check labs/u3a-archive/capacity-probe.mjs
+          node --check labs/u3a-archive/modules-probe.mjs
           node --input-type=module -e 'import fs from "node:fs"; const actual=fs.readFileSync("src/data/encryptedBackup.ts","utf8").replaceAll("from " + String.fromCharCode(39) + "./documentVersionBackup.ts","from " + String.fromCharCode(39) + "../../src/data/documentVersionBackup.ts").replaceAll("from " + String.fromCharCode(39) + "./backup.ts","from " + String.fromCharCode(39) + "../../src/data/backup.ts").replace("async function encryptWire(","export async function encryptWire(").replace("async function decryptWire<T>(","export async function decryptWire<T>(");if(actual!==fs.readFileSync("labs/u3a-archive/crypto-lab.ts","utf8"))throw Error("crypto clone mismatch")'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Browser setup
@@ -42,6 +43,8 @@ jobs:
         run: PROOF="$RUNNER_TEMP/u3i-proof/merge" node labs/u3a-archive/merge-probe.mjs "${{ matrix.engine }}"
       - name: Bounded capacity and precommit backup guard
         run: PROOF="$RUNNER_TEMP/u3i-proof/capacity" node labs/u3a-archive/capacity-probe.mjs "${{ matrix.engine }}"
+      - name: Existing R23 full module fixture and archive merge
+        run: PROOF="$RUNNER_TEMP/u3i-proof/modules" node labs/u3a-archive/modules-probe.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

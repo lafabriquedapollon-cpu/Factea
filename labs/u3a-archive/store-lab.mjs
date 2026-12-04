@@ -1,3 +1,9 @@
+import {LEDGER_KEY} from '../../src/data/expenseLedger.ts';
+import {BUSINESS_KEY} from '../../src/data/businessState.ts';
+import {MODULE_SETTINGS_KEY} from '../../src/data/moduleSettings.ts';
+import {PROJECTS_KEY} from '../../src/data/projectRegistry.ts';
+import {COSTS_KEY} from '../../src/data/costRegistry.ts';
+import {CONTRACTS_KEY} from '../../src/data/contractRegistry.ts';
 // Lab-only DB15 proof. Never import from application.
 const STORE='pdfArchives',INDEX='lab-pdf-archive-index',enc=new TextEncoder(),dec=new TextDecoder(),MAX=50*1024*1024;
 const ok=(v,m)=>{if(!v)throw Error(m)};
@@ -20,10 +26,11 @@ export function makeStore({K,B,S,Schema,L,I}){
  const buildWire=async x=>{
   const s=Object.fromEntries(x.settings),values=n=>x[n].map(([,v])=>v);
   ok(s[L.READY_KEY]===1&&s.company&&s[K.DOCUMENT_VERSION_KEY],'unready or missing registry');
-  // Exact admitted FACTEA V13 wire; synthetic fixture has only these registered settings.
-  const known=new Set([L.READY_KEY,'company',K.DOCUMENT_VERSION_KEY,I.INVOICE_REVISIONS_KEY,INDEX]);
+  const known=new Set([L.READY_KEY,'company',K.DOCUMENT_VERSION_KEY,I.INVOICE_REVISIONS_KEY,INDEX,LEDGER_KEY,BUSINESS_KEY,MODULE_SETTINGS_KEY,PROJECTS_KEY,COSTS_KEY,CONTRACTS_KEY]);
   ok(x.settings.every(([k])=>known.has(k)),'unknown lab setting');
-  const base=B.attachInvoiceRevisions(B.parseBackup(B.databaseBackup({version:3,documents:values('documents'),clients:values('clients'),catalog:values('catalog'),counters:values('counters'),company:s.company,exportedAt:'2026-12-04T00:00:00.000Z'},14)),s[I.INVOICE_REVISIONS_KEY]);
+  const fields={ledger:s[LEDGER_KEY],business:s[BUSINESS_KEY],modules:s[MODULE_SETTINGS_KEY],projects:s[PROJECTS_KEY],costs:s[COSTS_KEY],contracts:s[CONTRACTS_KEY]};
+  const version=fields.contracts!==undefined?10:fields.business?.valuation!==undefined?9:fields.costs!==undefined?8:fields.projects!==undefined?7:fields.modules!==undefined?6:fields.business!==undefined?5:fields.ledger!==undefined?4:3;
+  const base=B.attachInvoiceRevisions(B.parseBackup(B.databaseBackup({version,...Object.fromEntries(Object.entries(fields).filter(([,v])=>v!==undefined)),documents:values('documents'),clients:values('clients'),catalog:values('catalog'),counters:values('counters'),company:s.company,exportedAt:'2026-12-04T00:00:00.000Z'},14)),s[I.INVOICE_REVISIONS_KEY]);
   return K.documentVersionBackupWire(base,s[K.DOCUMENT_VERSION_KEY]);
  };
  const verify=async(rows,base)=>{const lookup=new Map(entries(K.parseDocumentVersionBackup(base)).map(x=>[x.id,x.entry])),seen=new Set();for(const a of rows){
