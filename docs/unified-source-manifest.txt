@@ -41,3 +41,4 @@ d233a8c4a7753ee38edd690f89c826ba342294ca tests/browser-archive-restore.mjs
 9771192f28015580cef19e06810848f3aa6a0878 src/data/archiveLabRepository.ts
 6bdf3aa1daea32e460e8c970aff0b20f28599ff3 tests/browser-archive-writer.mjs
 ff1709f8d8ae384be7eb04966a3e0ea6d61e3dbf tests/browser-archive-app.mjs
+1eb8919df8d4bbbe5d3a393d488cfae39b650a4b tests/browser-u4-archive-integrity.mjs

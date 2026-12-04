@@ -47,6 +47,8 @@ jobs:
         run: PROOF="$RUNNER_TEMP/unified-proof/archive-restore" node tests/browser-archive-restore.mjs "${{ matrix.engine }}"
       - name: DB15 guarded business writer
         run: PROOF="$RUNNER_TEMP/unified-proof/archive-writer" node tests/browser-archive-writer.mjs "${{ matrix.engine }}"
+      - name: U4A populated costs and scale qualification
+        run: PROOF="$RUNNER_TEMP/unified-proof/u4a" node tests/browser-u4-archive-integrity.mjs "${{ matrix.engine }}"
       - name: DB15 full App archive viewer
         run: PROOF="$RUNNER_TEMP/unified-proof/archive-app" node tests/browser-archive-app.mjs "${{ matrix.engine }}"
       - name: Full application isolated DB14 navigation
