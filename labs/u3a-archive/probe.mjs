@@ -52,7 +52,11 @@ try{
  await check('B coherent readonly snapshot and write rejection',async()=>{const t=db.transaction(['versions','bytes'],'readonly'),p=done(t),a=t.objectStore('versions'),b=t.objectStore('bytes');let denied=false;try{b.put(new Uint8Array([1]),'forbidden')}catch(e){denied=e.name==='ReadOnlyError'}const pairs=await Promise.all(rows.map(async f=>[await req(a.get(f.id)),await req(b.get(f.id))]));await p;ok(denied);for(const [m,bytes] of pairs)ok(m.hash===await hash(bytes))});
  await check('B reopen exact bytes',async()=>{db.close();const fresh=await open(),t=fresh.transaction('bytes','readonly'),p=done(t),values=await Promise.all(rows.map(f=>req(t.objectStore('bytes').get(f.id))));await p;for(let i=0;i<rows.length;i++)ok(await hash(values[i])===rows[i].sha);fresh.close()});
  const target=new R.DocumentVersionLabRepository('factea-docu-lab-u3a-rescue');await L.initializeDocumentVersionLab(wire,target);window.renderRescue(target.name);
- const estimate=await navigator.storage.estimate();
+ let estimate={status:'unavailable',reason:'StorageManager.estimate absent'};
+ if(typeof navigator.storage?.estimate==='function'){
+  try{estimate={status:'reported',...await navigator.storage.estimate()}}
+  catch(e){estimate={status:'unavailable',reason:String(e)}}
+ }
  return {checks,rows:rows.map(({bytes,b64,...x})=>({...x,base64Bytes:b64.length})),baseWireBytes:enc.encode(JSON.stringify(wire)).length,extendedWireBytes:plain.length,maxBackupBytes:C.MAX_BACKUP_BYTES,rawBytes:rows.reduce((n,x)=>n+x.size,0),base64Bytes:rows.reduce((n,x)=>n+x.b64.length,0),insertMs,estimate,scope:'Actual FACTEA render and V13 codec; generic archive prototype only, no integration, quota exhaustion or product migration',base:wire.base};
  });
  const {base,...metrics}=report;fs.writeFileSync(out+'/u3a-report.json',JSON.stringify(metrics,null,2));fs.writeFileSync(out+'/baseline-v12.json',JSON.stringify(base));console.log('U3A_REPORT',JSON.stringify(metrics));
