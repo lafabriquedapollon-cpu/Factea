@@ -11,6 +11,12 @@ try{
  import React from 'react';
  import {createRoot} from 'react-dom/client';
  import {App} from '/src/App.tsx';
+ import {ReleaseGate} from '/src/components/ReleaseGate.tsx';
+ import {RescueScreen} from '/src/components/RescueScreen.tsx';
+ import {exportUnifiedBackup} from '/src/data/backup.ts';
+ import {parseDocumentVersionBackup} from '/src/data/documentVersionBackup.ts';
+ import {decryptDocumentVersionBackup} from '/src/data/encryptedBackup.ts';
+ import {documentVersionLabReady} from '/src/data/release.ts';
  import {DocumentVersionLabRepository} from '/src/data/documentVersionRepository.ts';
  import {newDocument,defaultCompany} from '/src/domain/documents.ts';
  import {recordSnapshot} from '/src/data/reviewedRecord.ts';
@@ -24,7 +30,15 @@ try{
   window.labDocs[type]={id:current.id,number:current.number};original[current.id]=recordSnapshot(current);
  }
  window.inspectApp=async type=>{const w=await repo.readVersions(),id=window.labDocs[type].id;return {same:recordSnapshot(w.documents.find(d=>d.id===id))===original[id],entries:w.versions.native.find(c=>c.documentId===id).entries}};
- createRoot(document.getElementById('root')).render(React.createElement(App,{labRepository:repo}));
+ const root=createRoot(document.getElementById('root'));
+ const stable=({base,versions})=>{const {exportedAt,...rest}=base;return recordSnapshot({base:rest,versions})};
+ let target;
+ window.openRecoveryLab=suffix=>{target=new DocumentVersionLabRepository('factea-docu-lab-recovery-'+suffix);root.render(React.createElement(ReleaseGate,{key:target.name,labRepository:target},React.createElement(App,{labRepository:target})))};
+ window.recoveredMatches=async wire=>stable(await exportUnifiedBackup(target))===stable(parseDocumentVersionBackup(wire));
+ window.recoveryReady=()=>documentVersionLabReady(target);
+ window.openRescueLab=()=>root.render(React.createElement(RescueScreen,{labName:target.name}));
+ window.checkRescueEncrypted=async({bytes,wire})=>stable(await decryptDocumentVersionBackup(new Uint8Array(bytes),'synthetic rescue phrase'))===stable(parseDocumentVersionBackup(wire));
+ root.render(React.createElement(App,{labRepository:repo}));
  `);
  browser=await(engine==='webkit'?webkit:chromium).launch();const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[],geometry=[];
  p.on('pageerror',e=>{errors.push(String(e));console.error('APP_LAB_ERROR',String(e))});
@@ -65,5 +79,15 @@ try{
  await p.getByLabel('Choisir une sauvegarde chiffrée').setInputFiles(out+'/v13-synthetic.factea');await p.getByLabel('Phrase secrète de la copie',{exact:true}).fill('synthetic backup phrase');await btn('Déchiffrer et vérifier').click();await p.getByText('Versions documentaires conservées après restauration : 11 (dont 0 ajoutée(s)). Aucun document original remplacé par une proposition.',{exact:true}).waitFor();p.once('dialog',d=>d.accept());await btn('Restaurer la sauvegarde').click();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();await p.getByText('Sauvegarde restaurée',{exact:true}).waitFor();
  for(const type of ['FACTURE','DEVIS','BL','BC','PROFORMA','CANCELLED']){const result=await p.evaluate(type=>window.inspectApp(type),type);assert(result.same);assert.equal(result.entries.length,type==='CANCELLED'?1:2)}
  console.log('UNIFIED_BACKUP_UI_PASS',engine,11);
- const names=await p.evaluate(async()=> (await indexedDB.databases()).map(d=>d.name));assert.deepEqual(names,['factea-docu-lab-app']);assert.deepEqual(errors,[]);fs.writeFileSync(out+'/app-lab.json',JSON.stringify({types:6,geometry,names},null,2));console.log('UNIFIED_APP_PASS',engine,6,geometry.length);
+ // U2b2b: fresh V13 admission through actual release gate and read-only rescue.
+ await p.evaluate(()=>window.openRecoveryLab('json'));await p.getByLabel('Choisir une sauvegarde JSON').waitFor();await shots('AFTER-V13-gate');
+ const missing=structuredClone(wire);const leaf=missing.base.version===12&&missing.base.base?missing.base.base:missing.base;delete leaf.counters;
+ await p.getByLabel('Choisir une sauvegarde JSON').setInputFiles({name:'missing-counters.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(missing))});await p.getByRole('alert').filter({hasText:'compteurs explicites'}).waitFor();assert.equal(await p.evaluate(()=>window.recoveryReady()),false);
+ await p.getByLabel('Choisir une sauvegarde JSON').setInputFiles(out+'/v13-synthetic.json');await p.getByText('Versions documentaires : 11.',{exact:false}).waitFor();assert(await btn('Récupérer et ouvrir FACTEA').isDisabled());await shots('AFTER-V13-gate-review');await p.getByRole('checkbox').check();await btn('Récupérer et ouvrir FACTEA').click();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();assert(await p.evaluate(w=>window.recoveredMatches(w),wire));
+ await p.evaluate(()=>window.openRecoveryLab('encrypted'));await p.getByLabel('Choisir une sauvegarde chiffrée').setInputFiles(out+'/v13-synthetic.factea');await p.getByLabel('Phrase secrète de la copie').fill('synthetic backup phrase');await btn('Déchiffrer et vérifier').click();await p.getByText('Versions documentaires : 11.',{exact:false}).waitFor();await p.getByRole('checkbox').check();await btn('Récupérer et ouvrir FACTEA').click();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();assert(await p.evaluate(w=>window.recoveredMatches(w),wire));
+ await p.evaluate(()=>window.openRescueLab());await p.getByRole('heading',{name:'Export de secours FACTEA'}).waitFor();assert(await btn('Lire la base locale').isDisabled());await p.getByRole('checkbox').check();await btn('Lire la base locale').click();await p.getByText('Versions documentaires : 11',{exact:true}).waitFor();await shots('AFTER-V13-rescue');
+ const rescueJsonEvent=p.waitForEvent('download');p.once('dialog',d=>d.accept());await btn('Exporter le JSON de secours').click();const rescueJson=await rescueJsonEvent;await rescueJson.saveAs(out+'/v13-rescue.json');const rescued=JSON.parse(fs.readFileSync(out+'/v13-rescue.json','utf8'));assert.equal(rescued.version,13);assert.deepEqual(rescued.versions,wire.versions);
+ await p.getByLabel('Nouvelle phrase secrète',{exact:true}).fill('synthetic rescue phrase');await p.getByLabel('Confirmer la phrase secrète',{exact:true}).fill('synthetic rescue phrase');const rescueEncEvent=p.waitForEvent('download');await btn('Exporter la copie chiffrée de secours').click();const rescueEnc=await rescueEncEvent;await rescueEnc.saveAs(out+'/v13-rescue.factea');assert(await p.evaluate(v=>window.checkRescueEncrypted(v),{bytes:Array.from(fs.readFileSync(out+'/v13-rescue.factea')),wire}));assert(await p.evaluate(w=>window.recoveredMatches(w),wire));
+ console.log('UNIFIED_RECOVERY_UI_PASS',engine,11);
+ const names=await p.evaluate(async()=> (await indexedDB.databases()).map(d=>d.name));assert.deepEqual(names.sort(),['factea-docu-lab-app','factea-docu-lab-recovery-encrypted','factea-docu-lab-recovery-json']);assert.deepEqual(errors,[]);fs.writeFileSync(out+'/app-lab.json',JSON.stringify({types:6,geometry,names},null,2));console.log('UNIFIED_APP_PASS',engine,6,geometry.length);
 }finally{fs.rmSync(entry,{force:true});await browser?.close();server.kill()}
