@@ -307,3 +307,6 @@ body:has(.app-shell){background:var(--signature-ivory)}
 
 .unified-document-editor .page-heading .back{flex:0 0 44px;width:44px;min-width:44px;white-space:nowrap;font-size:24px;line-height:1;padding:0}.unified-document-editor .page-heading{align-items:center}.unified-document-editor .page-heading h1{font-size:clamp(22px,4vw,29px)}
 @media(min-width:720px){.unified-document-editor>fieldset{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.unified-document-editor>fieldset>section{margin:0}.unified-document-editor>fieldset>section:last-child{grid-column:1/-1}.unified-document-editor .unified-doc-nav{gap:12px}}
+
+/* Article entry: newest first in the editor only; canonical line order is untouched. */
+.article-entry{scroll-margin-top:76px;min-width:0}.article-entry:focus{outline:2px solid #80551f;outline-offset:2px}.article-entry [hidden]{display:none!important}.article-next{display:block;width:100%;min-height:44px;margin-top:10px;background:#244c3b!important;color:white!important;border:1px solid #244c3b!important;font-weight:650;white-space:normal}.article-entry .article-head{flex-wrap:wrap}.article-entry .article-head>div{min-width:0;overflow-wrap:anywhere}
