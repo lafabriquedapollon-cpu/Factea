@@ -12,7 +12,7 @@ import {PROJECTS_KEY} from './projectRegistry.ts';
 import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {BUSINESS_KEY} from './businessState.ts';
 import {LEDGER_KEY} from './expenseLedger.ts';
-import {parseBackup,databaseBackup,attachInvoiceRevisions,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
+import {parseBackup,databaseBackup,attachInvoiceRevisions,assertFinancialAdmission,assertBackupWriteEnabled,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
 import type {Backup} from './backup.ts';
 import {recordSnapshot} from './reviewedRecord.ts';
 import {archiveId,archiveEntries,archiveMeta,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent} from './archiveBackup.ts';
@@ -187,4 +187,20 @@ export async function readArchiveLabVersion(name:string,id:string,version:number
  const entry=archiveEntries(validated.base).find(x=>x.id===key)?.entry,current=validated.base.base.documents.find(d=>d.id===id);
  assert(entry&&current&&recordSnapshot(entry)===reviewedEntry&&recordSnapshot(current)===reviewedSource,'Version ou document modifié');
  return validated.archives.find(r=>r.id===key)??null
+}
+
+/** No open or creation for a missing target. Existing invalid/old schemas fail closed. */
+export async function archiveLabReady(name:string){
+ guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');
+ const entry=(await indexedDB.databases()).find(d=>d.name===name);
+ if(!entry)return false;
+ assert(entry.version===15,'Schéma archive incompatible');
+ await exportArchiveLab(name);return true
+}
+/** Review the original input with explicit counters, no writes or DB creation. */
+export async function previewArchiveInitialization(input:unknown){
+ const result=await admit(input,true);
+ assertBackupWriteEnabled(result.base.base);assertFinancialAdmission(result.base.base.documents);
+ await archiveBackupWire(result.base,result.archives);
+ return result
 }
