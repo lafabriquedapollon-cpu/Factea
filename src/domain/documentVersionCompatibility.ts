@@ -1,6 +1,7 @@
 import type {CommercialDocument,IssuerSnapshot} from './types.ts';
 import {showDate,recordedInvoiceBalance} from './documents.ts';
-import {readInvoiceRevisionRegistry,invoiceRevisionHistory} from './invoiceRevisionRegistry.ts';
+import {readInvoiceRevisionRegistry} from './invoiceRevisionRegistry.ts';
+import {reviewInvoiceRevision} from './invoiceRevision.ts';
 import type {InvoiceRevisionProposal} from './invoiceRevision.ts';
 import {updateMarks} from './richText.ts';
 import {recordSnapshot} from '../data/reviewedRecord.ts';
@@ -27,20 +28,24 @@ export function projectLegacyDocumentTimelines(documents:readonly CommercialDocu
  const registry=readInvoiceRevisionRegistry(raw,documents);
  const ids=new Set<string>();
  for(const d of documents){if(!d.id||ids.has(d.id))throw Error('Documents dupliqués');ids.add(d.id)}
+ const histories=new Map(registry.histories.map(h=>[h.documentId,h]));
+ const quoteIds=new Set(documents.filter(d=>d.type==='DEVIS').map(d=>d.id));
  return documents.filter(d=>d.status!=='DRAFT').map(d=>{
-  const h=invoiceRevisionHistory(registry,documents,d.id),root=h?.original??d;
+  const h=histories.get(d.id),root=h?.original??d;
   // For pre-existing documents, the record time is not proof of a V1 emission snapshot.
   const versions:LegacyDocumentVersion[]=[legacyView(root,1,'ORIGINAL',h?'LEGACY_ORIGINAL_RECORD':'LEGACY_CURRENT_RECORD',!showDate(root),null,null,null,null)];
-  for(const v of h?.allVersions??[]){
-   if(v.kind==='PRESENTATION'){
+  for(const v of h?.entries??[]){
+   if('kind' in v&&v.kind==='PRESENTATION'){
     versions.push(legacyView(root,v.version,'PRESENTATION','LEGACY_PRESENTATION',v.presentation.hideDate,v.presentation.clientBankName,v.reviewedAt,v.presentation.reason,null));
    }else{
-    const candidate={...structuredClone(root),...structuredClone(v.proposal.fields),objectMarks:updateMarks(root.object,v.proposal.fields.object,root.objectMarks??[])};
-    versions.push(legacyView(candidate,v.version,'RECTIFICATION_PROPOSAL','LEGACY_RECTIFICATION',false,null,v.reviewedAt,v.proposal.reason,v.proposal));
+    const correction=v as Extract<typeof v,{request:unknown}>;
+    const proposal=reviewInvoiceRevision(correction.reviewedSource,recordSnapshot(correction.reviewedSource),correction.request,new Date(correction.reviewedAt),correction.reviewDay);
+    const candidate={...structuredClone(root),...structuredClone(proposal.fields),objectMarks:updateMarks(root.object,proposal.fields.object,root.objectMarks??[])};
+    versions.push(legacyView(candidate,v.version,'RECTIFICATION_PROPOSAL','LEGACY_RECTIFICATION',false,null,v.reviewedAt,proposal.reason,proposal));
    }
   }
   // Quote revisions are separate numbered records. Keep their own identities and the recorded link.
-  return {documentId:d.id,versions,linkedQuoteSourceId:d.type==='DEVIS'&&documents.some(s=>s.id===d.sourceDocumentId&&s.type==='DEVIS')?d.sourceDocumentId:null};
+  return {documentId:d.id,versions,linkedQuoteSourceId:d.type==='DEVIS'&&quoteIds.has(d.sourceDocumentId)?d.sourceDocumentId:null};
  });
 }
 /** Validate native history against its canonical business record, including later payment or cancellation. */
