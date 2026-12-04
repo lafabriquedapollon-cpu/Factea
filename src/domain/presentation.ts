@@ -8,16 +8,16 @@ export function bankPresentationSource(doc:CommercialDocument,company?:Company):
  if(!company)throw Error('Réglages entreprise requis pour vérifier la banque');
  const name=company.bankName.trim();return name?{kind:'current',name}:{kind:'manual',name:''};
 }
-export function presentationPlan(doc:CommercialDocument,options?:PresentationOptions|null,company?:Company){
+export function presentationPlan(doc:CommercialDocument,options?:PresentationOptions|null,company?:Company,unifiedSnapshot=false){
  if(options===null||options===undefined)return null;
  const keys=['observations','text','bank','bankName','bankConfirmed','clientBankName','rib','ice','position','hideDate'];
  if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).length!==keys.length||keys.some(k=>!Object.prototype.hasOwnProperty.call(options,k)))throw Error('Options de présentation invalides');
  const {observations,text,bank,bankName,bankConfirmed,clientBankName,rib,ice,position,hideDate}=options;
  if([observations,bank,bankConfirmed,rib,ice,hideDate].some(v=>typeof v!=='boolean')||typeof text!=='string'||typeof bankName!=='string'||bankName.length>120||typeof clientBankName!=='string'||clientBankName.length>120||!['above','below'].includes(position))throw Error('Options de présentation invalides');
- if(!doc||typeof doc.number!=='string'||!doc.number.trim()||!((doc.type==='FACTURE'&&['FINALIZED','PAID'].includes(doc.status))||(doc.type==='BL'&&doc.status==='FINALIZED')))throw Error('Document non personnalisable');
+ if(!doc||typeof doc.number!=='string'||!doc.number.trim()||!(unifiedSnapshot?['FINALIZED','PAID','CANCELLED'].includes(doc.status):canPersonalize(doc)))throw Error('Document non personnalisable');
  const checkText=(s:unknown)=>{if(typeof s!=='string'||!s.trim()||s.length>1000||s.split('\n').length>12||/[^\x20-\x7e\xa0-\xff\u0152\u0153\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u20ac\n]/u.test(s))throw Error('Texte vide, trop long ou caractères non pris en charge');return s;};
  const clientBank=clientBankName.trim();
- if(clientBankName&&doc.type!=='FACTURE')throw Error('Banque du client réservée à la facture');
+ if(clientBankName&&doc.type!=='FACTURE'&&!unifiedSnapshot)throw Error('Banque du client réservée à la facture');
  if(clientBankName&&(!clientBank||/[\r\n]/.test(clientBankName)))throw Error('Renseignez un nom de banque du client valide.');
  if(clientBank)checkText(clientBank);
  const rows=[];
