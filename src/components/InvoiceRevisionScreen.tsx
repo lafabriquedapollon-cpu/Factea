@@ -44,7 +44,7 @@ export function InvoiceRevisionScreen({repo,documentId,historyOnly,onClose,onSav
  useEffect(()=>{mounted.current=true;void load();return()=>{mounted.current=false;epoch.current++}},[repo,documentId]);
  useEffect(()=>{if(review){reviewRef.current?.focus();reviewRef.current?.scrollIntoView({block:'start'})}},[review]);
  useEffect(()=>{const leave=(e:BeforeUnloadEvent)=>{if(changed||pendingPresentation){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',leave);return()=>window.removeEventListener('beforeunload',leave)},[changed,pendingPresentation]);
- const invalidate=()=>{setChanged(true);setReview(null);setConfirmed(false);setError('');setNotice('')};
+ const invalidate=()=>{setHideDate(false);setChanged(true);setReview(null);setConfirmed(false);setError('');setNotice('')};
  const patch=(v:Partial<RevisionFields>)=>{invalidate();setFields(old=>old?{...old,...v}:old)};
  const linePatch=(i:number,v:Partial<Line>)=>{if(fields)patch({lines:fields.lines.map((l,j)=>i===j?{...l,...v}:l)})};
  const req=():RevisionRequest=>({fields:structuredClone(fields!),reason,reference,distribution,confirmed:true});
