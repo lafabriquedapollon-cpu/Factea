@@ -59,6 +59,7 @@ export function readDocumentVersionContinuation(raw:DocumentVersionContinuation,
 export type ContinuationRequest=AppendDocumentVersionRequest&{confirmCurrentIssuer?:true};
 export function appendDocumentVersionContinuation(existing:DocumentVersionContinuation|undefined,documents:readonly CommercialDocument[],legacyRaw:unknown,id:string,expectedHead:string,expectedSource:string,expectedLegacy:string,request:ContinuationRequest,now:Date):DocumentVersionContinuation{
  assert(continuationHead(existing)===expectedHead,'Historique modifié');
+ assert(!existing||existing.documentId===id,'Historique d’un autre document');
  const current=documents.find(d=>d.id===id);
  if(!current)throw Error('Original absent');
  validateVersionDocument(current);
