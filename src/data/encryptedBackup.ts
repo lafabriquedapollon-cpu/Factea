@@ -1,4 +1,4 @@
-import {parseDocumentVersionBackup,documentVersionBackupWire} from './documentVersionBackup.ts';
+import {parseDocumentVersionBackup,parseDocumentVersionInitializationBackup,documentVersionBackupWire} from './documentVersionBackup.ts';
 import type {UnifiedDocumentBackup} from './documentVersionBackup.ts';
 import {parseBackup,revisionBackupWire} from './backup.ts';
 import type {Backup} from './backup.ts';
@@ -47,6 +47,7 @@ export async function decryptBackup(bytes:Uint8Array,password:string):Promise<Ba
  return decryptWire(bytes,password,parseBackup);
 }
 export async function decryptDocumentVersionBackup(bytes:Uint8Array,password:string):Promise<UnifiedDocumentBackup>{return decryptWire(bytes,password,parseDocumentVersionBackup)}
+export async function decryptDocumentVersionInitializationBackup(bytes:Uint8Array,password:string):Promise<UnifiedDocumentBackup>{return decryptWire(bytes,password,parseDocumentVersionInitializationBackup)}
 async function decryptWire<T>(bytes:Uint8Array,password:string,parse:(x:unknown)=>T):Promise<T>{
  inspectEncryptedEnvelope(bytes);
  // Copy bounded input before await, so callers cannot mutate the authenticated header.
