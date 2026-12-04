@@ -50,6 +50,8 @@ jobs:
           CORRECTION_DATE_BEFORE=1 PROOF="$RUNNER_TEMP/unified-proof/before" node --experimental-strip-types tests/browser-unified-ui.mjs "${{ matrix.engine }}"
       - name: Direct source UI and PDF qualification
         run: PROOF="$RUNNER_TEMP/unified-proof/ui" node --experimental-strip-types tests/browser-unified-ui.mjs "${{ matrix.engine }}"
+      - name: Unified editor isolated five-type qualification
+        run: PROOF="$RUNNER_TEMP/unified-proof/editor" node tests/browser-unified-editor.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
