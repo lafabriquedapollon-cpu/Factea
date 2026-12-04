@@ -39,3 +39,17 @@ test('bank selection on historical and legacy copies: explicit confirmation, no 
  for(const theme of THEME_IDS){assert(renderPdf(empty,c,theme,manual).layout.some(x=>x.kind==='observation'));assert(renderPdf(legacy,c,theme,{...bank,bankConfirmed:true}).layout.some(x=>x.kind==='observation'))}
  assert.equal(JSON.stringify([d,empty,legacy,c]),frozen);
 });
+
+
+test('client bank in client block, independent of issuer and blank date, all themes',()=>{
+ const d=make('FACTURE'),before=JSON.stringify([d,c]),bank={...defaultPresentation(),clientBankName:'CIH Bank CLIENT TEST'};
+ assert.equal(presentationPlan(d,bank,c).clientBank,'CIH Bank CLIENT TEST');assert.deepEqual(presentationPlan(d,bank,c).rows,[]);
+ for(const theme of THEME_IDS)for(const hideDate of [false,true]){
+  const r=renderPdf(d,c,theme,{...bank,hideDate}),b=r.layout.filter(x=>x.kind==='client-bank'),client=r.layout.find(x=>x.kind==='client'),object=r.layout.find(x=>x.kind==='object');
+  const rank=x=>x.page*1000+x.y;assert.equal(b.length,1);assert(rank(client)<rank(b[0])&&rank(b[0])<rank(object));assert.equal(r.layout.filter(x=>x.kind==='blank-date').length,Number(hideDate));assert(!r.layout.some(x=>x.kind==='observation'));
+  assert(!renderPdf(d,c,theme).layout.some(x=>x.kind==='client-bank'));
+ }
+ const long={...d,lines:Array.from({length:60},(_,i)=>({...d.lines[0],id:'L'+i,designation:'Article '+i+' '+('description '.repeat(10))}))};for(const theme of THEME_IDS){const r=renderPdf(long,c,theme,{...bank,hideDate:true});assert(r.pageCount>1);assert.equal(r.layout.filter(x=>x.kind==='client-bank').length,1);assert.equal(r.layout.filter(x=>x.kind==='non-fiscal-mark').length,r.pageCount)}
+ for(const clientBankName of [' ', 'A\nB','A\rB','X'.repeat(121),'A\x00B','銀行'])assert.throws(()=>presentationPlan(d,{...bank,clientBankName},c));
+ assert.throws(()=>presentationPlan(make('BL'),bank,c));assert.throws(()=>presentationPlan({...d,status:'CANCELLED'},bank,c));assert.equal(JSON.stringify([d,c]),before);
+});

@@ -1,7 +1,7 @@
 name: FACTEA urgent document presentation AFTER (no deploy)
 on:
   push:
-    branches: [qa/urgent-document-presentation]
+    branches: [qa/urgent-client-bank-date]
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
           node-version: '22.16.0'
       - name: Verify no-deploy guard and unchanged source
         run: |
-          node -e 'if(require("./vercel.json").git.deploymentEnabled["qa/urgent-document-presentation"]!==false)throw Error("unsafe QA")'
+          node -e 'if(require("./vercel.json").git.deploymentEnabled["qa/urgent-client-bank-date"]!==false)throw Error("unsafe QA")'
           git diff --exit-code cdc6c1541a6034c6d413e62aa82af35e7b5563c5 HEAD -- src/data public package.json package-lock.json scripts
       - name: Isolated presentation policy assertions
         run: node labs/document-presentation/presentation.test.mjs
@@ -35,15 +35,15 @@ jobs:
           echo "PW_PATH=$RUNNER_TEMP/factea-playwright/node_modules/playwright" >> "$GITHUB_ENV"
           npm install --prefix "$RUNNER_TEMP/factea-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
           "$RUNNER_TEMP/factea-playwright/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
-      - name: BEFORE reproduce disabled bank on exact previously tested source
+      - name: BEFORE exact GREEN candidate, no client bank field
         run: |
           BEFORE="$RUNNER_TEMP/doc-bank-before"
-          git worktree add --detach "$BEFORE" ceac9981b7da0e74557ac225f4f36d74ad294680
+          git worktree add --detach "$BEFORE" 7df9e92f1958e5ab5af99d77b32caeec1f352c9a
           ln -s "$GITHUB_WORKSPACE/node_modules" "$BEFORE/node_modules"
           cp "$GITHUB_WORKSPACE/tests/browser-document-presentation-after.mjs" "$BEFORE/tests/browser-document-presentation-after.mjs"
           cd "$BEFORE"
           npm run build:release
-          BANK_BEFORE=1 PROOF="$RUNNER_TEMP/doc-presentation/bank-before" node --experimental-strip-types tests/browser-document-presentation-after.mjs "${{ matrix.engine }}"
+          CLIENT_BANK_BEFORE=1 PROOF="$RUNNER_TEMP/doc-presentation/client-bank-before" node --experimental-strip-types tests/browser-document-presentation-after.mjs "${{ matrix.engine }}"
       - name: AFTER invoice and BL at 390 430 768
         run: PROOF="$RUNNER_TEMP/doc-presentation" node --experimental-strip-types tests/browser-document-presentation-after.mjs "${{ matrix.engine }}"
       - name: Check actual PDF text and dates

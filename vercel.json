@@ -130,7 +130,8 @@
       "qa/hardening-h6-certification": false,
       "qa/bridge-v1": false,
       "qa/bridge-v1-natural": false,
-      "qa/urgent-document-presentation": false
+      "qa/urgent-document-presentation": false,
+      "qa/urgent-client-bank-date": false
     }
   },
   "buildCommand": "npm run build:release",

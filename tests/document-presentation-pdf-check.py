@@ -32,3 +32,14 @@ for kind,name in [('BANK-missing','Banque AJOUT MANUEL'),('BANK-legacy','Banque 
  assert 'COPIE PERSONNALISÉE' in copy
  assert 'Banque AJOUT MANUEL' not in original
 print('DOCUMENT_PRESENTATION_PDF PASS')
+
+client_bank=text(root/'FACTURE-client-bank.pdf')
+client_reset=text(root/'FACTURE-client-bank-reset.pdf')
+assert client_reset==official
+assert client_bank.count('Banque du client : CIH Bank CLIENT TEST')==1
+assert client_bank.index('Client :')<client_bank.index('Banque du client : CIH Bank CLIENT TEST')<client_bank.index('Objet :')
+assert 'CIH Bank CLIENT TEST' not in official and 'Observations' not in client_bank
+assert 'BANQUE : Banque fictive' in client_bank and 'RIB : 000000000000000000000001' in client_bank
+assert re.search(r'Date :\s*_{10,}',client_bank) and 'COPIE NON FISCALE' in client_bank and 'NON JUSTIFICATIVE' in client_bank
+assert date.group() not in client_bank and '240,00 MAD' in client_bank
+print('CLIENT_BANK_PDF PASS')

@@ -21,7 +21,7 @@ const client={id:'client-demo',name:'Client DEMO',company:'Client DEMO',address:
 const make=(type,num)=>{const d=newDocument(type,20,'',now);return {...d,client:client.name,clientId:client.id,clientAddress:client.address,clientIce:client.ice,object:'Fournitures de démonstration',number:num,status:'FINALIZED',finalizedAt:ts,issuerSnapshot:captureIssuer(c),lines:[{...d.lines[0],designation:'Article de démonstration',quantity:2,unitPriceHT:100}],showDateOnPdf:true}};
 const invoice=make('FACTURE','F-'+year+'-001'),bl=make('BL','BL-'+year+'-001');
 const missing={...make('FACTURE','F-'+year+'-002'),issuerSnapshot:captureIssuer({...c,bankName:''})},legacy={...make('BL','BL-'+year+'-002'),issuerSnapshot:undefined};
-const bankBefore=process.env.BANK_BEFORE==='1';
+const bankBefore=process.env.BANK_BEFORE==='1',clientBankBefore=process.env.CLIENT_BANK_BEFORE==='1';
 const fixture=parseBackup({version:4,company:c,documents:[invoice,bl,missing,legacy],clients:[client],catalog:[],counters:[],ledger:{version:1,revision:0,suppliers:[],expenses:[]}});
 const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
 await ctx.route('**/*',r=>{if(r.request().url().startsWith(origin)||/^(blob:|data:)/.test(r.request().url()))return r.continue();external.push(r.request().url());return r.abort()});
@@ -34,7 +34,7 @@ async function shots(name){for(const width of [390,430,768]){await p.setViewport
 try{
  await p.goto(origin);await p.getByLabel('Choisir une sauvegarde JSON').setInputFiles({name:'demo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.getByRole('checkbox').check();await btn('Récupérer et ouvrir FACTEA').click();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();
  const original=await snapshot();
- if(!bankBefore)for(const d of [invoice,bl]){
+ if(!bankBefore)for(const d of clientBankBefore?[invoice]:[invoice,bl]){
   await btn('Documents').click();await p.getByRole('heading',{name:'Historique',exact:true}).waitFor();await btn('Tous').click();await p.getByLabel('Rechercher un document').fill(d.number);const row=p.locator('.history-row').filter({hasText:d.number});await row.waitFor();assert.equal(await row.count(),1);await row.click();
   await p.getByText('Document verrouillé · les données originales ne sont plus modifiables.',{exact:true}).waitFor();
   assert(await p.getByLabel('Date',{exact:true}).isDisabled());if(d.type==='BL')assert(await p.getByLabel('Afficher la date sur le PDF').isDisabled());
@@ -43,8 +43,9 @@ try{
   const download=p.waitForEvent('download');await p.getByRole('link',{name:'Télécharger PDF'}).click();await (await download).saveAs(out+'/'+d.type+'-original.pdf');
   await btn("Retour à l'éditeur").click();await btn('Modifier la présentation').click();
   await p.getByRole('region',{name:'Personnaliser la copie PDF'}).waitFor();
+  if(clientBankBefore){assert.equal(await p.getByRole('textbox',{name:'Banque du client',exact:true}).count(),0);await shots('client-bank-before-panel');assert.deepEqual(await snapshot(),original);checks.push({clientBankBefore:true});break;}
   await p.getByLabel('Afficher les observations',{exact:true}).check();await p.getByLabel('Observations',{exact:true}).fill('NOTE UNIQUE DE TEST');
-  await p.getByLabel('Ajouter le nom de la banque',{exact:true}).check();await p.getByLabel('Ajouter le RIB',{exact:true}).check();await p.getByLabel('Ajouter l’ICE',{exact:true}).check();
+  await p.getByLabel('Ajouter le nom de la banque de l’émetteur',{exact:true}).check();await p.getByLabel('Ajouter le RIB',{exact:true}).check();await p.getByLabel('Ajouter l’ICE',{exact:true}).check();
   await p.getByLabel('Position des observations').selectOption('above');
   const hide=p.getByLabel('Laisser la date vide',{exact:true});if(d.type==='BL')await hide.check();else {assert.equal(await hide.count(),1);assert.equal(await hide.isChecked(),false);}
   assert.equal(await p.getByRole('link',{name:'Télécharger PDF'}).count(),0);assert.equal(await btn('Partager PDF + texte').count(),0);assert(await btn('Modifier la présentation').isDisabled());await shots(d.type+'-panel');await btn('Générer la copie PDF').click();await p.getByRole('link',{name:'Télécharger PDF'}).waitFor();await p.locator('canvas[data-ready=true]').first().waitFor({timeout:30000});await shots(d.type+'-above');
@@ -61,12 +62,15 @@ try{
    await btn('Modifier la présentation').click();
   }
   await btn("Revenir au document d'origine").click();await p.getByRole('link',{name:'Télécharger PDF'}).waitFor();await downloadPdf(d.type+'-reset',d.number+'.pdf');
+  if(d.type==='FACTURE'){
+   await btn('Modifier la présentation').click();const clientBank=p.getByRole('textbox',{name:'Banque du client',exact:true});await clientBank.waitFor();assert.equal(await clientBank.inputValue(),'');await clientBank.fill('CIH Bank CLIENT TEST');await p.getByLabel('Laisser la date vide',{exact:true}).check();await shots('client-bank-after-panel');assert.equal(await p.getByRole('link',{name:'Télécharger PDF'}).count(),0);await btn('Générer la copie PDF').click();await p.getByRole('link',{name:'Télécharger PDF'}).waitFor();await p.locator('canvas[data-ready=true]').first().waitFor({timeout:30000});await shots('client-bank-after-pdf');await downloadPdf('FACTURE-client-bank',d.number+'-copie-non-fiscale.pdf');await btn('Modifier la présentation').click();await btn("Revenir au document d'origine").click();await p.getByRole('link',{name:'Télécharger PDF'}).waitFor();await downloadPdf('FACTURE-client-bank-reset',d.number+'.pdf');assert.deepEqual(await snapshot(),original);checks.push({clientBank:true,blankDate:true,dbUnchanged:true});
+  }
   assert.deepEqual(await snapshot(),original);checks.push({type:d.type,locked:true,dateDisabled:true,pdf:true,dbUnchanged:true,staleExportBlocked:true,sharePayloadExact:true});await btn("Retour à l'éditeur").click();await btn('Retour').click();
  }
- for(const [name,d] of [['BANK-missing',missing],['BANK-legacy',legacy]]){
+ if(!clientBankBefore)for(const [name,d] of [['BANK-missing',missing],['BANK-legacy',legacy]]){
   await btn('Documents').click();await p.getByRole('heading',{name:'Historique',exact:true}).waitFor();await btn('Tous').click();await p.getByLabel('Rechercher un document').fill(d.number);const row=p.locator('.history-row').filter({hasText:d.number});await row.waitFor();assert.equal(await row.count(),1);await row.click();
   await btn('Aperçu PDF').click();await p.locator('canvas[data-ready=true]').first().waitFor({timeout:30000});await downloadPdf(name+'-original',d.number+'.pdf');await btn("Retour à l'éditeur").click();await btn('Modifier la présentation').click();
-  const panel=p.getByRole('region',{name:'Personnaliser la copie PDF'});await panel.waitFor();const bank=p.getByLabel('Ajouter le nom de la banque',{exact:true});
+  const panel=p.getByRole('region',{name:'Personnaliser la copie PDF'});await panel.waitFor();const bank=p.getByLabel('Ajouter le nom de la banque de l’émetteur',{exact:true});
   if(bankBefore){assert(await bank.isDisabled());await shots(name+'-disabled');checks.push({name,beforeDisabled:true});await btn("Retour à l'éditeur").click();await btn('Retour').click();continue}
   assert(await bank.isEnabled());await bank.check();const confirm=p.getByLabel('Je confirme le nom de la banque et sa cohérence avec le RIB',{exact:true});await confirm.waitFor();
   assert.equal(await p.getByRole('link',{name:'Télécharger PDF'}).count(),0);await btn('Générer la copie PDF').click();await p.getByRole('alert').filter({hasText:'Confirmez la banque'}).waitFor();
