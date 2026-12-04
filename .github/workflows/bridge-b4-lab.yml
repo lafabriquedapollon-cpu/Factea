@@ -1,4 +1,4 @@
-name: Bridge B4-B comparative diagnostic (no deploy)
+name: Bridge B4-C role-aware lexical diagnostic (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -12,11 +12,10 @@ jobs:
   diagnostic:
     if: github.event.repository.private == true && github.head_ref == 'qa/bridge-lab-b4'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     defaults:
       run:
         shell: bash
-        working-directory: labs/bridge-b4b
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -25,55 +24,39 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - name: Freeze diagnostic input and verify code
+      - name: Freeze known diagnostic and inspect code
         run: |
-          P="$RUNNER_TEMP/b4b-proof"
-          mkdir -p "$P"/{hassil,nlpjs,numbers}
-          { uname -a; free -m; df -h .; node -v; python3 --version; } > "$P/hardware.txt"
+          P="$RUNNER_TEMP/b4c-proof"
+          mkdir -p "$P"
+          cd labs/bridge-b4b
           python3 corpus.py
           node prepare.mjs
-          python3 -m py_compile *.py
-          for f in *.mjs; do node --check "$f"; done
-          sha256sum *.json *.mjs *.py ../../src/domain/bridge.ts ../../src/domain/smartAssistant.ts > "$P/source-sha256.txt"
-      - name: Pin and audit npm dependencies
+          cd ../bridge-b4c
+          node --check roles.mjs
+          node --check run.mjs
+          node --check test.mjs
+          python3 -m py_compile score.py
+          sha256sum *.mjs *.py ../bridge-b4b/{inputs.json,references_REVIEW_REQUIRED.json,engine-inputs.json} > "$P/source-sha256.txt"
+      - name: Offline guard tests and role diagnostic
         run: |
-          P="$RUNNER_TEMP/b4b-proof"
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact @microsoft/recognizers-text-suite@1.3.1 @nlpjs/core@4.26.1 @nlpjs/nlp@4.27.0 @nlpjs/lang-fr@4.26.1 @nlpjs/lang-ar@4.26.1
-          cp package-lock.json "$P/"
-          npm audit --json > "$P/npm-audit.json" || true
-          npm audit --audit-level=high
-          node -e 'const l=require("./package-lock.json"); for (const k of Object.keys(l.packages)) if(/(?:^|\/)node_modules\/(?:xlsx|@nlpjs\/xtables)$/.test(k)) throw Error("Unnecessary vulnerable Excel dependency: "+k)'
-          npm ci --ignore-scripts --no-audit --no-fund
-      - name: Pin and audit HassIL Python dependencies
-        run: |
-          P="$RUNNER_TEMP/b4b-proof"
-          python3 -m venv "$RUNNER_TEMP/b4b-venv"
-          PY="$RUNNER_TEMP/b4b-venv/bin/python"
-          "$PY" -m pip install --only-binary=:all: pip==26.3
-          "$PY" -m pip install --only-binary=:all: hassil==3.13.0 pip-audit==2.10.1
-          "$PY" -m pip check
-          "$PY" -m pip freeze --all > "$P/pip-freeze.txt"
-          "$RUNNER_TEMP/b4b-venv/bin/pip-audit" --format json --output "$P/pip-audit.json"
-      - name: Run three paths offline
-        run: |
-          P="$RUNNER_TEMP/b4b-proof"
+          P="$RUNNER_TEMP/b4c-proof"
           NODE="$(command -v node)"
+          cd labs/bridge-b4c
           sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- /bin/bash -c 'set -eu; test -z "$(ip -4 route show)"; test -z "$(ip -6 route show)"; echo NETWORK_NAMESPACE_NO_ROUTES' | tee "$P/network.txt"
           run_offline() {
-            timeout --signal=TERM --kill-after=10s 180s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$@"
+            timeout --signal=TERM --kill-after=5s 60s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$@"
           }
-          run_offline "$RUNNER_TEMP/b4b-venv/bin/python" hass.py "$P/hassil"
-          run_offline "$NODE" nlp.mjs "$P/nlpjs"
-          run_offline "$NODE" recognizers.mjs "$P/numbers"
-          run_offline "$NODE" --experimental-strip-types pipeline.mjs "$P"
+          run_offline "$NODE" test.mjs | tee "$P/tests.txt"
+          run_offline "$NODE" run.mjs "$P"
       - name: Score actual outputs
         if: always()
+        working-directory: labs/bridge-b4b
         run: |
-          P="$RUNNER_TEMP/b4b-proof"
-          if test -f inputs.json && test -f references_REVIEW_REQUIRED.json; then python3 score.py "$P"; else echo 'NO_INPUTS_NO_SCORE'; fi
+          P="$RUNNER_TEMP/b4c-proof"
+          if test -f inputs.json && test -f references_REVIEW_REQUIRED.json; then python3 ../bridge-b4c/score.py "$P"; else echo 'NO_INPUTS_NO_SCORE'; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: bridge-b4b-diagnostic
-          path: ${{ runner.temp }}/b4b-proof/
+          name: bridge-b4c-diagnostic
+          path: ${{ runner.temp }}/b4c-proof/
           retention-days: 7

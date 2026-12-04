@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import {performance} from 'node:perf_hooks';
+import assert from 'node:assert/strict';
+import {extract} from './roles.mjs';
+const d=JSON.parse(fs.readFileSync('../bridge-b4b/engine-inputs.json','utf8'));
+assert.equal(d.cases.length,300);
+const rows=d.cases.map(c=>{const t=performance.now(),r=extract(c.message,d.catalog),ms=performance.now()-t;return {id:c.id,...r,estimated_cpu_sum_ms:ms};});
+assert.equal(new Set(rows.map(x=>x.id)).size,300);
+fs.writeFileSync(process.argv[2]+'/rolelex-predictions.json',JSON.stringify(rows,null,2)+'\n');
+console.log('B4C_PREDICTIONS',rows.length);
