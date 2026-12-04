@@ -108,6 +108,20 @@ export function reviewBackupRestore(current:Backup,input:unknown):BackupReview{
  }catch(e){return{ok:false,reason:e instanceof Error?e.message:'Sauvegarde incompatible'}}
 }
 
+/** Review the same history merge that restore performs, without changing the local snapshot. */
+export function reviewUnifiedBackupRestore(current:ReviewedDocumentBackup,incoming:ReviewedDocumentBackup):BackupReview {
+ try{
+  if(!current||!incoming||current.versions==null||incoming.versions==null)throw Error('Registre explicite obligatoire');
+  const result=reviewBackupRestore(current.base,revisionBackupWire(incoming.base));
+  if(!result.ok)return result;
+  assertFinancialAdmission(incoming.base.documents);
+  const revisions=mergeInvoiceRevisionRegistries(current.base.revisions,incoming.base.revisions,current.base.documents,incoming.base.documents,incoming.base.documents);
+  const versions=mergeUnifiedVersionRegistries(current.versions,incoming.versions,current.base.documents,current.base.revisions,incoming.base.documents,incoming.base.revisions,incoming.base.documents,revisions);
+  const count=(v:UnifiedVersionRegistry)=>[...v.native,...v.continuations].reduce((n,c)=>n+c.entries.length,0);
+  return {...result,warnings:[...result.warnings,'Versions documentaires conservées après restauration : '+count(versions)+' (dont '+(count(versions)-count(current.versions))+' ajoutée(s)). Aucun document original remplacé par une proposition.']};
+ }catch(e){return {ok:false,reason:e instanceof Error?e.message:'Sauvegarde documentaire incompatible'}}
+}
+
 /** Financial admission is separate from structural parsing: preserve export/rescue of legacy anomalies.
  * Reject inconsistent data before initialization or restore; never rewrite historical invoices. */
 export function assertFinancialAdmission(documents:readonly CommercialDocument[]):void{
