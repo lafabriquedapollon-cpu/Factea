@@ -55,5 +55,23 @@ try{
  await btn('Retour aux versions').click();await p.getByText('V2 · Présentation modifiée',{exact:true}).click();await btn('Afficher et partager V2').click();assert(await p.getByLabel('Partager sans date',{exact:true}).isChecked());await versionShareEvidence('share-direct-V2-reopened',['FACTURE','Date :'],d2.number+'-V2.pdf');assert.deepEqual(await snapshot(),post);
  await btn('Retour aux versions').click();await btn('Nouvelle correction').click();await btn('Afficher V2 sans date').waitFor();assert.equal(await btn('Enregistrer V3 sans date').count(),0);assert.deepEqual(await snapshot(),post);
  }}
+ // Real application: draft entry on the same before/after viewports.
+ for(const type of ['Devis','Facture','Bon de livraison','Bon de commande','Facture proforma']){
+  await p.reload();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();await btn('＋ Créer un document').click();await p.getByRole('dialog',{name:'Nouveau document'}).getByRole('button',{name:type,exact:true}).click();
+  await p.getByLabel('Client',{exact:true}).fill('CLIENT SAISIE '+type);
+  await p.getByRole('textbox',{name:'Désignation 1',exact:true}).fill('PREMIER ARTICLE');
+  await p.getByRole('textbox',{name:'Prix HT',exact:true}).fill('10');
+  const old=process.env.CORRECTION_DATE_BEFORE==='1';
+  const prefix=(old?'BEFORE':'AFTER')+'-articles-'+type.replace(/ /g,'-');
+  await btn('+ Ajouter').click();
+  if(!old){assert.deepEqual(await p.locator('[data-article-number]').evaluateAll(es=>es.map(e=>Number(e.dataset.articleNumber))),[2,1]);assert(await p.getByRole('button',{name:'Déplier article 1',exact:true}).isVisible());assert(await p.getByRole('textbox',{name:'Désignation 2',exact:true}).isVisible());assert(await p.locator('[data-article-number="2"]').evaluate(el=>el===document.activeElement));}
+  await p.getByRole('textbox',{name:'Désignation 2',exact:true}).fill('DEUXIEME ARTICLE');
+  await p.locator('article').filter({has:p.getByRole('heading',{name:'Article 2',exact:true})}).getByRole('textbox',{name:'Prix HT',exact:true}).fill('20');
+  if(!old){await btn('+ Ajouter l’article 3').click();assert.deepEqual(await p.locator('[data-article-number]').evaluateAll(es=>es.map(e=>Number(e.dataset.articleNumber))),[3,2,1]);assert(await p.getByRole('button',{name:'Déplier article 2',exact:true}).isVisible());await p.getByRole('textbox',{name:'Désignation 3',exact:true}).fill('TROISIEME ARTICLE');await p.locator('[data-article-number="3"]').getByRole('textbox',{name:'Prix HT',exact:true}).fill('30');await p.getByRole('button',{name:'Déplier article 1',exact:true}).click();assert.equal(await p.getByRole('textbox',{name:'Désignation 1',exact:true}).innerText(),'PREMIER ARTICLE');await p.getByRole('button',{name:'Replier article 1',exact:true}).click();}
+  else{await btn('+ Ajouter').click();await p.getByRole('textbox',{name:'Désignation 3',exact:true}).fill('TROISIEME ARTICLE');await p.locator('article').filter({has:p.getByRole('heading',{name:'Article 3',exact:true})}).getByRole('textbox',{name:'Prix HT',exact:true}).fill('30');}
+  await shots(prefix);await btn('Enregistrer').click();await p.getByText('Brouillon enregistré',{exact:true}).waitFor();const persisted=(await snapshot()).data[0].find(x=>x.client==='CLIENT SAISIE '+type);assert.deepEqual(persisted.lines.map(l=>l.designation),['PREMIER ARTICLE','DEUXIEME ARTICLE','TROISIEME ARTICLE']);assert.deepEqual(persisted.lines.map(l=>l.unitPriceHT),[10,20,30]);
+  if(!old){await btn('Aperçu PDF').click();await p.locator('canvas[data-ready=true]').first().waitFor();const bytes=await p.evaluate(async()=>Array.from(new Uint8Array(await window.__qaPdf.blob.arrayBuffer())));const f=out+'/'+prefix+'.pdf';fs.writeFileSync(f,Buffer.from(bytes));const txt=execFileSync('pdftotext',['-layout',f,'-'],{encoding:'utf8'});assert(txt.indexOf('PREMIER ARTICLE')>=0&&txt.indexOf('PREMIER ARTICLE')<txt.indexOf('DEUXIEME ARTICLE')&&txt.indexOf('DEUXIEME ARTICLE')<txt.indexOf('TROISIEME ARTICLE'),'PDF order');}
+ }
+ console.log('ARTICLE_ENTRY_PASS',engine,process.env.CORRECTION_DATE_BEFORE==='1'?'BEFORE':'AFTER',5);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);fs.writeFileSync(out+'/revision-ui-'+(before?'before':'after')+'.json',JSON.stringify({engine,before,geometry,originalPreserved:true,errors,external,activation:false},null,2));console.log('REVISION_UI_PASS',engine,before,geometry.length);
 }finally{await ctx.close();await browser.close();server.close()}
