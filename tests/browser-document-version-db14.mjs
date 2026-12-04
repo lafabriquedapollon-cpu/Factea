@@ -36,6 +36,24 @@ try{
  await check('DB14 rescue is complete and read-only; missing database stays absent',async()=>{await lab.put('settings',1,Release.READY_KEY);const before=await rawSnapshot(lab),expected=await B.exportUnifiedBackup(lab),rescue=await X.readDocumentVersionLabRescue(name);ok(rescue.dbVersion===14);eq(stable(rescue.backup),stable(expected));eq(await rawSnapshot(lab),before);await reject(()=>X.readDocumentVersionLabRescue('factea-docu-lab-absent'),/Aucune base/);ok(!(await indexedDB.databases()).some(x=>x.name==='factea-docu-lab-absent'));await reject(()=>X.readDocumentVersionLabRescue('facture-pwa'),/isolée/)});
  await check('guarded commands reject version truncation and unregistered issuance',async()=>{const before=await rawSnapshot(lab),w=await lab.readVersions();await reject(()=>lab.costTransaction(['settings'],(tx,set)=>{tx.objectStore('settings').put({schema:1,native:[],continuations:[]},K.DOCUMENT_VERSION_KEY);set(undefined)}),/supprimé|tronqué/);eq(await rawSnapshot(lab),before);const source=w.documents.find(d=>d.type==='DEVIS'),forged={...structuredClone(source),id:crypto.randomUUID(),number:'D-2026-999999'};await reject(()=>lab.costTransaction(['documents'],(tx,set)=>{tx.objectStore('documents').add(forged);set(undefined)}),/Finalisation sans version/);eq(await rawSnapshot(lab),before)});
  await check('restore refuses implicit missing version registries',async()=>{const before=await rawSnapshot(lab),b=await B.exportUnifiedBackup(lab);await reject(()=>B.restoreUnifiedBackup(lab,{base:b.base},b),/registre explicite/);await reject(()=>B.restoreUnifiedBackup(lab,b,{base:b.base}),/registre explicite/);eq(await rawSnapshot(lab),before)});
+ await check('fresh V13 initialization commits histories and ready marker once, including concurrent admission',async()=>{
+  const source=await B.exportUnifiedBackup(lab),wire=K.documentVersionBackupWire(source.base,source.versions),name='factea-docu-lab-init',target=new L.DocumentVersionLabRepository(name);
+  ok(!await Release.documentVersionLabReady(target));await reject(()=>X.readDocumentVersionLabRescue(name),/non initialisée/);
+  const results=await Promise.allSettled([Release.initializeDocumentVersionLab(wire,target),Release.initializeDocumentVersionLab(wire,new L.DocumentVersionLabRepository(name))]);ok(results.filter(x=>x.status==='fulfilled').length===1);ok(results.filter(x=>x.status==='rejected').length===1);
+  ok(await Release.documentVersionLabReady(target));const after=await B.exportUnifiedBackup(target);eq(after.base.documents,source.base.documents);eq(after.versions,source.versions);eq(after.base.revisions,source.base.revisions);
+  const raw=await rawSnapshot(target);await reject(()=>Release.initializeDocumentVersionLab(wire,target),/non vide/);eq(await rawSnapshot(target),raw);
+  const rescue=await X.readDocumentVersionLabRescue(name);eq(stable(rescue.backup),stable(after));eq(await rawSnapshot(target),raw);
+ });
+ await check('old backup initialization creates no fabricated native version, counters explicit, old initializer fenced',async()=>{
+  const target=new L.DocumentVersionLabRepository('factea-docu-lab-init-old'),wire=B.revisionBackupWire(oldBackup);
+  const invalid=structuredClone(wire);delete (invalid.base??invalid).counters;
+  await reject(()=>Release.initializeDocumentVersionLab(invalid,target),/compteurs explicites/);ok(!await Release.documentVersionLabReady(target));
+  const raw=await rawSnapshot(target);await reject(()=>Release.initializeRelease(wire,target),/Schéma de reprise incompatible/);eq(await rawSnapshot(target),raw);
+  await Release.initializeDocumentVersionLab(wire,target);ok(await Release.documentVersionLabReady(target));const w=await target.readVersions();eq(w.documents,oldBackup.documents);eq(w.legacy,oldBackup.revisions);eq(w.versions,{schema:1,native:[],continuations:[]});
+ });
+ await check('occupied or corrupt unready target fails initialization without overwriting',async()=>{
+  const target=new L.DocumentVersionLabRepository('factea-docu-lab-init-occupied'),source=await B.exportUnifiedBackup(lab),wire=K.documentVersionBackupWire(source.base,source.versions);await target.put('settings',company,'company');const raw=await rawSnapshot(target);await reject(()=>Release.initializeDocumentVersionLab(wire,target),/non vide/);ok(!await Release.documentVersionLabReady(target));eq(await rawSnapshot(target),raw);
+ });
  return {checks,scope:'synthetic DB14 only; production DB13 unchanged; isolated V13 backup/restore/rescue'};
  });
  fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/db14-'+engine+'.json',JSON.stringify(report,null,2));console.log('DOCUMENT_VERSION_DB14',engine,JSON.stringify(report));assert(report.checks.every(x=>x.pass),JSON.stringify(report.checks.filter(x=>!x.pass)));
