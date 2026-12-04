@@ -1,4 +1,4 @@
-04a83c106caff459222b78b7d45a16d2044ba95f src/App.tsx
+ee8d95b7b177a07963df9208d7fcdeb61d941535 src/App.tsx
 e70d7077a95c2177888b139ecffc27ed64b27b34 src/components/InvoiceRevisionScreen.tsx
 b7de19b8602e1fa4affe470429b81a208f915f02 src/components/InvoiceVersionPdf.tsx
 39b839649a83bae201b9e434156d9c4b402dfb85 src/components/PdfPreview.tsx
@@ -22,5 +22,5 @@ c48c1d28068e6490063c688c3bb5d32eca6d5a3e src/domain/invoiceRevisionBackup.ts
 1609586a484d68bd2954223110cc3eaae77012e0 src/domain/invoiceRevisionRegistry.ts
 491ca9771d27e2fb14942b658770df4b9e75d4f8 src/domain/presentation.ts
 f4da6f5b24d2fbb4593ecbfbc4c0d84eabf91f4b src/pdf/render.ts
-af02886fe65c479050110564282362f8f1ca93f4 src/style.css
-8271428d056ba01e325c84b816b2e5a76441bb39 src/components/UnifiedDocumentEditor.tsx
+d18e2f469ed7ffa18dc12f3578c2a4b378a3c684 src/style.css
+4f138862bbd27ccbb340583968a38a5a6245b5b1 src/components/UnifiedDocumentEditor.tsx
