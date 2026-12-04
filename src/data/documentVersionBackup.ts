@@ -27,10 +27,9 @@ export function documentVersionBackupWire(base:Backup,raw:unknown){
 
 /** Fresh initialization requires explicitly supplied counters, including nested legacy V12 envelopes. */
 export function parseDocumentVersionInitializationBackup(raw:unknown):UnifiedDocumentBackup{
- const parsed=parseDocumentVersionBackup(raw);
- let base=raw as Record<string,unknown>;
- if(base.version===13)base=base.base as Record<string,unknown>;
- if(base.version===12&&Object.hasOwn(base,'base'))base=base.base as Record<string,unknown>;
- if(!Array.isArray(base.counters))throw Error('Copie sans compteurs explicites : reprise documentaire refusée.');
- return parsed;
+ let base=raw as Record<string,unknown>|null;
+ if(base?.version===13)base=base.base as Record<string,unknown>|null;
+ if(base?.version===12&&Object.hasOwn(base,'base'))base=base.base as Record<string,unknown>|null;
+ if(!Array.isArray(base?.counters))throw Error('Copie sans compteurs explicites : reprise documentaire refusée.');
+ return parseDocumentVersionBackup(raw);
 }
