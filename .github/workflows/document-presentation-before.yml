@@ -49,6 +49,23 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           git worktree remove "$RUNNER_TEMP/coordination-tree"
           echo COORDINATION_INVENTORY_PASS
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Test resolved backup codec in detached PF worktree
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          W="$RUNNER_TEMP/pf-backup-composed"
+          git worktree add --detach "$W" bcba1cc71cc0a6c3089cf2f9254fcea5c2e4f829
+          cp "$ROOT"/src/domain/invoiceRevision{,Registry,Backup}.ts "$W/src/domain/"
+          cp "$ROOT/src/data/invoiceRevisionRepository.ts" "$W/src/data/"
+          cp "$ROOT/labs/coordination/backup-composed.ts" "$W/src/data/backup.ts"
+          cp "$ROOT/labs/coordination/backup-composed.test.mjs" "$W/tests/backup-composed.test.mjs"
+          cp "$ROOT/tests/invoice-revision-backup.test.mjs" "$W/tests/"
+          cd "$W"
+          npm ci --ignore-scripts --no-audit --no-fund
+          REQUIRE_PF_V11=1 node --experimental-strip-types --test tests/backup-composed.test.mjs tests/invoice-revision-backup.test.mjs tests/proforma-backup-v11.test.mjs | tee "$RUNNER_TEMP/pf-revision-coordination/backup-composed.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
