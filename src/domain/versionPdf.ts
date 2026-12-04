@@ -6,7 +6,7 @@ import {validateIssuerSnapshot} from './issuer.ts';
 export type ViewableVersion=DocumentVersion|LegacyDocumentVersion;
 export function versionPdfPlan(entry:ViewableVersion,current:CommercialDocument,company:Company){
  if(entry.document.id!==current.id||entry.document.type!==current.type||entry.document.number!==current.number||current.status==='DRAFT')throw Error('Version incompatible');
- const legacy='provenance' in entry,identity=legacy?entry.presentation.issuer:entry.presentation.issuer;
+ const legacy='provenance' in entry,identity=entry.presentation.issuer;
  const doc=structuredClone(entry.document);
  if(identity)doc.issuerSnapshot=validateIssuerSnapshot(identity);else delete doc.issuerSnapshot;
  const options=legacy?{...defaultPresentation(),hideDate:entry.presentation.hideDate,clientBankName:entry.presentation.clientBankName??''}:structuredClone(entry.presentation.options);
