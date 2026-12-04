@@ -36,7 +36,20 @@ try{
  for(const type of ['FACTURE','DEVIS','BL','BC','PROFORMA','CANCELLED']){
   await btn('Documents').click();await p.getByRole('heading',{name:'Historique',exact:true}).waitFor();await btn('Tous').click();
   const d=await p.evaluate(type=>window.labDocs[type],type);
-  await p.getByLabel('Rechercher un document').fill(d.number);await p.locator('.history-row').filter({hasText:d.number}).click();await p.getByText('Document verrouillé · les données originales ne sont plus modifiables.',{exact:true}).waitFor();
+  await p.getByLabel('Rechercher un document').fill(d.number);const row=p.locator('.history-row').filter({has:p.getByText(new RegExp(' · CLIENT LAB '+type+'await p.getByText('Document verrouillé · les données originales ne sont plus modifiables.',{exact:true}).waitFor();
+  for(const old of ['Corriger la facture','Modifier la présentation','Historique des versions'])assert.equal(await btn(old).count(),0);
+  assert(await btn('PDF / Partager').isDisabled());
+  await shots('AFTER-'+type+'-actions');
+  if(type==='CANCELLED'){assert.equal(await btn('Modifier').count(),0);await btn('Versions').click();await p.getByRole('heading',{name:'Versions du document',exact:true}).waitFor();assert(await btn('Modifier depuis V1').isDisabled());}
+  else{
+   await btn('Modifier').click();await p.getByRole('heading',{name:'Modifier le document',exact:true}).waitFor();await p.getByLabel('Masquer la date sur le PDF').check();await p.getByLabel('Motif',{exact:true}).fill('Saisie lab');await btn('Enregistrer V2').click();await p.getByRole('heading',{name:'Versions du document',exact:true}).waitFor();const state=await p.evaluate(type=>window.inspectApp(type),type);assert(state.same);assert.equal(state.entries.length,2);assert(state.entries[1].presentation.options.hideDate);await shots('AFTER-'+type+'-versions');
+   await p.locator('.unified-document-editor').getByRole('button',{name:'Retour',exact:true}).click();await btn('Versions').click();await p.getByRole('heading',{name:'Versions du document',exact:true}).waitFor();await p.getByText('V2 · Présentation',{exact:true}).waitFor();
+  }
+  await p.locator('.unified-document-editor').getByRole('button',{name:'Retour',exact:true}).click();await btn('Retour').click();await p.getByRole('heading',{name:'Historique',exact:true}).waitFor();await btn('Accueil').click();await p.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();
+ }
+ const names=await p.evaluate(async()=> (await indexedDB.databases()).map(d=>d.name));assert.deepEqual(names,['factea-docu-lab-app']);assert.deepEqual(errors,[]);fs.writeFileSync(out+'/app-lab.json',JSON.stringify({types:6,geometry,names},null,2));console.log('UNIFIED_APP_PASS',engine,6,geometry.length);
+}finally{fs.rmSync(entry,{force:true});await browser?.close();server.kill()}
+))}).filter({has:p.getByText(new RegExp('^'+d.number+' · '))});assert.equal(await row.count(),1,'exact document row: '+type+' '+d.number);await row.click();await p.getByText('Document verrouillé · les données originales ne sont plus modifiables.',{exact:true}).waitFor();
   for(const old of ['Corriger la facture','Modifier la présentation','Historique des versions'])assert.equal(await btn(old).count(),0);
   assert(await btn('PDF / Partager').isDisabled());
   await shots('AFTER-'+type+'-actions');
