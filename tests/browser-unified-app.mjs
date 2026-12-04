@@ -80,7 +80,7 @@ try{
  for(const type of ['FACTURE','DEVIS','BL','BC','PROFORMA','CANCELLED']){const result=await p.evaluate(type=>window.inspectApp(type),type);assert(result.same);assert.equal(result.entries.length,type==='CANCELLED'?1:2)}
  console.log('UNIFIED_BACKUP_UI_PASS',engine,11);
  // U2b2b: fresh V13 admission through actual release gate and read-only rescue.
- await p.evaluate(()=>window.openRecoveryLab('json'));await p.getByLabel('Choisir une sauvegarde JSON').waitFor();await shots('AFTER-V13-gate');
+ await p.evaluate(()=>window.openRecoveryLab('json'));await p.getByLabel('Choisir une sauvegarde JSON').waitFor({state:'attached'});await shots('AFTER-V13-gate');
  const missing=structuredClone(wire);const leaf=missing.base.version===12&&missing.base.base?missing.base.base:missing.base;delete leaf.counters;
  await p.getByLabel('Choisir une sauvegarde JSON').setInputFiles({name:'missing-counters.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(missing))});await p.getByRole('alert').filter({hasText:'compteurs explicites'}).waitFor();assert.equal(await p.evaluate(()=>window.recoveryReady()),false);
  await p.getByLabel('Choisir une sauvegarde JSON').setInputFiles(out+'/v13-synthetic.json');await p.getByText('Versions documentaires : 11.',{exact:false}).waitFor();assert(await btn('Récupérer et ouvrir FACTEA').isDisabled());await shots('AFTER-V13-gate-review');await p.getByRole('checkbox').check();await btn('Récupérer et ouvrir FACTEA').click();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();assert(await p.evaluate(w=>window.recoveredMatches(w),wire));
