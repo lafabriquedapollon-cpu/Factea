@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newDocument,defaultCompany} from '../src/domain/documents.ts';
+import {captureIssuer} from '../src/domain/issuer.ts';
+import {defaultPresentation} from '../src/domain/presentation.ts';
+import {recordSnapshot} from '../src/data/reviewedRecord.ts';
+import {appendInvoicePresentation,readInvoiceRevisionRegistry,revisionRegistryHead} from '../src/domain/invoiceRevisionRegistry.ts';
+import {readUnifiedVersionRegistry,registerIssuedVersion,appendUnifiedVersion,assertLegacyWriterAllowed,mergeUnifiedVersionRegistries,unifiedVersionHead} from '../src/domain/documentVersionRegistry.ts';
+import {parseBackup,revisionBackupWire,attachInvoiceRevisions} from '../src/data/backup.ts';
+import {parseDocumentVersionBackup,documentVersionBackupWire} from '../src/data/documentVersionBackup.ts';
+const start=new Date('2026-12-01T12:00:00Z'),now=new Date('2026-12-02T12:00:00Z'),company={...defaultCompany(2026),name:'DEMO',address:'Rabat'},issuer=captureIssuer(company);
+const doc=(type,id)=>({...newDocument(type,20,'',start),id,number:type+'-2026-00'+id,date:'2026-12-01',status:'FINALIZED',client:'DEMO',object:'Objet',issuerSnapshot:structuredClone(issuer),finalizedAt:start.toISOString(),lines:[{id:'l-'+id,designation:'Article',unit:'Pièce',quantity:2,unitPriceHT:100,vatRate:20,discountPercent:0}]});
+const p=(hideDate=false)=>({theme:'premium',options:{...defaultPresentation(),hideDate},issuer:structuredClone(issuer)});
+const req=(parent=1,reason='Présentation')=>({parent,patch:{},presentation:p(true),reason});
+const a=doc('FACTURE','1'),b=doc('DEVIS','2'),docs=[a,b],emptyLegacy=readInvoiceRevisionRegistry(undefined,docs);
+const legacy=appendInvoicePresentation(emptyLegacy,docs,a.id,revisionRegistryHead(emptyLegacy),recordSnapshot(a),{hideDate:true,clientBankName:'BANQUE',reason:'Ancienne présentation',confirmed:true},now);
+const empty=readUnifiedVersionRegistry(undefined,docs,legacy);
+const init=()=>registerIssuedVersion(empty,docs,legacy,b.id,unifiedVersionHead(empty),p());
+const append=(r,d,request=req())=>appendUnifiedVersion(r,docs,legacy,d.id,unifiedVersionHead(r),recordSnapshot(d),recordSnapshot(legacy.histories.find(h=>h.documentId===d.id)),request,now);
+test('one authority across native and continued documents; stale and competing writers rejected',()=>{
+ const r=init(),v=append(r,a,req(2)),next=append(v,b);
+ assert.equal(next.native[0].entries[1].version,2);assert.equal(next.continuations[0].entries[0].version,3);
+ assert.throws(()=>assertLegacyWriterAllowed(next,a.id));assert.throws(()=>assertLegacyWriterAllowed(next,b.id));
+ assert.throws(()=>registerIssuedVersion(empty,docs,legacy,a.id,unifiedVersionHead(empty),p()),/antérieur/);
+ assert.throws(()=>appendUnifiedVersion(v,docs,legacy,b.id,unifiedVersionHead(r),recordSnapshot(b),recordSnapshot(undefined),req(),now),/modifié/);
+ assert.throws(()=>readUnifiedVersionRegistry({...next,continuations:[...next.continuations,next.continuations[0]]},docs,legacy),/concurrents/);
+ assert.equal(r.native[0].entries.length,1);
+});
+test('V13 roundtrip keeps exact V12 legacy prefix and rejects old decoder',()=>{
+ const base=attachInvoiceRevisions(parseBackup({version:3,company,documents:docs,clients:[],catalog:[],counters:[],exportedAt:now.toISOString()}),legacy);
+ const r=append(init(),a,req(2)),wire=documentVersionBackupWire(base,r),restored=parseDocumentVersionBackup(JSON.parse(JSON.stringify(wire)));
+ assert.equal(wire.version,13);assert.deepEqual(restored.base.revisions,legacy);assert.deepEqual(restored.versions,r);assert.deepEqual(revisionBackupWire(restored.base),wire.base);
+ assert.throws(()=>parseBackup(wire));assert.throws(()=>parseDocumentVersionBackup({...wire,extra:true}));assert.throws(()=>parseDocumentVersionBackup({...wire,versions:null}));assert.throws(()=>parseDocumentVersionBackup({...wire.base,versions:r}));assert.throws(()=>parseDocumentVersionBackup({...wire,base:wire}));
+ assert.deepEqual(parseDocumentVersionBackup(wire.base).versions,empty);
+});
+test('unified merge preserves both authorities and refuses forks or changed legacy prefix',()=>{
+ const r=init(),v=append(r,a,req(2)),next=append(v,b);
+ const merged=mergeUnifiedVersionRegistries(v,next,docs,legacy,docs,legacy,docs,legacy);assert.deepEqual(merged,next);
+ assert.deepEqual(mergeUnifiedVersionRegistries(next,undefined,docs,legacy,docs,legacy,docs,legacy),next);
+ const fork=append(r,a,req(2,'Autre'));assert.throws(()=>mergeUnifiedVersionRegistries(v,fork,docs,legacy,docs,legacy,docs,legacy),/divergentes/);
+ assert.throws(()=>mergeUnifiedVersionRegistries(v,undefined,docs,legacy,docs,legacy,docs,undefined),/Préfixe/);
+});
