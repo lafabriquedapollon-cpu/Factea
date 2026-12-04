@@ -8,7 +8,7 @@ jobs:
   coordination-audit:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -88,6 +88,33 @@ jobs:
           status=0
           node tests/browser-repository-composed.mjs chromium || status=1
           node tests/browser-repository-composed.mjs webkit || status=1
+          exit "$status"
+      - name: Unified UI BEFORE pinned original PF
+        run: |
+          set -euo pipefail
+          W="$RUNNER_TEMP/ui-pf-before"
+          git worktree add --detach "$W" bcba1cc71cc0a6c3089cf2f9254fcea5c2e4f829
+          ln -s "$RUNNER_TEMP/pf-backup-composed/node_modules" "$W/node_modules"
+          cp labs/coordination/browser-unified-ui.mjs "$W/tests/"
+          cd "$W"
+          npm run build:release
+          export PW_PATH="$RUNNER_TEMP/coordination-playwright/node_modules/playwright"
+          for engine in chromium webkit; do REVISION_BEFORE=1 PROOF="$RUNNER_TEMP/pf-revision-coordination/ui-before-$engine" node --experimental-strip-types tests/browser-unified-ui.mjs "$engine"; done
+      - name: Compose UI and build release candidate
+        run: |
+          W="$RUNNER_TEMP/pf-backup-composed"
+          node labs/coordination/install-composed-ui.mjs "$W"
+          cp labs/coordination/browser-unified-ui.mjs "$W/tests/"
+          cd "$W"
+          npm run build:release
+      - name: Unified history UI AFTER
+        run: |
+          set -euo pipefail
+          W="$RUNNER_TEMP/pf-backup-composed"
+          cd "$W"
+          export PW_PATH="$RUNNER_TEMP/coordination-playwright/node_modules/playwright"
+          status=0
+          for engine in chromium webkit; do PROOF="$RUNNER_TEMP/pf-revision-coordination/ui-after-$engine" node --experimental-strip-types tests/browser-unified-ui.mjs "$engine" || status=1; done
           exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
