@@ -5,6 +5,56 @@ on:
 permissions:
   contents: read
 jobs:
+  coordination-audit:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact three-way merge inventory (local only)
+        env:
+          REVISION: c94ab2e99ed9230acc8fd49dce17475df3dc7a20
+          PROFORMA: bcba1cc71cc0a6c3089cf2f9254fcea5c2e4f829
+          COMMON: cdc6c1541a6034c6d413e62aa82af35e7b5563c5
+        run: |
+          set -euo pipefail
+          node -e 'if(require("./vercel.json").git.deploymentEnabled["qa/urgent-document-presentation"]!==false)throw Error("unsafe QA")'
+          test "$(git merge-base "$REVISION" "$PROFORMA")" = "$COMMON"
+          git diff --exit-code "$REVISION" HEAD -- src package.json package-lock.json scripts public vercel.json
+          P="$RUNNER_TEMP/pf-revision-coordination"
+          mkdir -p "$P"
+          git worktree add --detach "$RUNNER_TEMP/coordination-tree" "$REVISION"
+          cd "$RUNNER_TEMP/coordination-tree"
+          set +e
+          GIT_MERGE_AUTOEDIT=no git -c core.hooksPath=/dev/null -c rerere.enabled=false -c user.name=QA -c user.email=qa@example.invalid merge --no-commit --no-ff "$PROFORMA" > "$P/merge.log" 2>&1
+          code=$?
+          set -e
+          test "$code" = 0 || test "$code" = 1
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          test "$(git rev-parse MERGE_HEAD)" = "$PROFORMA"
+          git ls-files -u > "$P/unmerged-index.tsv"
+          git diff --name-only --diff-filter=U > "$P/conflict-paths.txt"
+          git diff --cached --name-status > "$P/staged-paths.tsv"
+          git diff --cc --no-ext-diff > "$P/conflict-hunks.diff"
+          if [ "$code" = 1 ]; then test -s "$P/conflict-paths.txt"; else test ! -s "$P/conflict-paths.txt"; fi
+          printf 'revision=%s\nproforma=%s\ncommon=%s\nmerge_exit=%s\n' "$REVISION" "$PROFORMA" "$COMMON" "$code" > "$P/inputs.txt"
+          printf 'COORDINATION_CONFLICT_COUNT=%s\n' "$(wc -l < "$P/conflict-paths.txt")"
+          cat "$P/conflict-paths.txt"
+          git merge --abort
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          test -z "$(git status --porcelain)"
+          cd "$GITHUB_WORKSPACE"
+          git worktree remove "$RUNNER_TEMP/coordination-tree"
+          echo COORDINATION_INVENTORY_PASS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: coordination-conflicts-${{ github.sha }}
+          path: ${{ runner.temp }}/pf-revision-coordination/
+          retention-days: 30
   before:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
