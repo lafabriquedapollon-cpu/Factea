@@ -1,0 +1,68 @@
+name: U3c archive foundation certification (no deploy)
+on:
+  push:
+    branches: [qa/u3c-archive]
+permissions:
+  contents: read
+jobs:
+  certify:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Verify guard and exact qualified source hashes
+        run: |
+          set -euo pipefail
+          node -e 'if(require("./vercel.json").git.deploymentEnabled["qa/u3c-archive"]!==false)throw Error("unsafe QA")'
+          while read -r sha file; do test "$(git hash-object "$file")" = "$sha"; done < docs/unified-source-manifest.txt
+      - name: Validate browser test syntax before expensive checks
+        run: |
+          set -euo pipefail
+          for test in tests/browser-*.mjs; do node --check "$test"; done
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:release
+      - name: Browser setup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/unified-pw" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/unified-pw/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+          command -v pdftotext || sudo apt-get install -y poppler-utils
+          echo "PW_PATH=$RUNNER_TEMP/unified-pw/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: DB15 archive service and encrypted V14
+        run: PROOF="$RUNNER_TEMP/unified-proof/archive" node tests/browser-archive-lab.mjs "${{ matrix.engine }}"
+      - name: Full application isolated DB14 navigation
+        run: PROOF="$RUNNER_TEMP/unified-proof/app-lab" node tests/browser-unified-app.mjs "${{ matrix.engine }}"
+      - name: Direct source migration, recovery and mixed version transactions
+        run: PROOF="$RUNNER_TEMP/unified-proof/repository" node tests/browser-repository-composed.mjs "${{ matrix.engine }}"
+      - name: Isolated DB14 atomic document-version transactions
+        run: PROOF="$RUNNER_TEMP/unified-proof/db14" node tests/browser-document-version-db14.mjs "${{ matrix.engine }}"
+      - name: BEFORE exact deployed source
+        run: |
+          W="$RUNNER_TEMP/share-before"
+          git worktree add --detach "$W" 24cac8939ff5f10e3acefed5c9ce8acc596d6ff0
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$W/node_modules"
+          cp tests/browser-unified-ui.mjs "$W/tests/"
+          cd "$W"
+          npm run build:release
+          CORRECTION_DATE_BEFORE=1 PROOF="$RUNNER_TEMP/unified-proof/before" node --experimental-strip-types tests/browser-unified-ui.mjs "${{ matrix.engine }}"
+      - name: Direct source UI and PDF qualification
+        run: PROOF="$RUNNER_TEMP/unified-proof/ui" node --experimental-strip-types tests/browser-unified-ui.mjs "${{ matrix.engine }}"
+      - name: Unified editor isolated five-type qualification
+        run: PROOF="$RUNNER_TEMP/unified-proof/editor" node tests/browser-unified-editor.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: unified-direct-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/unified-proof/
+          retention-days: 30

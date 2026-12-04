@@ -134,7 +134,8 @@
       "qa/unified-invoice-release": false,
       "qa/u3a-archive-lab": false,
       "qa/u3a-integrated-lab": false,
-      "qa/u3b-viewer": false
+      "qa/u3b-viewer": false,
+      "qa/u3c-archive": false
     }
   },
   "buildCommand": "npm run build:release",

@@ -1,0 +1,73 @@
+import {STORE_KEYS} from './repository.ts';
+import {RELEASE,READY_KEY} from './release.ts';
+import {DOCUMENT_VERSION_KEY,documentVersionBackupWire,parseDocumentVersionBackup} from './documentVersionBackup.ts';
+import {INVOICE_REVISIONS_KEY} from './invoiceRevisionRepository.ts';
+import {CONTRACTS_KEY} from './contractRegistry.ts';
+import {COSTS_KEY} from './costRegistry.ts';
+import {PROJECTS_KEY} from './projectRegistry.ts';
+import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
+import {BUSINESS_KEY} from './businessState.ts';
+import {LEDGER_KEY} from './expenseLedger.ts';
+import {parseBackup,databaseBackup,attachInvoiceRevisions} from './backup.ts';
+import type {Backup} from './backup.ts';
+import {recordSnapshot} from './reviewedRecord.ts';
+import {archiveId,archiveEntries,archiveMeta,archiveBackupWire,createPdfArchive,parseArchiveBackup} from './archiveBackup.ts';
+import type {PdfArchive} from './archiveBackup.ts';
+import {versionPdfPlan} from '../domain/versionPdf.ts';
+const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
+type Raw=Record<string,[IDBValidKey,unknown][]>;
+const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message)};
+const guard=(name:string)=>assert(!RELEASE&&name.startsWith('factea-docu-lab-u3c-'),'Base archive isolée requise');
+const same=(a:unknown,b:unknown)=>recordSnapshot(a)===recordSnapshot(b);
+const existing=async(name:string,version:number)=>{guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');const entry=(await indexedDB.databases()).find(d=>d.name===name);assert(entry?.version===version,'Base ou schéma archive incompatible')};
+const validateSchema=(tx:IDBTransaction,version:number)=>{const keys:Record<string,string|null>={...STORE_KEYS,...(version===15?{[STORE]:null}:{})};assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma archive invalide')};
+const collect=(tx:IDBTransaction,finish:(raw:Raw)=>void,fail:(e:unknown)=>void)=>{
+ const names=Array.from(tx.objectStoreNames),raw:Raw={};let pending=names.length;
+ for(const name of names){const s=tx.objectStore(name),a=s.getAllKeys(),b=s.getAll();let keys:IDBValidKey[]|undefined,values:unknown[]|undefined;const receive=()=>{if(!keys||!values)return;try{assert(keys.length===values.length,'Lecture incohérente');raw[name]=keys.map((k,i)=>[k,values![i]]);if(--pending===0)finish(raw)}catch(e){fail(e)}};a.onsuccess=()=>{keys=a.result;receive()};b.onsuccess=()=>{values=b.result;receive()}}
+};
+const open=async(name:string,version:number)=>{await existing(name,version);return new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open(name);let stopped=false;r.onblocked=()=>{stopped=true;reject(Error('Base bloquée'))};r.onupgradeneeded=()=>r.transaction?.abort();r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result;if(stopped||db.version!==version){db.close();reject(Error('Schéma modifié'));return}db.onversionchange=()=>db.close();resolve(db)}})};
+async function transact<T>(name:string,version:number,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(v:T)=>void,fail:(e:unknown)=>void)=>void){
+ const db=await open(name,version);
+ try{return await new Promise<T>((resolve,reject)=>{const tx=db.transaction(Array.from(db.objectStoreNames),mode);let value:T,cause:unknown;const fail=(e:unknown)=>{cause=e;try{tx.abort()}catch{}};tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(cause??tx.error??Error('Transaction archive annulée'));try{validateSchema(tx,version);collect(tx,raw=>fn(tx,raw,v=>value=v,fail),fail)}catch(e){fail(e)}})}finally{db.close()}
+}
+const readRaw=(name:string,version:number)=>transact<Raw>(name,version,'readonly',(_tx,raw,set)=>set(raw));
+const baseOf=(raw:Raw)=>{
+ const settings=Object.fromEntries(raw.settings),values=(n:string)=>raw[n].map(([,v])=>v);
+ const known=new Set([READY_KEY,'company',DOCUMENT_VERSION_KEY,INVOICE_REVISIONS_KEY,INDEX,LEDGER_KEY,BUSINESS_KEY,MODULE_SETTINGS_KEY,PROJECTS_KEY,COSTS_KEY,CONTRACTS_KEY]);
+ assert(settings[READY_KEY]===1&&settings.company&&settings[DOCUMENT_VERSION_KEY]&&raw.settings.every(([k])=>typeof k==='string'&&known.has(k)),'Base non initialisée ou réglage inconnu');
+ const fields={ledger:settings[LEDGER_KEY],business:settings[BUSINESS_KEY],modules:settings[MODULE_SETTINGS_KEY],projects:settings[PROJECTS_KEY],costs:settings[COSTS_KEY],contracts:settings[CONTRACTS_KEY]};
+ const version=fields.contracts!==undefined?10:(fields.business as {valuation?:unknown}|undefined)?.valuation!==undefined?9:fields.costs!==undefined?8:fields.projects!==undefined?7:fields.modules!==undefined?6:fields.business!==undefined?5:fields.ledger!==undefined?4:3;
+ const b=attachInvoiceRevisions(parseBackup(databaseBackup({version,...Object.fromEntries(Object.entries(fields).filter(([,v])=>v!==undefined)),documents:values('documents'),clients:values('clients'),catalog:values('catalog'),counters:values('counters'),company:settings.company,exportedAt:'2026-12-04T00:00:00.000Z'} as Backup,14)),settings[INVOICE_REVISIONS_KEY]);
+ return parseDocumentVersionBackup(documentVersionBackupWire(b,settings[DOCUMENT_VERSION_KEY]))
+};
+const rowsOf=(raw:Raw)=>raw[STORE].map(([key,value])=>{const row=value as PdfArchive;assert(row&&key===row.id,'Clé archive incohérente');return row});
+const readWire=async(raw:Raw)=>{const wire=await archiveBackupWire(baseOf(raw),rowsOf(raw));assert(same(Object.fromEntries(raw.settings)[INDEX],wire.index),'Index archive incohérent');return wire};
+function rawSame(a:Raw,b:Raw){
+ const {[STORE]:ar,...aa}=a,{[STORE]:br,...bb}=b;
+ if(!same(aa,bb)||!!ar!==!!br)return false;if(!ar||!br)return true;
+ if(ar.length!==br.length)return false;
+ return ar.every(([k,v],i)=>{const x=v as PdfArchive,y=br[i][1] as PdfArchive;return k===br[i][0]&&same(archiveMeta(x),archiveMeta(y))&&x.bytes.length===y.bytes.length&&x.bytes.every((byte,j)=>byte===y.bytes[j])})
+}
+/** Candidate only. Explicit upgrade of an initialized synthetic DB14. No application activation. */
+export async function migrateArchiveLab(name:string){
+ const baseline=await readRaw(name,14);await archiveBackupWire(baseOf(baseline),[]);
+ assert(!Object.fromEntries(baseline.settings)[INDEX],'Index prématuré');
+ await new Promise<void>((resolve,reject)=>{const r=indexedDB.open(name,15);let stopped=false,cause:unknown;r.onblocked=()=>{stopped=true;reject(Error('Migration archive bloquée'))};r.onerror=()=>reject(cause??r.error);r.onupgradeneeded=e=>{const tx=r.transaction!;const fail=(error:unknown)=>{cause=error;tx.abort()};try{assert(!stopped&&e.oldVersion===14,'Migration archive incompatible');collect(tx,raw=>{assert(rawSame(raw,baseline),'Base modifiée depuis la revue');r.result.createObjectStore(STORE);tx.objectStore('settings').add([],INDEX)},fail)}catch(e){fail(e)}};r.onsuccess=()=>{r.result.close();resolve()}})
+}
+/** Read-only coherent full backup; never creates a missing database. */
+export async function exportArchiveLab(name:string){return readWire(await readRaw(name,15))}
+/** Store the exact renderer output only for a reviewed full snapshot; legacy is never archived retroactively.
+ * No archive UI or DB15 business writer is enabled in this lot. */
+export async function archiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){
+ const raw=await readRaw(name,15),wire=await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
+ const key=archiveId(id,version),entry=archiveEntries(base).find(x=>x.id===key)?.entry,current=base.base.documents.find(d=>d.id===id);
+ if(!entry||!current)throw Error('Snapshot complet absent');
+ assert(recordSnapshot(entry)===reviewedEntry&&recordSnapshot(current)===reviewedSource,'Version ou document modifié');
+ const old=validated.archives.find(r=>r.id===key);if(old)return old;
+ assert(current.status!=='CANCELLED','Document annulé : aucune nouvelle archive');
+ const plan=versionPdfPlan(entry,current,base.base.company),{renderPdf}=await import('../pdf/render.ts');
+ const bytes=new Uint8Array(renderPdf(plan.doc,plan.issuer,plan.theme,plan.options,undefined,plan.unified).pdf.output('arraybuffer'));
+ const row=await createPdfArchive(entry,bytes),next=await archiveBackupWire(base,[...validated.archives,row]);
+ await transact<void>(name,15,'readwrite',(tx,actual,set,fail)=>{try{assert(rawSame(actual,raw),'Base modifiée depuis la revue');tx.objectStore(STORE).add(row,key);tx.objectStore('settings').put(next.index,INDEX);set(undefined)}catch(e){fail(e)}});
+ return row
+}

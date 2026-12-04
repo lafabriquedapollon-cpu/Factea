@@ -7,7 +7,7 @@ b7de19b8602e1fa4affe470429b81a208f915f02 src/components/InvoiceVersionPdf.tsx
 f80a90219bf2776de4bc3d6efc138fa92a0bd3e5 src/data/backupFile.ts
 21614438089accd79224de30f61e44db48127d03 src/data/documentVersionBackup.ts
 d4392d15e9d1e3bbd54fba92276de18d00953a7d src/data/documentVersionRepository.ts
-332cb6222f98e3d29747986d63e70dc277e14f83 src/data/encryptedBackup.ts
+271b669917e053df47e07793c0564412f03bd9ef src/data/encryptedBackup.ts
 108e958b8d924c648f5521cdf5ef0aba22267e7f src/data/invoiceRevisionRepository.ts
 b94b0eff062550721cce081b4f68b7b9675b7d5a src/data/legacy.ts
 966f5f8b061f3d232905f8cde6830221a70fb40b src/data/release.ts
@@ -34,3 +34,6 @@ c5013ece16b18f3647dcb6f81f50e89961e26a07 src/components/RescueScreen.tsx
 8d7ed317551a58b6f9b41ab9daa1722c08ce03d4 tests/browser-document-version-db14.mjs
 59ec54966a49752bc79be1a6198cde1f68c4eeea src/domain/versionPdf.ts
 e277ee152693f2bd8fd0d6854c7388c13aa4a6eb src/components/UnifiedVersionPdf.tsx
+948822ffa67f4d013902c7f283c0c1684b999a5a src/data/archiveBackup.ts
+923a776c2d2abadb7adb6400777171fd5edc4bbb src/data/archiveRepository.ts
+f6ff29808b5280f99b1d61e99c34836d9230eacc tests/browser-archive-lab.mjs
