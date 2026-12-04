@@ -8,7 +8,7 @@ import {nativePdfShare} from '../domain/share.ts';
 import {PdfCanvas} from './PdfCanvas.tsx';
 type Version={kind:'ORIGINAL';version:1}|{kind:'PRESENTATION';version:number;presentation:PresentationRequest}|{kind:'RECTIFICATION';version:number;proposal:InvoiceRevisionProposal};
 export function InvoiceVersionPdf({source,company,version,onClose}:{source:CommercialDocument;company:Company;version:Version;onClose:()=>void}){
- const [undated,setUndated]=useState(false),[result,setResult]=useState<{key:string;url:string;file:File}|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+ const [undated,setUndated]=useState(()=>version.kind==='PRESENTATION'&&version.presentation.hideDate),[result,setResult]=useState<{key:string;url:string;file:File}|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const correction=version.kind==='RECTIFICATION',mayUndate=version.kind==='PRESENTATION'&&version.presentation.hideDate;
  const key=JSON.stringify([source.id,version.version,undated]);
  const label=source.number+' · V'+version.version;
@@ -26,7 +26,7 @@ export function InvoiceVersionPdf({source,company,version,onClose}:{source:Comme
  },[source,company,version,key,undated,correction]);
  const ready=result?.key===key?result:null;
  return <section className="pdf-preview" aria-label="PDF de la version"><div className="pdf-heading"><h2>Version {version.version} · {source.number}</h2><button disabled={busy} onClick={onClose}>Retour aux versions</button></div>
- <p className="pdf-notice">{correction?'Proposition à transmettre pour validation, pas une facture rectificative émise.':mayUndate?'Partage daté par défaut. Vous pouvez choisir la présentation sans date.':'PDF régénéré à partir de cette version enregistrée.'}</p>
+ <p className="pdf-notice">{correction?'Proposition à transmettre pour validation, pas une facture rectificative émise.':mayUndate?'Cette version a été enregistrée sans date. Décochez l’option pour réafficher la date réelle.':'PDF régénéré à partir de cette version enregistrée.'}</p>
  {!source.issuerSnapshot&&<p role="alert">Identité historique absente : les réglages actuels sont utilisés. Vérifiez avant envoi.</p>}
  {mayUndate&&<label className="check"><input type="checkbox" checked={undated} disabled={busy} onChange={e=>setUndated(e.target.checked)}/>Partager sans date</label>}
  {undated&&<p className="pdf-notice" role="status">Document sans date : cette présentation ne constitue pas une facture officielle complète. La date originale reste enregistrée. Cet avertissement est affiché uniquement dans FACTEA.</p>}
