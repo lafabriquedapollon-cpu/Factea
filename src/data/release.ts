@@ -1,5 +1,5 @@
 import {DocumentVersionLabRepository} from './documentVersionRepository.ts';
-import {DOCUMENT_VERSION_DB,DOCUMENT_VERSION_KEY,parseDocumentVersionBackup} from './documentVersionBackup.ts';
+import {DOCUMENT_VERSION_DB,DOCUMENT_VERSION_KEY,parseDocumentVersionInitializationBackup} from './documentVersionBackup.ts';
 import type {UnifiedVersionRegistry} from '../domain/documentVersionRegistry.ts';
 import {recordSnapshot} from './reviewedRecord.ts';
 import {INVOICE_REVISIONS_KEY} from './invoiceRevisionRepository.ts';
@@ -26,7 +26,7 @@ export async function initializeRelease(input:unknown,repo=releaseRepo){
 /** Fresh isolated DB14 initialization; no existing business records or ready marker may be overwritten. */
 export async function initializeDocumentVersionLab(input:unknown,repo:DocumentVersionLabRepository){
  if(RELEASE||!(repo instanceof DocumentVersionLabRepository)||!repo.name.startsWith('factea-docu-lab-'))throw Error('Initialisation isolée uniquement');
- const {base,versions}=parseDocumentVersionBackup(input);return initializeSnapshot(base,repo,versions);
+ const {base,versions}=parseDocumentVersionInitializationBackup(input);return initializeSnapshot(base,repo,versions);
 }
 export async function documentVersionLabReady(repo:DocumentVersionLabRepository){
  if(RELEASE||!(repo instanceof DocumentVersionLabRepository)||!repo.name.startsWith('factea-docu-lab-'))throw Error('Initialisation isolée uniquement');
