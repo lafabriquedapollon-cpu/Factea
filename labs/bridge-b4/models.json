@@ -1,0 +1,9 @@
+{
+  "gliner": {
+    "id": "knowledgator/gliner-x-small",
+    "revision": "a7fea2859812d3ac15f60546b34b2b954bb90447",
+    "dtype": "q8",
+    "onnx": "model_quantized.onnx",
+    "task": "token-classification"
+  }
+}

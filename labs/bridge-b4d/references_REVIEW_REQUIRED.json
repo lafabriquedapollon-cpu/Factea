@@ -1,0 +1,3929 @@
+{
+  "status": "Provisional assistant annotations; reviewer must not see predictions; NOT certified.",
+  "references": [
+    {
+      "id": "B4D-001",
+      "expected": {
+        "product": "chair",
+        "quantity": 7,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-002",
+      "expected": {
+        "product": "desk",
+        "quantity": 36,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-003",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 65,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-004",
+      "expected": {
+        "product": "lamp",
+        "quantity": 105,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-005",
+      "expected": {
+        "product": "cushion",
+        "quantity": 134,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-006",
+      "expected": {
+        "product": "bench",
+        "quantity": 163,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-007",
+      "expected": {
+        "product": "stool",
+        "quantity": 10,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-008",
+      "expected": {
+        "product": "table",
+        "quantity": 39,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-009",
+      "expected": {
+        "product": "curtain",
+        "quantity": 68,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-010",
+      "expected": {
+        "product": "desk",
+        "quantity": 3,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-011",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 5,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-012",
+      "expected": {
+        "product": "armchair",
+        "quantity": 7,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-013",
+      "expected": {
+        "product": "cushion",
+        "quantity": 1187,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-014",
+      "expected": {
+        "product": "bench",
+        "quantity": 2194,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-015",
+      "expected": {
+        "product": "sofa",
+        "quantity": 3201,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-016",
+      "expected": {
+        "product": "table",
+        "quantity": 111,
+        "quoted_amount": null,
+        "unit_price_ht": 776,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-017",
+      "expected": {
+        "product": "curtain",
+        "quantity": 140,
+        "quoted_amount": null,
+        "unit_price_ht": 836,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-018",
+      "expected": {
+        "product": "bed",
+        "quantity": 169,
+        "quoted_amount": null,
+        "unit_price_ht": 896,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-019",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 16,
+        "quoted_amount": null,
+        "unit_price_ht": 917,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-020",
+      "expected": {
+        "product": "armchair",
+        "quantity": 45,
+        "quoted_amount": null,
+        "unit_price_ht": 977,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-021",
+      "expected": {
+        "product": "chair",
+        "quantity": 74,
+        "quoted_amount": null,
+        "unit_price_ht": 1037,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-022",
+      "expected": {
+        "product": "bench",
+        "quantity": 114,
+        "quoted_amount": 1058,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-023",
+      "expected": {
+        "product": "sofa",
+        "quantity": 143,
+        "quoted_amount": 1118,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-024",
+      "expected": {
+        "product": "lamp",
+        "quantity": 172,
+        "quoted_amount": 1178,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-025",
+      "expected": {
+        "product": "curtain",
+        "quantity": 19,
+        "quoted_amount": 22781,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-026",
+      "expected": {
+        "product": "bed",
+        "quantity": 48,
+        "quoted_amount": 60432,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-027",
+      "expected": {
+        "product": "stool",
+        "quantity": 77,
+        "quoted_amount": 101563,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-028",
+      "expected": {
+        "product": "armchair",
+        "quantity": 117,
+        "quoted_amount": 1340,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-029",
+      "expected": {
+        "product": "chair",
+        "quantity": 146,
+        "quoted_amount": 1400,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-030",
+      "expected": {
+        "product": "desk",
+        "quantity": 175,
+        "quoted_amount": 1460,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-031",
+      "expected": {
+        "product": "sofa",
+        "quantity": 22,
+        "quoted_amount": 1481,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-032",
+      "expected": {
+        "product": "lamp",
+        "quantity": 51,
+        "quoted_amount": 1541,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-033",
+      "expected": {
+        "product": "cushion",
+        "quantity": 80,
+        "quoted_amount": 124,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-034",
+      "expected": {
+        "product": "bed",
+        "quantity": 120,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "bois"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-035",
+      "expected": {
+        "product": "stool",
+        "quantity": 149,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "métal"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-036",
+      "expected": {
+        "product": "table",
+        "quantity": 178,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "plastique"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-037",
+      "expected": {
+        "product": "chair",
+        "quantity": 25,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-038",
+      "expected": {
+        "product": "desk",
+        "quantity": 54,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-039",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 83,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-040",
+      "expected": {
+        "product": "lamp",
+        "quantity": 123,
+        "quoted_amount": null,
+        "unit_price_ht": 427.25,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-041",
+      "expected": {
+        "product": "cushion",
+        "quantity": 152,
+        "quoted_amount": null,
+        "unit_price_ht": 487.35,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-042",
+      "expected": {
+        "product": "bench",
+        "quantity": 181,
+        "quoted_amount": null,
+        "unit_price_ht": 547.45,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-043",
+      "expected": {
+        "product": "stool",
+        "quantity": 28,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-044",
+      "expected": {
+        "product": "table",
+        "quantity": 57,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-045",
+      "expected": {
+        "product": "curtain",
+        "quantity": 86,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-046",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-047",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-048",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-049",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-050",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-051",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-052",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-053",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-054",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-055",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-056",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-057",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-058",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-059",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-060",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-061",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-062",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-063",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-064",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-065",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-066",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-067",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-068",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-069",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-070",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-071",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-072",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-073",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-074",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-075",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-076",
+      "expected": {
+        "product": "sofa",
+        "quantity": 59,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-077",
+      "expected": {
+        "product": "lamp",
+        "quantity": 88,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-078",
+      "expected": {
+        "product": "cushion",
+        "quantity": 117,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-079",
+      "expected": {
+        "product": "bed",
+        "quantity": 157,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-080",
+      "expected": {
+        "product": "stool",
+        "quantity": 186,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-081",
+      "expected": {
+        "product": "table",
+        "quantity": 22,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-082",
+      "expected": {
+        "product": "chair",
+        "quantity": 62,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-083",
+      "expected": {
+        "product": "desk",
+        "quantity": 91,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-084",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 120,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-085",
+      "expected": {
+        "product": "lamp",
+        "quantity": 3,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-086",
+      "expected": {
+        "product": "cushion",
+        "quantity": 5,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-087",
+      "expected": {
+        "product": "bench",
+        "quantity": 7,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-088",
+      "expected": {
+        "product": "stool",
+        "quantity": 1712,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-089",
+      "expected": {
+        "product": "table",
+        "quantity": 2719,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-090",
+      "expected": {
+        "product": "curtain",
+        "quantity": 3726,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-091",
+      "expected": {
+        "product": "desk",
+        "quantity": 163,
+        "quoted_amount": null,
+        "unit_price_ht": 1347,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-092",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 192,
+        "quoted_amount": null,
+        "unit_price_ht": 1407,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-093",
+      "expected": {
+        "product": "armchair",
+        "quantity": 28,
+        "quoted_amount": null,
+        "unit_price_ht": 1467,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-094",
+      "expected": {
+        "product": "cushion",
+        "quantity": 68,
+        "quoted_amount": null,
+        "unit_price_ht": 1488,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-095",
+      "expected": {
+        "product": "bench",
+        "quantity": 97,
+        "quoted_amount": null,
+        "unit_price_ht": 71,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-096",
+      "expected": {
+        "product": "sofa",
+        "quantity": 126,
+        "quoted_amount": null,
+        "unit_price_ht": 131,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-097",
+      "expected": {
+        "product": "table",
+        "quantity": 166,
+        "quoted_amount": 152,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-098",
+      "expected": {
+        "product": "curtain",
+        "quantity": 195,
+        "quoted_amount": 212,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-099",
+      "expected": {
+        "product": "bed",
+        "quantity": 31,
+        "quoted_amount": 272,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-100",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 71,
+        "quoted_amount": 20803,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-101",
+      "expected": {
+        "product": "armchair",
+        "quantity": 100,
+        "quoted_amount": 35300,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-102",
+      "expected": {
+        "product": "chair",
+        "quantity": 129,
+        "quoted_amount": 53277,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-103",
+      "expected": {
+        "product": "bench",
+        "quantity": 169,
+        "quoted_amount": 434,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-104",
+      "expected": {
+        "product": "sofa",
+        "quantity": 198,
+        "quoted_amount": 494,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-105",
+      "expected": {
+        "product": "lamp",
+        "quantity": 34,
+        "quoted_amount": 554,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-106",
+      "expected": {
+        "product": "curtain",
+        "quantity": 74,
+        "quoted_amount": 575,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-107",
+      "expected": {
+        "product": "bed",
+        "quantity": 103,
+        "quoted_amount": 635,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-108",
+      "expected": {
+        "product": "stool",
+        "quantity": 132,
+        "quoted_amount": 695,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-109",
+      "expected": {
+        "product": "armchair",
+        "quantity": 172,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "bois"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-110",
+      "expected": {
+        "product": "chair",
+        "quantity": 8,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "métal"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-111",
+      "expected": {
+        "product": "desk",
+        "quantity": 37,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "plastique"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-112",
+      "expected": {
+        "product": "sofa",
+        "quantity": 77,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-113",
+      "expected": {
+        "product": "lamp",
+        "quantity": 106,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-114",
+      "expected": {
+        "product": "cushion",
+        "quantity": 135,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-115",
+      "expected": {
+        "product": "bed",
+        "quantity": 175,
+        "quoted_amount": null,
+        "unit_price_ht": 998.25,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-116",
+      "expected": {
+        "product": "stool",
+        "quantity": 11,
+        "quoted_amount": null,
+        "unit_price_ht": 1058.35,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-117",
+      "expected": {
+        "product": "table",
+        "quantity": 40,
+        "quoted_amount": null,
+        "unit_price_ht": 1118.45,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-118",
+      "expected": {
+        "product": "chair",
+        "quantity": 80,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-119",
+      "expected": {
+        "product": "desk",
+        "quantity": 109,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-120",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 138,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-121",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-122",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-123",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-124",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-125",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-126",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-127",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-128",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-129",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-130",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-131",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-132",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-133",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-134",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-135",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-136",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-137",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-138",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-139",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-140",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-141",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-142",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-143",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-144",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-145",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-146",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-147",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-148",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-149",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-150",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-151",
+      "expected": {
+        "product": "curtain",
+        "quantity": 111,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-152",
+      "expected": {
+        "product": "bed",
+        "quantity": 140,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-153",
+      "expected": {
+        "product": "stool",
+        "quantity": 169,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-154",
+      "expected": {
+        "product": "armchair",
+        "quantity": 16,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-155",
+      "expected": {
+        "product": "chair",
+        "quantity": 45,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-156",
+      "expected": {
+        "product": "desk",
+        "quantity": 74,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-157",
+      "expected": {
+        "product": "sofa",
+        "quantity": 114,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-158",
+      "expected": {
+        "product": "lamp",
+        "quantity": 143,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-159",
+      "expected": {
+        "product": "cushion",
+        "quantity": 172,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-160",
+      "expected": {
+        "product": "bed",
+        "quantity": 3,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-161",
+      "expected": {
+        "product": "stool",
+        "quantity": 5,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-162",
+      "expected": {
+        "product": "table",
+        "quantity": 7,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-163",
+      "expected": {
+        "product": "chair",
+        "quantity": 1340,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-164",
+      "expected": {
+        "product": "desk",
+        "quantity": 2347,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-165",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 3354,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-166",
+      "expected": {
+        "product": "lamp",
+        "quantity": 22,
+        "quoted_amount": null,
+        "unit_price_ht": 441,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-167",
+      "expected": {
+        "product": "cushion",
+        "quantity": 51,
+        "quoted_amount": null,
+        "unit_price_ht": 501,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-168",
+      "expected": {
+        "product": "bench",
+        "quantity": 80,
+        "quoted_amount": null,
+        "unit_price_ht": 561,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-169",
+      "expected": {
+        "product": "stool",
+        "quantity": 120,
+        "quoted_amount": null,
+        "unit_price_ht": 582,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-170",
+      "expected": {
+        "product": "table",
+        "quantity": 149,
+        "quoted_amount": null,
+        "unit_price_ht": 642,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-171",
+      "expected": {
+        "product": "curtain",
+        "quantity": 178,
+        "quoted_amount": null,
+        "unit_price_ht": 702,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-172",
+      "expected": {
+        "product": "desk",
+        "quantity": 25,
+        "quoted_amount": 723,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-173",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 54,
+        "quoted_amount": 783,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-174",
+      "expected": {
+        "product": "armchair",
+        "quantity": 83,
+        "quoted_amount": 843,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-175",
+      "expected": {
+        "product": "cushion",
+        "quantity": 123,
+        "quoted_amount": 106272,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-176",
+      "expected": {
+        "product": "bench",
+        "quantity": 152,
+        "quoted_amount": 140448,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-177",
+      "expected": {
+        "product": "sofa",
+        "quantity": 181,
+        "quoted_amount": 178104,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-178",
+      "expected": {
+        "product": "table",
+        "quantity": 28,
+        "quoted_amount": 1005,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-179",
+      "expected": {
+        "product": "curtain",
+        "quantity": 57,
+        "quoted_amount": 1065,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-180",
+      "expected": {
+        "product": "bed",
+        "quantity": 86,
+        "quoted_amount": 1125,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-181",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 126,
+        "quoted_amount": 1146,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-182",
+      "expected": {
+        "product": "armchair",
+        "quantity": 155,
+        "quoted_amount": 1206,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-183",
+      "expected": {
+        "product": "chair",
+        "quantity": 184,
+        "quoted_amount": 1266,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-184",
+      "expected": {
+        "product": "bench",
+        "quantity": 31,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "bois"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-185",
+      "expected": {
+        "product": "sofa",
+        "quantity": 60,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "métal"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-186",
+      "expected": {
+        "product": "lamp",
+        "quantity": 89,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "plastique"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-187",
+      "expected": {
+        "product": "curtain",
+        "quantity": 129,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-188",
+      "expected": {
+        "product": "bed",
+        "quantity": 158,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-189",
+      "expected": {
+        "product": "stool",
+        "quantity": 187,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-190",
+      "expected": {
+        "product": "armchair",
+        "quantity": 34,
+        "quoted_amount": null,
+        "unit_price_ht": 92.25,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-191",
+      "expected": {
+        "product": "chair",
+        "quantity": 63,
+        "quoted_amount": null,
+        "unit_price_ht": 152.35,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-192",
+      "expected": {
+        "product": "desk",
+        "quantity": 92,
+        "quoted_amount": null,
+        "unit_price_ht": 212.45,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-193",
+      "expected": {
+        "product": "sofa",
+        "quantity": 132,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-194",
+      "expected": {
+        "product": "lamp",
+        "quantity": 161,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-195",
+      "expected": {
+        "product": "cushion",
+        "quantity": 190,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-196",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-197",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-198",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-199",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-200",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-201",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-202",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-203",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-204",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-205",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-206",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-207",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-208",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-209",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-210",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-211",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-212",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-213",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-214",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-215",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-216",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-217",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-218",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-219",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-220",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-221",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-222",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-223",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-224",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-225",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-226",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 163,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-227",
+      "expected": {
+        "product": "armchair",
+        "quantity": 192,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-228",
+      "expected": {
+        "product": "chair",
+        "quantity": 28,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-229",
+      "expected": {
+        "product": "bench",
+        "quantity": 68,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-230",
+      "expected": {
+        "product": "sofa",
+        "quantity": 97,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-231",
+      "expected": {
+        "product": "lamp",
+        "quantity": 126,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-232",
+      "expected": {
+        "product": "curtain",
+        "quantity": 166,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-233",
+      "expected": {
+        "product": "bed",
+        "quantity": 195,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-234",
+      "expected": {
+        "product": "stool",
+        "quantity": 31,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-235",
+      "expected": {
+        "product": "armchair",
+        "quantity": 3,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-236",
+      "expected": {
+        "product": "chair",
+        "quantity": 5,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-237",
+      "expected": {
+        "product": "desk",
+        "quantity": 7,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-238",
+      "expected": {
+        "product": "sofa",
+        "quantity": 1865,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-239",
+      "expected": {
+        "product": "lamp",
+        "quantity": 2872,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-240",
+      "expected": {
+        "product": "cushion",
+        "quantity": 3879,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-241",
+      "expected": {
+        "product": "bed",
+        "quantity": 74,
+        "quoted_amount": null,
+        "unit_price_ht": 1012,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-242",
+      "expected": {
+        "product": "stool",
+        "quantity": 103,
+        "quoted_amount": null,
+        "unit_price_ht": 1072,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-243",
+      "expected": {
+        "product": "table",
+        "quantity": 132,
+        "quoted_amount": null,
+        "unit_price_ht": 1132,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-244",
+      "expected": {
+        "product": "chair",
+        "quantity": 172,
+        "quoted_amount": null,
+        "unit_price_ht": 1153,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-245",
+      "expected": {
+        "product": "desk",
+        "quantity": 8,
+        "quoted_amount": null,
+        "unit_price_ht": 1213,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-246",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 37,
+        "quoted_amount": null,
+        "unit_price_ht": 1273,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-247",
+      "expected": {
+        "product": "lamp",
+        "quantity": 77,
+        "quoted_amount": 1294,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-248",
+      "expected": {
+        "product": "cushion",
+        "quantity": 106,
+        "quoted_amount": 1354,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-249",
+      "expected": {
+        "product": "bench",
+        "quantity": 135,
+        "quoted_amount": 1414,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_TTC"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-250",
+      "expected": {
+        "product": "stool",
+        "quantity": 175,
+        "quoted_amount": 251125,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-251",
+      "expected": {
+        "product": "table",
+        "quantity": 11,
+        "quoted_amount": 16445,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-252",
+      "expected": {
+        "product": "curtain",
+        "quantity": 40,
+        "quoted_amount": 3120,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "TOTAL"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-253",
+      "expected": {
+        "product": "desk",
+        "quantity": 80,
+        "quoted_amount": 99,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-254",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 109,
+        "quoted_amount": 159,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-255",
+      "expected": {
+        "product": "armchair",
+        "quantity": 138,
+        "quoted_amount": 219,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNSPECIFIED"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-256",
+      "expected": {
+        "product": "cushion",
+        "quantity": 178,
+        "quoted_amount": 240,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-257",
+      "expected": {
+        "product": "bench",
+        "quantity": 14,
+        "quoted_amount": 300,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-258",
+      "expected": {
+        "product": "sofa",
+        "quantity": 43,
+        "quoted_amount": 360,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": "HT_UNSPECIFIED_UNIT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-259",
+      "expected": {
+        "product": "table",
+        "quantity": 83,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "bois"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-260",
+      "expected": {
+        "product": "curtain",
+        "quantity": 112,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "métal"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-261",
+      "expected": {
+        "product": "bed",
+        "quantity": 141,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [
+          "plastique"
+        ],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-262",
+      "expected": {
+        "product": "cabinet",
+        "quantity": 181,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-263",
+      "expected": {
+        "product": "armchair",
+        "quantity": 17,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-264",
+      "expected": {
+        "product": "chair",
+        "quantity": 46,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-265",
+      "expected": {
+        "product": "bench",
+        "quantity": 86,
+        "quoted_amount": null,
+        "unit_price_ht": 663.25,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-266",
+      "expected": {
+        "product": "sofa",
+        "quantity": 115,
+        "quoted_amount": null,
+        "unit_price_ht": 723.35,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-267",
+      "expected": {
+        "product": "lamp",
+        "quantity": 144,
+        "quoted_amount": null,
+        "unit_price_ht": 783.45,
+        "attributes": [],
+        "abstain": false,
+        "basis": "UNIT_HT"
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-268",
+      "expected": {
+        "product": "curtain",
+        "quantity": 184,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-269",
+      "expected": {
+        "product": "bed",
+        "quantity": 20,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-270",
+      "expected": {
+        "product": "stool",
+        "quantity": 49,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": false,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-271",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-272",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-273",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-274",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-275",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-276",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-277",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-278",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-279",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-280",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-281",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-282",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-283",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-284",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-285",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-286",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-287",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-288",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-289",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-290",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-291",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-292",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-293",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-294",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-295",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-296",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-297",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-298",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-299",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    },
+    {
+      "id": "B4D-300",
+      "expected": {
+        "product": null,
+        "quantity": null,
+        "quoted_amount": null,
+        "unit_price_ht": null,
+        "attributes": [],
+        "abstain": true,
+        "basis": null
+      },
+      "review_status": "UNREVIEWED"
+    }
+  ]
+}
