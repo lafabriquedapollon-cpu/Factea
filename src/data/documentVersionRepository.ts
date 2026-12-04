@@ -15,10 +15,10 @@ import {recordSnapshot} from './reviewedRecord.ts';
 
 export type VersionWorkspace={documents:CommercialDocument[];legacy:InvoiceRevisionRegistry;versions:UnifiedVersionRegistry};
 type Fail=(e:unknown)=>void;
-function read(tx:IDBTransaction,done:(w:VersionWorkspace)=>void,fail:Fail){
+function read(tx:IDBTransaction,done:(w:VersionWorkspace)=>void,fail:Fail,version:number){
  const settings=tx.objectStore('settings'),a=tx.objectStore('documents').getAll(),b=settings.get(INVOICE_REVISIONS_KEY),c=settings.get(DOCUMENT_VERSION_KEY);let pending=3;
  const finish=()=>{if(--pending)return;try{
-  if(tx.db.version!==DOCUMENT_VERSION_DB||c.result===undefined)throw Error('Registre DB14 absent');
+  if(tx.db.version!==version||c.result===undefined)throw Error('Registre DB14 absent');
   const documents=a.result as CommercialDocument[],legacy=readInvoiceRevisionRegistry(b.result,documents);
   done({documents,legacy,versions:readUnifiedVersionRegistry(c.result,documents,legacy)});
  }catch(e){fail(e)}};
@@ -26,6 +26,7 @@ function read(tx:IDBTransaction,done:(w:VersionWorkspace)=>void,fail:Fail){
 }
 /** U1b3b sandbox only. Not reachable from production UI or release initialization. */
 export class DocumentVersionLabRepository extends Repository{
+ protected get documentSchemaVersion():number{return DOCUMENT_VERSION_DB}
  constructor(name:string){if(!name.startsWith('factea-docu-lab-'))throw Error('Base de qualification isolée requise');super(name)}
  override open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
   const req=indexedDB.open(this.name,DOCUMENT_VERSION_DB);let stopped=false;
@@ -65,14 +66,14 @@ export class DocumentVersionLabRepository extends Repository{
     const old=new Map(before.documents.map(d=>[d.id,d]));
     for(const d of after.documents)if(d.status!=='DRAFT'&&(!old.has(d.id)||old.get(d.id)?.status==='DRAFT')&&!after.versions.native.some(c=>c.documentId===d.id))throw Error('Finalisation sans version originale interdite');
     set(value);
-   },fail),fail);
-  },fail));
+   },fail,this.documentSchemaVersion),fail);
+  },fail,this.documentSchemaVersion));
  }
- protected override guardVersionGraph(tx:IDBTransaction,done:()=>void,fail:Fail){read(tx,()=>done(),fail)}
+ protected override guardVersionGraph(tx:IDBTransaction,done:()=>void,fail:Fail){read(tx,()=>done(),fail,this.documentSchemaVersion)}
  protected override registerFinalizedVersion(tx:IDBTransaction,final:CommercialDocument,company:Company,done:()=>void,fail:Fail){
-  read(tx,w=>{const versions=registerIssuedVersion(w.versions,w.documents,w.legacy,final.id,unifiedVersionHead(w.versions),{theme:company.pdfTemplate,options:{...defaultPresentation(),hideDate:!showDate(final)},issuer:final.issuerSnapshot!});tx.objectStore('settings').put(versions,DOCUMENT_VERSION_KEY);done()},fail)
+  read(tx,w=>{const versions=registerIssuedVersion(w.versions,w.documents,w.legacy,final.id,unifiedVersionHead(w.versions),{theme:company.pdfTemplate,options:{...defaultPresentation(),hideDate:!showDate(final)},issuer:final.issuerSnapshot!});tx.objectStore('settings').put(versions,DOCUMENT_VERSION_KEY);done()},fail,this.documentSchemaVersion)
  }
- readVersions(){return this.transaction<VersionWorkspace>(['settings','documents'],'readonly',(tx,set,fail)=>read(tx,set,fail))}
+ readVersions(){return this.transaction<VersionWorkspace>(['settings','documents'],'readonly',(tx,set,fail)=>read(tx,set,fail,this.documentSchemaVersion))}
  saveVersion(expected:VersionWorkspace,id:string,request:ContinuationRequest,now=new Date()){
   const source=expected.documents.find(d=>d.id===id);
   if(!source)return Promise.reject(Error('Original absent'));
@@ -80,6 +81,6 @@ export class DocumentVersionLabRepository extends Repository{
   return this.costTransaction<VersionWorkspace>(['settings','documents'],(tx,set,fail)=>read(tx,current=>{
    const versions=appendUnifiedVersion(current.versions,current.documents,current.legacy,id,expectedHead,expectedSource,expectedLegacy,owned,time);
    tx.objectStore('settings').put(versions,DOCUMENT_VERSION_KEY);set({...current,versions});
-  },fail));
+  },fail,this.documentSchemaVersion));
  }
 }

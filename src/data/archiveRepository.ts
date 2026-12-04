@@ -1,3 +1,5 @@
+import {mergeUnifiedVersionRegistries} from '../domain/documentVersionRegistry.ts';
+import {mergeInvoiceRevisionRegistries} from '../domain/invoiceRevisionRegistry.ts';
 import {DocumentVersionLabRepository} from './documentVersionRepository.ts';
 import type {UnifiedDocumentBackup} from './documentVersionBackup.ts';
 import {STORE_KEYS} from './repository.ts';
@@ -13,7 +15,7 @@ import {LEDGER_KEY} from './expenseLedger.ts';
 import {parseBackup,databaseBackup,attachInvoiceRevisions,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
 import type {Backup} from './backup.ts';
 import {recordSnapshot} from './reviewedRecord.ts';
-import {archiveId,archiveEntries,archiveMeta,archiveBackupWire,createPdfArchive,parseArchiveBackup} from './archiveBackup.ts';
+import {archiveId,archiveEntries,archiveMeta,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT} from './archiveBackup.ts';
 import type {PdfArchive,ArchiveBackupWire} from './archiveBackup.ts';
 import {versionPdfPlan} from '../domain/versionPdf.ts';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
@@ -147,3 +149,34 @@ export async function initializeArchiveLab(input:unknown,name:string,injectAbort
  });
  return next
 }
+
+/** DB15 candidate adapter: existing business commands, one guarded six-store transaction.
+ * Hash verification is asynchronous before write; a full CAS binds it to the transaction.
+ * The postcondition is synchronous, with exact bytes comparison and wire-budget check.
+ */
+export async function archiveBusinessTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{
+ const raw=await readRaw(name,15),wire=await readWire(raw),before=baseOf(raw);
+ assert(Number.isSafeInteger(limit)&&limit>0&&limit<=ARCHIVE_WIRE_LIMIT,'Limite archive invalide');
+ return transact<T>(name,15,mode,(tx,current,set,fail)=>{
+  assert(rawSame(current,raw),'Données locales modifiées depuis la revue');
+  let submitted=false;
+  fn(tx,value=>{
+   if(submitted){fail(Error('Transaction métier terminée plusieurs fois'));return}
+   submitted=true;
+   if(mode==='readonly'){set(value);return}
+   collect(tx,after=>{
+    const rows=rowsOf(after),old=rowsOf(raw);
+    assert(rows.length===old.length&&rows.every((r,i)=>r.id===old[i].id&&identicalArchive(r,old[i])),'Archives immuables : modification interdite');
+    assert(same(Object.fromEntries(after.settings)[INDEX],wire.index),'Index archive immuable');
+    const next=baseOf(after);
+    const revisions=mergeInvoiceRevisionRegistries(before.base.revisions,next.base.revisions,before.base.documents,next.base.documents,next.base.documents);
+    assert(same(revisions,next.base.revisions??{schema:1,histories:[]} )||(!before.base.revisions&&!next.base.revisions),'Historique legacy tronqué');
+    const versions=mergeUnifiedVersionRegistries(before.versions,next.versions,before.base.documents,before.base.revisions,next.base.documents,next.base.revisions,next.base.documents,next.base.revisions);
+    assert(same(versions,next.versions),'Historique documentaire tronqué');
+    for(const d of next.base.documents){const prior=before.base.documents.find(x=>x.id===d.id);if(d.status!=='DRAFT'&&(!prior||prior.status==='DRAFT'))assert(next.versions.native.some(c=>c.documentId===d.id),'Finalisation sans version originale interdite')}
+    assertArchiveBudget(next,rows,limit);set(value);
+   },fail)
+  },fail)
+ })
+}
+export async function openArchiveLab(name:string){return open(name,15)}

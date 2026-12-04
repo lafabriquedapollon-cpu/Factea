@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {spawn} from 'node:child_process';
+import {createRequire} from 'node:module';
+const engine=process.argv[2],out=process.env.PROOF,{chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH);
+const origin='http://127.0.0.1:18783',server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','18783','--strictPort'],{stdio:'inherit'});let browser;
+try{
+ for(let i=0;i<100;i++){try{if((await fetch(origin)).ok)break}catch{}if(i===99)throw Error('Vite unavailable');await new Promise(r=>setTimeout(r,100))}
+ browser=await(engine==='webkit'?webkit:chromium).launch();const p=await browser.newPage();
+ await p.route(origin+'/archive.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Archive lab</title>'}));await p.goto(origin+'/archive.html');
+ p.on('console',m=>{if(m.text().startsWith('U3C_CHECK'))console.log(m.text())});
+ const report=await p.evaluate(async()=>{
+ const D=await import('/src/domain/documents.ts'),R=await import('/src/data/documentVersionRepository.ts'),B=await import('/src/data/backup.ts'),K=await import('/src/data/documentVersionBackup.ts'),L=await import('/src/data/release.ts'),P=await import('/src/domain/presentation.ts'),S=await import('/src/data/reviewedRecord.ts'),A=await import('/src/data/archiveBackup.ts'),X=await import('/src/data/archiveRepository.ts'),C=await import('/src/data/encryptedBackup.ts'),Rescue=await import('/src/data/rescue.ts');
+ const checks=[],ok=(x,m='assertion failed')=>{if(!x)throw Error(m)},eq=(a,b)=>ok(S.recordSnapshot(a)===S.recordSnapshot(b),'snapshot mismatch'),reject=async(fn,re)=>{try{await fn()}catch(e){ok(re.test(String(e)),String(e));return}throw Error('expected refusal')},check=async(name,fn)=>{await fn();checks.push(name);console.log('U3C_CHECK PASS '+name)};
+
+
+ const {ArchiveLabRepository}=await import('/src/data/archiveLabRepository.ts');
+ const root='factea-docu-lab-u3c-writer',seed=new R.DocumentVersionLabRepository(root+'-seed'),company={...D.defaultCompany(),name:'DEMO',address:'Rabat',onboardingCompleted:true};await seed.put('settings',company,'company');
+ const draft=()=>({...D.newDocument('FACTURE',20),client:'CLIENT LAB',object:'Objet',lines:[{id:crypto.randomUUID(),designation:'Article',unit:'Pièce',quantity:2,unitPriceHT:100,vatRate:20,discountPercent:0}]});
+ const issued=await seed.finalize(draft(),await seed.company()),prefix=await B.exportUnifiedBackup(seed),wire=K.documentVersionBackupWire(prefix.base,prefix.versions),name=root+'-db';await X.initializeArchiveLab(wire,name);
+ const repo=new ArchiveLabRepository(name),entry=A.archiveEntries(prefix)[0].entry,first=await X.archiveLabVersion(name,issued.id,1,S.recordSnapshot(entry),S.recordSnapshot(issued));
+ const state=()=>X.exportArchiveLab(name),sameArchive=async()=>{const parsed=await A.parseArchiveBackup(await state()),row=parsed.archives.find(r=>r.id===first.id);ok(row);eq(A.archiveMeta(row),A.archiveMeta(first));ok(row.bytes.every((v,i)=>v===first.bytes[i]))};
+ await check('DB15 business read and schema fence',async()=>{ok((await repo.listDocuments()).length===1);eq((await repo.readVersions()).versions,prefix.versions);await reject(()=>new R.DocumentVersionLabRepository(name).readVersions(),/version/i);await reject(()=>B.exportUnifiedBackup(repo),/V13/);await reject(()=>B.exportBackup(repo),/V13/)});
+ const n=await repo.finalize(draft(),await repo.company());
+ await check('real finalization DB15 creates immutable V1 and increments counter',async()=>{const w=await repo.readVersions();ok(w.versions.native.some(c=>c.documentId===n.id&&c.entries.length===1));ok(n.number!==issued.number);await sameArchive()});
+ await check('saveVersion DB15 V2, no original mutation',async()=>{const w=await repo.readVersions();await repo.saveVersion(w,n.id,{parent:1,patch:{},presentation:{theme:'atlas',options:{...P.defaultPresentation(),hideDate:true},issuer:n.issuerSnapshot},reason:'V2'},new Date(Date.now()+1000));const after=await repo.readVersions();ok(after.versions.native.find(c=>c.documentId===n.id).entries.length===2);eq(after.documents.find(d=>d.id===n.id),n);await sameArchive()});
+ await check('payment and cancellation preserve old PDF bytes',async()=>{const paid=await repo.payment(n.id,{amount:100,date:n.date,method:'CASH'},n);ok(paid.payments.length===1);const cancelled=await repo.cancel(issued.id,issued);ok(cancelled.status==='CANCELLED');await sameArchive();const old=await X.archiveLabVersion(name,issued.id,1,S.recordSnapshot(entry),S.recordSnapshot(cancelled));eq(A.archiveMeta(old),A.archiveMeta(first))});
+ await check('budget exact and precommit refusal rolls back business state',async()=>{const before=await state(),parsed=await A.parseArchiveBackup(before);const size=A.assertArchiveBudget(parsed.base,parsed.archives);ok(size===new TextEncoder().encode(JSON.stringify(before)).length);const limited=new ArchiveLabRepository(name,size),repoCompany=await repo.company();await reject(()=>limited.finalize(draft(),repoCompany),/volumineuse/);eq(await state(),before)});
+ await check('direct archive and index mutation rollback',async()=>{const before=await state();await reject(()=>repo.transaction(['settings'],'readwrite',(tx,set)=>{tx.objectStore('pdfArchives').clear();set(undefined)}),/immuables/);await reject(()=>repo.transaction(['settings'],'readwrite',(tx,set)=>{tx.objectStore('settings').put([],'pdf-archive-index-v1');set(undefined)}),/immuable/);eq(await state(),before)});
+ await check('concurrent business writes CAS rejects stale reviewed source',async()=>{const before=await repo.readVersions(),src=before.documents.find(x=>x.id===n.id),request={parent:2,patch:{},presentation:{theme:'premium',options:{...P.defaultPresentation(),hideDate:true},issuer:n.issuerSnapshot},reason:'V3'};const results=await Promise.allSettled([repo.saveVersion(before,n.id,request,new Date(Date.now()+2000)),repo.saveVersion(before,n.id,request,new Date(Date.now()+2000))]);ok(results.filter(x=>x.status==='fulfilled').length===1,JSON.stringify(results));ok((await repo.readVersions()).versions.native.find(c=>c.documentId===src.id).entries.length===3);await sameArchive()});
+ return {checks,scope:'DB15 isolated direct business writer, five core stores plus archive immutability, exact precommit budget; UI integration and release gates pending'};
+ });fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log('U3C_WRITER_REPORT',JSON.stringify(report));assert.equal(report.checks.length,7);
+}finally{if(browser)await browser.close();server.kill()}

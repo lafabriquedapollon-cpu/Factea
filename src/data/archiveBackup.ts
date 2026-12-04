@@ -29,6 +29,14 @@ export async function validateArchives(base:UnifiedDocumentBackup,rows:PdfArchiv
   assert(row.sha===await sha256(row.bytes),'Empreinte PDF invalide');
  }
 }
+/** Exact compact wire length, without allocating base64 strings or hashing inside IDB. */
+export function assertArchiveBudget(base:UnifiedDocumentBackup,rows:PdfArchive[],limit=ARCHIVE_WIRE_LIMIT){
+ const ordered=order(rows),canonical=documentVersionBackupWire(base.base,base.versions);
+ const shell={version:14,base:canonical,index:ordered.map(archiveMeta),archives:ordered.map(({bytes,...r})=>({...r,b64:''}))};
+ const size=enc.encode(JSON.stringify(shell)).length+ordered.reduce((n,r)=>n+4*Math.ceil(r.bytes.byteLength/3),0);
+ assert(size<=limit,'Sauvegarde trop volumineuse.');
+ return size
+}
 export async function archiveBackupWire(base:UnifiedDocumentBackup,rows:PdfArchive[],limit=ARCHIVE_WIRE_LIMIT){
  const canonical=documentVersionBackupWire(base.base,base.versions),ordered=order(structuredClone(rows));await validateArchives(parseDocumentVersionBackup(canonical),ordered);
  const wire={version:14 as const,base:canonical,index:ordered.map(archiveMeta),archives:ordered.map(({bytes,...r})=>({...r,b64:b64(bytes)}))};
