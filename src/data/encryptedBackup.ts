@@ -1,3 +1,5 @@
+import {parseDocumentVersionBackup,documentVersionBackupWire} from './documentVersionBackup.ts';
+import type {UnifiedDocumentBackup} from './documentVersionBackup.ts';
 import {parseBackup,revisionBackupWire} from './backup.ts';
 import type {Backup} from './backup.ts';
 export const BACKUP_EXTENSION='.factea';
@@ -24,7 +26,13 @@ export function inspectEncryptedEnvelope(bytes:Uint8Array):{version:1;encryptedB
 }
 /** No storage, network, logging, passphrase normalization or recovery key. */
 export async function encryptBackup(input:unknown,password:string):Promise<Uint8Array<ArrayBuffer>>{
- const c=requireCrypto(),validated=parseBackup(input),json=JSON.stringify(revisionBackupWire(validated));
+ return encryptWire(revisionBackupWire(parseBackup(input)),password);
+}
+export async function encryptDocumentVersionBackup(input:unknown,password:string):Promise<Uint8Array<ArrayBuffer>>{
+ const validated=parseDocumentVersionBackup(input);return encryptWire(documentVersionBackupWire(validated.base,validated.versions),password);
+}
+async function encryptWire(wire:unknown,password:string):Promise<Uint8Array<ArrayBuffer>>{
+ const c=requireCrypto(),json=JSON.stringify(wire);
  if(json.length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');
  const plain=encoder.encode(json);
  try{if(plain.length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');
@@ -36,10 +44,14 @@ export async function encryptBackup(input:unknown,password:string):Promise<Uint8
 }
 /** Refuse malformed / excessive envelopes before key derivation. Authentication precedes JSON parsing and validation. */
 export async function decryptBackup(bytes:Uint8Array,password:string):Promise<Backup>{
+ return decryptWire(bytes,password,parseBackup);
+}
+export async function decryptDocumentVersionBackup(bytes:Uint8Array,password:string):Promise<UnifiedDocumentBackup>{return decryptWire(bytes,password,parseDocumentVersionBackup)}
+async function decryptWire<T>(bytes:Uint8Array,password:string,parse:(x:unknown)=>T):Promise<T>{
  inspectEncryptedEnvelope(bytes);
  // Copy bounded input before await, so callers cannot mutate the authenticated header.
  const owned=new Uint8Array(bytes),header=owned.slice(0,HEADER),salt=header.slice(12,28),iv=header.slice(28,40);
  const key=await derive(password,salt,false);let plain:Uint8Array<ArrayBuffer>;
  try{plain=new Uint8Array(await requireCrypto().subtle.decrypt({name:'AES-GCM',iv,additionalData:header,tagLength:128},key,owned.subarray(HEADER)))}catch{throw Error('Phrase secrète incorrecte ou sauvegarde altérée.')}
- try{if(plain.length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');const text=new TextDecoder('utf-8',{fatal:true}).decode(plain);return parseBackup(JSON.parse(text))}catch{throw Error('Contenu de sauvegarde invalide.')}finally{plain.fill(0)}
+ try{if(plain.length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');const text=new TextDecoder('utf-8',{fatal:true}).decode(plain);return parse(JSON.parse(text))}catch{throw Error('Contenu de sauvegarde invalide.')}finally{plain.fill(0)}
 }
