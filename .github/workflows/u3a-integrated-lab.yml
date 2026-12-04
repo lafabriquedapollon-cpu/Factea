@@ -27,6 +27,7 @@ jobs:
           while read -r sha file; do test "$(git hash-object "$file")" = "$sha"; done < docs/unified-source-manifest.txt
           node --check labs/u3a-archive/integrated.mjs
           node --check labs/u3a-archive/store-lab.mjs
+          node --check labs/u3a-archive/merge-probe.mjs
           node --input-type=module -e 'import fs from "node:fs"; const actual=fs.readFileSync("src/data/encryptedBackup.ts","utf8").replaceAll("from " + String.fromCharCode(39) + "./documentVersionBackup.ts","from " + String.fromCharCode(39) + "../../src/data/documentVersionBackup.ts").replaceAll("from " + String.fromCharCode(39) + "./backup.ts","from " + String.fromCharCode(39) + "../../src/data/backup.ts").replace("async function encryptWire(","export async function encryptWire(").replace("async function decryptWire<T>(","export async function decryptWire<T>(");if(actual!==fs.readFileSync("labs/u3a-archive/crypto-lab.ts","utf8"))throw Error("crypto clone mismatch")'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Browser setup
@@ -36,6 +37,8 @@ jobs:
           echo "PW_PATH=$RUNNER_TEMP/u3i-pw/node_modules/playwright" >> "$GITHUB_ENV"
       - name: Integrated isolated archive checks
         run: PROOF="$RUNNER_TEMP/u3i-proof" node labs/u3a-archive/integrated.mjs "${{ matrix.engine }}"
+      - name: Legacy continuation and archive merge qualification
+        run: PROOF="$RUNNER_TEMP/u3i-proof/merge" node labs/u3a-archive/merge-probe.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

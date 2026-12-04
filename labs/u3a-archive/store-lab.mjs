@@ -51,5 +51,31 @@ export function makeStore({K,B,S,Schema,L,I}){
  };
  const assertReadonly=async n=>{const db=await open(n,15);try{const t=db.transaction(STORE,'readonly'),p=done(t);let denied=false;try{t.objectStore(STORE).put({},'forbidden')}catch(e){denied=e.name==='ReadOnlyError'}await p;ok(denied,'readonly write admitted')}finally{db.close()}};
  const corruptForTest=async(n,id)=>{const db=await open(n,15);try{const t=db.transaction(STORE,'readwrite'),p=done(t),a=t.objectStore(STORE),r=a.get(id);r.onsuccess=()=>{const v=r.result;v.bytes[0]^=1;a.put(v,id)};await p}finally{db.close()}};
- return {entries,archive,readRaw,withoutArchive,buildWire,upgrade,add,exportWire,validateWire,assertReadonly,corruptForTest};
+ // Merge proof: existing FACTEA restore planner runs in a separate initialized DB14 staging database.
+ // Commit the validated complete staged snapshot and immutable union under a single DB15 CAS.
+ const mergeRows=async(local,incoming,base)=>{
+  const map=new Map(local.map(r=>[r.id,r]));
+  for(const r of incoming){const previous=map.get(r.id);ok(!previous||same(previous,r),'archive divergence');if(!previous)map.set(r.id,r)}
+  const rows=order([...map.values()]);await verify(rows,base);return rows
+ };
+ const commitMerge=async(n,expected,staged,incoming,inject=false)=>{
+  const local=await validateWire(await exportWire(expected)),remote=await validateWire(incoming),base=await buildWire(staged);
+  const merged=await mergeRows(local.archives,remote.archives,base),idx=merged.map(meta);
+  const wire={version:14,base,index:idx,archives:merged.map(({bytes,...r})=>({...r,b64:b64(bytes)}))};await validateWire(wire);
+  const db=await open(n,15);
+  try{const t=db.transaction(Array.from(db.objectStoreNames),'readwrite'),p=done(t);let reason;
+   collect(t,raw=>{try{
+    ok(same(raw,expected),'stale snapshot');
+    for(const name of Object.keys(Schema.STORE_KEYS)){
+     const s=t.objectStore(name);s.clear();
+     for(const [k,v] of staged[name]){if(name==='settings')s.add(v,k);else s.add(v)}
+    }
+    t.objectStore('settings').add(idx,INDEX);
+    const a=t.objectStore(STORE);for(const r of merged)if(!local.archives.some(x=>x.id===r.id))a.add(r,r.id);
+    if(inject){reason=Error('abort merge injected');t.abort()}
+   }catch(e){reason=e;t.abort()}});
+   try{await p}catch(e){throw reason||e}
+  }finally{db.close()}
+ };
+ return {entries,archive,readRaw,withoutArchive,buildWire,upgrade,add,exportWire,validateWire,assertReadonly,corruptForTest,commitMerge};
 }
