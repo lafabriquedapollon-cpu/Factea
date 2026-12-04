@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        candidate: [symbolic, nlpjs, glinerpy] # GLiNER.js remains held; official Python runtime diagnostic only
+        candidate: [glinerpy] # A/B evidence preserved; only retry blocked dependency
     defaults:
       run:
         shell: bash
@@ -67,12 +67,12 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/b4-venv"
           PY="$RUNNER_TEMP/b4-venv/bin/python"
           P="$RUNNER_TEMP/b4-proof"
-          "$PY" -m pip install --only-binary=:all: pip==26.3
-          "$PY" -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu --report "$P/torch-install.json" torch
-          "$PY" -m pip freeze | grep '^torch==' > "$P/torch-constraint.txt"
-          test -s "$P/torch-constraint.txt"
+          "$PY" -m pip install --only-binary=:all: pip==26.3 setuptools==84.1.0
+          printf "%s\n" "torch==2.15.0+cpu" "setuptools==84.1.0" > "$P/torch-constraint.txt"
+          "$PY" -m pip install --only-binary=:all: -c "$P/torch-constraint.txt" --index-url https://download.pytorch.org/whl/cpu --report "$P/torch-install.json" "torch==2.15.0+cpu"
           "$PY" -m pip install --only-binary=:all: -c "$P/torch-constraint.txt" --report "$P/gliner-install.json" 'gliner[onnx]==0.2.30' pip-audit==2.10.1
           "$PY" -m pip check
+          "$PY" -c 'from importlib.metadata import version; assert version("setuptools")=="84.1.0"; assert version("torch")=="2.15.0+cpu"'
           "$PY" -m pip freeze --all > "$P/pip-freeze.txt"
           "$RUNNER_TEMP/b4-venv/bin/pip-audit" --format json --output "$P/pip-audit.json"
       - name: Pin and verify public quantized model
