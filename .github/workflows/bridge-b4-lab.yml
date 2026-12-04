@@ -1,4 +1,4 @@
-name: Bridge B4 open-source component smoke (no deploy)
+name: Bridge B4-B comparative diagnostic (no deploy)
 on:
   pull_request:
     branches: [release/r9-history-safe]
@@ -9,19 +9,14 @@ concurrency:
   group: factea-bridge-b4-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 jobs:
-  smoke:
+  diagnostic:
     if: github.event.repository.private == true && github.head_ref == 'qa/bridge-lab-b4'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        candidate: [glinerpy] # A/B evidence preserved; only retry blocked dependency
     defaults:
       run:
         shell: bash
-        working-directory: labs/bridge-b4
+        working-directory: labs/bridge-b4b
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -30,74 +25,55 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - name: Preflight and inputs
+      - name: Freeze diagnostic input and verify code
         run: |
-          mkdir -p "$RUNNER_TEMP/b4-proof"
-          { uname -a; free -m; df -h .; node -v; python3 --version; } > "$RUNNER_TEMP/b4-proof/hardware.txt"
-          sha256sum inputs.json references_REVIEW_REQUIRED.json *.mjs *.py > "$RUNNER_TEMP/b4-proof/source-sha256.txt"
+          P="$RUNNER_TEMP/b4b-proof"
+          mkdir -p "$P"/{hassil,nlpjs,numbers}
+          { uname -a; free -m; df -h .; node -v; python3 --version; } > "$P/hardware.txt"
+          python3 corpus.py
+          node prepare.mjs
           python3 -m py_compile *.py
           for f in *.mjs; do node --check "$f"; done
+          sha256sum *.json *.mjs *.py ../../src/domain/bridge.ts ../../src/domain/smartAssistant.ts > "$P/source-sha256.txt"
       - name: Pin and audit npm dependencies
-        if: matrix.candidate != 'glinerpy'
         run: |
-          case "${{ matrix.candidate }}" in
-            symbolic) PKGS="@microsoft/recognizers-text-suite@1.3.1";;
-            nlpjs) PKGS="@nlpjs/core@4.26.1 @nlpjs/nlp@4.27.0 @nlpjs/lang-fr@4.26.1 @nlpjs/lang-ar@4.26.1";;
-            *) exit 2;;
-          esac
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact $PKGS
-          cp package-lock.json "$RUNNER_TEMP/b4-proof/"
-          npm audit --json > "$RUNNER_TEMP/b4-proof/npm-audit.json" || true
+          P="$RUNNER_TEMP/b4b-proof"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact @microsoft/recognizers-text-suite@1.3.1 @nlpjs/core@4.26.1 @nlpjs/nlp@4.27.0 @nlpjs/lang-fr@4.26.1 @nlpjs/lang-ar@4.26.1
+          cp package-lock.json "$P/"
+          npm audit --json > "$P/npm-audit.json" || true
           npm audit --audit-level=high
-          if [ "${{ matrix.candidate }}" = nlpjs ]; then
-            node -e 'const l=require("./package-lock.json"); for (const k of Object.keys(l.packages)) if(/(?:^|\/)node_modules\/(?:xlsx|@nlpjs\/xtables)$/.test(k)) throw Error("Unnecessary vulnerable Excel dependency: "+k)'
-          fi
+          node -e 'const l=require("./package-lock.json"); for (const k of Object.keys(l.packages)) if(/(?:^|\/)node_modules\/(?:xlsx|@nlpjs\/xtables)$/.test(k)) throw Error("Unnecessary vulnerable Excel dependency: "+k)'
           npm ci --ignore-scripts --no-audit --no-fund
-      - name: HassIL isolated Python setup and audit
-        if: matrix.candidate == 'symbolic'
+      - name: Pin and audit HassIL Python dependencies
         run: |
-          python3 -m venv "$RUNNER_TEMP/b4-venv"
-          "$RUNNER_TEMP/b4-venv/bin/python" -m pip install --only-binary=:all: pip==26.3
-          "$RUNNER_TEMP/b4-venv/bin/python" -m pip install --only-binary=:all: hassil==3.13.0 pip-audit==2.10.1
-          "$RUNNER_TEMP/b4-venv/bin/python" -m pip freeze --all > "$RUNNER_TEMP/b4-proof/pip-freeze.txt"
-          "$RUNNER_TEMP/b4-venv/bin/pip-audit" --format json --output "$RUNNER_TEMP/b4-proof/pip-audit.json"
-      - name: Official GLiNER CPU Python environment and audit
-        if: matrix.candidate == 'glinerpy'
-        run: |
-          python3 -m venv "$RUNNER_TEMP/b4-venv"
-          PY="$RUNNER_TEMP/b4-venv/bin/python"
-          P="$RUNNER_TEMP/b4-proof"
-          "$PY" -m pip install --only-binary=:all: pip==26.3 setuptools==84.1.0
-          printf "%s\n" "torch==2.15.0+cpu" "setuptools==84.1.0" > "$P/torch-constraint.txt"
-          "$PY" -m pip install --only-binary=:all: -c "$P/torch-constraint.txt" --index-url https://download.pytorch.org/whl/cpu --report "$P/torch-install.json" "torch==2.15.0+cpu"
-          "$PY" -m pip install --only-binary=:all: -c "$P/torch-constraint.txt" --report "$P/gliner-install.json" 'gliner[onnx]==0.2.30' pip-audit==2.10.1
+          P="$RUNNER_TEMP/b4b-proof"
+          python3 -m venv "$RUNNER_TEMP/b4b-venv"
+          PY="$RUNNER_TEMP/b4b-venv/bin/python"
+          "$PY" -m pip install --only-binary=:all: pip==26.3
+          "$PY" -m pip install --only-binary=:all: hassil==3.13.0 pip-audit==2.10.1
           "$PY" -m pip check
-          "$PY" -c 'from importlib.metadata import version; assert version("setuptools")=="84.1.0"; assert version("torch")=="2.15.0+cpu"'
           "$PY" -m pip freeze --all > "$P/pip-freeze.txt"
-          "$RUNNER_TEMP/b4-venv/bin/pip-audit" --format json --output "$P/pip-audit.json"
-      - name: Pin and verify public quantized model
-        if: matrix.candidate == 'glinerpy'
-        run: python3 prepare.py gliner "$RUNNER_TEMP/b4-proof"
-      - name: Offline component smoke
+          "$RUNNER_TEMP/b4b-venv/bin/pip-audit" --format json --output "$P/pip-audit.json"
+      - name: Run three paths offline
         run: |
-          P="$RUNNER_TEMP/b4-proof"
+          P="$RUNNER_TEMP/b4b-proof"
           NODE="$(command -v node)"
           sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- /bin/bash -c 'set -eu; test -z "$(ip -4 route show)"; test -z "$(ip -6 route show)"; echo NETWORK_NAMESPACE_NO_ROUTES' | tee "$P/network.txt"
           run_offline() {
-            timeout --signal=TERM --kill-after=10s 180s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OMP_NUM_THREADS=2 "$@"
+            timeout --signal=TERM --kill-after=10s 180s sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" "$@"
           }
-          case "${{ matrix.candidate }}" in
-            symbolic) run_offline "$RUNNER_TEMP/b4-venv/bin/python" hass.py "$P"; run_offline "$NODE" recognizers.mjs "$P";;
-            nlpjs) run_offline "$NODE" nlp.mjs "$P";;
-            glinerpy) run_offline "$RUNNER_TEMP/b4-venv/bin/python" gliner_py.py "$P";;
-          esac
-      - name: Score actual results only
+          run_offline "$RUNNER_TEMP/b4b-venv/bin/python" hass.py "$P/hassil"
+          run_offline "$NODE" nlp.mjs "$P/nlpjs"
+          run_offline "$NODE" recognizers.mjs "$P/numbers"
+          run_offline "$NODE" --experimental-strip-types pipeline.mjs "$P"
+      - name: Score actual outputs
         if: always()
-        run: python3 score.py "$RUNNER_TEMP/b4-proof"
+        run: |
+          P="$RUNNER_TEMP/b4b-proof"
+          if test -f inputs.json && test -f references_REVIEW_REQUIRED.json; then python3 score.py "$P"; else echo 'NO_INPUTS_NO_SCORE'; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: bridge-b4-${{ matrix.candidate }}
-          path: ${{ runner.temp }}/b4-proof/
-          if-no-files-found: warn
+          name: bridge-b4b-diagnostic
+          path: ${{ runner.temp }}/b4b-proof/
           retention-days: 7
