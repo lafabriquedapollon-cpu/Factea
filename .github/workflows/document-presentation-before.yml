@@ -73,6 +73,9 @@ jobs:
           W="$RUNNER_TEMP/pf-backup-composed"
           cp labs/coordination/repository-composed.ts "$W/src/data/repository.ts"
           cp labs/coordination/browser-repository-composed.mjs "$W/tests/"
+          node labs/coordination/install-composed-readers.mjs "$W"
+          cd "$W"
+          npm run typecheck
       - name: Qualify combined migration and transactions on Chromium and WebKit
         run: |
           set -euo pipefail
