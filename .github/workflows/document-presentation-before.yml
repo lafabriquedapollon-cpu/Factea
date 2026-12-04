@@ -8,7 +8,7 @@ jobs:
   coordination-audit:
     if: github.event.repository.private == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -66,6 +66,22 @@ jobs:
           cd "$W"
           npm ci --ignore-scripts --no-audit --no-fund
           REQUIRE_PF_V11=1 node --experimental-strip-types --test tests/backup-composed.test.mjs tests/invoice-revision-backup.test.mjs tests/proforma-backup-v11.test.mjs | tee "$RUNNER_TEMP/pf-revision-coordination/backup-composed.log"
+      - name: Prepare combined Repository candidate
+        run: |
+          W="$RUNNER_TEMP/pf-backup-composed"
+          cp labs/coordination/repository-composed.ts "$W/src/data/repository.ts"
+          cp labs/coordination/browser-repository-composed.mjs "$W/tests/"
+      - name: Qualify combined migration and transactions on Chromium and WebKit
+        run: |
+          set -euo pipefail
+          W="$RUNNER_TEMP/pf-backup-composed"
+          npm install --prefix "$RUNNER_TEMP/coordination-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/coordination-playwright/node_modules/.bin/playwright" install --with-deps chromium webkit
+          cd "$W"
+          export PW_PATH="$RUNNER_TEMP/coordination-playwright/node_modules/playwright"
+          export PROOF="$RUNNER_TEMP/pf-revision-coordination"
+          node tests/browser-repository-composed.mjs chromium
+          node tests/browser-repository-composed.mjs webkit
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
