@@ -171,3 +171,6 @@ CI 47309406792 SHA ddf940cc9f57657064221336b107942b0522a99d : jobs WebKit 144960
 
 ## GO PROD exécuté — 04/12/2026
 Propriétaire confirme sauvegarde pré-migration effectuée (confirmation humaine, fichier non inspecté). CI 47309406792 deux jobs GREEN et diff depuis SHA testé ddf940c strictement documentaire vérifiés. Déploiement direct autorisé demandé pour projet facture-pwa, target production, SHA exact ddf940cc9f57657064221336b107942b0522a99d : dpl_DwjMukaapB5gbx56hTnSdJoor5iA, état initial INITIALIZING. Ancienne production dpl_AKQ8amwEamaYWHjFer5BG5LaBiAr vérifiée READY avant appel. Next : état READY, alias officiel facture-pwa.vercel.app sur SHA exact, recette physique et contrôle migration locale ; aucun rollback DB implicite. Ne pas déclarer live avant preuve.
+
+### Vérification post-déploiement
+Vercel READY, target production, SHA ddf940cc9f57657064221336b107942b0522a99d, domaine officiel facture-pwa.vercel.app résolu vers dpl_DwjMukaapB5gbx56hTnSdJoor5iA, aliasError null. Publication vérifiée par API Vercel ; migration sur appareil réel et partage natif non vérifiés. Aucun autre déploiement ni restauration. Next : recette physique sur iPhone, vérifier historique et données, conserver sauvegarde pré-migration. Archive PDF historique non livrée.
