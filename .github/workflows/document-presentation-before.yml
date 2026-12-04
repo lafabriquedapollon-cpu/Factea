@@ -110,12 +110,24 @@ jobs:
       - name: Unified history UI AFTER
         run: |
           set -euo pipefail
+          command -v pdftotext || sudo apt-get install -y poppler-utils
           W="$RUNNER_TEMP/pf-backup-composed"
           cd "$W"
           export PW_PATH="$RUNNER_TEMP/coordination-playwright/node_modules/playwright"
           status=0
           for engine in chromium webkit; do PROOF="$RUNNER_TEMP/pf-revision-coordination/ui-after-$engine" node --experimental-strip-types tests/browser-unified-ui.mjs "$engine" || status=1; done
           exit "$status"
+      - name: Record exact composed source identity for integration
+        run: |
+          set -euo pipefail
+          W="$RUNNER_TEMP/pf-backup-composed"
+          P="$RUNNER_TEMP/pf-revision-coordination"
+          cd "$W"
+          git rev-parse HEAD HEAD^{tree} > "$P/composed-base.txt"
+          git status --porcelain --untracked-files=all > "$P/composed-status.txt"
+          git diff --name-only -- src > "$P/composed-tracked-paths.txt"
+          git ls-files --others --exclude-standard -- src > "$P/composed-new-paths.txt"
+          cat "$P/composed-tracked-paths.txt" "$P/composed-new-paths.txt" | sort -u | while IFS= read -r f; do printf '%s %s\n' "$(git hash-object "$f")" "$f"; done > "$P/composed-source-blobs.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
