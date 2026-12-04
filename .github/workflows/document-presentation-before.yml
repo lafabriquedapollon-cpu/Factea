@@ -59,13 +59,15 @@ jobs:
           W="$RUNNER_TEMP/pf-backup-composed"
           git worktree add --detach "$W" bcba1cc71cc0a6c3089cf2f9254fcea5c2e4f829
           cp "$ROOT"/src/domain/invoiceRevision{,Registry,Backup}.ts "$W/src/domain/"
-          cp "$ROOT/src/data/invoiceRevisionRepository.ts" "$W/src/data/"
+          cp "$ROOT/labs/coordination/invoiceRevisionRegistry-composed.ts" "$W/src/domain/invoiceRevisionRegistry.ts"
+          cp "$ROOT/labs/coordination/invoiceRevisionRepository-composed.ts" "$W/src/data/invoiceRevisionRepository.ts"
+          cp "$ROOT/labs/coordination/unified-revision.test.mjs" "$W/tests/unified-revision.test.mjs"
           cp "$ROOT/labs/coordination/backup-composed.ts" "$W/src/data/backup.ts"
           cp "$ROOT/labs/coordination/backup-composed.test.mjs" "$W/tests/backup-composed.test.mjs"
           cp "$ROOT/tests/invoice-revision-backup.test.mjs" "$W/tests/"
           cd "$W"
           npm ci --ignore-scripts --no-audit --no-fund
-          REQUIRE_PF_V11=1 node --experimental-strip-types --test tests/backup-composed.test.mjs tests/invoice-revision-backup.test.mjs tests/proforma-backup-v11.test.mjs | tee "$RUNNER_TEMP/pf-revision-coordination/backup-composed.log"
+          REQUIRE_PF_V11=1 node --experimental-strip-types --test tests/backup-composed.test.mjs tests/invoice-revision-backup.test.mjs tests/proforma-backup-v11.test.mjs tests/unified-revision.test.mjs | tee "$RUNNER_TEMP/pf-revision-coordination/backup-composed.log"
       - name: Prepare combined Repository candidate
         run: |
           W="$RUNNER_TEMP/pf-backup-composed"
