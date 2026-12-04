@@ -42,3 +42,5 @@ test('payment and restore prefix preserve original, reject stale and divergent h
  assert.deepEqual(mergeDocumentVersionContinuations(v3,undefined,[d],undefined,[d],undefined,[paid],undefined),v3);
  const fork=add(v2,d,undefined,req(2,{object:'Autre'}));assert.throws(()=>mergeDocumentVersionContinuations(v3,fork,[d],undefined,[d],undefined,[d],undefined),/divergentes/);
 });
+
+test('append cannot target a different document even with valid reviewed source',()=>{const d=doc('FACTURE'),other=doc('DEVIS'),v=add(undefined,d,undefined);assert.throws(()=>appendDocumentVersionContinuation(v,[d,other],undefined,other.id,continuationHead(v),recordSnapshot(other),recordSnapshot(undefined),req(2),now),/autre document/)});
