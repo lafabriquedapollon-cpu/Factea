@@ -80,8 +80,10 @@ jobs:
           cd "$W"
           export PW_PATH="$RUNNER_TEMP/coordination-playwright/node_modules/playwright"
           export PROOF="$RUNNER_TEMP/pf-revision-coordination"
-          node tests/browser-repository-composed.mjs chromium
-          node tests/browser-repository-composed.mjs webkit
+          status=0
+          node tests/browser-repository-composed.mjs chromium || status=1
+          node tests/browser-repository-composed.mjs webkit || status=1
+          exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
