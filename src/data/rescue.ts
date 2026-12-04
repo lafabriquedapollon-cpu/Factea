@@ -1,3 +1,6 @@
+import {DOCUMENT_VERSION_KEY} from './documentVersionBackup.ts';
+import {readUnifiedVersionRegistry} from '../domain/documentVersionRegistry.ts';
+import type {ReviewedDocumentBackup} from './backup.ts';
 import {INVOICE_REVISIONS_KEY} from './invoiceRevisionRepository.ts';
 import {CONTRACTS_KEY} from './contractRegistry.ts';
 import {COSTS_KEY} from './costRegistry.ts';
@@ -10,15 +13,18 @@ import {LEDGER_KEY} from './expenseLedger.ts';
 import {STORE_KEYS} from './repository.ts';
 import {RELEASE_DB,READY_KEY} from './release.ts';
 /** Emergency export only. Never call Repository.open, create, upgrade, repair or write a database. */
-export async function readRescueBackup():Promise<{backup:Backup;dbVersion:number}>{
+export async function readRescueBackup():Promise<{backup:Backup;dbVersion:number}>{return readRescueSnapshot(RELEASE_DB,false) as Promise<{backup:Backup;dbVersion:number}>}
+/** Qualification only; explicit lab name prevents accidental access to real data. */
+export async function readDocumentVersionLabRescue(name:string):Promise<{backup:ReviewedDocumentBackup;dbVersion:number}>{if(!name.startsWith('factea-docu-lab-'))throw Error('Base de qualification isolée requise');return readRescueSnapshot(name,true) as Promise<{backup:ReviewedDocumentBackup;dbVersion:number}>}
+async function readRescueSnapshot(name:string,unified:boolean):Promise<{backup:Backup|ReviewedDocumentBackup;dbVersion:number}>{
  // Opening a missing name can initiate creation, even with an aborted upgrade.
  // Fail closed before opening; do not rely on rollback timing or deleteDatabase.
  if(typeof indexedDB.databases!=='function')throw Error('Vérification de présence de la base indisponible sur ce navigateur. Export de secours refusé.');
- const list=await indexedDB.databases(),entry=list.find(d=>d.name===RELEASE_DB);
+ const list=await indexedDB.databases(),entry=list.find(d=>d.name===name);
  if(!entry)throw Error('Aucune base FACTEA de production présente sur cette origine.');
- if(entry.version!==3&&entry.version!==4&&entry.version!==5&&entry.version!==6&&entry.version!==7&&entry.version!==8&&entry.version!==9&&entry.version!==10&&entry.version!==11&&entry.version!==12&&entry.version!==13)throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
+ if(unified?entry.version!==14:![3,4,5,6,7,8,9,10,11,12,13].includes(entry.version!))throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
  return new Promise((resolve,reject)=>{
-  const req=indexedDB.open(RELEASE_DB);let cancelled=false;
+  const req=indexedDB.open(name);let cancelled=false;
   const stop=(e:unknown)=>{cancelled=true;reject(e)};
   let absentDuringOpen=false;
   req.onupgradeneeded=()=>{absentDuringOpen=true;req.transaction?.abort()};
@@ -26,7 +32,7 @@ export async function readRescueBackup():Promise<{backup:Backup;dbVersion:number
   req.onerror=()=>{if(!cancelled)stop(absentDuringOpen?Error('Aucune base FACTEA de production présente sur cette origine.'):req.error??Error('Lecture impossible.'))};
   req.onsuccess=()=>{const db=req.result;if(cancelled){db.close();return}db.onversionchange=()=>db.close();try{
    const dbVersion=db.version,names=Object.keys(STORE_KEYS) as (keyof typeof STORE_KEYS)[];
-   if(![3,4,5,6,7,8,9,10,11,12,13].includes(dbVersion)||db.objectStoreNames.length!==names.length||names.some(n=>!db.objectStoreNames.contains(n)))throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
+   if((unified?dbVersion!==14:![3,4,5,6,7,8,9,10,11,12,13].includes(dbVersion))||db.objectStoreNames.length!==names.length||names.some(n=>!db.objectStoreNames.contains(n)))throw Error('Schéma de secours incompatible. Aucune modification effectuée.');
    const tx=db.transaction(names,'readonly'),values:Record<string,unknown>={};
    tx.onabort=()=>{db.close();stop(tx.error??Error('Lecture de secours annulée.'))};
    tx.oncomplete=()=>{db.close();try{
@@ -35,9 +41,10 @@ export async function readRescueBackup():Promise<{backup:Backup;dbVersion:number
     if(dbVersion<12&&values.revisions!==undefined)throw Error('Registre de révisions inattendu');
     const backup=attachInvoiceRevisions(b,values.revisions);
     if(dbVersion===12&&backup.revisions?.histories.some(h=>h.entries.some(e=>'kind' in e)))throw Error('Présentation hors DB13');
-    resolve({backup,dbVersion})
+    if(unified&&values.versions===undefined)throw Error('Registre DB14 absent');
+    resolve({backup:unified?{base:backup,versions:readUnifiedVersionRegistry(values.versions,backup.documents,backup.revisions)}:backup,dbVersion})
    }catch(e){stop(e)}};
-   for(const n of names){const store=tx.objectStore(n);if(store.keyPath!==STORE_KEYS[n])throw Error('Clé de base non reconnue.');if(n==='settings'){for(const [key,label] of [[READY_KEY,'ready'],['company','company'],[LEDGER_KEY,'ledger'],[BUSINESS_KEY,'business'],[MODULE_SETTINGS_KEY,'modules'],[PROJECTS_KEY,'projects'],[COSTS_KEY,'costs'],[CONTRACTS_KEY,'contracts'],[INVOICE_REVISIONS_KEY,'revisions']]){const r=store.get(key);r.onsuccess=()=>{values[label]=r.result}}}else{const r=store.getAll();r.onsuccess=()=>{values[n]=r.result}}}
+   for(const n of names){const store=tx.objectStore(n);if(store.keyPath!==STORE_KEYS[n])throw Error('Clé de base non reconnue.');if(n==='settings'){for(const [key,label] of [[READY_KEY,'ready'],['company','company'],[LEDGER_KEY,'ledger'],[BUSINESS_KEY,'business'],[MODULE_SETTINGS_KEY,'modules'],[PROJECTS_KEY,'projects'],[COSTS_KEY,'costs'],[CONTRACTS_KEY,'contracts'],[INVOICE_REVISIONS_KEY,'revisions'],...(unified?[[DOCUMENT_VERSION_KEY,'versions']]:[])]){const r=store.get(key);r.onsuccess=()=>{values[label]=r.result}}}else{const r=store.getAll();r.onsuccess=()=>{values[n]=r.result}}}
   }catch(e){db.close();stop(e)}};
  })
 }
