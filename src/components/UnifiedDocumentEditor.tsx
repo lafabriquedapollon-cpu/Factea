@@ -34,8 +34,8 @@ function initialPresentation(entry:Entry,company:Company,lockedIssuer?:FrozenPre
  if(!('provenance' in entry))return structuredClone(entry.presentation);
  return {theme:company.pdfTemplate,options:{...defaultPresentation(),hideDate:entry.presentation.hideDate,clientBankName:entry.presentation.clientBankName??''},issuer:lockedIssuer??entry.presentation.issuer??captureIssuer(company)};
 }
-export function UnifiedDocumentEditor({workspace,documentId,company,clients=[],catalog=[],onSave,onClose,onPdf}:{workspace:VersionWorkspace;documentId:string;company:Company;clients?:Client[];catalog?:CatalogItem[];onSave:(expected:VersionWorkspace,id:string,request:ContinuationRequest)=>Promise<VersionWorkspace>;onClose:()=>void;onPdf?:(entry:Entry)=>void}){
- const [w,setW]=useState(workspace),[mode,setMode]=useState<'edit'|'history'>(()=>workspace.documents.find(d=>d.id===documentId)?.status==='CANCELLED'?'history':'edit'),[parent,setParent]=useState(()=>unifiedTimeline(workspace,documentId).at(-1)?.version??1);
+export function UnifiedDocumentEditor({workspace,documentId,company,clients=[],catalog=[],onSave,onClose,onPdf,initialMode='edit'}:{workspace:VersionWorkspace;documentId:string;company:Company;clients?:Client[];catalog?:CatalogItem[];onSave:(expected:VersionWorkspace,id:string,request:ContinuationRequest)=>Promise<VersionWorkspace>;onClose:()=>void;onPdf?:(entry:Entry)=>void;initialMode?:'edit'|'history'}){
+ const [w,setW]=useState(workspace),[mode,setMode]=useState<'edit'|'history'>(()=>workspace.documents.find(d=>d.id===documentId)?.status==='CANCELLED'?'history':initialMode),[parent,setParent]=useState(()=>unifiedTimeline(workspace,documentId).at(-1)?.version??1);
  const timeline=unifiedTimeline(w,documentId),source=w.documents.find(d=>d.id===documentId),entry=timeline.find(v=>v.version===parent);
  const lockedIssuer=w.versions.continuations.find(c=>c.documentId===documentId)?.entries[0]?.presentation.issuer;
  const [draft,setDraft]=useState(()=>structuredClone(entry?.document)),[presentation,setPresentation]=useState(()=>entry?initialPresentation(entry,company,lockedIssuer):null);
