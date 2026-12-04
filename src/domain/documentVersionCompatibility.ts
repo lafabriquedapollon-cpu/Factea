@@ -50,8 +50,10 @@ export function projectLegacyDocumentTimelines(documents:readonly CommercialDocu
 }
 /** Validate native history against its canonical business record, including later payment or cancellation. */
 export function assertNativeVersionSource(chain:DocumentVersionChain,source:CommercialDocument):void{
- const root=chain.entries[0].document;
- if(source.id!==chain.documentId||!same(rootFields(root),rootFields(source))||!['FINALIZED','PAID','CANCELLED'].includes(source.status)||!Array.isArray(source.payments)||!root.payments.every(p=>source.payments.some(q=>same(p,q)))||(root.status==='PAID'&&source.status!=='PAID'))throw Error('Original et historique en conflit');
+ assertVersionSource(chain.entries[0].document,source);
+}
+export function assertVersionSource(root:CommercialDocument,source:CommercialDocument):void{
+ if(source.id!==root.id||!same(rootFields(root),rootFields(source))||!['FINALIZED','PAID','CANCELLED'].includes(source.status)||!Array.isArray(source.payments)||!root.payments.every(p=>source.payments.some(q=>same(p,q)))||(root.status==='PAID'&&source.status!=='PAID'))throw Error('Original et historique en conflit');
  if(source.type==='FACTURE'){
   if(source.status==='CANCELLED'){if(source.payments.length)throw Error('Facture annulée avec paiement')}
   else if(!recordedInvoiceBalance(source))throw Error('Encaissements incohérents');
