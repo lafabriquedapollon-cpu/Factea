@@ -1,3 +1,5 @@
+import {InvoiceVersionPdf} from './InvoiceVersionPdf.tsx';
+import type {Company} from '../domain/types.ts';
 import {useEffect,useRef,useState} from 'react';
 import type {CommercialDocument,Line} from '../domain/types.ts';
 import type {Repository} from '../data/repository.ts';
@@ -29,8 +31,9 @@ function Comparison({p,source}:{p:InvoiceRevisionProposal;source:CommercialDocum
  </div>;
 }
 type Workspace=Awaited<ReturnType<typeof readInvoiceRevisionWorkspace>>;
-export function InvoiceRevisionScreen({repo,documentId,historyOnly,onClose,onSaved,defaultVat}:{repo:Repository;documentId:string;historyOnly:boolean;onClose:()=>void;onSaved:()=>void;defaultVat:number}){
+export function InvoiceRevisionScreen({repo,documentId,historyOnly,onClose,onSaved,defaultVat,company}:{company:Company;repo:Repository;documentId:string;historyOnly:boolean;onClose:()=>void;onSaved:()=>void;defaultVat:number}){
  const [workspace,setWorkspace]=useState<Workspace|null>(null),[fields,setFields]=useState<RevisionFields|null>(null),[reason,setReason]=useState(''),[reference,setReference]=useState(''),[distribution,setDistribution]=useState<DistributionState>('UNKNOWN'),[review,setReview]=useState<InvoiceRevisionProposal|null>(null),[confirmed,setConfirmed]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[changed,setChanged]=useState(false),[showHistory,setShowHistory]=useState(historyOnly),[loading,setLoading]=useState(true);
+ const [selectedVersion,setSelectedVersion]=useState<number|null>(null);
  const lock=useRef(false),reviewRef=useRef<HTMLDivElement>(null),epoch=useRef(0),mounted=useRef(true);
  const source=workspace?.documents.find(d=>d.id===documentId);
  const history=workspace?invoiceRevisionHistory(workspace.registry,workspace.documents,documentId):null;
@@ -51,14 +54,18 @@ export function InvoiceRevisionScreen({repo,documentId,historyOnly,onClose,onSav
  const leave=()=>{if(!busy&&(!changed||confirm('Quitter sans enregistrer la correction ?')))onClose()};
  const toggle=()=>{if(busy)return;if(showHistory){setShowHistory(false);return}if(changed&&!confirm('Abandonner la correction non enregistrée ?'))return;setShowHistory(true);void load()};
  const editable=!!source&&['FINALIZED','PAID'].includes(source.status);
+ const selected=selectedVersion===1?{kind:'ORIGINAL' as const,version:1 as const}:history?.allVersions.find(v=>v.version===selectedVersion);
+ if(selected&&source&&history&&source.status!=='CANCELLED')return <InvoiceVersionPdf key={selected.version} source={history.original} company={company} version={selected} onClose={()=>{setSelectedVersion(null);window.scrollTo(0,0)}}/>;
+ if(selectedVersion===1&&source&&!history&&source.status!=='CANCELLED')return <InvoiceVersionPdf source={source} company={company} version={{kind:'ORIGINAL',version:1}} onClose={()=>setSelectedVersion(null)}/>;
+ const openVersion=(v:number)=>{setSelectedVersion(v);window.scrollTo(0,0)};
  return <div className="revision-screen"><div className="page-heading"><button className="back" aria-label="Retour à la facture" onClick={leave} disabled={busy}>‹</button><div><small>RÉVISIONS · {source?.number??'FACTURE'}</small><h1>{showHistory?'Historique des versions':'Corriger la facture'}</h1></div></div>
  <p className="revision-warning">L’original reste intact. Une correction enregistrée est une proposition, pas une facture émise.</p>
  {notice&&<p role="status" className="toast">{notice}</p>}{error&&<p role="alert" className="account-warning">{error}</p>}
  {loading?<p role="status">Chargement de l’historique…</p>:!source||!fields?<button className="wide" onClick={()=>void load()}>Réessayer</button>:<>
  <button className="wide" onClick={toggle} disabled={busy||(!editable&&showHistory)}>{showHistory?'Nouvelle correction':'Historique des versions'}</button>
  {showHistory?<section aria-label="Versions enregistrées"><h2>Versions enregistrées</h2>
- <details className="revision-version"><summary>V1 · Facture originale</summary><p>Version enregistrée de la facture · {totalLabel(history?.original??source)}</p><Values fields={invoiceRevisionFields(history?.original??source)}/></details>
- {history?.allVersions.map(v=>v.kind==='PRESENTATION'?<details className="revision-version" key={v.version}><summary>V{v.version} · Présentation modifiée</summary><p>{new Date(v.reviewedAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} · {v.presentation.reason}</p><p>Banque du client : {v.presentation.clientBankName||'Non renseignée'}</p><p>Date affichée : {v.presentation.hideDate?'Vide':history.original.date}</p><p>Montants et données de la facture originale inchangés.</p></details>:<details className="revision-version" key={v.version}><summary>V{v.version} · Rectification — proposition enregistrée</summary><p>{new Date(v.reviewedAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} · {v.proposal.reason}</p><p>Référence : {v.proposal.reference} · {distributionLabels[v.proposal.distribution]}</p><Comparison p={v.proposal} source={history.original}/></details>)}
+ <details className="revision-version"><summary>V1 · Facture originale</summary><p>Version enregistrée de la facture · {totalLabel(history?.original??source)}</p>{source.status!=='CANCELLED'&&<button className="wide" onClick={()=>openVersion(1)}>Afficher et partager V1</button>}<Values fields={invoiceRevisionFields(history?.original??source)}/></details>
+ {history?.allVersions.map(v=>v.kind==='PRESENTATION'?<details className="revision-version" key={v.version}><summary>V{v.version} · Présentation modifiée</summary><p>{new Date(v.reviewedAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} · {v.presentation.reason}</p><p>Banque du client : {v.presentation.clientBankName||'Non renseignée'}</p><p>Date affichée : {v.presentation.hideDate?'Vide':history.original.date}</p><p>Montants et données de la facture originale inchangés.</p>{source.status!=='CANCELLED'&&<button className="primary wide" onClick={()=>openVersion(v.version)}>Afficher et partager V{v.version}</button>}</details>:<details className="revision-version" key={v.version}><summary>V{v.version} · Rectification — proposition enregistrée</summary><p>{new Date(v.reviewedAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})} · {v.proposal.reason}</p><p>Référence : {v.proposal.reference} · {distributionLabels[v.proposal.distribution]}</p>{source.status!=='CANCELLED'&&<button className="wide" onClick={()=>openVersion(v.version)}>Partager la proposition V{v.version}</button>}<Comparison p={v.proposal} source={history.original}/></details>)}
  {!history&&<p className="muted">Aucune version supplémentaire enregistrée.</p>}
  <p className="muted">Les versions contiennent les données disponibles, pas les anciens PDF d’émission.</p></section>:editable?<fieldset disabled={busy}>
  <section aria-label="Données de correction"><h2>Date et destinataire</h2><label>Date réelle de l’opération<input type="date" max={localDate()} value={fields.date} onChange={e=>patch({date:e.target.value})}/></label>

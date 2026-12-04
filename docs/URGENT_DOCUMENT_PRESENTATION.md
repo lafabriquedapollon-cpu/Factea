@@ -174,3 +174,6 @@ Propriétaire confirme sauvegarde pré-migration effectuée (confirmation humain
 
 ### Vérification post-déploiement
 Vercel READY, target production, SHA ddf940cc9f57657064221336b107942b0522a99d, domaine officiel facture-pwa.vercel.app résolu vers dpl_DwjMukaapB5gbx56hTnSdJoor5iA, aliasError null. Publication vérifiée par API Vercel ; migration sur appareil réel et partage natif non vérifiés. Aucun autre déploiement ni restauration. Next : recette physique sur iPhone, vérifier historique et données, conserver sauvegarde pré-migration. Archive PDF historique non livrée.
+
+## Partage version par version — correctif demandé 04/12/2026
+Goal : partager depuis l'historique une version spécifique, y compris ancienne si plus récente existe. V1 et présentation : PDF régénéré avec date réelle par défaut et banque exacte, copie sans date explicitement identifiée non fiscale disponible, sans signature/cachet ; rectification : proposition non émise avec valeurs corrigées, pas de fausse facture définitive. Aucun changement de données ni migration ni archivage prétendu. BEFORE source production ddf940c, AFTER mêmes viewports 390/430/768, contrôle fichiers réellement transmis au mock Web Share, nom Vn, dates et totaux, état intact et V3 sélectionnable après V4. Garde Vercel false ; production inchangée. Recette native réelle et CI requises.
