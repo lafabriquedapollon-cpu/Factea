@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {spawn} from 'node:child_process';
+const engine=process.argv[2],{chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH),out=process.env.PROOF;
+const origin='http://127.0.0.1:18775',entry=process.cwd()+'/app-archive-lab-entry.tsx';let browser;
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','18775','--strictPort'],{stdio:'inherit'});
+try{
+ for(let i=0;i<100;i++){try{if((await fetch(origin)).ok)break}catch{}if(i===99)throw Error('Vite not ready');await new Promise(r=>setTimeout(r,100))}
+ fs.writeFileSync(entry,`
+ import React from 'react';
+ import {createRoot} from 'react-dom/client';
+ import {App} from '/src/App.tsx';
+ import {ReleaseGate} from '/src/components/ReleaseGate.tsx';
+ import {RescueScreen} from '/src/components/RescueScreen.tsx';
+ import {exportUnifiedBackup} from '/src/data/backup.ts';
+ import {parseDocumentVersionBackup} from '/src/data/documentVersionBackup.ts';
+ import {decryptDocumentVersionBackup} from '/src/data/encryptedBackup.ts';
+ import {documentVersionLabReady} from '/src/data/release.ts';
+ import {DocumentVersionLabRepository} from '/src/data/documentVersionRepository.ts';
+ import {ArchiveLabRepository} from '/src/data/archiveLabRepository.ts';
+ import {initializeArchiveLab,exportArchiveLab,archiveLabVersion} from '/src/data/archiveRepository.ts';
+ import {archiveEntries,parseArchiveBackup} from '/src/data/archiveBackup.ts';
+ import {documentVersionBackupWire} from '/src/data/documentVersionBackup.ts';
+ import {newDocument,defaultCompany} from '/src/domain/documents.ts';
+ import {recordSnapshot} from '/src/data/reviewedRecord.ts';
+ import '/src/style.css';
+ const seed=new DocumentVersionLabRepository('factea-docu-lab-u3c-viewer-seed');
+ let repo=seed;
+ await repo.put('settings',{...defaultCompany(),name:'DEMO',address:'Rabat',onboardingCompleted:true},'company');
+ const original={};window.labDocs={};
+ for(const type of ['FACTURE','DEVIS','BL','BC','PROFORMA','CANCELLED']){
+  const d=await repo.finalize({...newDocument(type==='CANCELLED'?'BC':type,20),client:'CLIENT LAB '+type,object:'Objet',lines:[{id:crypto.randomUUID(),designation:'Article TEST',unit:'Pièce',quantity:2,unitPriceHT:100,vatRate:20,discountPercent:0}]},await repo.company());
+  const current=d;
+  window.labDocs[type]={id:current.id,number:current.number};original[current.id]=recordSnapshot(current);
+ }
+ const before=await exportUnifiedBackup(seed),name='factea-docu-lab-u3c-viewer-db';
+ await initializeArchiveLab(documentVersionBackupWire(before.base,before.versions),name);repo=new ArchiveLabRepository(name);
+ const cancelledId=window.labDocs.CANCELLED.id,cancelSource=before.base.documents.find(d=>d.id===cancelledId),cancelEntry=archiveEntries(before).find(x=>x.entry.document.id===cancelledId).entry;
+ await archiveLabVersion(name,cancelledId,1,recordSnapshot(cancelEntry),recordSnapshot(cancelSource));
+ const cancelled=await repo.cancel(cancelledId,cancelSource);original[cancelledId]=recordSnapshot(cancelled);
+ window.archiveState=()=>exportArchiveLab(name);
+ window.archiveBytes=async(type,v)=>Array.from((await parseArchiveBackup(await exportArchiveLab(name))).archives.find(r=>r.id===JSON.stringify([window.labDocs[type].id,v])).bytes);
+ window.inspectApp=async type=>{const w=await repo.readVersions(),id=window.labDocs[type].id;return {same:recordSnapshot(w.documents.find(d=>d.id===id))===original[id],entries:w.versions.native.find(c=>c.documentId===id).entries}};
+ const root=createRoot(document.getElementById('root'));
+ window.remount=()=>{repo=new ArchiveLabRepository(name);root.render(React.createElement(App,{key:crypto.randomUUID(),labRepository:repo}))};
+ window.corruptArchive=async(type,v)=>{const db=await repo.open();try{await new Promise((resolve,reject)=>{const tx=db.transaction(['pdfArchives'],'readwrite'),s=tx.objectStore('pdfArchives'),key=JSON.stringify([window.labDocs[type].id,v]),r=s.get(key);r.onsuccess=()=>{const row=r.result;row.bytes[row.bytes.length-1]^=1;s.put(row,key)};tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)})}finally{db.close()}};
+ root.render(React.createElement(App,{labRepository:repo}));
+ `);
+ browser=await(engine==='webkit'?webkit:chromium).launch();const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[],geometry=[];
+ p.on('pageerror',e=>{errors.push(String(e));console.error('APP_LAB_ERROR',String(e))});
+ p.on('console',m=>{if(m.type()==='error')console.error('APP_LAB_CONSOLE',m.text())});
+ await p.route(origin+'/app-archive-lab.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/app-archive-lab-entry.tsx"></script></body></html>'}));
+ await p.goto(origin+'/app-archive-lab.html');await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();
+ fs.mkdirSync(out,{recursive:true});const btn=name=>p.getByRole('button',{name,exact:true});
+ const shots=async name=>{for(const width of [390,430,768]){await p.setViewportSize({width,height:844});await p.evaluate(()=>scrollTo(0,0));const g=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert(g.scroll<=g.width+1,JSON.stringify(g));geometry.push({name,...g});await p.screenshot({path:out+'/'+name+'-'+width+'.png',fullPage:true})}await p.setViewportSize({width:390,height:844})};
+ for(const type of ['FACTURE','DEVIS','BL','BC','PROFORMA','CANCELLED']){
+  await btn('Documents').click();await p.getByRole('heading',{name:'Historique',exact:true}).waitFor();await btn('Tous').click();
+  const d=await p.evaluate(type=>window.labDocs[type],type);
+  await p.getByLabel('Rechercher un document').fill(d.number);
+  const label={FACTURE:'Facture',DEVIS:'Devis',BL:'Bon de livraison',BC:'Bon de commande',PROFORMA:'Facture proforma',CANCELLED:'Bon de commande'}[type]+' · CLIENT LAB '+type;
+  const row=p.locator('.history-row').filter({has:p.getByText(label,{exact:true})});
+  await row.waitFor({state:'visible'});
+  assert.equal(await row.count(),1,'unique row '+type);
+  assert((await row.locator('small').first().innerText()).startsWith(d.number+' · '),'exact number '+type);
+  await row.click();
+  await p.getByText('Document verrouillé · les données originales ne sont plus modifiables.',{exact:true}).waitFor();
+  for(const old of ['Corriger la facture','Modifier la présentation','Historique des versions'])assert.equal(await btn(old).count(),0);
+  assert(await btn('PDF / Partager').isEnabled());
+  await shots('AFTER-'+type+'-actions');
+  await btn('PDF / Partager').click();await p.getByRole('heading',{name:'PDF · V1',exact:true}).waitFor();await p.locator('canvas[data-ready=true]').waitFor();await p.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();await shots('AFTER-'+type+'-PDF-V1');assert.equal(await btn('Partager PDF + texte').isDisabled(),type==='CANCELLED');if(type==='CANCELLED'){assert.equal(await p.getByRole('link',{name:'Télécharger PDF'}).count(),0);assert.equal(await p.getByRole('link',{name:'Ouvrir le PDF'}).count(),0)}await btn('Retour aux versions').click();await p.locator('.unified-document-editor').getByRole('button',{name:'Retour',exact:true}).click();
+  if(type==='CANCELLED'){assert.equal(await btn('Modifier').count(),0);await btn('Versions').click();await p.getByRole('heading',{name:'Versions du document',exact:true}).waitFor();assert(await btn('Modifier depuis V1').isDisabled());}
+  else{
+   await btn('Modifier').click();await p.getByRole('heading',{name:'Modifier le document',exact:true}).waitFor();await p.getByLabel('Masquer la date sur le PDF').check();await p.getByLabel('Motif',{exact:true}).fill('Saisie lab');await btn('Enregistrer V2').click();await p.getByRole('heading',{name:'Versions du document',exact:true}).waitFor();const state=await p.evaluate(type=>window.inspectApp(type),type);assert(state.same);assert.equal(state.entries.length,2);assert(state.entries[1].presentation.options.hideDate);await shots('AFTER-'+type+'-versions');await btn('PDF V2').click();await p.locator('canvas[data-ready=true]').waitFor();await p.getByRole('heading',{name:'PDF · V2',exact:true}).waitFor();const expected=await p.getByRole('link',{name:'Télécharger PDF'}).getAttribute('href');const bytes=await p.evaluate(async url=>Array.from(new Uint8Array(await(await fetch(url)).arrayBuffer())),expected);assert.equal(Buffer.from(bytes).subarray(0,5).toString(),'%PDF-');assert.deepEqual(bytes,await p.evaluate(type=>window.archiveBytes(type,2),type));await p.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();assert.equal(await p.getByRole('link',{name:'Ouvrir le PDF'}).getAttribute('href'),expected);await p.evaluate(()=>{Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async d=>{window.sharedPdf=d.files[0]}})});await btn('Partager PDF + texte').click();await p.getByText('Partage demandé au système.',{exact:true}).waitFor();assert.deepEqual(await p.evaluate(async()=>Array.from(new Uint8Array(await window.sharedPdf.arrayBuffer()))),bytes);const dl=p.waitForEvent('download');await p.getByRole('link',{name:'Télécharger PDF'}).click();await(await dl).saveAs(out+'/viewer-'+type+'-v2.pdf');assert.deepEqual(fs.readFileSync(out+'/viewer-'+type+'-v2.pdf'),Buffer.from(bytes));await shots('AFTER-'+type+'-PDF-V2');await btn('Retour aux versions').click();
+   await p.locator('.unified-document-editor').getByRole('button',{name:'Retour',exact:true}).click();await btn('Versions').click();await p.getByRole('heading',{name:'Versions du document',exact:true}).waitFor();await p.getByText('V2 · Présentation',{exact:true}).waitFor();
+  }
+  await p.locator('.unified-document-editor').getByRole('button',{name:'Retour',exact:true}).click();await btn('Retour').click();await p.getByRole('heading',{name:'Historique',exact:true}).waitFor();await btn('Accueil').click();await p.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();
+ }
+
+ const wire=await p.evaluate(()=>window.archiveState());assert.equal(wire.archives.length,11);
+ await p.evaluate(()=>window.remount());await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();
+ const openFactura=async()=>{await btn('Documents').click();await p.getByRole('heading',{name:'Historique',exact:true}).waitFor();await btn('Tous').click();await p.getByLabel('Rechercher un document').fill((await p.evaluate(()=>window.labDocs.FACTURE)).number);await p.locator('.history-row').filter({has:p.getByText('Facture · CLIENT LAB FACTURE',{exact:true})}).click();await btn('PDF / Partager').click()};
+ await openFactura();await p.getByRole('heading',{name:'PDF · V2',exact:true}).waitFor();await p.locator('canvas[data-ready=true]').waitFor();const href=await p.getByRole('link',{name:'Télécharger PDF'}).getAttribute('href');assert.deepEqual(await p.evaluate(async url=>Array.from(new Uint8Array(await(await fetch(url)).arrayBuffer())),href),await p.evaluate(()=>window.archiveBytes('FACTURE',2)));assert.deepEqual(await p.evaluate(()=>window.archiveState()),wire);await shots('AFTER-reopened-archive');
+ await btn('Retour aux versions').click();await p.locator('.unified-document-editor').getByRole('button',{name:'Retour',exact:true}).click();await p.evaluate(()=>window.corruptArchive('FACTURE',2));await btn('PDF / Partager').click();
+ await p.getByText(/Empreinte PDF invalide/).first().waitFor();assert.equal(await p.getByRole('link',{name:'Télécharger PDF'}).count(),0);
+ assert.deepEqual(errors,[]);fs.writeFileSync(out+'/archive-app.json',JSON.stringify({types:6,archives:11,geometry,scope:'DB15 viewer integration; V14 settings and rescue UI pending'},null,2));console.log('U3C_VIEWER_PASS',engine,6,11,geometry.length);
+}finally{fs.rmSync(entry,{force:true});await browser?.close();server.kill()}

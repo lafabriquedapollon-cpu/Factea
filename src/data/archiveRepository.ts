@@ -180,3 +180,11 @@ export async function archiveBusinessTransaction<T>(name:string,mode:IDBTransact
  })
 }
 export async function openArchiveLab(name:string){return open(name,15)}
+
+/** Read a reviewed native archive, without creating or regenerating anything. */
+export async function readArchiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){
+ const raw=await readRaw(name,15),validated=await parseArchiveBackup(await readWire(raw)),key=archiveId(id,version);
+ const entry=archiveEntries(validated.base).find(x=>x.id===key)?.entry,current=validated.base.base.documents.find(d=>d.id===id);
+ assert(entry&&current&&recordSnapshot(entry)===reviewedEntry&&recordSnapshot(current)===reviewedSource,'Version ou document modifié');
+ return validated.archives.find(r=>r.id===key)??null
+}
