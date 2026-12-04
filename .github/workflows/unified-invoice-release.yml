@@ -26,6 +26,10 @@ jobs:
           set -euo pipefail
           node -e 'if(require("./vercel.json").git.deploymentEnabled["qa/unified-invoice-release"]!==false)throw Error("unsafe QA")'
           while read -r sha file; do test "$(git hash-object "$file")" = "$sha"; done < docs/unified-source-manifest.txt
+      - name: Validate browser test syntax before expensive checks
+        run: |
+          set -euo pipefail
+          for test in tests/browser-*.mjs; do node --check "$test"; done
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run build:release
@@ -35,6 +39,8 @@ jobs:
           "$RUNNER_TEMP/unified-pw/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
           command -v pdftotext || sudo apt-get install -y poppler-utils
           echo "PW_PATH=$RUNNER_TEMP/unified-pw/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Full application isolated DB14 navigation
+        run: PROOF="$RUNNER_TEMP/unified-proof/app-lab" node tests/browser-unified-app.mjs "${{ matrix.engine }}"
       - name: Direct source migration, recovery and mixed version transactions
         run: PROOF="$RUNNER_TEMP/unified-proof/repository" node tests/browser-repository-composed.mjs "${{ matrix.engine }}"
       - name: Isolated DB14 atomic document-version transactions
@@ -52,8 +58,6 @@ jobs:
         run: PROOF="$RUNNER_TEMP/unified-proof/ui" node --experimental-strip-types tests/browser-unified-ui.mjs "${{ matrix.engine }}"
       - name: Unified editor isolated five-type qualification
         run: PROOF="$RUNNER_TEMP/unified-proof/editor" node tests/browser-unified-editor.mjs "${{ matrix.engine }}"
-      - name: Full application isolated DB14 navigation
-        run: PROOF="$RUNNER_TEMP/unified-proof/app-lab" node tests/browser-unified-app.mjs "${{ matrix.engine }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
