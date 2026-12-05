@@ -49,7 +49,7 @@ d0048989e8d6dde16ff6c115373bdb828ccaf191 src/components/ArchiveMigrationGate.tsx
 fadb64eceaaab1b02660f579f7473cb2aadb66e7 tests/browser-u4-migration-gate.mjs
 4692ec1e790838e56049d53a73e6918b1dd391b0 src/data/archiveCandidate.ts
 e31393c4a63c4d5b10a9ac87e40bd0df4f4005f0 src/main.tsx
-0d532fa6ebb2fbe1ef9e282645e87d41ae66f286 tests/browser-u4-compiled-candidate.mjs
+baed4af59b16d8780865e5b53cf5c1cf67cee2de tests/browser-u4-compiled-candidate.mjs
 1b4a20eef6aab7ff968820997cc8e366f84801d1 scripts/build-sw.mjs
 efa6772ccde39415e26f365462a7eb7a1dd578af tests/browser-u4-pwa-handoff.mjs
 0fc1b04b074c12536a279a025c7cbae5b76eb098 package.json
