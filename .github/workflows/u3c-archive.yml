@@ -51,6 +51,8 @@ jobs:
         run: PROOF="$RUNNER_TEMP/unified-proof/u4a" node tests/browser-u4-archive-integrity.mjs "${{ matrix.engine }}"
       - name: DB15 full App archive viewer
         run: PROOF="$RUNNER_TEMP/unified-proof/archive-app" node tests/browser-archive-app.mjs "${{ matrix.engine }}"
+      - name: U4b2b independent archived PDF text and download verification
+        run: node tests/verify-archive-pdf-text.mjs "$RUNNER_TEMP/unified-proof/archive-app"
       - name: Full application isolated DB14 navigation
         run: PROOF="$RUNNER_TEMP/unified-proof/app-lab" node tests/browser-unified-app.mjs "${{ matrix.engine }}"
       - name: Direct source migration, recovery and mixed version transactions
