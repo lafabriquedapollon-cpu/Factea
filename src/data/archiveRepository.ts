@@ -1,3 +1,5 @@
+import {assertVersionSource} from '../domain/documentVersionCompatibility.ts';
+import type {Counter} from '../domain/types.ts';
 import {mergeUnifiedVersionRegistries} from '../domain/documentVersionRegistry.ts';
 import {mergeInvoiceRevisionRegistries} from '../domain/invoiceRevisionRegistry.ts';
 import {DocumentVersionLabRepository} from './documentVersionRepository.ts';
@@ -159,9 +161,14 @@ export async function archiveBusinessTransaction<T>(name:string,mode:IDBTransact
  assert(Number.isSafeInteger(limit)&&limit>0&&limit<=ARCHIVE_WIRE_LIMIT,'Limite archive invalide');
  return transact<T>(name,15,mode,(tx,current,set,fail)=>{
   assert(rawSame(current,raw),'Données locales modifiées depuis la revue');
-  let submitted=false;
+  let submitted=false,stopped=false,turns=0;
+  // Internal callbacks must complete within the active IDB request chain. Keep a
+  // bounded sentinel alive until submission, so forgotten completion cannot commit.
+  const stop=(e:unknown)=>{stopped=true;fail(e)};
+  const watch=()=>{if(submitted||stopped)return;if(++turns>128){stop(Error('Commande métier sans validation finale'));return}const r=tx.objectStore('settings').get(READY_KEY);r.onsuccess=()=>{try{watch()}catch(e){stop(e)}}};
   fn(tx,value=>{
-   if(submitted){fail(Error('Transaction métier terminée plusieurs fois'));return}
+   if(stopped)return;
+   if(submitted){stop(Error('Transaction métier terminée plusieurs fois'));return}
    submitted=true;
    if(mode==='readonly'){set(value);return}
    collect(tx,after=>{
@@ -169,14 +176,20 @@ export async function archiveBusinessTransaction<T>(name:string,mode:IDBTransact
     assert(rows.length===old.length&&rows.every((r,i)=>r.id===old[i].id&&identicalArchive(r,old[i])),'Archives immuables : modification interdite');
     assert(same(Object.fromEntries(after.settings)[INDEX],wire.index),'Index archive immuable');
     const next=baseOf(after);
+    assertFinancialAdmission(next.base.documents);
+    const currentDocs=new Map(next.base.documents.map(d=>[d.id,d]));
+    for(const oldDoc of before.base.documents){if(oldDoc.status==='DRAFT')continue;const d=currentDocs.get(oldDoc.id);if(!d)throw Error('Document définitif supprimé');if(!same(oldDoc,d)){assert(oldDoc.status!=='CANCELLED','Document annulé immuable');assertVersionSource(oldDoc,d)}}
+    const counters=new Map(after.counters.map(([k,v])=>[k,(v as Counter).last]));
+    for(const [key,value] of raw.counters){const prior=(value as Counter).last,nextValue=counters.get(key);assert(typeof nextValue==='number'&&nextValue>=prior,'Compteur réservé diminué ou supprimé')}
     const revisions=mergeInvoiceRevisionRegistries(before.base.revisions,next.base.revisions,before.base.documents,next.base.documents,next.base.documents);
     assert(same(revisions,next.base.revisions??{schema:1,histories:[]} )||(!before.base.revisions&&!next.base.revisions),'Historique legacy tronqué');
     const versions=mergeUnifiedVersionRegistries(before.versions,next.versions,before.base.documents,before.base.revisions,next.base.documents,next.base.revisions,next.base.documents,next.base.revisions);
     assert(same(versions,next.versions),'Historique documentaire tronqué');
     for(const d of next.base.documents){const prior=before.base.documents.find(x=>x.id===d.id);if(d.status!=='DRAFT'&&(!prior||prior.status==='DRAFT'))assert(next.versions.native.some(c=>c.documentId===d.id),'Finalisation sans version originale interdite')}
     assertArchiveBudget(next,rows,limit);set(value);
-   },fail)
-  },fail)
+   },stop)
+  },stop);
+  if(!submitted&&!stopped)watch();
  })
 }
 export async function openArchiveLab(name:string){return open(name,15)}
