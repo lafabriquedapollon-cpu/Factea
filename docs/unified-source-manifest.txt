@@ -29,8 +29,8 @@ b40a8d34e09d6b918be7d743250d6b22658eac53 src/components/EncryptedBackupInput.tsx
 ee17bbdd01fdb43e2aafae2003534466fd2aa0db tests/browser-unified-app.mjs
 ae049425cad7c26d573968d2b28fdb322120e72a tests/browser-unified-ui.mjs
 218f8c55d6f79f8aab432cdf5d0322029ed0c3a1 src/components/BackupBusinessSummary.tsx
-4e13d0d9c1f10f9eec0dd1964194303f9b8e524e src/components/ReleaseGate.tsx
-edf90b17c19cdb7f55d4d940179a2ec2d773f68a src/components/RescueScreen.tsx
+90a1d2b0fef1f1718b6474f29ec65a685f03bf7c src/components/ReleaseGate.tsx
+d795d304b64d3a6eb2506cce81f8219f45b94b49 src/components/RescueScreen.tsx
 8d7ed317551a58b6f9b41ab9daa1722c08ce03d4 tests/browser-document-version-db14.mjs
 59ec54966a49752bc79be1a6198cde1f68c4eeea src/domain/versionPdf.ts
 ff34e92f18bf5834c6856ae375978f0abf14d810 src/components/UnifiedVersionPdf.tsx
@@ -44,3 +44,6 @@ a1a24c799430a4455510a59465851bccdca8c064 tests/browser-archive-app.mjs
 2a94f84186fff0ffda9f76d308ac27dba6eb67a8 tests/browser-u4-archive-integrity.mjs
 257f10d44d53ecf2f71ecec8fa536b0e4c5f0c4f tests/browser-u4-reviewed-migration.mjs
 29580df61583db251b8552ce9da323383f610546 tests/browser-u4-migration-races.mjs
+9434e304a426f2c4df580c70a36fc4d13ad81249 src/components/ArchiveMigrationGate.tsx
+da65d423aa5cc062194de2fcdb1ffba8397c3f7a src/data/archiveReleaseLab.ts
+fadb64eceaaab1b02660f579f7473cb2aadb66e7 tests/browser-u4-migration-gate.mjs

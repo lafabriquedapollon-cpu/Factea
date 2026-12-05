@@ -1,3 +1,4 @@
+import {ArchiveMigrationGate} from './ArchiveMigrationGate.tsx';
 import {ArchiveLabRepository} from '../data/archiveLabRepository.ts';
 import {archiveLabReady,initializeArchiveLab,previewArchiveInitialization} from '../data/archiveRepository.ts';
 import {documentVersionBackupWire,parseDocumentVersionInitializationBackup} from '../data/documentVersionBackup.ts';
@@ -16,7 +17,12 @@ import{parseBackup}from'../data/backup.ts';
 import type{Backup}from'../data/backup.ts';
 import{releaseReady,initializeRelease,backupSummary}from'../data/release.ts';
 import{DOCUMENT_TYPES}from'../domain/types.ts';
-export function ReleaseGate({children,labRepository}:{children:ReactNode;labRepository?:DocumentVersionLabRepository}){
+type ReleaseGateProps={children:ReactNode;labRepository?:DocumentVersionLabRepository};
+export function ReleaseGate(props:ReleaseGateProps){
+ const repo=props.labRepository;
+ return repo instanceof ArchiveLabRepository?<ArchiveMigrationGate key={repo.name} name={repo.name} absent={<ExistingReleaseGate {...props}/>}>{props.children}</ArchiveMigrationGate>:<ExistingReleaseGate {...props}/>;
+}
+function ExistingReleaseGate({children,labRepository}:ReleaseGateProps){
  const[stage,setStage]=useState<'checking'|'legacy'|'absent'|'blocked'|'ready'>('checking');
  const[backup,setBackup]=useState<Backup|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[confirmed,setConfirmed]=useState(false);
  const[manualCounters,setManualCounters]=useState(false);

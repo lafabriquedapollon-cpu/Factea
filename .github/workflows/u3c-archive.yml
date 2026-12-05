@@ -49,6 +49,8 @@ jobs:
         run: PROOF="$RUNNER_TEMP/unified-proof/migration-reviewed" node tests/browser-u4-reviewed-migration.mjs "${{ matrix.engine }}"
       - name: U4c3b deterministic raw CAS migration races
         run: PROOF="$RUNNER_TEMP/unified-proof/migration-races" node tests/browser-u4-migration-races.mjs "${{ matrix.engine }}"
+      - name: U4c4a isolated startup migration and rescue UI
+        run: PROOF="$RUNNER_TEMP/unified-proof/migration-gate" node tests/browser-u4-migration-gate.mjs "${{ matrix.engine }}"
       - name: DB15 archive service and encrypted V14
         run: PROOF="$RUNNER_TEMP/unified-proof/archive" node tests/browser-archive-lab.mjs "${{ matrix.engine }}"
       - name: DB15 atomic recovery and archive merge
