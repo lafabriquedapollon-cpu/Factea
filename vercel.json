@@ -135,9 +135,11 @@
       "qa/u3a-archive-lab": false,
       "qa/u3a-integrated-lab": false,
       "qa/u3b-viewer": false,
-      "qa/u3c-archive": false
+      "qa/u3c-archive": false,
+      "qa/iphone-u4c7-release": false,
+      "qa/iphone-u4c7-rescue": false
     }
   },
-  "buildCommand": "npm run build:release",
+  "buildCommand": "VITE_FACTEA_ARCHIVE_ORIGIN=https://facture-pwa-iphone-u4c7-20261205.vercel.app npm run build:archive-rescue",
   "outputDirectory": "dist"
 }

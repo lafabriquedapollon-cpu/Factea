@@ -1,0 +1,52 @@
+name: U4c7 synthetic iPhone preview preparation (no deploy)
+on:
+  push:
+    branches: [qa/iphone-u4c7-release]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: github.repository == 'lafabriquedapollon-cpu/Factea' && github.ref == 'refs/heads/qa/iphone-u4c7-release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Verify qualified source and isolated preview guard
+        run: |
+          set -euo pipefail
+          while read -r sha file; do test "$(git hash-object "$file")" = "$sha"; done < docs/unified-source-manifest.txt
+          node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/iphone-u4c7-release"]!==false||c.git.deploymentEnabled["qa/iphone-u4c7-rescue"]!==false||c.buildCommand!=="VITE_FACTEA_ARCHIVE_ORIGIN=https://facture-pwa-iphone-u4c7-20261205.vercel.app npm run build:archive-release")throw Error("unsafe preview config")'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Validate synthetic seed using actual backup parser and totals
+        run: |
+          node --experimental-strip-types --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {parseBackup} from './src/data/backup.ts';
+          import {calculate} from './src/domain/finance.ts';
+          const b=parseBackup(JSON.parse(fs.readFileSync('docs/qa/iphone-u4c7-synthetic.json','utf8')));
+          assert.equal(b.company.name,'FACTEA DEMO');assert.equal(b.documents.length,1);
+          const d=b.documents[0];assert.equal(d.number,'F-2026-001');assert.equal(d.status,'FINALIZED');
+          assert.equal(d.client,'CLIENT COMPILED DEMO');assert.equal(calculate(d).totalTTC,240);
+          assert.equal(b.counters.find(c=>c.key==='FACTURE:2026').last,1);
+          console.log('U4C7_SYNTHETIC_SEED_PASS F-2026-001 240 MAD');
+          JS
+      - name: Compile pinned release and rescue (no deploy)
+        env:
+          VITE_FACTEA_ARCHIVE_ORIGIN: https://facture-pwa-iphone-u4c7-20261205.vercel.app
+        run: |
+          set -euo pipefail
+          node scripts/build-archive-release.mjs archive-release "$RUNNER_TEMP/iphone-release"
+          node scripts/build-archive-release.mjs archive-rescue "$RUNNER_TEMP/iphone-rescue"
+          for mode in release rescue; do
+            test -s "$RUNNER_TEMP/iphone-$mode/index.html"
+            test -s "$RUNNER_TEMP/iphone-$mode/sw.js"
+            grep -F -l "$VITE_FACTEA_ARCHIVE_ORIGIN" "$RUNNER_TEMP/iphone-$mode"/assets/*.js
+          done
+          echo U4C7_PINNED_BUILDS_PASS

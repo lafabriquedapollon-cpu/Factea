@@ -1,0 +1,118 @@
+{
+  "version": 3,
+  "company": {
+    "name": "FACTEA DEMO",
+    "brand": "",
+    "address": "Rabat",
+    "cityLabel": "",
+    "phone": "",
+    "fax": "",
+    "email": "",
+    "ice": "",
+    "ifNumber": "",
+    "rc": "",
+    "patente": "",
+    "cnss": "",
+    "bankName": "",
+    "rib": "",
+    "legalLine": "",
+    "logoDataUrl": "",
+    "managerSignatureDataUrl": "",
+    "stampOriginalDataUrl": "",
+    "stampDataUrl": "",
+    "shareSignatory": "",
+    "defaultVatRate": 20,
+    "stampEnabled": false,
+    "stampRemoveBackground": true,
+    "stampThreshold": 45,
+    "shareMessageTemplates": {},
+    "pdfTemplate": "premium",
+    "onboardingCompleted": true,
+    "numberingPrefixes": {
+      "DEVIS": "DEV",
+      "FACTURE": "F",
+      "BL": "BL",
+      "BC": "BC"
+    },
+    "numberingBaseline": {
+      "year": 2026,
+      "lastUsed": {
+        "DEVIS": 0,
+        "FACTURE": 0,
+        "BL": 0,
+        "BC": 0
+      }
+    }
+  },
+  "documents": [
+    {
+      "id": "compiled-invoice",
+      "type": "FACTURE",
+      "number": "F-2026-001",
+      "date": "2026-12-05",
+      "showDateOnPdf": true,
+      "client": "CLIENT COMPILED DEMO",
+      "clientId": "",
+      "clientAddress": "",
+      "clientIce": "",
+      "clientIfNumber": "",
+      "object": "Synthetic",
+      "blShowPrices": false,
+      "globalDiscountPercent": 0,
+      "dueDate": "",
+      "paymentMethod": "UNSPECIFIED",
+      "payments": [],
+      "status": "FINALIZED",
+      "finalizedAt": "2026-12-05T12:00:00.000Z",
+      "paidAt": "",
+      "cancelledAt": "",
+      "sourceDocumentId": "",
+      "lines": [
+        {
+          "id": "compiled-line",
+          "designation": "Article TEST",
+          "unit": "Pièce",
+          "quantity": 2,
+          "unitPriceHT": 100,
+          "vatRate": 20,
+          "discountPercent": 0
+        }
+      ],
+      "createdAt": "2026-12-05T12:00:00.000Z",
+      "updatedAt": "2026-12-05T12:00:00.000Z",
+      "issuerSnapshot": {
+        "version": 1,
+        "identity": {
+          "name": "FACTEA DEMO",
+          "brand": "",
+          "address": "Rabat",
+          "cityLabel": "",
+          "phone": "",
+          "fax": "",
+          "email": "",
+          "ice": "",
+          "ifNumber": "",
+          "rc": "",
+          "patente": "",
+          "cnss": "",
+          "bankName": "",
+          "rib": "",
+          "legalLine": "",
+          "logoDataUrl": "",
+          "managerSignatureDataUrl": "",
+          "stampDataUrl": "",
+          "stampEnabled": false
+        }
+      }
+    }
+  ],
+  "clients": [],
+  "catalog": [],
+  "counters": [
+    {
+      "key": "FACTURE:2026",
+      "last": 1
+    }
+  ],
+  "exportedAt": "2026-12-05T12:00:00.000Z"
+}
