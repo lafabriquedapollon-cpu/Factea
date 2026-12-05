@@ -38,6 +38,16 @@ const fixture10=parseBackup({...fixture9,version:10,contracts:{version:1,revisio
  await check('all populated module sections and PDF survive encrypted fresh recovery',async()=>{const bytes=await C.encryptArchiveBackup(populated,'synthetic U4 cost phrase'),decoded=await C.decryptArchiveBackup(bytes,'synthetic U4 cost phrase'),target=root+'-cost-recovered';await X.initializeArchiveLab(await A.archiveBackupWire(decoded.base,decoded.archives),target);eq(await X.exportArchiveLab(target),populated);eq((await readCostWorkspace(new ArchiveLabRepository(target))).registry,costs);for(const key of ['ledger','business','modules','projects','costs','contracts'])ok(decoded.base.base[key]!==undefined,key)});
  await check('populated costs cannot be silently truncated by stale restore',async()=>{const before=await X.exportArchiveLab(name);await reject(()=>X.reviewArchiveLabRestore(name,K.documentVersionBackupWire(core.base,core.versions)),/coûts|coût/i);eq(await X.exportArchiveLab(name),before)});
  const scaleSeed=new R.DocumentVersionLabRepository(root+'-scale-seed');await scaleSeed.put('settings',{...D.defaultCompany(),name:'DEMO U4',address:'Rabat',onboardingCompleted:true},'company');
+ function assertLatencyBudget(result){
+ const budget=result.documents===10?1500:result.documents===100?4000:result.documents===300?10000:null;
+ if(budget===null)throw Error('Unexpected scale');
+ for(const [name,value,limit] of [['read.p95Ms',result.read.p95Ms,budget],['workspace.p95Ms',result.workspace.p95Ms,budget],['exported.p95Ms',result.exported.p95Ms,budget],['writeMs',result.writeMs,budget],['archiveMs',result.archiveMs,budget],['initMs',result.initMs,15000],['encryptedRoundtripMs',result.encryptedRoundtripMs,20000]]){
+  if(!Number.isFinite(value)||value<0||value>limit)throw Error('CI latency budget: '+name+' measured '+value+' ms, limit '+limit+' ms');
+ }
+}
+ await check('latency gate accepts measured results and rejects absent or over-limit metrics',async()=>{
+  const m={"documents":10,"read":{"p95Ms":15.3},"workspace":{"p95Ms":15.9},"exported":{"p95Ms":12.2},"writeMs":47,"archiveMs":25.4,"initMs":22.9,"encryptedRoundtripMs":177.2};assertLatencyBudget(m);for(const [key,value] of [['encryptedRoundtripMs',undefined],['encryptedRoundtripMs',20001],['initMs',15001],['writeMs',1501],['archiveMs',NaN],['read',{p95Ms:-1}],['documents',11]])await reject(async()=>assertLatencyBudget({...m,[key]:value}),/CI latency budget|Unexpected scale/);
+ });
  const rows=[],metrics=[],samples=async(fn,n=5)=>{const values=[];for(let i=0;i<n;i++){const t=performance.now();await fn();values.push(performance.now()-t)}const sorted=values.slice().sort((a,b)=>a-b);return {samplesMs:values.map(x=>Math.round(x*10)/10),medianMs:sorted[Math.floor(n/2)],p95Ms:sorted[Math.ceil(n*.95)-1]}},timed=async fn=>{const t=performance.now();const result=await fn();return {result,ms:performance.now()-t}};
  for(const size of [10,100,300]){
   const start=performance.now();for(let i=rows.length;i<size;i++){const doc=await scaleSeed.finalize(draft(i),await scaleSeed.company());const w=await scaleSeed.readVersions(),entry=w.versions.native.find(c=>c.documentId===doc.id).entries[0],company=await scaleSeed.company(),plan=versionPdfPlan(entry,doc,company);const bytes=new Uint8Array(renderPdf(plan.doc,plan.issuer,plan.theme,plan.options,undefined,plan.unified).pdf.output('arraybuffer'));rows.push(await A.createPdfArchive(entry,bytes))}
@@ -57,8 +67,8 @@ const fixture10=parseBackup({...fixture9,version:10,contracts:{version:1,revisio
   const estimate=typeof navigator.storage?.estimate==='function'?await navigator.storage.estimate().catch(()=>null):null;
   const result={documents:size,totalTierMs:performance.now()-start,archiveBytes,wireBytes,initMs:init.ms,read,workspace,exported,writeMs:write.ms,archiveMs:archive.ms,encryptedRoundtripMs:cryptoResult.ms,encryptedBytes:cryptoResult.result,storageEstimate:estimate};
   metrics.push(result);console.log('U4A_METRIC '+JSON.stringify(result));
-  await check('scale '+size+' exact bytes, counts and predeclared CI latency budget',async()=>{const budget=size===10?1500:size===100?4000:10000;ok(read.p95Ms<=budget&&workspace.p95Ms<=budget&&exported.p95Ms<=budget&&write.ms<=budget&&archive.ms<=budget,'CI latency budget exceeded '+JSON.stringify(result));ok(init.ms<=15000&&crypto.ms<=20000,'CI recovery/crypto budget exceeded')});
+  await check('scale '+size+' exact bytes, counts and predeclared CI latency budget',async()=>assertLatencyBudget(result));
  }
  return {checks,metrics,scope:'synthetic CI only; real DB15 cost records and PDF renderer; thresholds are engineering guardrails, not iPhone SLA; storage estimate not physical quota'};
- });fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log('U4A_REPORT',JSON.stringify(report));assert.equal(report.checks.length,7);
+ });fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log('U4A_REPORT',JSON.stringify(report));assert.equal(report.checks.length,8);
 }finally{if(browser)await browser.close();server.kill()}
