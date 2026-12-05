@@ -1,3 +1,5 @@
+import {projectLegacyDocumentTimelines} from '../domain/documentVersionCompatibility.ts';
+import type {ViewableVersion} from '../domain/versionPdf.ts';
 import {assertVersionSource} from '../domain/documentVersionCompatibility.ts';
 import type {Counter} from '../domain/types.ts';
 import {mergeUnifiedVersionRegistries} from '../domain/documentVersionRegistry.ts';
@@ -216,4 +218,20 @@ export async function previewArchiveInitialization(input:unknown){
  assertBackupWriteEnabled(result.base.base);assertFinancialAdmission(result.base.base.documents);
  await archiveBackupWire(result.base,result.archives);
  return result
+}
+
+/** Re-read the durable source and verified archive immediately before explicit diffusion.
+ * Not a guarantee against a subsequent cancellation after this read or OS handoff.
+ */
+export async function authorizeArchiveDiffusion(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){
+ const raw=await readRaw(name,15),validated=await parseArchiveBackup(await readWire(raw)),base=validated.base;
+ const current=base.base.documents.find(d=>d.id===id);
+ if(!current||current.status==='CANCELLED'||recordSnapshot(current)!==reviewedSource)throw Error('Document modifié ou annulé : rouvrez les versions');
+ const legacy='provenance' in reviewed;
+ const entry=legacy
+  ? (!base.versions.native.some(c=>c.documentId===id)?projectLegacyDocumentTimelines(base.base.documents,base.base.revisions).find(t=>t.documentId===id)?.versions.find(v=>v.version===reviewed.version):undefined)
+  : archiveEntries(base).find(x=>x.id===archiveId(id,reviewed.version))?.entry;
+ if(!entry||recordSnapshot(entry)!==recordSnapshot(reviewed)||!versionPdfPlan(entry,current,base.base.company).shareAllowed)throw Error('Version non diffusable : rouvrez les versions');
+ if(!legacy){const row=validated.archives.find(r=>r.id===archiveId(id,reviewed.version));if(!row||!sha||row.sha!==sha)throw Error('Archive modifiée ou absente : rouvrez les versions')}
+ else if(sha!==null)throw Error('Provenance incohérente');
 }
