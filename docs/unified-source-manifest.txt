@@ -51,4 +51,4 @@ df6b22b8d3e779e8bb111112e0fd78b0195416be src/data/archiveCandidate.ts
 8e43d27c8fbf291ea0fa58d2e6db637813878643 src/main.tsx
 fbe5181f0a9475198f8cf0238d3ae1cf82eea352 tests/browser-u4-compiled-candidate.mjs
 1b4a20eef6aab7ff968820997cc8e366f84801d1 scripts/build-sw.mjs
-3c4e5a57489100a9ffe44e7f02ae60c0aa747682 tests/browser-u4-pwa-handoff.mjs
+c928c7f0a42181ca297f3a9b8449ba0d7e6b28b9 tests/browser-u4-pwa-handoff.mjs

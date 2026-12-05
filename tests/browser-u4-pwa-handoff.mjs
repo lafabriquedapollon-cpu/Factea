@@ -29,8 +29,23 @@ const check=async(label,fn)=>{await fn();checks.push(label);console.log('U4C_PWA
 const btn=(p,n)=>p.getByRole('button',{name:n,exact:true});
 const ver=p=>p.evaluate(async n=>(await indexedDB.databases()).find(x=>x.name===n)?.version,db);
 const snap=p=>p.evaluate(async n=>{const d=await new Promise((resolve,reject)=>{const r=indexedDB.open(n);r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});try{return await new Promise((resolve,reject)=>{const tx=d.transaction(['documents','counters'],'readonly'),a=tx.objectStore('documents').getAll(),b=tx.objectStore('counters').getAll();tx.oncomplete=()=>resolve({documents:a.result,counters:b.result});tx.onabort=()=>reject(tx.error)})}finally{d.close()}},db);
-const activated=(p,m)=>p.waitForFunction(async({cache,count})=>{const r=await navigator.serviceWorker.getRegistration(),c=navigator.serviceWorker.controller,keys=await caches.keys();return !!c&&c===r?.active&&c.state==='activated'&&keys.includes(cache)&&(await(await caches.open(cache)).keys()).length===count},{cache:m.cache,count:m.manifest.length},{timeout:90000});
-const verified=async(p,m)=>{const rows=await p.evaluate(async n=>{const c=await caches.open(n),out=[];for(const r of await c.keys()){const b=await(await c.match(r)).arrayBuffer();out.push({url:new URL(r.url).pathname,sha256:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('')})}return out},m.cache);assert.equal(rows.length,m.manifest.length);assert(m.manifest.every(f=>rows.some(r=>r.url===f.url&&r.sha256===f.sha256)))};
+async function awaitActivated(p,cache,count){
+ const result=await p.evaluate(async({cache,count})=>{
+  const sw=navigator.serviceWorker,reg=await sw.ready;
+  return await new Promise((resolve,reject)=>{
+   const watched=new Set();let settled=false,checking=false,again=false;
+   const cleanup=()=>{clearTimeout(deadline);sw.removeEventListener('controllerchange',check);reg.removeEventListener('updatefound',check);for(const w of watched)w.removeEventListener('statechange',check)};
+   const finish=(error,value)=>{if(settled)return;settled=true;cleanup();error?reject(error):resolve(value)};
+   const watch=()=>{for(const w of [reg.installing,reg.waiting,reg.active,sw.controller])if(w&&!watched.has(w)){watched.add(w);w.addEventListener('statechange',check)}};
+   async function check(){if(settled)return;watch();if(checking){again=true;return}checking=true;try{const c=sw.controller;const keys=await caches.keys();if(c&&c===sw.controller&&c===reg.active&&c.state==='activated'&&keys.includes(cache)){const store=await caches.open(cache);const index=await store.match('/index.html');const entries=(await store.keys()).length;if(index&&entries===count&&c===sw.controller&&c===reg.active&&c.state==='activated'){finish(null,{activated:true,controlled:true,keys,entries,cache});return}}}catch(e){finish(e);return}finally{checking=false;if(again&&!settled){again=false;void check()}}}
+   const deadline=setTimeout(()=>finish(Error('Service worker activation deadline: '+JSON.stringify({controller:sw.controller?.state,active:reg.active?.state,installing:reg.installing?.state,waiting:reg.waiting?.state,controllerChanges:window.__controllerChanges}))),90000);
+   sw.addEventListener('controllerchange',check);reg.addEventListener('updatefound',check);void check();
+  });
+ },{cache,count});
+ assert.equal(result.activated,true);assert(result.keys.includes(cache));assert.equal(result.entries,count);console.log('U4C_PWA_ACTIVATED',result.cache,result.entries);return result;
+}
+const activated=(p,m)=>awaitActivated(p,m.cache,m.manifest.length);
+const verified=async(p,m)=>{const rows=await p.evaluate(async n=>{const c=await caches.open(n),out=[];for(const r of await c.keys()){const b=await(await c.match(r)).arrayBuffer();out.push({url:new URL(r.url).pathname,sha256:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('')})}return out},m.cache);const missing=m.manifest.filter(f=>!rows.some(r=>r.url===f.url)).map(f=>f.url),changed=m.manifest.filter(f=>rows.some(r=>r.url===f.url&&r.sha256!==f.sha256)).map(f=>f.url);assert.equal(rows.length,m.manifest.length,JSON.stringify({cache:m.cache,missing,changed}));assert.deepEqual(missing,[]);assert.deepEqual(changed,[]);console.log('U4C_PWA_CACHE_VERIFIED',m.cache,rows.length)};
 const update=async(p,expectFailure)=>p.evaluate(async failed=>{
  const sw=navigator.serviceWorker,reg=await sw.getRegistration(),previous=sw.controller;
  return new Promise((resolve,reject)=>{
