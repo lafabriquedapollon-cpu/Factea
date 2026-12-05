@@ -50,3 +50,46 @@ jobs:
             grep -F -l "$VITE_FACTEA_ARCHIVE_ORIGIN" "$RUNNER_TEMP/iphone-$mode"/assets/*.js
           done
           echo U4C7_PINNED_BUILDS_PASS
+
+  live-offline-diagnosis:
+    if: github.repository == 'lafabriquedapollon-cpu/Factea' && github.ref == 'refs/heads/qa/iphone-u4c7-release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Probe actual isolated HTTPS preview without credentials
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const origin='https://facture-pwa-iphone-u4c7-20261205.vercel.app';
+          const get=async(path)=>{
+            assert(path.startsWith('/')&&!path.startsWith('//')&&new URL(path,origin).origin===origin);
+            const r=await fetch(origin+path,{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(15000),headers:{'user-agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1'}});
+            const bytes=Buffer.from(await r.arrayBuffer());
+            const row={path,status:r.status,type:r.headers.get('content-type'),encoding:r.headers.get('content-encoding'),cache:r.headers.get('cache-control'),location:r.headers.has('location')?new URL(r.headers.get('location'),origin).origin:null,length:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+            console.log(JSON.stringify(row));return {row,bytes};
+          };
+          const root=await get('/'),index=await get('/index.html'),sw=await get('/sw.js'),m=await get('/precache.json'),webmanifest=await get('/manifest.webmanifest');
+          if([root,index,sw,m,webmanifest].some(x=>x.row.status===401||x.row.status===403||x.row.status>=300&&x.row.status<400)){
+            console.log('U4C7_LIVE_ACCESS_BLOCKED: unauthenticated probe cannot certify installed PWA; no bypass attempted');
+            process.exitCode=1;
+          }else{
+            assert.equal(m.row.status,200);assert.equal(sw.row.status,200);
+            assert.match(sw.row.type??'',/javascript|ecmascript/i);
+            const manifest=JSON.parse(m.bytes.toString());
+            assert(Array.isArray(manifest.manifest)&&manifest.manifest.length>0&&manifest.manifest.length<200);
+            const failures=[];
+            for(const f of manifest.manifest){
+              assert(typeof f.url==='string'&&/^[a-f0-9]{64}$/.test(f.sha256));
+              const {row}=await get(f.url);
+              if(row.status!==200||row.sha256!==f.sha256)failures.push({path:f.url,status:row.status,expected:f.sha256,actual:row.sha256});
+            }
+            console.log('U4C7_LIVE_INTEGRITY',JSON.stringify({count:manifest.manifest.length,failures}));
+            assert.deepEqual(failures,[]);
+            assert.equal(root.row.status,200);assert.equal(index.row.status,200);
+            console.log('U4C7_LIVE_HTTP_PASS (not an iPhone or browser offline proof)');
+          }
+          JS
