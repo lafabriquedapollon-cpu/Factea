@@ -40,7 +40,7 @@ f6ff29808b5280f99b1d61e99c34836d9230eacc tests/browser-archive-lab.mjs
 d233a8c4a7753ee38edd690f89c826ba342294ca tests/browser-archive-restore.mjs
 9771192f28015580cef19e06810848f3aa6a0878 src/data/archiveLabRepository.ts
 b20e3ee038fc2bba58f880523ae8cd0b0773b8a8 tests/browser-archive-writer.mjs
-a1a24c799430a4455510a59465851bccdca8c064 tests/browser-archive-app.mjs
+63a7249ff54136dedabc353eb1f7a693586209c0 tests/browser-archive-app.mjs
 2a94f84186fff0ffda9f76d308ac27dba6eb67a8 tests/browser-u4-archive-integrity.mjs
 257f10d44d53ecf2f71ecec8fa536b0e4c5f0c4f tests/browser-u4-reviewed-migration.mjs
 29580df61583db251b8552ce9da323383f610546 tests/browser-u4-migration-races.mjs
