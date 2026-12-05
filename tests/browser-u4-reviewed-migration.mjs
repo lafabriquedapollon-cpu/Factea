@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {spawn} from 'node:child_process';
+const engine=process.argv[2],out=process.env.PROOF,{chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH);
+const origin='http://127.0.0.1:18789',server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','18789','--strictPort'],{stdio:'inherit'});let browser;
+try{
+ for(let i=0;i<100;i++){try{if((await fetch(origin)).ok)break}catch{}if(i===99)throw Error('Vite unavailable');await new Promise(r=>setTimeout(r,100))}
+ browser=await(engine==='webkit'?webkit:chromium).launch();const p=await browser.newPage();
+ await p.route(origin+'/migration.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Reviewed migration</title>'}));await p.goto(origin+'/migration.html');
+ p.on('console',m=>{if(m.text().startsWith('U4C_REVIEW_CHECK'))console.log(m.text())});
+ const report=await p.evaluate(async()=>{
+  const X=await import('/src/data/archiveRepository.ts'),R=await import('/src/data/repository.ts'),V=await import('/src/data/documentVersionRepository.ts'),L=await import('/src/data/release.ts'),B=await import('/src/data/backup.ts'),C=await import('/src/data/encryptedBackup.ts'),D=await import('/src/domain/documents.ts'),A=await import('/src/data/archiveBackup.ts'),S=await import('/src/data/reviewedRecord.ts'),{ArchiveLabRepository}=await import('/src/data/archiveLabRepository.ts');
+  const checks=[],ok=(v,m)=>{if(!v)throw Error(m||'assertion failed')},eq=(a,b)=>ok(S.recordSnapshot(a)===S.recordSnapshot(b),'snapshot mismatch'),reject=async(fn,re)=>{try{await fn()}catch(e){ok(re.test(String(e)),String(e));return}throw Error('expected refusal')},check=async(label,fn)=>{await fn();checks.push(label);console.log('U4C_REVIEW_CHECK PASS '+label)};
+  const root='factea-docu-lab-u3c-reviewed',name=root+'-a',old=new R.Repository(name),password='synthetic review phrase';
+  const draft=tag=>({...D.newDocument('FACTURE',20),client:'TEST '+tag,object:'Synthetic',lines:[{id:crypto.randomUUID(),designation:'Article',unit:'Piece',quantity:2,unitPriceHT:100,vatRate:20,discountPercent:0}]});
+  const init=async n=>{const r=new R.Repository(n);await L.initializeRelease(B.parseBackup({version:3,company:{...D.defaultCompany(),name:'DEMO',address:'Rabat',onboardingCompleted:true},documents:[],clients:[],catalog:[],counters:[]}),r);return r};
+  const version=async n=>(await indexedDB.databases()).find(d=>d.name===n)?.version;
+  const enc=review=>review.version===13?C.encryptBackup(review.backup,password):C.encryptDocumentVersionBackup(review.backup,password);
+  const go=(n,review,bytes,p=password)=>X.executeReviewedArchiveMigrationLab(n,review,bytes,p);
+  await init(name);const issued=await old.finalize(draft('ORIGINAL'),await old.company()),review=await X.reviewArchiveMigrationLab(name),bytes=await enc(review);
+  await check('review is read-only; real release name and absent target refused',async()=>{ok(await version(name)===13&&review.version===13);await reject(()=>X.reviewArchiveMigrationLab('facture-pwa-production-r9'),/isolée/);await reject(()=>X.reviewArchiveMigrationLab(root+'-absent'),/incompatible/);ok(await version(root+'-absent')===undefined)});
+  await check('wrong password and corrupted encrypted file refuse before migration',async()=>{await reject(()=>go(name,review,bytes,'wrong phrase'),/incorrecte|altérée/);const corrupted=bytes.slice();corrupted[corrupted.length-1]^=1;await reject(()=>go(name,review,corrupted),/altérée/);ok(await version(name)===13)});
+  await check('stale source review refused; older authentic backup does not authorize new review',async()=>{await old.finalize(draft('LATE'),await old.company());await reject(()=>go(name,review,bytes),/modifiée depuis la revue/);const fresh=await X.reviewArchiveMigrationLab(name);await reject(()=>go(name,fresh,bytes),/Sauvegarde différente/);ok(await version(name)===13)});
+  await check('unknown settings fail closed without migration',async()=>{await old.put('settings','synthetic','unknown-review-key');await reject(()=>X.reviewArchiveMigrationLab(name),/inconnu/);ok(await version(name)===13);const db=await old.open();try{await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').delete('unknown-review-key');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)})}finally{db.close()}});
+  await check('reviewed encrypted source migrates same name; original remains and old writer fenced',async()=>{const fresh=await X.reviewArchiveMigrationLab(name),wire=await go(name,fresh,await enc(fresh));ok(await version(name)===15&&await X.archiveLabReady(name));ok(A.archiveWireContent(wire)===A.archiveWireContent(await X.exportArchiveLab(name)));const docs=await new ArchiveLabRepository(name).listDocuments();ok(docs.length===2);eq(docs.find(d=>d.id===issued.id),issued);await reject(()=>old.open(),/version/i);await reject(()=>X.reviewArchiveMigrationLab(name),/incompatible/)});
+  await check('interrupted committed DB14 stage requires new review and V13 file',async()=>{const n=root+'-resume',r=await init(n);await r.finalize(draft('RESUME'),await r.company());const before=await X.reviewArchiveMigrationLab(n),oldFile=await enc(before);const mid=new V.DocumentVersionLabRepository(n),db=await mid.open();db.close();const fresh=await X.reviewArchiveMigrationLab(n);ok(fresh.version===14);await reject(()=>go(n,before,oldFile),/modifiée/);await reject(()=>go(n,fresh,oldFile),/Version de sauvegarde incompatible/);const ready=await go(n,fresh,await enc(fresh));ok(await version(n)===15&&await X.archiveLabReady(n));ok(A.archiveWireContent(ready)===A.archiveWireContent(await X.exportArchiveLab(n)));await reject(()=>mid.open(),/version/i)});
+  return {checks,scope:'Isolated reviewed migration coordinator, real encrypted backup authentication, stale and unknown data refusal, DB14 resume. Race after preflight guarded by raw CAS in both versionchange transactions; deterministic race injection still to qualify.'};
+ });
+ fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));assert.equal(report.checks.length,6);console.log('U4C_REVIEW_PASS',engine,report.checks.length);
+}finally{await browser?.close();server.kill()}

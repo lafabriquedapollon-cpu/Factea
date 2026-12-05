@@ -16,10 +16,10 @@ import {PROJECTS_KEY} from './projectRegistry.ts';
 import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {BUSINESS_KEY} from './businessState.ts';
 import {LEDGER_KEY} from './expenseLedger.ts';
-import {parseBackup,databaseBackup,attachInvoiceRevisions,assertFinancialAdmission,assertBackupWriteEnabled,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
+import {parseBackup,revisionBackupWire,databaseBackup,attachInvoiceRevisions,assertFinancialAdmission,assertBackupWriteEnabled,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
 import type {Backup} from './backup.ts';
 import {recordSnapshot} from './reviewedRecord.ts';
-import {archiveId,archiveEntries,archiveMeta,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent} from './archiveBackup.ts';
+import {archiveId,archiveEntries,archiveMeta,sha256,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent} from './archiveBackup.ts';
 import type {PdfArchive,ArchiveBackupWire} from './archiveBackup.ts';
 import {versionPdfPlan} from '../domain/versionPdf.ts';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
@@ -58,9 +58,72 @@ function rawSame(a:Raw,b:Raw){
 }
 /** Candidate only. Explicit upgrade of an initialized synthetic DB14. No application activation. */
 export async function migrateArchiveLab(name:string){
- const baseline=await readRaw(name,14);await archiveBackupWire(baseOf(baseline),[]);
+ return migrateArchiveWithBaseline(name,await readRaw(name,14));
+}
+async function migrateArchiveWithBaseline(name:string,baseline:Raw){
+ await archiveBackupWire(baseOf(baseline),[]);
  assert(!Object.fromEntries(baseline.settings)[INDEX],'Index prématuré');
  await new Promise<void>((resolve,reject)=>{const r=indexedDB.open(name,15);let stopped=false,cause:unknown;r.onblocked=()=>{stopped=true;reject(Error('Migration archive bloquée'))};r.onerror=()=>reject(cause??r.error);r.onupgradeneeded=e=>{const tx=r.transaction!;const fail=(error:unknown)=>{cause=error;tx.abort()};try{assert(!stopped&&e.oldVersion===14,'Migration archive incompatible');collect(tx,raw=>{assert(rawSame(raw,baseline),'Base modifiée depuis la revue');r.result.createObjectStore(STORE);tx.objectStore('settings').add([],INDEX)},fail)}catch(e){fail(e)}};r.onsuccess=()=>{r.result.close();resolve()}})
+}
+/** Reviewed staged migration for the isolated candidate, with authenticated backup
+ * and a full raw snapshot CAS in each versionchange transaction. Not release activation. */
+type MigrationReview={version:13|14;token:string};
+function withDocumentRegistry(raw:Raw):Raw{
+ assert(!raw.settings.some(([k])=>k===DOCUMENT_VERSION_KEY||k===INDEX),'Registre prématuré');
+ return {...raw,settings:[...raw.settings,[DOCUMENT_VERSION_KEY,{schema:1,native:[],continuations:[]}] as [IDBValidKey,unknown]].sort(([a],[b])=>String(a)<String(b)?-1:String(a)>String(b)?1:0)};
+}
+async function migrationInspection(name:string){
+ guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');
+ const version=(await indexedDB.databases()).find(d=>d.name===name)?.version;
+ assert(version===13||version===14,'Schéma de migration incompatible');
+ const v=version as 13|14,raw=await readRaw(name,v);
+ assert(!raw.settings.some(([k])=>k===INDEX),'Index prématuré');
+ const normalized=v===13?withDocumentRegistry(raw):raw,base=baseOf(normalized);
+ assertBackupWriteEnabled(base.base);assertFinancialAdmission(base.base.documents);
+ const wire=await archiveBackupWire(base,[]);
+ const token=await sha256(new TextEncoder().encode(recordSnapshot([name,v,raw])));
+ return {version:v,raw,normalized,wire,token,backup:v===13?revisionBackupWire(base.base):documentVersionBackupWire(base.base,base.versions)};
+}
+export async function reviewArchiveMigrationLab(name:string){
+ const {version,token,backup}=await migrationInspection(name);return {version,token,backup};
+}
+async function upgradeReviewed13(name:string,raw:Raw,normalized:Raw){
+ await new Promise<void>((resolve,reject)=>{
+  const req=indexedDB.open(name,14);let stopped=false,cause:unknown,upgraded=false;
+  req.onblocked=()=>{stopped=true;reject(Error('Migration documentaire bloquée'))};
+  req.onerror=()=>reject(cause??req.error);
+  req.onupgradeneeded=e=>{
+   const tx=req.transaction!,fail=(error:unknown)=>{cause=error;tx.abort()};
+   try{
+    assert(!stopped&&e.oldVersion===13,'Migration documentaire incompatible');
+    validateSchema(tx,14);
+    collect(tx,actual=>{
+     assert(rawSame(actual,raw),'Base modifiée depuis la revue');
+     tx.objectStore('settings').add(Object.fromEntries(normalized.settings)[DOCUMENT_VERSION_KEY],DOCUMENT_VERSION_KEY);
+     upgraded=true;
+    },fail);
+   }catch(e){fail(e)}
+  };
+  req.onsuccess=()=>{req.result.close();if(stopped||!upgraded)reject(Error('Migration documentaire concurrente'));else resolve()};
+ });
+}
+/** The caller must reselect the saved encrypted file. Decryption is local; no secrets retained.
+ * An interrupted stage 14 requires a new review and a V13 backup. */
+export async function executeReviewedArchiveMigrationLab(name:string,review:MigrationReview,bytes:Uint8Array,password:string){
+ const {version,token}=structuredClone(review),owned=new Uint8Array(bytes);
+ const inspected=await migrationInspection(name);
+ assert(version===inspected.version&&token===inspected.token,'Base modifiée depuis la revue');
+ const {decryptArchiveImport}=await import('./encryptedBackup.ts'),rawBackup=await decryptArchiveImport(owned,password);
+ assert((rawBackup as {version?:unknown})?.version===(inspected.backup as {version?:unknown}).version,'Version de sauvegarde incompatible');
+ const imported=parseDocumentVersionInitializationBackup(rawBackup);
+ const importedWire=await archiveBackupWire(imported,[]);
+ assert(archiveWireContent(importedWire)===archiveWireContent(inspected.wire),'Sauvegarde différente de la base revue');
+ if(version===13)await upgradeReviewed13(name,inspected.raw,inspected.normalized);
+ // CAS again within the DB15 versionchange, even if another tab changed DB14.
+ await migrateArchiveWithBaseline(name,inspected.normalized);
+ const ready=await exportArchiveLab(name);
+ assert(archiveWireContent(ready)===archiveWireContent(inspected.wire),'Migration à vérifier : état différent');
+ return ready;
 }
 /** Read-only coherent full backup; never creates a missing database. */
 export async function exportArchiveLab(name:string){return readWire(await readRaw(name,15))}
