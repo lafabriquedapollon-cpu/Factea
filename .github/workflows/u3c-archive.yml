@@ -43,6 +43,8 @@ jobs:
           echo "PW_PATH=$RUNNER_TEMP/unified-pw/node_modules/playwright" >> "$GITHUB_ENV"
       - name: U4c isolated migration strategy evidence
         run: PROOF="$RUNNER_TEMP/unified-proof/migration" node tests/browser-u4-migration-strategies.mjs "${{ matrix.engine }}"
+      - name: U4c2 migration interruption and two-tab fencing
+        run: PROOF="$RUNNER_TEMP/unified-proof/migration-multitab" node tests/browser-u4-migration-multitab.mjs "${{ matrix.engine }}"
       - name: DB15 archive service and encrypted V14
         run: PROOF="$RUNNER_TEMP/unified-proof/archive" node tests/browser-archive-lab.mjs "${{ matrix.engine }}"
       - name: DB15 atomic recovery and archive merge
