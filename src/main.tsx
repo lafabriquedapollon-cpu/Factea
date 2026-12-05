@@ -6,4 +6,4 @@ if(ARCHIVE_CANDIDATE_MODE){
  else {const repo=new ArchiveLabRepository(ARCHIVE_CANDIDATE_DB);root.render(<ReleaseGate labRepository={repo}><App labRepository={repo}/></ReleaseGate>)}
 }else root.render(import.meta.env.MODE==='rescue'?<RescueScreen/>:RELEASE?<ReleaseGate><App/></ReleaseGate>:<App/>);
 
-if(!ARCHIVE_CANDIDATE_MODE&&import.meta.env.PROD&&'serviceWorker'in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('PWA indisponible',e))})}
+if((!ARCHIVE_CANDIDATE_MODE||archiveCandidateOrigin())&&import.meta.env.PROD&&'serviceWorker'in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('PWA indisponible',e))})}
