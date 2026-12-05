@@ -9,6 +9,7 @@ import {MAX_ENCRYPTED_BYTES,inspectEncryptedEnvelope} from '../data/encryptedBac
 import {backupSummary} from '../data/release.ts';
 import {BackupBusinessSummary} from './BackupBusinessSummary.tsx';
 import {LocalFile} from './LocalFile.tsx';
+import './archive-admission.css';
 
 /** Candidate startup gate, reached only by an explicitly supplied archive lab repository. */
 export function ArchiveMigrationGate({name,children,absent}:{name:string;children:ReactNode;absent:ReactNode}){
@@ -45,26 +46,26 @@ export function ArchiveMigrationGate({name,children,absent}:{name:string;childre
    reset();setState(result);
   }catch(e){setFile(null);throw e}
  });
- return <main className="app-shell release-gate"><div className="dev-tag">{archiveReleaseTarget(name)?'FACTEA · MIGRATION SÉCURISÉE':'FACTEA · MIGRATION ISOLÉE'}</div><header className="page-heading"><img className="emerald-mark signature-mark" src="/factea-mark.svg" alt="" aria-hidden="true"/><div><small>MISE À JOUR</small><h1>Sécuriser votre historique</h1></div></header><section className="panel">
-  <p>La facturation reste verrouillée jusqu’à la validation de la migration. Ne videz pas les données du navigateur.</p>
+ return <main className="app-shell release-gate archive-admission archive-migration-gate"><div className="dev-tag">{archiveReleaseTarget(name)?'FACTEA · MIGRATION SÉCURISÉE':'FACTEA · MIGRATION ISOLÉE'}</div><header className="page-heading"><img className="emerald-mark signature-mark" src="/factea-mark.svg" alt="" aria-hidden="true"/><div><small>MISE À JOUR</small><h1>Sécuriser votre historique</h1></div></header><section className="panel">
+  <p className="archive-admission-warning">Facturation verrouillée jusqu’à validation de la migration. Ne videz pas les données du navigateur.</p>
   {!review&&<p role="status">{busy?'Vérification de la base locale…':'Migration non disponible.'}</p>}
   {review&&parsed&&summary&&<>
-   <p><strong>DB{review.version} → DB15 · {summary.documents} documents · {summary.clients} clients · {summary.catalog} articles</strong></p><p>{summary.counters}</p>
+   <div className="archive-admission-review"><p><strong>DB{review.version} → DB15 · {summary.documents} document{summary.documents===1?'':'s'} · {summary.clients} client{summary.clients===1?'':'s'} · {summary.catalog} article{summary.catalog===1?'':'s'}</strong></p><p className="archive-admission-counters">{summary.counters}</p>
    {review.version===14&&<p>Migration précédente interrompue. Une nouvelle copie V13 est nécessaire pour reprendre.</p>}
-   <BackupBusinessSummary backup={parsed.base} versionLabel={'Historique vérifié · DB'+review.version}/>
-   <h2>1. Conserver une copie chiffrée</h2><p>Fermez les autres sessions FACTEA. Enregistrez le fichier hors de l’application.</p>
+   <BackupBusinessSummary backup={parsed.base} versionLabel={'Historique vérifié · DB'+review.version}/></div>
+   <div className="archive-admission-step"><h2>1. Conserver une copie chiffrée</h2><p>Fermez les autres sessions FACTEA. Enregistrez le fichier hors de l’application.</p><div className="archive-admission-fields">
    <label>Nouvelle phrase secrète<input ref={secret} type="password" autoComplete="new-password" maxLength={1024} disabled={busy}/></label>
    <label>Confirmer la phrase secrète<input ref={repeat} type="password" autoComplete="new-password" maxLength={1024} disabled={busy}/></label>
-   <button className="wide" disabled={busy} onClick={()=>void createCopy()}>Exporter la copie chiffrée</button>
-   {notice&&<p role="status">{notice}</p>}
-   <h2>2. Relire et confirmer</h2>
+   </div><button className={file||notice?'wide':'primary wide'} disabled={busy} onClick={()=>void createCopy()}>Exporter la copie chiffrée</button>
+   {notice&&<p className="archive-admission-success" role="status">{notice}</p>}</div>
+   <div className="archive-admission-step"><h2>2. Relire et confirmer</h2>
    <LocalFile label="Sélectionner la copie enregistrée" accept=".factea,application/octet-stream" disabled={busy} action="Choisir un fichier .factea" onFile={f=>void choose(f)}/>
    {file&&<><p className="backup-source">{file.name}</p><label>Phrase secrète de la copie<input ref={unlock} type="password" autoComplete="off" maxLength={1024} disabled={busy}/></label></>}
    <label className="release-confirm"><input type="checkbox" disabled={busy||!file} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>J’ai conservé la copie, fermé les autres sessions et vérifié les compteurs.</span></label>
-   <button className="primary wide" disabled={busy||!file||!confirmed} onClick={()=>void migrate()}>Vérifier et migrer</button>
+   <button className="primary wide" disabled={busy||!file||!confirmed} onClick={()=>void migrate()}>Vérifier et migrer</button></div>
   </>}
-  {error&&<p role="alert">{error}</p>}
-  <button className="wide" disabled={busy} onClick={()=>void inspect()}>Actualiser la revue</button>
+  {error&&<p role="alert" className="settings-warning">{error}</p>}
+  <button className="wide archive-admission-refresh" disabled={busy} onClick={()=>void inspect()}>Actualiser la revue</button>
   {busy&&<p role="status">Vérification en cours…</p>}
  </section></main>
 }

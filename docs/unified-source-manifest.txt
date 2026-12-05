@@ -30,7 +30,7 @@ ee17bbdd01fdb43e2aafae2003534466fd2aa0db tests/browser-unified-app.mjs
 ae049425cad7c26d573968d2b28fdb322120e72a tests/browser-unified-ui.mjs
 218f8c55d6f79f8aab432cdf5d0322029ed0c3a1 src/components/BackupBusinessSummary.tsx
 5fa5368134d3c12fdfe4bbe0005258a729204837 src/components/ReleaseGate.tsx
-d795d304b64d3a6eb2506cce81f8219f45b94b49 src/components/RescueScreen.tsx
+b96c0cfa4df451b60f379fc29f43afb79ad1b139 src/components/RescueScreen.tsx
 8d7ed317551a58b6f9b41ab9daa1722c08ce03d4 tests/browser-document-version-db14.mjs
 59ec54966a49752bc79be1a6198cde1f68c4eeea src/domain/versionPdf.ts
 ff34e92f18bf5834c6856ae375978f0abf14d810 src/components/UnifiedVersionPdf.tsx
@@ -44,7 +44,7 @@ b20e3ee038fc2bba58f880523ae8cd0b0773b8a8 tests/browser-archive-writer.mjs
 2a94f84186fff0ffda9f76d308ac27dba6eb67a8 tests/browser-u4-archive-integrity.mjs
 257f10d44d53ecf2f71ecec8fa536b0e4c5f0c4f tests/browser-u4-reviewed-migration.mjs
 29580df61583db251b8552ce9da323383f610546 tests/browser-u4-migration-races.mjs
-d0048989e8d6dde16ff6c115373bdb828ccaf191 src/components/ArchiveMigrationGate.tsx
+9a848f2d178770505d0ba427f1d74a1dab719779 src/components/ArchiveMigrationGate.tsx
 55422089ce7145a6575acbf1a0d94f6ec6d1f3b9 src/data/archiveReleaseLab.ts
 fadb64eceaaab1b02660f579f7473cb2aadb66e7 tests/browser-u4-migration-gate.mjs
 4692ec1e790838e56049d53a73e6918b1dd391b0 src/data/archiveCandidate.ts
@@ -56,3 +56,4 @@ efa6772ccde39415e26f365462a7eb7a1dd578af tests/browser-u4-pwa-handoff.mjs
 2912059de07599c1e82c68e4a3cf80b7670051d2 scripts/build-archive-release.mjs
 ae26a2f2f12ecc1c1f2528e9578e1ee6bf61be59 scripts/release-assets.mjs
 5532050c51a46372f79051478dc291d5bf03ebe4 tests/browser-archive-pdf-marks.mjs
+4464acd7a1d1448853ceb3a42c598acb5c02e3e4 src/components/archive-admission.css
