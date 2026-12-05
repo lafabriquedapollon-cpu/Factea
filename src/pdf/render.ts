@@ -13,7 +13,19 @@ function font(size:number,variant='normal'){pdf.setFont('helvetica',variant);pdf
 function plain(s:string,x:number,y:number,size=10,variant='normal',align:'left'|'right'='left'){font(size,variant);pdf.text(s,x,y,{align})}
 function paintPage(){pdf.setFillColor(...theme.paper);pdf.rect(0,0,210,297,'F');if(theme.variant==='sidebar'){pdf.setFillColor(...theme.primary);pdf.rect(0,0,7,297,'F')}if(theme.variant==='ornate'){pdf.setDrawColor(...theme.accent);pdf.setLineWidth(.25);pdf.rect(5,5,200,287);pdf.rect(7,7,196,283)}pdf.setTextColor(...theme.primary)}
 function image(s:string,x:number,y:number,width:number,height:number,kind:string){if(!s)return;if(!validRaster(s))throw Error('Image locale invalide : '+kind);const info=pdf.getImageProperties(s),scale=Math.min(width/info.width,height/info.height),iw=info.width*scale,ih=info.height*scale;pdf.addImage(s,s.startsWith('data:image/jpeg')?'JPEG':'PNG',x+(width-iw)/2,y+(height-ih)/2,iw,ih,undefined,'FAST');record(kind,y,y+height)}
-function nextPage(){pdf.addPage();paintPage();y=18;plain((c.name||'FACTEA').slice(0,45),left,y,10,'bold');plain(d.number||'Brouillon',right,y,10,'normal','right');y+=10}
+function nextPage(){pdf.addPage();paintPage();y=18;plain((c.name||'FACTEA').slice(0,45),left,y,10,'bold');plain(d.number||'Brouillon',right,y,10,'normal','right');y+=10;
+ // A continuation can be detached from the first page. Repeat every qualification,
+ // not just the primary footer mark; keep the body below these reserved lines.
+ if(unified){
+  const notices:[string,string][]=[];
+  if(unified.cancelled||d.status==='CANCELLED')notices.push(['ANNULÉ','continuation-cancelled']);
+  if(unified.reconstruction&&exportMark!=='RECONSTRUCTION - PDF ORIGINAL INCONNU')notices.push(['RECONSTRUCTION - PDF ORIGINAL INCONNU','continuation-reconstruction']);
+  if(unified.hideDate&&exportMark)notices.push(['COPIE NON DATÉE - NON JUSTIFICATIVE','continuation-undated']);
+  if(d.type==='PROFORMA')notices.push(['Document commercial non définitif - ne constitue pas une facture définitive ni une preuve de paiement.','continuation-proforma']);
+  for(const [label,kind] of notices){font(8,'bold');for(const row of pdf.splitTextToSize(label,180) as string[]){const top=y;plain(row,left,y+3.5,8,'bold');y+=5;record(kind,top,y)}}
+  if(notices.length)y+=3;
+ }
+}
 function ensure(height:number){if(y+height>bottom)nextPage()}
 function wrap(text:string,marks:MarkRange[]|undefined,max:number,size:number):LayoutLine[]{const result:LayoutLine[]=[];let row:LayoutLine=[],width=0;const flush=()=>{result.push(row);row=[];width=0};for(const r of textRuns(text,marks)){font(size,style(r));for(const token of r.text.split(/(\n|[^\S\n]+|[^\s]+)/u).filter(Boolean)){if(token==='\n'){flush();continue}let w=pdf.getTextWidth(token);if(w>max){for(const char of token){w=pdf.getTextWidth(char);if(width+w>max&&row.length)flush();row.push({...r,text:char,width:w});width+=w}continue}if(width+w>max&&row.length)flush();if(!row.length&&/^\s+$/.test(token))continue;row.push({...r,text:token,width:w});width+=w}}if(row.length||!result.length)flush();return result}
 function richLine(row:LayoutLine,x:number,baseline:number,size=10){for(const seg of row){font(size,style(seg));pdf.text(seg.text,x,baseline);if(seg.underline){pdf.setDrawColor(20,35,29);pdf.setLineWidth(.18);pdf.line(x,baseline+.8,x+seg.width,baseline+.8)}x+=seg.width}}

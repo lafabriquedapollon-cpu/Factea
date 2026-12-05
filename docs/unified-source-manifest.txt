@@ -21,7 +21,7 @@ bab0617dc6921d84d6496cc01059672bdaca4999 src/domain/documentVersionContinuation.
 c48c1d28068e6490063c688c3bb5d32eca6d5a3e src/domain/invoiceRevisionBackup.ts
 1609586a484d68bd2954223110cc3eaae77012e0 src/domain/invoiceRevisionRegistry.ts
 496cdc5b054cd8022fb057c45143d0380c0e89cd src/domain/presentation.ts
-dc889b2746e01fbf1da2b41f32eea17cce00f215 src/pdf/render.ts
+3ca0e761dc230666abbd3b0d14f1960dc521b8d0 src/pdf/render.ts
 d18e2f469ed7ffa18dc12f3578c2a4b378a3c684 src/style.css
 c1953ac070a25563ccb04d936f5d0a5c57864265 src/components/UnifiedDocumentEditor.tsx
 9b3b2e4adb02f4429339c28123415b2c2d069cab src/components/BackupPanel.tsx
@@ -55,3 +55,4 @@ efa6772ccde39415e26f365462a7eb7a1dd578af tests/browser-u4-pwa-handoff.mjs
 0fc1b04b074c12536a279a025c7cbae5b76eb098 package.json
 2912059de07599c1e82c68e4a3cf80b7670051d2 scripts/build-archive-release.mjs
 ae26a2f2f12ecc1c1f2528e9578e1ee6bf61be59 scripts/release-assets.mjs
+5532050c51a46372f79051478dc291d5bf03ebe4 tests/browser-archive-pdf-marks.mjs

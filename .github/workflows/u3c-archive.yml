@@ -73,6 +73,8 @@ jobs:
         run: node tests/verify-archive-pdf-text.mjs "$RUNNER_TEMP/unified-proof/archive-app"
       - name: U4b2b2 native combined marks and historical reconstruction
         run: PROOF="$RUNNER_TEMP/unified-proof/pdf-marks" node tests/browser-archive-pdf-marks.mjs "${{ matrix.engine }}"
+      - name: U4c6a combined notices on every PDF page
+        run: FACTEA_MULTIPAGE=1 PROOF="$RUNNER_TEMP/unified-proof/multipage-marks" node tests/browser-archive-pdf-marks.mjs "${{ matrix.engine }}"
       - name: Full application isolated DB14 navigation
         run: PROOF="$RUNNER_TEMP/unified-proof/app-lab" node tests/browser-unified-app.mjs "${{ matrix.engine }}"
       - name: Direct source migration, recovery and mixed version transactions
