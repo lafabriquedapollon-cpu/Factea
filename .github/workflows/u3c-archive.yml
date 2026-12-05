@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   certify:
-    if: github.event.repository.private == true
+    if: github.repository == 'lafabriquedapollon-cpu/Factea' && github.event_name == 'push' && github.ref == 'refs/heads/qa/u3c-archive'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -84,8 +84,21 @@ jobs:
         run: PROOF="$RUNNER_TEMP/unified-proof/ui" node --experimental-strip-types tests/browser-unified-ui.mjs "${{ matrix.engine }}"
       - name: Unified editor isolated five-type qualification
         run: PROOF="$RUNNER_TEMP/unified-proof/editor" node tests/browser-unified-editor.mjs "${{ matrix.engine }}"
+      - name: Public QA evidence integrity summary (no raw artifact upload)
+        if: always() && github.event.repository.private == false
+        shell: bash
+        run: |
+          set -euo pipefail
+          P="$RUNNER_TEMP/unified-proof"
+          if [ -d "$P" ]; then
+            COUNT=$(find "$P" -type f | wc -l)
+            DIGEST=$(cd "$P" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1)
+            printf 'Public QA: %s proof files; SHA256 manifest digest %s; raw evidence not uploaded.\\n' "$COUNT" "$DIGEST"
+          else
+            echo 'Public QA: no proof directory produced.'
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+        if: always() && github.event.repository.private == true
         with:
           name: unified-direct-${{ matrix.engine }}-${{ github.sha }}
           path: ${{ runner.temp }}/unified-proof/
