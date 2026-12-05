@@ -1,3 +1,9 @@
-import React from 'react';import{createRoot}from'react-dom/client';import{App}from'./App.tsx';import './style.css';import{RELEASE}from'./data/release.ts';import{ReleaseGate}from'./components/ReleaseGate.tsx';import{RescueScreen}from'./components/RescueScreen.tsx';createRoot(document.getElementById('root')!).render(import.meta.env.MODE==='rescue'?<RescueScreen/>:RELEASE?<ReleaseGate><App/></ReleaseGate>:<App/>);
+import {ARCHIVE_CANDIDATE_MODE,ARCHIVE_CANDIDATE_DB,archiveCandidateOrigin} from './data/archiveCandidate.ts';import{ArchiveLabRepository}from'./data/archiveLabRepository.ts';
+import React from 'react';import{createRoot}from'react-dom/client';import{App}from'./App.tsx';import './style.css';import{RELEASE}from'./data/release.ts';import{ReleaseGate}from'./components/ReleaseGate.tsx';import{RescueScreen}from'./components/RescueScreen.tsx';const root=createRoot(document.getElementById('root')!);
+if(ARCHIVE_CANDIDATE_MODE){
+ if(!archiveCandidateOrigin())root.render(<main className="app-shell"><h1>Qualification locale uniquement</h1><p>Cette version de test ne peut pas ouvrir les données sur cette origine.</p></main>);
+ else if(import.meta.env.MODE==='archive-rescue-candidate')root.render(<RescueScreen archiveName={ARCHIVE_CANDIDATE_DB}/>);
+ else {const repo=new ArchiveLabRepository(ARCHIVE_CANDIDATE_DB);root.render(<ReleaseGate labRepository={repo}><App labRepository={repo}/></ReleaseGate>)}
+}else root.render(import.meta.env.MODE==='rescue'?<RescueScreen/>:RELEASE?<ReleaseGate><App/></ReleaseGate>:<App/>);
 
-if(import.meta.env.PROD&&'serviceWorker'in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('PWA indisponible',e))})}
+if(!ARCHIVE_CANDIDATE_MODE&&import.meta.env.PROD&&'serviceWorker'in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('PWA indisponible',e))})}

@@ -1,3 +1,4 @@
+import {archiveCandidateTarget} from './archiveCandidate.ts';
 import {RELEASE} from './release.ts';
 import {archiveLabReady,exportArchiveLab,reviewArchiveMigrationLab} from './archiveRepository.ts';
 import {parseDocumentVersionBackup} from './documentVersionBackup.ts';
@@ -7,7 +8,7 @@ import {decryptArchiveImport,encryptArchiveBackup,encryptBackup,encryptDocumentV
 import {recordSnapshot} from './reviewedRecord.ts';
 
 export async function archiveReleaseLabSchema(name:string){
- if(RELEASE||!name.startsWith('factea-docu-lab-u3c-'))throw Error('Base archive isolée requise');
+ if(RELEASE||(!name.startsWith('factea-docu-lab-u3c-')&&!archiveCandidateTarget(name)))throw Error('Base archive isolée requise');
  if(typeof indexedDB.databases!=='function')throw Error('Présence base non vérifiable');
  const entry=(await indexedDB.databases()).find(d=>d.name===name);
  if(!entry)return null;

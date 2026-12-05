@@ -1,3 +1,4 @@
+import {archiveCandidateTarget} from './archiveCandidate.ts';
 import {Repository,STORE_KEYS} from './repository.ts';
 import {DOCUMENT_VERSION_DB,DOCUMENT_VERSION_KEY} from './documentVersionBackup.ts';
 import {INVOICE_REVISIONS_KEY} from './invoiceRevisionRepository.ts';
@@ -27,8 +28,8 @@ function read(tx:IDBTransaction,done:(w:VersionWorkspace)=>void,fail:Fail,versio
 /** U1b3b sandbox only. Not reachable from production UI or release initialization. */
 export class DocumentVersionLabRepository extends Repository{
  protected get documentSchemaVersion():number{return DOCUMENT_VERSION_DB}
- constructor(name:string){if(!name.startsWith('factea-docu-lab-'))throw Error('Base de qualification isolée requise');super(name)}
- override open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{
+ constructor(name:string){if(!name.startsWith('factea-docu-lab-')&&!archiveCandidateTarget(name))throw Error('Base de qualification isolée requise');super(name)}
+ override open():Promise<IDBDatabase>{if(archiveCandidateTarget(this.name))return Promise.reject(Error('Migration revue obligatoire'));return new Promise((resolve,reject)=>{
   const req=indexedDB.open(this.name,DOCUMENT_VERSION_DB);let stopped=false;
   const stop=(e:unknown)=>{stopped=true;reject(e)};
   req.onblocked=()=>stop(Error('Mise à niveau bloquée'));

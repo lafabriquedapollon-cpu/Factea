@@ -1,3 +1,4 @@
+import {archiveCandidateTarget} from './archiveCandidate.ts';
 import {projectLegacyDocumentTimelines} from '../domain/documentVersionCompatibility.ts';
 import type {ViewableVersion} from '../domain/versionPdf.ts';
 import {assertVersionSource} from '../domain/documentVersionCompatibility.ts';
@@ -25,7 +26,7 @@ import {versionPdfPlan} from '../domain/versionPdf.ts';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
 type Raw=Record<string,[IDBValidKey,unknown][]>;
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message)};
-const guard=(name:string)=>assert(!RELEASE&&name.startsWith('factea-docu-lab-u3c-'),'Base archive isolée requise');
+const guard=(name:string)=>assert(!RELEASE&&(name.startsWith('factea-docu-lab-u3c-')||archiveCandidateTarget(name)),'Base archive isolée requise');
 const same=(a:unknown,b:unknown)=>recordSnapshot(a)===recordSnapshot(b);
 const existing=async(name:string,version:number)=>{guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');const entry=(await indexedDB.databases()).find(d=>d.name===name);assert(entry?.version===version,'Base ou schéma archive incompatible')};
 const validateSchema=(tx:IDBTransaction,version:number)=>{const keys:Record<string,string|null>={...STORE_KEYS,...(version===15?{[STORE]:null}:{})};assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma archive invalide')};

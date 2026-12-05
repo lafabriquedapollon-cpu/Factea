@@ -1,3 +1,4 @@
+import {archiveCandidateTarget} from './data/archiveCandidate.ts';
 import {ArchiveLabRepository} from './data/archiveLabRepository.ts';
 import {UnifiedDocumentEditor} from './components/UnifiedDocumentEditor.tsx';
 import {DocumentVersionLabRepository} from './data/documentVersionRepository.ts';
@@ -49,7 +50,7 @@ function ClientField({value,onChange}:{value:string;onChange:(value:string)=>voi
 }
 export function App({labRepository}:{labRepository?:DocumentVersionLabRepository}={}){
  // Explicit synthetic DB injection only. Normal release entrypoint never supplies it.
- if(labRepository&&(RELEASE||!(labRepository instanceof DocumentVersionLabRepository)||!labRepository.name.startsWith('factea-docu-lab-')))throw Error('Qualification isolée uniquement');
+ if(labRepository&&(RELEASE||!(labRepository instanceof DocumentVersionLabRepository)||(!labRepository.name.startsWith('factea-docu-lab-')&&!(labRepository instanceof ArchiveLabRepository&&archiveCandidateTarget(labRepository.name)))))throw Error('Qualification isolée uniquement');
  const repo=labRepository??defaultRepo;
  const archiveName=labRepository instanceof ArchiveLabRepository?labRepository.name:undefined;
  const [versionEntry,setVersionEntry]=useState<{workspace:VersionWorkspace;id:string;mode:'edit'|'history'|'pdf'}|null>(null);
