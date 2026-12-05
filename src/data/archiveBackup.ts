@@ -56,8 +56,12 @@ export async function parseArchiveBackup(raw:unknown,limit=ARCHIVE_WIRE_LIMIT){
  return {base,archives:ordered}
 }
 
-/** Compare all backup content except the generated export timestamp. */
+/** Counters are keyed records, not an ordered journal. All admitted values are compared.
+ * A fresh restore can materialize baseline counters in a different insertion order.
+ * Other arrays (including histories and archive index) retain exact order.
+ */
 export function archiveWireContent(w:ArchiveBackupWire){
- const b=parseDocumentVersionBackup(w.base),{exportedAt,...rest}=b.base;
- return recordSnapshot({base:rest,versions:b.versions,index:w.index,archives:w.archives})
+ const b=parseDocumentVersionBackup(w.base),{exportedAt,counters,...rest}=b.base;
+ const orderedCounters=[...counters].sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
+ return recordSnapshot({base:{...rest,counters:orderedCounters},versions:b.versions,index:w.index,archives:w.archives})
 }
