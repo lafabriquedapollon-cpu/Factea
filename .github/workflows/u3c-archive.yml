@@ -55,6 +55,8 @@ jobs:
         run: PROOF="$RUNNER_TEMP/unified-proof/compiled-candidate" node --experimental-strip-types tests/browser-u4-compiled-candidate.mjs "${{ matrix.engine }}"
       - name: U4c4c service worker integrity and migration handoff
         run: PROOF="$RUNNER_TEMP/unified-proof/pwa-handoff" node --experimental-strip-types tests/browser-u4-pwa-handoff.mjs "${{ matrix.engine }}"
+      - name: U4c5a explicit origin-pinned archive release and rescue
+        run: FACTEA_ARCHIVE_RELEASE_REHEARSAL=1 PROOF="$RUNNER_TEMP/unified-proof/archive-release" node --experimental-strip-types tests/browser-u4-compiled-candidate.mjs "${{ matrix.engine }}"
       - name: DB15 archive service and encrypted V14
         run: PROOF="$RUNNER_TEMP/unified-proof/archive" node tests/browser-archive-lab.mjs "${{ matrix.engine }}"
       - name: DB15 atomic recovery and archive merge

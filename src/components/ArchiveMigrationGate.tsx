@@ -1,3 +1,4 @@
+import {archiveReleaseTarget} from '../data/archiveCandidate.ts';
 import {useEffect,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {inspectArchiveReleaseLab,encryptVerifiedArchiveReleaseBackup} from '../data/archiveReleaseLab.ts';
@@ -44,7 +45,7 @@ export function ArchiveMigrationGate({name,children,absent}:{name:string;childre
    reset();setState(result);
   }catch(e){setFile(null);throw e}
  });
- return <main className="app-shell release-gate"><div className="dev-tag">FACTEA · MIGRATION ISOLÉE</div><header className="page-heading"><img className="emerald-mark signature-mark" src="/factea-mark.svg" alt="" aria-hidden="true"/><div><small>MISE À JOUR</small><h1>Sécuriser votre historique</h1></div></header><section className="panel">
+ return <main className="app-shell release-gate"><div className="dev-tag">{archiveReleaseTarget(name)?'FACTEA · MIGRATION SÉCURISÉE':'FACTEA · MIGRATION ISOLÉE'}</div><header className="page-heading"><img className="emerald-mark signature-mark" src="/factea-mark.svg" alt="" aria-hidden="true"/><div><small>MISE À JOUR</small><h1>Sécuriser votre historique</h1></div></header><section className="panel">
   <p>La facturation reste verrouillée jusqu’à la validation de la migration. Ne videz pas les données du navigateur.</p>
   {!review&&<p role="status">{busy?'Vérification de la base locale…':'Migration non disponible.'}</p>}
   {review&&parsed&&summary&&<>

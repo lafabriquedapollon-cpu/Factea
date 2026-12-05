@@ -1,4 +1,4 @@
-import {archiveCandidateTarget} from './archiveCandidate.ts';
+import {archiveTarget,archiveReleaseTarget,assertArchiveWriter} from './archiveCandidate.ts';
 import {projectLegacyDocumentTimelines} from '../domain/documentVersionCompatibility.ts';
 import type {ViewableVersion} from '../domain/versionPdf.ts';
 import {assertVersionSource} from '../domain/documentVersionCompatibility.ts';
@@ -26,7 +26,7 @@ import {versionPdfPlan} from '../domain/versionPdf.ts';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
 type Raw=Record<string,[IDBValidKey,unknown][]>;
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message)};
-const guard=(name:string)=>assert(!RELEASE&&(name.startsWith('factea-docu-lab-u3c-')||archiveCandidateTarget(name)),'Base archive isolée requise');
+const guard=(name:string)=>assert(!RELEASE&&(name.startsWith('factea-docu-lab-u3c-')||archiveTarget(name)),'Base archive isolée requise');
 const same=(a:unknown,b:unknown)=>recordSnapshot(a)===recordSnapshot(b);
 const existing=async(name:string,version:number)=>{guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');const entry=(await indexedDB.databases()).find(d=>d.name===name);assert(entry?.version===version,'Base ou schéma archive incompatible')};
 const validateSchema=(tx:IDBTransaction,version:number)=>{const keys:Record<string,string|null>={...STORE_KEYS,...(version===15?{[STORE]:null}:{})};assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma archive invalide')};
@@ -59,6 +59,7 @@ function rawSame(a:Raw,b:Raw){
 }
 /** Candidate only. Explicit upgrade of an initialized synthetic DB14. No application activation. */
 export async function migrateArchiveLab(name:string){
+ assertArchiveWriter(name);assert(!archiveReleaseTarget(name),'Migration revue obligatoire');
  return migrateArchiveWithBaseline(name,await readRaw(name,14));
 }
 async function migrateArchiveWithBaseline(name:string,baseline:Raw){
@@ -111,6 +112,7 @@ async function upgradeReviewed13(name:string,raw:Raw,normalized:Raw){
 /** The caller must reselect the saved encrypted file. Decryption is local; no secrets retained.
  * An interrupted stage 14 requires a new review and a V13 backup. */
 export async function executeReviewedArchiveMigrationLab(name:string,review:MigrationReview,bytes:Uint8Array,password:string){
+ assertArchiveWriter(name);
  const {version,token}=structuredClone(review),owned=new Uint8Array(bytes);
  const inspected=await migrationInspection(name);
  assert(version===inspected.version&&token===inspected.token,'Base modifiée depuis la revue');
@@ -131,6 +133,7 @@ export async function exportArchiveLab(name:string){return readWire(await readRa
 /** Store the exact renderer output only for a reviewed full snapshot; legacy is never archived retroactively.
  * No archive UI or DB15 business writer is enabled in this lot. */
 export async function archiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){
+ assertArchiveWriter(name);
  const raw=await readRaw(name,15),wire=await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
  const key=archiveId(id,version),entry=archiveEntries(base).find(x=>x.id===key)?.entry,current=base.base.documents.find(d=>d.id===id);
  if(!entry||!current)throw Error('Snapshot complet absent');
@@ -187,6 +190,7 @@ export async function reviewArchiveLabRestore(name:string,input:unknown){
 }
 /** All core stores and new archive/index records commit together; existing PDF bytes are never rewritten. */
 export async function restoreArchiveLab(name:string,input:unknown,expected:unknown,injectAbortForLab=false){
+ assertArchiveWriter(name);assert(!archiveReleaseTarget(name)||!injectAbortForLab,'Injection interdite en release');
  const owned=structuredClone(input),reviewed=structuredClone(expected),raw=await readRaw(name,15);
  const actual=await readWire(raw);await parseArchiveBackup(reviewed);assert(archiveWireContent(actual)===archiveWireContent(reviewed as ArchiveBackupWire),'Données locales modifiées depuis la revue');
  const plan=await planMerge(raw,await admit(owned));
@@ -200,6 +204,7 @@ export async function restoreArchiveLab(name:string,input:unknown,expected:unkno
 }
 /** Fresh recovery creates all six stores, ready marker, index and PDF bytes in one target versionchange transaction. */
 export async function initializeArchiveLab(input:unknown,name:string,injectAbortForLab=false){
+ assertArchiveWriter(name);assert(!archiveReleaseTarget(name)||!injectAbortForLab,'Injection interdite en release');
  guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');assert(!(await indexedDB.databases()).some(d=>d.name===name),'Base de destination déjà présente');
  const incoming=await admit(input,true),staged=await stage(incoming.base),next=await archiveBackupWire(baseOf(staged),incoming.archives);
  await new Promise<void>((resolve,reject)=>{
@@ -223,6 +228,7 @@ export async function initializeArchiveLab(input:unknown,name:string,injectAbort
  * The postcondition is synchronous, with exact bytes comparison and wire-budget check.
  */
 export async function archiveBusinessTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{
+ assertArchiveWriter(name);
  const raw=await readRaw(name,15),wire=await readWire(raw),before=baseOf(raw);
  assert(Number.isSafeInteger(limit)&&limit>0&&limit<=ARCHIVE_WIRE_LIMIT,'Limite archive invalide');
  return transact<T>(name,15,mode,(tx,current,set,fail)=>{
@@ -258,7 +264,7 @@ export async function archiveBusinessTransaction<T>(name:string,mode:IDBTransact
   if(!submitted&&!stopped)watch();
  })
 }
-export async function openArchiveLab(name:string){return open(name,15)}
+export async function openArchiveLab(name:string){assertArchiveWriter(name);return open(name,15)}
 
 /** Read a reviewed native archive, without creating or regenerating anything. */
 export async function readArchiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){
