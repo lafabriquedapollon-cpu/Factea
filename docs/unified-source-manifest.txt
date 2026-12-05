@@ -43,4 +43,4 @@ b20e3ee038fc2bba58f880523ae8cd0b0773b8a8 tests/browser-archive-writer.mjs
 a1a24c799430a4455510a59465851bccdca8c064 tests/browser-archive-app.mjs
 2a94f84186fff0ffda9f76d308ac27dba6eb67a8 tests/browser-u4-archive-integrity.mjs
 257f10d44d53ecf2f71ecec8fa536b0e4c5f0c4f tests/browser-u4-reviewed-migration.mjs
-d8702c87c05e644633e684a40a4e1b403b4e227c tests/browser-u4-migration-races.mjs
+29580df61583db251b8552ce9da323383f610546 tests/browser-u4-migration-races.mjs

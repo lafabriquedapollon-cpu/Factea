@@ -20,29 +20,37 @@ try{
   const enc=review=>review.version===13?C.encryptBackup(review.backup,password):C.encryptDocumentVersionBackup(review.backup,password);
   const go=(name,review,bytes)=>X.executeReviewedArchiveMigrationLab(name,review,bytes,password);
   const rawOpen=(name,v)=>new Promise((resolve,reject)=>{const q=nativeOpen.call(indexedDB,name,v);q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
-  // Test-side interposition only. Schedule a real committed write before versionchange;
-  // closing the handle after creating the transaction allows the upgrade to proceed.
-  const write=(db,tag)=>new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite'),store=tx.objectStore('settings'),q=store.get('company');q.onsuccess=()=>store.put({...q.result,address:tag},'company');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);db.close()});
+  // Defer only the targeted open request until a real competing transaction
+  // has completed AND its connection has closed. No simulated CAS result.
+  const write=async(name,v,tag)=>{const db=await rawOpen(name,v);try{await new Promise((resolve,reject)=>{const tx=db.transaction('settings','readwrite'),store=tx.objectStore('settings'),q=store.get('company');q.onsuccess=()=>store.put({...q.result,address:tag},'company');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error)})}finally{db.close()}};
   const raceBefore=async(name,v,review,bytes,tag)=>{
-   const holder=await rawOpen(name,v);let pending,hit=0;
+   let pending,hit=0,committed=false,opened=false,injectionError;
    try{
-    proto.open=function(n,version){if(n===name&&version===v+1){hit++;pending=write(holder,tag)}return nativeOpen.call(this,n,...(version===undefined?[]:[version]))};
+    proto.open=function(n,version){
+     if(n!==name||version!==v+1)return nativeOpen.call(this,n,...(version===undefined?[]:[version]));
+     hit++;let actual;const handlers={},facade={};
+     for(const key of ['onsuccess','onerror','onblocked','onupgradeneeded'])Object.defineProperty(facade,key,{get:()=>handlers[key],set:fn=>{handlers[key]=fn}});
+     for(const key of ['result','transaction','error'])Object.defineProperty(facade,key,{get:()=>key==='error'&&injectionError?injectionError:actual?.[key]});
+     pending=write(name,v,tag).then(()=>{
+      committed=true;actual=nativeOpen.call(indexedDB,name,version);opened=true;
+      for(const key of ['onsuccess','onerror','onblocked','onupgradeneeded'])actual[key]=event=>handlers[key]?.call(facade,event);
+     }).catch(error=>{injectionError=error;handlers.onerror?.call(facade)});
+     return facade;
+    };
     await reject(()=>go(name,review,bytes),/Base modifiée depuis la revue/);
     ok(hit===1&&pending,'race injection not reached');await pending;
-   }finally{proto.open=original;holder.close()}
+    ok(committed&&opened&&!injectionError,'native competing write/open did not complete');
+   }finally{proto.open=original}
    ok(await ver(name)===v,'schema changed despite stale raw data');
   };
   const resume=async(name,oldDoc,tag)=>{const review=await X.reviewArchiveMigrationLab(name),wire=await go(name,review,await enc(review));ok(await ver(name)===15&&await X.archiveLabReady(name));const repo=new ArchiveLabRepository(name);ok((await repo.company()).address===tag);eq((await repo.listDocuments()).find(d=>d.id===oldDoc.id),oldDoc);ok(A.archiveWireContent(wire)===A.archiveWireContent(await X.exportArchiveLab(name)))};
   await check('DB13 write after authenticated preflight aborts 13→14 transaction; fresh review succeeds',async()=>{const name=root+'-13',{repo,d}=await init(name),review=await X.reviewArchiveMigrationLab(name),bytes=await enc(review);await raceBefore(name,13,review,bytes,'RACE DB13');ok((await repo.company()).address==='RACE DB13');eq((await repo.listDocuments()).find(x=>x.id===d.id),d);await resume(name,d,'RACE DB13')});
   await check('DB14 write after authenticated preflight aborts 14→15 transaction; fresh V13 review succeeds',async()=>{const name=root+'-14',{d}=await init(name),mid=new V.DocumentVersionLabRepository(name),db=await mid.open();db.close();const review=await X.reviewArchiveMigrationLab(name),bytes=await enc(review);await raceBefore(name,14,review,bytes,'RACE DB14');ok((await mid.company()).address==='RACE DB14');eq((await mid.listDocuments()).find(x=>x.id===d.id),d);await resume(name,d,'RACE DB14')});
-  await check('write between committed stages rejects second upgrade; DB14 change survives and resume succeeds',async()=>{const name=root+'-between',{d}=await init(name),review=await X.reviewArchiveMigrationLab(name),bytes=await enc(review);let pending,hit=0;
-   try{
-    proto.open=function(n,v){const q=nativeOpen.call(this,n,...(v===undefined?[]:[v]));if(n===name&&v===14){q.addEventListener('success',()=>{hit++;pending=write(q.result,'RACE BETWEEN')},{once:true})}return q};
-    await reject(()=>go(name,review,bytes),/Base modifiée depuis la revue/);ok(hit===1&&pending,'between-stage injection not reached');await pending;
-   }finally{proto.open=original}
-   ok(await ver(name)===14);const mid=new V.DocumentVersionLabRepository(name);ok((await mid.company()).address==='RACE BETWEEN');eq((await mid.listDocuments()).find(x=>x.id===d.id),d);await resume(name,d,'RACE BETWEEN')
+  await check('write between committed stages rejects second upgrade; DB14 change survives and resume succeeds',async()=>{const name=root+'-between',{d}=await init(name),review=await X.reviewArchiveMigrationLab(name),bytes=await enc(review);
+   await raceBefore(name,14,review,bytes,'RACE BETWEEN');
+   const mid=new V.DocumentVersionLabRepository(name);ok((await mid.company()).address==='RACE BETWEEN');eq((await mid.listDocuments()).find(x=>x.id===d.id),d);await resume(name,d,'RACE BETWEEN')
   });
-  return {checks,scope:'Synthetic browser-only deterministic write injection through native IndexedDB requests; no product hook, real schema rollback and committed concurrent mutation; not physical device or crash during storage commit'};
+  return {checks,scope:'Synthetic test-side deferred open facade forwards actual native IndexedDB request events; real committed write and real versionchange rollback, no product hook. Not physical device or crash during storage commit.'};
  });
  fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));assert.equal(report.checks.length,3);console.log('U4C_RACE_PASS',engine,report.checks.length);
 }finally{await browser?.close();server.kill()}
