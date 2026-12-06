@@ -1,0 +1,46 @@
+name: U4c8 production HTTP proof (READ ONLY)
+on:
+  push:
+    branches: [qa/u4c8-prod-http-proof]
+permissions:
+  contents: read
+jobs:
+  live:
+    if: github.repository == 'lafabriquedapollon-cpu/Factea' && github.ref == 'refs/heads/qa/u4c8-prod-http-proof'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Verify production public HTTPS assets without opening user data
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const origin='https://facture-pwa.vercel.app', expectedCache='factea-reconstruction-dev-1831c7b9ed60aa3f1f62d604';
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          const get=async p=>{
+            assert(p.startsWith('/')&&!p.startsWith('//')&&new URL(p,origin).origin===origin);
+            const r=await fetch(origin+p,{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(15000)});
+            const b=Buffer.from(await r.arrayBuffer());
+            console.log(JSON.stringify({path:p,status:r.status,type:r.headers.get('content-type'),cache:r.headers.get('cache-control'),length:b.length,sha256:sha(b)}));
+            assert.equal(r.status,200,'Unexpected HTTP status '+p);
+            return {b,headers:r.headers};
+          };
+          const root=await get('/'), index=await get('/index.html'), sw=await get('/sw.js'), m=await get('/precache.json'), wm=await get('/manifest.webmanifest');
+          assert.equal(sha(root.b),sha(index.b));assert.match(sw.headers.get('content-type')??'',/javascript|ecmascript/i);
+          assert.match(sw.headers.get('cache-control')??'',/no-cache/);
+          assert.match(index.headers.get('content-security-policy')??'',/default-src 'self'/);
+          const manifest=JSON.parse(m.b.toString());
+          assert.equal(manifest.cache,expectedCache);assert.equal(manifest.manifest.length,33);assert(sw.b.toString().includes(expectedCache));
+          assert.equal(JSON.parse(wm.b.toString()).start_url,'/');
+          let pinned=false;
+          for(const f of manifest.manifest){
+            assert(typeof f.url==='string'&&/^[a-f0-9]{64}$/.test(f.sha256));
+            const {b}=await get(f.url);assert.equal(sha(b),f.sha256,'Integrity '+f.url);
+            if(f.url.endsWith('.js')&&b.toString().includes(origin))pinned=true;
+          }
+          assert(pinned,'Exact production origin absent from assets');
+          console.log('U4C8_PROD_HTTP_PASS 33/33 '+expectedCache+' (no device or real-data proof)');
+          JS
