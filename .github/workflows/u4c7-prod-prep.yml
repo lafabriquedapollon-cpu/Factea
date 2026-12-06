@@ -1,0 +1,120 @@
+name: U4c7 production preparation (NO DEPLOY)
+on:
+  push:
+    branches: [qa/u4c7-prod-prep]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'lafabriquedapollon-cpu/Factea' && github.ref == 'refs/heads/qa/u4c7-prod-prep'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Verify qualified source and release guard
+        run: |
+          set -euo pipefail
+          while read -r sha file; do test "$(git hash-object "$file")" = "$sha"; done < docs/unified-source-manifest.txt
+          node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/u4c7-prod-prep"]!==false||c.git.deploymentEnabled["qa/r10-article-entry-hotfix"]!==false||c.buildCommand!=="VITE_FACTEA_ARCHIVE_ORIGIN=https://facture-pwa.vercel.app npm run build:archive-release")throw Error("unsafe configuration")'
+          git cat-file -e ead7a882db47becc0adc0a53b97fec74d428b911^{commit}
+          git diff --exit-code c22b4df666c7d65bdacefad7a8462102e3d82a90 HEAD -- src scripts package.json package-lock.json tests
+      - name: Verify production hotfix implementation retained
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const base='24cac8939ff5f10e3acefed5c9ce8acc596d6ff0',prod='ead7a882db47becc0adc0a53b97fec74d428b911';
+          for(const f of ['src/App.tsx','src/style.css']){
+            const lines=ref=>execFileSync('git',['show',ref+':'+f],{encoding:'utf8'}).split('\n');
+            const before=new Set(lines(base)),delta=lines(prod).filter(l=>l.trim()&&!before.has(l)),candidate=new Set(fs.readFileSync(f,'utf8').split('\n'));
+            assert(delta.length>0);for(const l of delta)assert(candidate.has(l),'Production change missing in '+f);
+            console.log('PRODUCTION_HOTFIX_RETAINED',f,delta.length);
+          }
+          JS
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build exact currently deployed OLD source
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/actual-old" ead7a882db47becc0adc0a53b97fec74d428b911
+          cd "$RUNNER_TEMP/actual-old"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:release
+          test "$(git rev-parse HEAD)" = "ead7a882db47becc0adc0a53b97fec74d428b911"
+          rm -rf "$GITHUB_WORKSPACE/dist"
+          cp -a dist "$GITHUB_WORKSPACE/dist"
+          echo ACTUAL_PRODUCTION_OLD_BUILD_READY
+      - name: Browser setup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qual-pw" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/qual-pw/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+          command -v pdftotext || sudo apt-get install -y poppler-utils
+          echo "PW_PATH=$RUNNER_TEMP/qual-pw/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Actual production OLD to DB15 and rescue rehearsal
+        run: FACTEA_ARCHIVE_RELEASE_REHEARSAL=1 PROOF="$RUNNER_TEMP/proof/actual-old-migration" node --experimental-strip-types tests/browser-u4-compiled-candidate.mjs "${{ matrix.engine }}"
+      - name: Actual production OLD PWA cache handoff and offline
+        run: FACTEA_ARCHIVE_RELEASE_REHEARSAL=1 PROOF="$RUNNER_TEMP/proof/actual-old-pwa" node --experimental-strip-types tests/browser-u4-pwa-handoff.mjs "${{ matrix.engine }}"
+      - name: Build production-pinned writer and rescue without deployment
+        env:
+          VITE_FACTEA_ARCHIVE_ORIGIN: https://facture-pwa.vercel.app
+        run: |
+          set -euo pipefail
+          for mode in archive-release archive-rescue; do
+            node scripts/build-archive-release.mjs "$mode" "$RUNNER_TEMP/$mode"
+            test -s "$RUNNER_TEMP/$mode/index.html"
+            test -s "$RUNNER_TEMP/$mode/sw.js"
+            grep -F -l "$VITE_FACTEA_ARCHIVE_ORIGIN" "$RUNNER_TEMP/$mode"/assets/*.js
+            node --input-type=module - "$RUNNER_TEMP/$mode" <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          const root=process.argv[2],m=JSON.parse(fs.readFileSync(path.join(root,'precache.json'),'utf8'));
+          for(const f of m.manifest)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,f.url.slice(1)))).digest('hex'),f.sha256);
+          console.log('PROD_PINNED_INTEGRITY',m.manifest.length,m.cache);
+          JS
+          done
+      - name: Production pin rejects wrong origin without opening a database
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import http from 'node:http';
+          import {createRequire} from 'node:module';
+          const {chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH);
+          const browser=await (process.env.ENGINE==='webkit'?webkit:chromium).launch();
+          const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
+          try{
+            for(const mode of ['archive-release','archive-rescue']){
+              const root=path.join(process.env.RUNNER_TEMP,mode),server=http.createServer((req,res)=>{
+                const u=new URL(req.url,'http://localhost'),file=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
+                if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
+                res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'}).end(fs.readFileSync(file));
+              });
+              await new Promise(r=>server.listen(0,'127.0.0.1',r));
+              const ctx=await browser.newContext();
+              try{
+                const p=await ctx.newPage();await p.goto('http://127.0.0.1:'+server.address().port);
+                await p.getByRole('heading',{name:'Origine FACTEA non autorisée'}).waitFor();
+                const state=await p.evaluate(async()=>({dbs:await indexedDB.databases(),workers:await navigator.serviceWorker.getRegistrations().then(x=>x.length)}));
+                assert.deepEqual(state.dbs,[]);assert.equal(state.workers,0);
+                console.log('PROD_PIN_WRONG_ORIGIN_REFUSED',mode);
+              }finally{await ctx.close();await new Promise(r=>server.close(r))}
+            }
+          }finally{await browser.close()}
+          JS
+        env:
+          ENGINE: ${{ matrix.engine }}
