@@ -137,9 +137,10 @@
       "qa/u3b-viewer": false,
       "qa/u3c-archive": false,
       "qa/u4c7-prod-prep": false,
-      "qa/r10-article-entry-hotfix": false
+      "qa/r10-article-entry-hotfix": false,
+      "qa/u4c8-prod-rescue": false
     }
   },
-  "buildCommand": "VITE_FACTEA_ARCHIVE_ORIGIN=https://facture-pwa.vercel.app npm run build:archive-release",
+  "buildCommand": "VITE_FACTEA_ARCHIVE_ORIGIN=https://facture-pwa.vercel.app npm run build:archive-rescue",
   "outputDirectory": "dist"
 }
