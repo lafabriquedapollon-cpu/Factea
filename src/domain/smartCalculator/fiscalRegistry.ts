@@ -41,7 +41,16 @@ const referenceFacts=parseReferenceCandidates({schema:1,rules:[{
  {publisher:'SGG',document:'BO 7465 bis, loi de finances 50-25',locator:'16-12-2025, p.3831 art.7 I (effective date), p.3834 CGI art.99 A',url:'https://www.sgg.gov.ma/BO/FR/2873/2025/BO_7465-bis_fr.pdf#page=26'},
  {publisher:'MEF_DGI',document:'CGI 2026',locator:'Article 99 A (Article 98 abrogated), consolidated text',url:'https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=178'}
  ],reviewId:'sourceComparison20261206'
-}]});
+},
+ ...['0910200010','0910200090'].map(hs=>({
+ id:'maDuty'+hs+'2026',version:1,jurisdiction:'MA',key:'DUTY_TDI_'+hs,value:'0.6',
+ validFrom:'2026-01-01',validThrough:'2026-12-31',reviewThrough:'2026-12-06',
+ references:[
+ {publisher:'MEF_BO',document:'BO 7465 bis, loi de finances 50-25',locator:'16-12-2025, art.4, p.3824, safran, tarif 60%',url:'https://www.finances.gov.ma/Publication/db/2025/BO_7465-bis_fr.pdf'},
+ {publisher:'ADII',document:'Circulaire 6702/210 du 26-12-2025',locator:'II.3 p.5, safran 0910.20.00.10 et 0910.20.00.90, 60%',url:'https://www.finances.gov.ma/Publication/adii/2025/circulaire_97273.pdf#page=5'}
+ ],reviewId:'sourceComparison20261206'
+ }))
+]});
 export function lookupReferenceFact(jurisdiction:unknown,key:unknown,date:unknown){
  const j=identifier(jurisdiction),k=identifier(key),d=day(date);
  const active=referenceFacts.filter(r=>r.jurisdiction===j&&r.key===k&&r.validFrom<=d&&d<=r.validThrough&&d<=r.reviewThrough);
