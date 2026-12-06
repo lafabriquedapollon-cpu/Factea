@@ -1,8 +1,9 @@
 // SC-L04A — pure versioned data boundary. No I/O, fiscal defaults or coercion.
 export const SC_VERSION = 1 as const;
-export type Unit =
+export type BaseUnit =
   | { kind: 'money'; currency: string }
   | { kind: 'measure'; dimension: 'count'|'mass'|'volume'|'length'|'area'|'duration'|'ratio'; symbol: string };
+export type Unit = BaseUnit | {kind:'rate'; numerator:BaseUnit; denominator:BaseUnit};
 export type Provenance = { sourceId: string; detail: string };
 export type Value =
   | { state: 'confirmed'|'estimated'; decimal: string; provenance: Provenance }
@@ -37,7 +38,7 @@ export function decimal(value: unknown): string {
   return value;
 }
 const dimensions = new Set(['count','mass','volume','length','area','duration','ratio']);
-export function unit(value: unknown): Unit {
+function baseUnit(value: unknown): BaseUnit {
   if (!value || typeof value !== 'object') return fail('UNIT');
   if ((value as {kind?:unknown}).kind === 'money') {
     const o=record(value,['kind','currency']);
@@ -47,9 +48,25 @@ export function unit(value: unknown): Unit {
   const o=record(value,['kind','dimension','symbol']);
   if (o.kind !== 'measure' || typeof o.dimension !== 'string' || !dimensions.has(o.dimension)) return fail('UNIT');
   const symbol=identifier(o.symbol);
-  return {kind:'measure',dimension:o.dimension as Extract<Unit,{kind:'measure'}>['dimension'],symbol};
+  return {kind:'measure',dimension:o.dimension as Extract<BaseUnit,{kind:'measure'}>['dimension'],symbol};
 }
-export function unitKey(u: Unit): string { return u.kind==='money' ? 'money:'+u.currency : u.dimension+':'+u.symbol; }
+export function unit(value:unknown):Unit {
+  if(value && typeof value==='object' && (value as {kind?:unknown}).kind==='rate'){
+    const o=record(value,['kind','numerator','denominator']);
+    const numerator=baseUnit(o.numerator),denominator=baseUnit(o.denominator);
+    if(unitKey(numerator)===unitKey(denominator) || denominator.kind==='money' || (denominator.kind==='measure'&&denominator.dimension==='ratio'))return fail('RATE_UNIT');
+    return {kind:'rate',numerator,denominator};
+  }
+  return baseUnit(value);
+}
+export function unitKey(u:Unit):string {
+  if(u.kind==='rate')return 'rate:'+unitKey(u.numerator)+'/'+unitKey(u.denominator);
+  return u.kind==='money'?'money:'+u.currency:u.dimension+':'+u.symbol;
+}
+function dimensionKey(u:Unit):string {
+  if(u.kind==='rate')return 'rate:'+dimensionKey(u.numerator)+'/'+dimensionKey(u.denominator);
+  return u.kind==='money'?'money':u.dimension;
+}
 export function provenance(value: unknown): Provenance {
   const o=record(value,['sourceId','detail']);
   return {sourceId:identifier(o.sourceId),detail:description(o.detail)};
@@ -79,7 +96,7 @@ export function parseInputs(value: unknown): Inputs {
   const conversions=list(o.conversions,100).map(v=>{
     const x=record(v,['id','from','to','factor','provenance','asOf']);
     const from=unit(x.from),to=unit(x.to),factor=decimal(x.factor);
-    if (from.kind!==to.kind || (from.kind==='measure' && to.kind==='measure' && from.dimension!==to.dimension) || unitKey(from)===unitKey(to)) return fail('CONVERSION_DIMENSION');
+    if (dimensionKey(from)!==dimensionKey(to) || unitKey(from)===unitKey(to)) return fail('CONVERSION_DIMENSION');
     if (factor==='0'||factor.startsWith('-')) return fail('CONVERSION_FACTOR');
     const key=unitKey(from)+'>'+unitKey(to); if(pairs.has(key)) return fail('DUP_CONVERSION'); pairs.add(key);
     return {id:unique(x.id),from,to,factor,provenance:provenance(x.provenance),asOf:date(x.asOf)};
