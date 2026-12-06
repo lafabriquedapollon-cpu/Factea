@@ -1,0 +1,43 @@
+name: SC-L03 browser DB15 feasibility (NO DEPLOY)
+on:
+  push:
+    branches: [qa/sc-l03-browser]
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'lafabriquedapollon-cpu/Factea' && github.ref == 'refs/heads/qa/sc-l03-browser'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard and frozen screen 1
+        run: |
+          set -euo pipefail
+          node -e 'const c=require("./vercel.json");for(const k of ["qa/sc-l03-screen","qa/sc-l03-browser","release/r9-history-safe"])if(c.git.deploymentEnabled[k]!==false)throw Error("unsafe configuration")'
+          git diff --exit-code 96b42d4136b16595dc9951a3809bd42e2ebda784 HEAD -- src scripts tests package.json package-lock.json
+          git diff --exit-code 1d78c0258126f31d944bc6e779d2a121abacf28f HEAD -- labs/smart-calculator-l03/engine.mjs labs/smart-calculator-l03/oracle.py labs/smart-calculator-l03/bench.mjs
+          git rev-parse HEAD
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Pinned browser setup in runner temp
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sc-pw" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/sc-pw/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+          echo "PW_PATH=$RUNNER_TEMP/sc-pw/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Frozen independent oracle
+        working-directory: labs/smart-calculator-l03
+        run: |
+          python3 oracle.py
+          echo 'c458593cfbb465b37fb6d0cde0b471fb8b310b2c68fc0f470b25b5a3ff88f2bb  fixtures.generated.json' | sha256sum -c -
+      - name: Isolated browser and DB15 feasibility
+        run: node labs/smart-calculator-l03/run-browser.mjs "${{ matrix.engine }}"

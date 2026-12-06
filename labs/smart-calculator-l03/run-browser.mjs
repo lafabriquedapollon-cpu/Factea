@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import http from 'node:http';
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import {build} from 'vite';
+const which=process.argv[2];assert(['chromium','webkit'].includes(which));
+const {chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH);
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'factea-sc-lab-'));
+await build({configFile:false,root:process.cwd(),base:'/',build:{outDir:root,emptyOutDir:true,rollupOptions:{input:path.resolve('labs/smart-calculator-l03/browser.html')}}});
+function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.isDirectory()?walk(path.join(dir,x.name)):[path.join(dir,x.name)])}
+const manifest=Object.fromEntries(walk(root).map(f=>['/'+path.relative(root,f).split(path.sep).join('/'),createHash('sha256').update(fs.readFileSync(f)).digest('hex')]));
+const cache='factea-sc-screen2-'+createHash('sha256').update(JSON.stringify(manifest)).digest('hex').slice(0,16);
+const urls=Object.keys(manifest),pagePath='/labs/smart-calculator-l03/browser.html';
+assert(urls.includes(pagePath),'built lab page missing');
+const sw="const CACHE="+JSON.stringify(cache)+", URLS="+JSON.stringify(urls)+"; self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(URLS)).then(()=>self.skipWaiting()))); self.addEventListener('activate',e=>e.waitUntil(self.clients.claim())); self.addEventListener('fetch',e=>{if(new URL(e.request.url).origin===self.location.origin)e.respondWith(caches.open(CACHE).then(c=>c.match(e.request)).then(r=>r||fetch(e.request)))});";
+let unavailable=false;const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://localhost').pathname;if(unavailable)return res.writeHead(503).end('Synthetic network unavailable');if(p==='/sc-sw.js')return res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store'}).end(sw);const f=path.resolve(root,'.'+p);if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'}).end(fs.readFileSync(f))});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+let browser;
+try{
+ browser=await(which==='webkit'?webkit:chromium).launch();
+ const ctx=await browser.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage(),external=[],errors=[];
+ ctx.on('request',r=>{if(!r.url().startsWith(origin+'/'))external.push(r.url())});
+ p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.text().startsWith('SC_BROWSER_CHECK'))console.log(m.text())});
+ await p.goto(origin+pagePath);await p.waitForFunction(()=>!!window.scQA);
+ const online=await p.evaluate(()=>window.scQA.runOnline());
+ await p.evaluate(async()=>{await navigator.serviceWorker.register('/sc-sw.js');await navigator.serviceWorker.ready});
+ await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ const hashed=await p.evaluate(async({cache,manifest})=>{const c=await caches.open(cache),keys=await c.keys();if(keys.length!==Object.keys(manifest).length)throw Error('cache count');for(const [p,h] of Object.entries(manifest)){const r=await c.match(p);if(!r)throw Error('missing '+p);const b=await r.arrayBuffer(),s=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');if(s!==h)throw Error('hash '+p)}return keys.length},{cache,manifest});
+ unavailable=true;assert.equal((await fetch(origin+pagePath)).status,503);
+ if(which==='chromium')await ctx.setOffline(true);
+ await p.reload({waitUntil:'load'});await p.waitForFunction(()=>!!window.scQA);
+ const offline=await p.evaluate(content=>window.scQA.runOffline(content),online.db15Content);
+ assert.deepEqual(offline.oracles,{A:282,B:282,C:282});assert.equal(offline.db15Unchanged,true);assert.equal(offline.validated,3);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+ const {db15Content,...safeOnline}=online;
+ console.log(JSON.stringify({scope:'browser feasibility, no admission',engine:which,network:which==='chromium'?'browser offline + server 503':'server 503 simulation',cachedAssets:hashed,online:safeOnline,offline,externalRequests:external.length,pageErrors:errors.length},null,2));
+ console.log('SC_L03_BROWSER_PASS_NO_ADMISSION '+which);
+}finally{if(browser)await browser.close();server.close();fs.rmSync(root,{recursive:true,force:true})}
