@@ -31,6 +31,7 @@ jobs:
       - name: Capture actual before and static reference
         run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l09/baseline.mjs ${{ matrix.engine }}
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: sc-l09-baseline-${{ matrix.engine }}
           path: sc-l09-evidence/${{ matrix.engine }}
