@@ -1,7 +1,22 @@
-import {calculateVat} from '../../src/domain/smartCalculator/fiscal.ts';
+import {calculateVat,calculateImport} from '../../src/domain/smartCalculator/fiscal.ts';
 const decimal=n=>{const s=(n/100).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');return s||'0'};
 export function run(rows){
  const a=(id,value)=>({kind:'MANUAL',id,value,validFrom:'2026-01-01',validThrough:'2026-12-31',evidence:'Synthetic',reviewId:'r'});
  for(const r of rows){const v=calculateVat({version:1,asOf:'2026-12-06',policy:{currency:'MAD',scale:2,mode:'HALF_AWAY'},basis:r.basis,amount:decimal(r.amount),rate:a('rate',decimal(r.rate)),recovery:a('recovery',decimal(r.recovery)),evidenceId:'inv',paymentDate:'2026-12-15'});if(JSON.stringify(v.amounts)!==JSON.stringify(r.expected))throw Error('Oracle mismatch '+JSON.stringify(r));}
  return rows.length;
+}
+
+import {cashSchedule} from '../../src/domain/smartCalculator/cash.ts';
+import {admittedOfficialCount,resolveOfficialRule} from '../../src/domain/smartCalculator/fiscalRegistry.ts';
+const a=(id,value)=>({kind:'MANUAL',id,value,validFrom:'2026-01-01',validThrough:'2026-12-31',evidence:'Synthetic',reviewId:'r'});
+const p={currency:'MAD',scale:2,mode:'HALF_AWAY'};
+function verify(actual,expected){for(const [key,value] of Object.entries(expected))if(actual[key]!==value)throw Error('Oracle mismatch '+key+': '+actual[key]+' vs '+value);}
+export function runAll(data){
+ const vat=run(data.vat);
+ for(const r of data.imports){const v=calculateImport({version:1,asOf:'2026-12-06',policy:p,origin:'Synthetic',regime:'Synthetic',hsCode:'123456',valuationEvidence:'Synthetic',customsComponents:[{evidenceId:'goods',currency:'USD',amount:decimal(r.amount),customsFx:a('cf',decimal(r.cf)),paymentFx:a('pf',decimal(r.pf))}],charges:[{evidenceId:'duty',kind:'DUTY',basis:'VALUE',parameter:a('duty',decimal(r.duty)),includedInVatBase:true},{evidenceId:'bank',kind:'BANK',basis:'FIXED',parameter:a('bank',decimal(r.fee)),includedInVatBase:false}],vatRate:a('vat',decimal(r.tax)),recovery:a('recovery',decimal(r.recovery)),paymentDate:'2026-12-15'});verify(v,r.expected);}
+ const ev=(id,date,kind,n,obligationId='other')=>({id,date,kind,minor:String(n),obligationId,evidence:'Synthetic',certainty:'ASSUMED'});
+ for(const r of data.cash){const v=cashSchedule({version:1,currency:'MAD',scale:2,start:'2026-12-01',end:'2026-12-31',openingMinor:String(r.opening),events:[ev('draw','2026-12-02','LOAN_DRAW',r.draw,'loan'),ev('purchase','2026-12-03','SUPPLIER',r.purchase),ev('lock','2026-12-04','GUARANTEE_LOCK',r.lock,'guarantee'),ev('sale','2026-12-05','SALE',r.sale),ev('release','2026-12-06','GUARANTEE_RELEASE',r.lock,'guarantee'),ev('repay','2026-12-07','PRINCIPAL',r.repay,'loan'),ev('interest','2026-12-08','INTEREST',r.interest,'loan')]});verify({...v,outstandingLoan:v.outstanding.find(x=>x.id==='loan').minor},r.expected);}
+ if(admittedOfficialCount!==0)throw Error('Unexpected official rules');
+ let refused=false;try{resolveOfficialRule('MA','VAT','2026-12-06');}catch(e){refused=String(e).includes('RULE_NOT_ADMITTED');}if(!refused)throw Error('unadmitted rule accepted');
+ return {vat,imports:data.imports.length,cash:data.cash.length,officialRules:admittedOfficialCount};
 }

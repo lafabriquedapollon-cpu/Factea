@@ -1,1 +1,1 @@
-import {readFileSync} from 'node:fs';import {run} from './checks.mjs';const n=run(JSON.parse(readFileSync(process.argv[2],'utf8')));if(n!==300)throw Error('count');console.log('SC_L06_VAT_ORACLE 300/300');
+import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';import {runAll} from './checks.mjs';const result=runAll(JSON.parse(readFileSync(process.argv[2],'utf8')));assert.deepEqual(result,{vat:300,imports:150,cash:150,officialRules:0});console.log('SC_L06_ORACLE',JSON.stringify(result));
