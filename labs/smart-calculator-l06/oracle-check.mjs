@@ -1,0 +1,1 @@
+import {readFileSync} from 'node:fs';import {run} from './checks.mjs';const n=run(JSON.parse(readFileSync(process.argv[2],'utf8')));if(n!==300)throw Error('count');console.log('SC_L06_VAT_ORACLE 300/300');
