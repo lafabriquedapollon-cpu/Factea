@@ -28,8 +28,39 @@ jobs:
         run: |
           python3 labs/smart-calculator-l04/oracle.py > "$RUNNER_TEMP/sc-l04-oracle.json"
           node --experimental-strip-types labs/smart-calculator-l04/oracle-check.mjs "$RUNNER_TEMP/sc-l04-oracle.json"
+      - name: Independent business oracle
+        run: |
+          python3 labs/smart-calculator-l05/oracle.py > "$RUNNER_TEMP/sc-l05-oracle.json"
+          node --experimental-strip-types labs/smart-calculator-l05/oracle-check.mjs "$RUNNER_TEMP/sc-l05-oracle.json"
       - name: Typecheck and regression
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run typecheck
           npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard and isolated browser build
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/sc-l05-engine']!==false)process.exit(1)"
+          git rev-parse HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 labs/smart-calculator-l05/oracle.py > labs/smart-calculator-l05/oracle.generated.json
+          node_modules/.bin/esbuild labs/smart-calculator-l05/browser-entry.mjs --bundle --platform=browser --target=es2022 --outfile="$RUNNER_TEMP/sc-bundle.js"
+      - name: Pinned Playwright browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sc-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/sc-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Actual browser online and cold offline reload
+        run: |
+          SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l05/browser.mjs ${{ matrix.engine }} "$RUNNER_TEMP/sc-bundle.js"
