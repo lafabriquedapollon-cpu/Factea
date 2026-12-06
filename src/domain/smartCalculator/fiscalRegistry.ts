@@ -30,3 +30,21 @@ export function resolveOfficialRule(jurisdiction:unknown,key:unknown,date:unknow
  return active[0];
 }
 export const admittedOfficialCount=ADMITTED.length;
+
+// Source-backed reference fact, not an applicability decision. Review coverage ends at
+// the date of this source comparison; this is not a statutory expiration date.
+// Do not feed this directly into calculateVat as an official tax decision.
+const referenceFacts=parseReferenceCandidates({schema:1,rules:[{
+ id:'maVatNormal2026',version:1,jurisdiction:'MA',key:'VAT_NORMAL_DOMESTIC',value:'0.2',
+ validFrom:'2026-01-01',validThrough:'2026-12-31',reviewThrough:'2026-12-06',
+ references:[
+ {publisher:'SGG',document:'BO 7465 bis, loi de finances 50-25',locator:'16-12-2025, p.3831 art.7 I (effective date), p.3834 CGI art.99 A',url:'https://www.sgg.gov.ma/BO/FR/2873/2025/BO_7465-bis_fr.pdf#page=26'},
+ {publisher:'MEF_DGI',document:'CGI 2026',locator:'Article 99 A (Article 98 abrogated), consolidated text',url:'https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=178'}
+ ],reviewId:'sourceComparison20261206'
+}]});
+export function lookupReferenceFact(jurisdiction:unknown,key:unknown,date:unknown){
+ const j=identifier(jurisdiction),k=identifier(key),d=day(date);
+ const active=referenceFacts.filter(r=>r.jurisdiction===j&&r.key===k&&r.validFrom<=d&&d<=r.validThrough&&d<=r.reviewThrough);
+ if(active.length!==1)return fail('REFERENCE_UNAVAILABLE');
+ return {kind:'REFERENCE_ONLY' as const,application:'REQUIRES_CASE_REVIEW' as const,rule:JSON.parse(JSON.stringify(active[0])) as Rule};
+}

@@ -9,10 +9,18 @@ function minor(v:unknown){if(typeof v!=='string'||!/^(0|[1-9][0-9]{0,95})$/.test
 function signed(v:unknown){if(typeof v!=='string'||!/^(0|-?[1-9][0-9]{0,95})$/.test(v))return fail('MINOR');return BigInt(v);}
 const safe=(v:bigint)=>rational(v).n;
 export function cashSchedule(input:unknown){
- const x=record(input,['version','currency','scale','start','end','openingMinor','events']);
- if(x.version!==1||typeof x.scale!=='number'||!Number.isInteger(x.scale)||x.scale<0||x.scale>12)return fail('VERSION');
+ const version=(input as {version?:unknown}|null)?.version;
+ const x=record(input,version===2?['version','currency','scale','start','end','openingMinor','openingObligations','installments','events']:['version','currency','scale','start','end','openingMinor','events']);
+ if((x.version!==1&&x.version!==2)||typeof x.scale!=='number'||!Number.isInteger(x.scale)||x.scale<0||x.scale>12)return fail('VERSION');
  const c=currency(x.currency),start=day(x.start),end=day(x.end);if(start>end)return fail('HORIZON');
  const ids=new Set<string>(),obligations=new Map<string,{kind:'LOAN'|'GUARANTEE'|'DEPOSIT';balance:bigint}>();
+ const initial=x.version===2?list(x.openingObligations,500).map(v=>{
+  const o=record(v,['id','kind','minor','evidence','certainty']),id=identifier(o.id);
+  if(obligations.has(id)|| (o.kind!=='LOAN'&&o.kind!=='GUARANTEE'&&o.kind!=='DEPOSIT'))return fail('OPENING_OBLIGATION');
+  if(o.certainty!=='CONFIRMED'&&o.certainty!=='ASSUMED')return fail('EVENT_CERTAINTY');
+  const balance=minor(o.minor);obligations.set(id,{kind:o.kind,balance});
+  return {id,kind:o.kind,minor:balance.toString(),evidence:description(o.evidence),certainty:o.certainty};
+ }):[];
  const events=list(x.events,500).map(v=>{
   const o=record(v,['id','date','kind','minor','obligationId','evidence','certainty']),id=identifier(o.id),date=day(o.date);
   if(ids.has(id)||date<start||date>end)return fail('EVENT');ids.add(id);
@@ -36,5 +44,17 @@ export function cashSchedule(input:unknown){
   balance=safe(balance+(incoming.has(e.kind)?e.amount:-e.amount));if(balance<minimum)minimum=balance;
   return {...e,amount:e.amount.toString(),balanceMinor:balance.toString()};
  });
- return {currency:c,scale:x.scale,start,end,status:events.some(e=>e.certainty==='ASSUMED')?'SIMULATION':'DOCUMENTED_EVENTS',ordering:'OUTFLOWS_FIRST',rows,closingMinor:balance.toString(),peakAdditionalCashMinor:(minimum<0n?-minimum:0n).toString(),loanDrawMinor:draws.toString(),principalMinor:principal.toString(),financingChargesMinor:financingCharges.toString(),outstanding:[...obligations].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([id,o])=>({id,kind:o.kind,minor:o.balance.toString()}))};
+ const usedPayments=new Set<string>(),installmentIds=new Set<string>();
+ const installments=x.version===2?list(x.installments,500).map(v=>{
+  const o=record(v,['id','dueDate','kind','obligationId','minor','paymentEventIds','evidence']),id=identifier(o.id),dueDate=day(o.dueDate),obligationId=identifier(o.obligationId),amount=minor(o.minor);
+  if(installmentIds.has(id)||dueDate>end||amount===0n)return fail('INSTALLMENT');installmentIds.add(id);
+  if(o.kind!=='SUPPLIER'&&o.kind!=='SALE'&&o.kind!=='PRINCIPAL'&&o.kind!=='INTEREST'&&o.kind!=='TAX_PAYMENT')return fail('INSTALLMENT_KIND');
+  const refs=list(o.paymentEventIds,500).map(identifier);let paid=0n,late=0n;
+  for(const ref of refs){const e=events.find(e=>e.id===ref);if(!e||usedPayments.has(ref)||e.kind!==o.kind||e.obligationId!==obligationId)return fail('INSTALLMENT_PAYMENT');
+   usedPayments.add(ref);paid=safe(paid+e.amount);if(e.date>dueDate)late=safe(late+e.amount);
+  }
+  if(paid>amount)return fail('INSTALLMENT_OVERPAY');
+  return {id,dueDate,kind:o.kind,obligationId,minor:amount.toString(),paidMinor:paid.toString(),latePaidMinor:late.toString(),unpaidMinor:(amount-paid).toString(),status:paid===amount?'SETTLED':dueDate<end?'OVERDUE_AT_HORIZON':'DUE_AT_HORIZON',evidence:description(o.evidence)};
+ }):[];
+ return {currency:c,scale:x.scale,start,end,...(x.version===2?{openingObligations:initial,installments,unpaidNotInCashForecast:true}:{}),status:[...events,...initial].some(e=>e.certainty==='ASSUMED')?'SIMULATION':'DOCUMENTED_EVENTS',ordering:'OUTFLOWS_FIRST',rows,closingMinor:balance.toString(),peakAdditionalCashMinor:(minimum<0n?-minimum:0n).toString(),loanDrawMinor:draws.toString(),principalMinor:principal.toString(),financingChargesMinor:financingCharges.toString(),outstanding:[...obligations].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([id,o])=>({id,kind:o.kind,minor:o.balance.toString()}))};
 }
