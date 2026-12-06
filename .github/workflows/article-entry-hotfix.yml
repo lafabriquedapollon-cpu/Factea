@@ -1,0 +1,59 @@
+name: Isolated article entry hotfix (no deploy)
+on:
+  push:
+    branches: [qa/r10-article-entry-hotfix]
+permissions:
+  contents: read
+jobs:
+  certify:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Verify exact isolated patch and deployment guard
+        run: |
+          set -euo pipefail
+          node -e 'if(require("./vercel.json").git.deploymentEnabled["qa/r10-article-entry-hotfix"]!==false)throw Error("unsafe QA")'
+          test "$(git hash-object src/App.tsx)" = ee8d95b7b177a07963df9208d7fcdeb61d941535
+          test "$(git hash-object src/style.css)" = 0ae4a6687e0904085dc49e09a6cebaf97582f430
+          test "$(git hash-object tests/browser-unified-ui.mjs)" = 4eb062a2127aa2528138a1e32d25b15fbddd4e91
+          test "$(git diff --name-only 24cac8939ff5f10e3acefed5c9ce8acc596d6ff0 HEAD | sort)" = "$(printf '%s\n' .github/workflows/article-entry-hotfix.yml src/App.tsx src/style.css tests/browser-unified-ui.mjs vercel.json | sort)"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:release
+      - name: Browser setup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/hotfix-pw" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/hotfix-pw/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+          command -v pdftotext || sudo apt-get install -y poppler-utils
+          echo "PW_PATH=$RUNNER_TEMP/hotfix-pw/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Repository regression on unchanged DB13
+        run: PROOF="$RUNNER_TEMP/hotfix-proof/repository" node tests/browser-repository-composed.mjs "${{ matrix.engine }}"
+      - name: Exact production baseline with same article workflow
+        run: |
+          W="$RUNNER_TEMP/article-before"
+          git worktree add --detach "$W" 24cac8939ff5f10e3acefed5c9ce8acc596d6ff0
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$W/node_modules"
+          cp tests/browser-unified-ui.mjs "$W/tests/"
+          cd "$W"
+          npm run build:release
+          CORRECTION_DATE_BEFORE=1 ARTICLE_ENTRY_BEFORE=1 PROOF="$RUNNER_TEMP/hotfix-proof/before" node --experimental-strip-types tests/browser-unified-ui.mjs "${{ matrix.engine }}"
+      - name: Isolated article hotfix qualification
+        run: CORRECTION_DATE_BEFORE=1 ARTICLE_ENTRY_BEFORE=0 PROOF="$RUNNER_TEMP/hotfix-proof/after" node --experimental-strip-types tests/browser-unified-ui.mjs "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: article-entry-hotfix-${{ matrix.engine }}-${{ github.sha }}
+          path: ${{ runner.temp }}/hotfix-proof/
+          retention-days: 30
