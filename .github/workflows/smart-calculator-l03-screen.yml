@@ -1,0 +1,35 @@
+name: SC-L03 architecture screen (NO DEPLOY)
+on:
+  push:
+    branches: [qa/sc-l03-screen]
+permissions:
+  contents: read
+jobs:
+  screen:
+    if: github.repository == 'lafabriquedapollon-cpu/Factea' && github.ref == 'refs/heads/qa/sc-l03-screen'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Exact source and non-deployment guard
+        run: |
+          set -euo pipefail
+          node -e 'const c=require("./vercel.json");if(c.git.deploymentEnabled["qa/sc-l03-screen"]!==false||c.git.deploymentEnabled["release/r9-history-safe"]!==false)throw Error("unsafe configuration")'
+          git diff --exit-code 96b42d4136b16595dc9951a3809bd42e2ebda784 HEAD -- src scripts tests package.json package-lock.json
+          git diff --name-only 96b42d4136b16595dc9951a3809bd42e2ebda784 HEAD
+          git rev-parse HEAD
+      - name: Independent synthetic oracle and architecture screen
+        working-directory: labs/smart-calculator-l03
+        run: |
+          set -euo pipefail
+          python3 --version
+          node --check engine.mjs
+          node --check bench.mjs
+          python3 oracle.py
+          node bench.mjs
