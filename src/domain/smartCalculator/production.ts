@@ -41,7 +41,7 @@ export function evaluateProduction(input:unknown,plan:unknown){
     }
     const expected=new Map(op.op==='SPLIT'?op.outputs.map(o=>[o.tokenId,o.weightRef]):[[op.output,null]]);
     const seen=new Set<string>();let produced=rational(0n),allocatedLoss=rational(0n);
-    const outputs=list(x.outputs,100).map(z=>{
+    const outputs=list(x.outputs,100).map((z):StageReport['outputs'][number]=>{
       const o=record(z,['tokenId','quantityRef','kind']),tokenId=identifier(o.tokenId),q=qty(o.quantityRef);
       if(!expected.has(tokenId)||seen.has(tokenId)||q.value.n<=0n||unitKey(q.unit)!==unitKey(input.unit))return fail('STAGE_OUTPUT');
       if(o.kind!=='PRODUCT'&&o.kind!=='LOSS')return fail('OUTPUT_KIND');
