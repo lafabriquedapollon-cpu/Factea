@@ -1,5 +1,7 @@
 import {runAuthority} from './authority-tests.mjs';
 import authorityFixtures from './authority.generated.json';
+import numericFixtures from './numeric.generated.json';
+import {checkExtra} from './admission-extra.mjs';
 import {engines} from './engine.mjs';
 import {plan} from './plans.mjs';
 import fixtures from './fixtures.generated.json';
@@ -109,12 +111,12 @@ async function runOnline(){
   for(const fn of Object.values(engines)){ok(fn(dup).out.value==='20/1','unexpected diagnostic behavior');await reject(()=>Promise.resolve(fn({...dup,nodes:[nd('out','SUM_COST',['a','a'])]})),/DOUBLE_COUNT/)}
  });
  await check('actual DB15 untouched, archive and cost proof retained',async()=>{ok(archiveWireContent(await exportArchiveLab(DB))===archiveWireContent(before),'DB15 changed');eq(await referencePlan(repo),p)});
- return {checks,oracles,authority:authorityReport,performance:perf(),db15Content:archiveWireContent(before),stage:'feasibility only',gap:'typed authoritative cost-ledger integration not qualified; sidecar not integrated V14'};
+ return {checks,oracles,authority:authorityReport,extra:checkExtra(authorityFixtures,numericFixtures),performance:perf(),db15Content:archiveWireContent(before),stage:'feasibility only',gap:'typed authoritative cost-ledger integration not qualified; sidecar not integrated V14'};
 }
 async function runOffline(expectedContent){
  const repo=new ArchiveLabRepository(DB),wire=await exportArchiveLab(DB);ok(archiveWireContent(wire)===expectedContent,'offline DB changed');
  const s=checkSide(await readSide(SIDE));ok(s.validated.length===3,'offline history count');
  const p=await referencePlan(repo);for(const fn of Object.values(engines))ok(fn(p).cost.value==='1851/50','offline adapter mismatch');
- return {oracles:allOracle(),authority:runAuthority(authorityFixtures),validated:s.validated.length,performance:perf(),db15Unchanged:true};
+ return {oracles:allOracle(),authority:runAuthority(authorityFixtures),extra:checkExtra(authorityFixtures,numericFixtures),validated:s.validated.length,performance:perf(),db15Unchanged:true};
 }
 window.scQA={runOnline,runOffline};

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {runAuthority} from './authority-tests.mjs';
+import {checkExtra} from './admission-extra.mjs';
 import {engines} from './engine.mjs';
 const read=n=>JSON.parse(fs.readFileSync(new URL('./'+n,import.meta.url),'utf8'));
 const af=fs.readFileSync(new URL('./authority.generated.json',import.meta.url));const authority=runAuthority(JSON.parse(af));
@@ -19,5 +20,5 @@ const p={inputs:[I('one','1'),I('scale','1000000000000'),I('half','1.005')],node
 let bden=new Big('1'),dden=new Decimal('1');for(let i=0;i<8;i++){bden=bden.times('1000000000000');dden=dden.times('1000000000000')}
 const boundary={expected:'100',native:asCents(engines.A(p).out.value),big:new Big('1.005').minus(new Big('1').div(bden)).times('100').round(0,Big.roundHalfUp).toFixed(0),decimal:new Decimal('1.005').minus(new Decimal('1').div(dden)).times('100').toDecimalPlaces(0,Decimal.ROUND_HALF_UP).toFixed(0)};
 if(scores.native!==100||boundary.native!==boundary.expected)throw Error('native numerical oracle failure');
-console.log(JSON.stringify({scope:'SC-L03 admission evidence, not production certification',authorityFixtureSha256:createHash('sha256').update(af).digest('hex'),authority,numeric:{scores,errors,boundary,configuration:'big.js DP80 half-up; decimal.js precision80 half-up; native bounded exact fractions',versions:{big:req('big.js/package.json').version,decimal:req('decimal.js/package.json').version}}},null,2));
+console.log(JSON.stringify({scope:'SC-L03 admission evidence, not production certification',authorityFixtureSha256:createHash('sha256').update(af).digest('hex'),authority,extra:checkExtra(JSON.parse(af),read('numeric.generated.json')),numeric:{scores,errors,boundary,configuration:'big.js DP80 half-up; decimal.js precision80 half-up; native bounded exact fractions',versions:{big:req('big.js/package.json').version,decimal:req('decimal.js/package.json').version}}},null,2));
 console.log('SC_AUTHORITY_CORE_PASS');
