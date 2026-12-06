@@ -149,7 +149,8 @@
       "qa/sc-l04-contract": false,
       "qa/sc-l05-engine": false,
       "qa/sc-l06-fiscal": false,
-      "qa/sc-l07-models": false
+      "qa/sc-l07-models": false,
+      "qa/sc-l08-assistant": false
     }
   },
   "buildCommand": "VITE_FACTEA_ARCHIVE_ORIGIN=https://facture-pwa.vercel.app npm run build:archive-release",
