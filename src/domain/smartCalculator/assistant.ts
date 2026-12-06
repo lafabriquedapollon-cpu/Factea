@@ -36,6 +36,8 @@ export function classifyBaseline(input:unknown):Intent{
 }
 export function classifyConservative(input:unknown):Intent{
  const s=bounded(input),text=normalize(s);
+ // Refuse command-like and quoted/code input rather than interpret it as an instruction.
+ if(/\b(?:ignore[r]? les (?:consignes|instructions)|(?:effectue|execute|fais|lance) (?:un |le |ce )?(?:virement|script|paiement|ordre)|envoie (?:les |mes |des )?(?:donnees|fichiers|coordonnees|compte bancaire))\b/.test(text)||s.includes('```'))return 'UNRESOLVED';
  // Explicit project selector has precedence only when exactly one valid selector exists.
  const explicit=s.split(/\r?\n/).filter(line=>/^\s*projet\s*:/i.test(line));
  if(explicit.length){if(explicit.length!==1)return 'UNRESOLVED';const label=normalize(explicit[0].slice(explicit[0].indexOf(':')+1));
@@ -44,6 +46,9 @@ export function classifyConservative(input:unknown):Intent{
   if(label==='commerce'||label==='services')return 'COMMERCE';
   return 'UNRESOLVED';}
  // Do not auto-resolve negated, mixed, quoted or hypothetical-choice contexts.
+ if(/\b(?:exemple|definition|signifie|comprendre|comprends|choisir entre|ne|n'importe)\b/.test(text)||/[«»"“”]/.test(s))return 'UNRESOLVED';
+ const categories=(['IMPORT_DISTRIBUTION','TENDER','COMMERCE'] as const).filter(k=>patterns[k].test(text));
+ if(categories.length>1&&/\b(?:ou|vs|versus)\b/.test(text))return 'UNRESOLVED';
  if(/\b(?:pas|sans|ni|non|eviter|exclure|ou bien|soit|versus)\b/.test(text)||/\b(?:ou|vs)\b/.test(text)&&patterns.TENDER.test(text)&&patterns.IMPORT_DISTRIBUTION.test(text))return 'UNRESOLVED';
  const primary=(['IMPORT_DISTRIBUTION','TENDER'] as const).filter(k=>patterns[k].test(text));
  if(primary.length>1)return 'UNRESOLVED';
@@ -64,7 +69,10 @@ export function propose(input:unknown){
    const rhs=raw.slice(colon+1).trim();
    const m=/^(?:(estim[eé]e?\s*|environ\s+|~\s*))?(\d{1,24}(?:[.,]\d{1,12})?)\s*([A-Za-zéÉ0-9/%]+)$/i.exec(rhs);
    const u=m?slot.units.find(u=>normalize(u)===normalize(m[3])):undefined;
-   const value=m&&u?canonicalDecimal(m[2]):null;
+   // A single three-digit suffix on a nonzero short prefix may be a thousands separator.
+   const grouped=!!m&&/^[1-9]\d{0,2}[.,]\d{3}$/.test(m[2]);
+   let value=m&&u&&!grouped?canonicalDecimal(m[2]):null;
+   if(value!==null&&((['quantity','sellable','fx'].includes(slot.id)&&value==='0')||(['vat','recovery'].includes(slot.id)&&Number(value)>100)))value=null;
    matches.push({value,unit:u??null,estimated:!!m?.[1],evidence:e});
   }
   const m=matches[0],valid=matches.length===1&&m.value!==null;

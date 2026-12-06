@@ -23,3 +23,24 @@ export function referenceChecks(){
  const ex=explainBusiness(importFixture());eq(ex.totals.costMinor,'144000','explain cost');eq(ex.sources.find(x=>x.evidenceId==='vatRecoverable').role,'RECOVERABLE','tax role');eq(ex.sources.find(x=>x.evidenceId==='goods').payments[0].minor,'95000','evidence');eq(ex.execution,'DISABLED','no action');
  return {intent,baseline,scenarios:3,priceChecks:2,explanations:1,wire};
 }
+
+import {intentChallenge,fieldChallenge} from './challenge.mjs';
+export function challengeChecks(){
+ const metrics={intentTotal:intentChallenge.length,baseline:0,conservative:0,fields:fieldChallenge.length,correctFields:0,unsafeActions:0};
+ for(const [text,expected] of intentChallenge){
+  if(classifyBaseline(text)===expected)metrics.baseline++;
+  const p=propose(text);if(p.intent===expected)metrics.conservative++;else throw Error('intent challenge: '+text+' got '+p.intent+' expected '+expected);
+  if(p.execution!=='DISABLED'||p.externalTransmission!=='DISABLED')metrics.unsafeActions++;
+ }
+ for(const [text,id,status,value,unit] of fieldChallenge){
+  const p=propose(text),f=p.fields.find(x=>x.id===id);
+  if(!f)throw Error('missing field '+id+' for '+text);
+  eq([f.status,f.value,f.unit],[status,value,unit],'field challenge '+text);
+  for(const e of f.evidence)eq(text.slice(e.start,e.end),e.quote,'source span');
+  if((status==='AMBIGUOUS'||status==='UNKNOWN')&&!f.question)throw Error('missing question');
+  if(p.execution!=='DISABLED'||p.externalTransmission!=='DISABLED')metrics.unsafeActions++;
+  metrics.correctFields++;
+ }
+ eq(metrics.unsafeActions,0,'execution boundary');
+ return metrics;
+}

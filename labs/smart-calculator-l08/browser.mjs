@@ -15,7 +15,7 @@ try{
  browser=await pw[name].launch({headless:true});const ctx=await browser.newContext(),page=await ctx.newPage(),errors=[],external=[];
  page.on('pageerror',e=>errors.push(String(e)));ctx.on('request',r=>{if(!r.url().startsWith(origin+'/'))external.push(r.url());});
  await page.goto(origin);await page.waitForFunction(()=>typeof globalThis.scRun==='function');
- const online=await page.evaluate(()=>globalThis.scRun());assert.equal(online.intent,30);assert.equal(online.scenarios,3);assert.equal(online.priceChecks,2);assert.equal(online.explanations,1);
+ const online=await page.evaluate(()=>globalThis.scRun());assert.equal(online.intent,30);assert.equal(online.scenarios,3);assert.equal(online.priceChecks,2);assert.equal(online.explanations,1);assert.equal(online.challenge.conservative,20);assert.equal(online.challenge.correctFields,28);assert.equal(online.challenge.unsafeActions,0);
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;});await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const manifest=Object.fromEntries([['/',html],['/bundle.js',js]].map(([p,b])=>[p,createHash('sha256').update(b).digest('hex')]));
  const cached=await page.evaluate(async manifest=>{const c=await caches.open('sc-v1'),keys=await c.keys();if(keys.length!==Object.keys(manifest).length)throw Error('cache count');for(const [path,expected] of Object.entries(manifest)){const r=await c.match(path);if(!r)throw Error('cache missing '+path);const digest=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());const actual=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');if(actual!==expected)throw Error('cache hash '+path);}return keys.length;},manifest);
@@ -26,5 +26,5 @@ try{
  if(name==='chromium')await ctx.setOffline(true);
  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>typeof globalThis.scRun==='function');
  const offline=await page.evaluate(()=>globalThis.scRun());assert.deepEqual(offline,online);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- console.log('SC_L08_BROWSER_PASS',name,'30 intent cases, 3 scenarios, 2 price checks, 1 explanation online and cached reload; identical replay wire; zero external requests/page errors; cachedAssets='+cached+'; network='+(name==='chromium'?'browser offline + origin 503':'origin 503 simulation'));
+ console.log('SC_L08_BROWSER_PASS',name,'30 initial intent cases + 20 challenge intents + 28 field challenges, 3 scenarios, 2 price checks, 1 explanation online and cached reload; identical replay wire; zero external requests/page errors; cachedAssets='+cached+'; network='+(name==='chromium'?'browser offline + origin 503':'origin 503 simulation'));
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
