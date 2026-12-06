@@ -3,7 +3,8 @@ on:
   push:
     branches: [qa/sc-l09-ux]
     paths:
-      - 'labs/smart-calculator-l09/**'
+      - 'labs/smart-calculator-l09/baseline.mjs'
+      - 'labs/smart-calculator-l09/reference.html'
       - '.github/workflows/sc-l09-baseline.yml'
       - 'vercel.json'
 permissions:
