@@ -144,7 +144,8 @@
       "qa/iphone-u4c7-release": false,
       "qa/iphone-u4c7-rescue": false,
       "qa/sc-l03-screen": false,
-      "qa/sc-l03-browser": false
+      "qa/sc-l03-browser": false,
+      "qa/sc-l03-admission": false
     }
   },
   "buildCommand": "VITE_FACTEA_ARCHIVE_ORIGIN=https://facture-pwa.vercel.app npm run build:archive-release",

@@ -1,0 +1,60 @@
+name: SC-L03 architecture admission evidence (NO DEPLOY)
+on:
+  push:
+    branches: [qa/sc-l03-admission]
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    if: github.repository == 'lafabriquedapollon-cpu/Factea' && github.ref == 'refs/heads/qa/sc-l03-admission'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [core, chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard and frozen screen 1
+        run: |
+          set -euo pipefail
+          node -e 'const c=require("./vercel.json");for(const k of ["qa/sc-l03-screen","qa/sc-l03-browser","qa/sc-l03-admission","release/r9-history-safe"])if(c.git.deploymentEnabled[k]!==false)throw Error("unsafe configuration")'
+          git diff --exit-code 96b42d4136b16595dc9951a3809bd42e2ebda784 HEAD -- src scripts tests package.json package-lock.json
+          git diff --exit-code 1d78c0258126f31d944bc6e779d2a121abacf28f HEAD -- labs/smart-calculator-l03/engine.mjs labs/smart-calculator-l03/oracle.py labs/smart-calculator-l03/bench.mjs
+          git rev-parse HEAD
+      - name: Independent reference fixtures
+        working-directory: labs/smart-calculator-l03
+        run: |
+          python3 oracle.py
+          echo 'c458593cfbb465b37fb6d0cde0b471fb8b310b2c68fc0f470b25b5a3ff88f2bb  fixtures.generated.json' | sha256sum -c -
+          python3 authority-oracle.py
+          sha256sum authority.generated.json numeric.generated.json
+      - name: Exact pinned arithmetic lab-only dependencies
+        if: matrix.target == 'core'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sc-numeric" --ignore-scripts --no-audit --no-fund --save-exact big.js@7.0.1 decimal.js@10.6.0
+          node -e 'const fs=require("fs"),p=JSON.parse(fs.readFileSync(process.argv[1]));for(const k of ["big.js","decimal.js"]){const x=p.packages["node_modules/"+k];console.log(k,x.version,x.integrity,x.license)}' "$RUNNER_TEMP/sc-numeric/package-lock.json"
+          echo "SC_NUMERIC_REQUIRE=$RUNNER_TEMP/sc-numeric/package.json" >> "$GITHUB_ENV"
+      - name: Node reference and authoritative ledger benchmark
+        if: matrix.target == 'core'
+        working-directory: labs/smart-calculator-l03
+        run: |
+          node bench.mjs
+          node authority-core.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        if: matrix.target != 'core'
+      - name: Pinned browser setup in runner temp
+        if: matrix.target != 'core'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sc-pw" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/sc-pw/node_modules/.bin/playwright" install --with-deps "${{ matrix.target }}"
+          echo "PW_PATH=$RUNNER_TEMP/sc-pw/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Browser and DB15 authority feasibility
+        if: matrix.target != 'core'
+        run: node labs/smart-calculator-l03/run-browser.mjs "${{ matrix.target }}"

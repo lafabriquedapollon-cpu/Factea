@@ -1,3 +1,5 @@
+import {runAuthority} from './authority-tests.mjs';
+import authorityFixtures from './authority.generated.json';
 import {engines} from './engine.mjs';
 import {plan} from './plans.mjs';
 import fixtures from './fixtures.generated.json';
@@ -64,7 +66,8 @@ function ledger(entries,uses){
 }
 async function runOnline(){
  const checks=[],check=async(name,fn)=>{await fn();checks.push(name);console.log('SC_BROWSER_CHECK '+name)};
- let before,p,oracles;
+ let before,p,oracles,authorityReport;
+ await check('authoritative cost ledger 240 cases per architecture',()=>{authorityReport=runAuthority(authorityFixtures)});
  await check('oracle 282 cases per architecture',()=>{oracles=allOracle();eq(oracles,{A:282,B:282,C:282})});
  await check('synthetic DB14 to DB15 and native PDF archive',async()=>{
   const seed=new DocumentVersionLabRepository(ROOT+'-seed'),company={...defaultCompany(),name:'SC SYNTHETIC QA',address:'Rabat',onboardingCompleted:true};
@@ -106,12 +109,12 @@ async function runOnline(){
   for(const fn of Object.values(engines)){ok(fn(dup).out.value==='20/1','unexpected diagnostic behavior');await reject(()=>Promise.resolve(fn({...dup,nodes:[nd('out','SUM_COST',['a','a'])]})),/DOUBLE_COUNT/)}
  });
  await check('actual DB15 untouched, archive and cost proof retained',async()=>{ok(archiveWireContent(await exportArchiveLab(DB))===archiveWireContent(before),'DB15 changed');eq(await referencePlan(repo),p)});
- return {checks,oracles,performance:perf(),db15Content:archiveWireContent(before),stage:'feasibility only',gap:'typed authoritative cost-ledger integration not qualified; sidecar not integrated V14'};
+ return {checks,oracles,authority:authorityReport,performance:perf(),db15Content:archiveWireContent(before),stage:'feasibility only',gap:'typed authoritative cost-ledger integration not qualified; sidecar not integrated V14'};
 }
 async function runOffline(expectedContent){
  const repo=new ArchiveLabRepository(DB),wire=await exportArchiveLab(DB);ok(archiveWireContent(wire)===expectedContent,'offline DB changed');
  const s=checkSide(await readSide(SIDE));ok(s.validated.length===3,'offline history count');
  const p=await referencePlan(repo);for(const fn of Object.values(engines))ok(fn(p).cost.value==='1851/50','offline adapter mismatch');
- return {oracles:allOracle(),validated:s.validated.length,performance:perf(),db15Unchanged:true};
+ return {oracles:allOracle(),authority:runAuthority(authorityFixtures),validated:s.validated.length,performance:perf(),db15Unchanged:true};
 }
 window.scQA={runOnline,runOffline};

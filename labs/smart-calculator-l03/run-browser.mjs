@@ -9,7 +9,7 @@ import {build} from 'vite';
 const which=process.argv[2];assert(['chromium','webkit'].includes(which));
 const {chromium,webkit}=createRequire(import.meta.url)(process.env.PW_PATH);
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'factea-sc-lab-'));
-await build({configFile:false,root:process.cwd(),base:'/',build:{outDir:root,emptyOutDir:true,rollupOptions:{input:path.resolve('labs/smart-calculator-l03/browser.html')}}});
+await build({configFile:false,publicDir:false,root:process.cwd(),base:'/',build:{outDir:root,emptyOutDir:true,rollupOptions:{input:path.resolve('labs/smart-calculator-l03/browser.html')}}});
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.isDirectory()?walk(path.join(dir,x.name)):[path.join(dir,x.name)])}
 const manifest=Object.fromEntries(walk(root).map(f=>['/'+path.relative(root,f).split(path.sep).join('/'),createHash('sha256').update(fs.readFileSync(f)).digest('hex')]));
 const cache='factea-sc-screen2-'+createHash('sha256').update(JSON.stringify(manifest)).digest('hex').slice(0,16);
@@ -34,7 +34,7 @@ try{
  if(which==='chromium')await ctx.setOffline(true);
  await p.reload({waitUntil:'load'});await p.waitForFunction(()=>!!window.scQA);
  const offline=await p.evaluate(content=>window.scQA.runOffline(content),online.db15Content);
- assert.deepEqual(offline.oracles,{A:282,B:282,C:282});assert.equal(offline.db15Unchanged,true);assert.equal(offline.validated,3);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+ assert.deepEqual(offline.oracles,{A:282,B:282,C:282});for(const k of ['A','B','C']){assert.equal(online.authority.results[k].valid,240);assert.equal(offline.authority.results[k].valid,240);assert.equal(offline.authority.results[k].rejected,18)}assert.equal(offline.db15Unchanged,true);assert.equal(offline.validated,3);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
  const {db15Content,...safeOnline}=online;
  console.log(JSON.stringify({scope:'browser feasibility, no admission',engine:which,network:which==='chromium'?'browser offline + server 503':'server 503 simulation',cachedAssets:hashed,online:safeOnline,offline,externalRequests:external.length,pageErrors:errors.length},null,2));
  console.log('SC_L03_BROWSER_PASS_NO_ADMISSION '+which);
