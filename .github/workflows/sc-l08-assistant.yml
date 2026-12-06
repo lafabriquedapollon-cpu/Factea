@@ -41,3 +41,29 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run typecheck
           npm test
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard and isolated bundle
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/sc-l08-assistant']!==false)process.exit(1)"
+          git rev-parse HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          node_modules/.bin/esbuild labs/smart-calculator-l08/browser-entry.mjs --bundle --platform=browser --target=es2022 --outfile="$RUNNER_TEMP/sc-bundle.js"
+      - name: Pinned Playwright browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sc-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/sc-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Actual browser online and cache reload
+        run: |
+          SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l08/browser.mjs ${{ matrix.engine }} "$RUNNER_TEMP/sc-bundle.js"
