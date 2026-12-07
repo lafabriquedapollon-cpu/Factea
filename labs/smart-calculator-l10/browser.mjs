@@ -92,4 +92,50 @@ for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  }finally{await page.context().setOffline(false);}
 
 }
+// Separate synthetic DB16 targets: real admission, durable CAS and replay at increasing history size.
+await page.goto(origin+'/sc16.html');
+const bench=await page.evaluate(async({name})=>{
+ const X=await import('/src/data/archiveRepository.ts'),A=await import('/src/data/archiveBackup.ts'),SB=await import('/src/data/simulationBackup.ts'),R=await import('/src/domain/smartCalculator/registry.ts'),D=await import('/src/domain/smartCalculator/draftSession.ts'),E=await import('/src/domain/smartCalculator/demoExamples.ts'),C=await import('/src/data/encryptedBackup.ts');
+ const ok=(v,m)=>{if(!v)throw Error(m||'benchmark assertion');},reject=async f=>{try{await f()}catch{return}throw Error('expected capacity rejection')};
+ const source=await X.exportSimulationLab(name),archive=A.archiveWireContent(source.archive),rows=[];
+ const password='synthetic-benchmark-only',at='2026-12-07T09:00:00.000Z';
+ for(let i=0;i<100;i++){
+  const kind=i%2===0?'IMPORT_DISTRIBUTION':'TENDER',id='bench'+String(i).padStart(3,'0'),draft={title:'Simulation synthétique '+i,kind,values:E.templateValues(kind),price:kind==='TENDER'?'100':'250',favorable:kind==='TENDER'?'110':'275',adverse:kind==='TENDER'?'90':'225',sourceText:''};
+  const created=R.mutateSimulationRegistry(R.emptySimulationRegistry(),0,{kind:'CREATE',id,draft});
+  const validated=R.mutateSimulationRegistry(created,1,{kind:'VALIDATE',id,expectedRevision:1,reviewedAt:at,acknowledged:true});
+  rows.push(validated.simulations[0]);
+ }
+ const samples=[],timed=async f=>{const start=performance.now(),value=await f();return {value,ms:performance.now()-start};};
+ const stats=xs=>({n:xs.length,medianMs:[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)],maxMs:Math.max(...xs),samplesMs:xs});
+ for(const count of [1,10,50,100]){
+  const db=name+'-bench-'+count,registry=R.parseSimulationRegistry({schema:1,revision:count*2,simulations:rows.slice(0,count)}),wire={version:15,archive:source.archive,simulations:registry};
+  const bytes=SB.assertSimulationBackupBudget(wire);ok(SB.assertSimulationBackupBudget(wire,bytes)===bytes);await reject(()=>SB.assertSimulationBackupBudget(wire,bytes-1));
+  const init=await timed(()=>X.initializeSimulationLab(db,wire));
+  ok(init.value.simulations.simulations.length===count);ok(A.archiveWireContent(init.value.archive)===archive);
+  const read=[],write=[];
+  let current=await X.exportSimulationLab(db);
+  const session=D.createDraftSession(current.simulations,'bench000',(expected,cmd)=>X.mutateSimulationLab(db,expected,cmd));
+  for(let j=0;j<5;j++){
+   const got=await timed(()=>X.exportSimulationLab(db));read.push(got.ms);ok(got.value.simulations.simulations.length===count);
+   const price=String(251+j);session.edit({...session.state().draft,price});
+   const saved=await timed(()=>session.flush());write.push(saved.ms);ok(session.state().status==='SAVED'&&!session.state().dirty);
+   current=await X.exportSimulationLab(db);ok(current.simulations.simulations[0].draft.price===price);ok(current.simulations.simulations[0].versions[0].wire===rows[0].versions[0].wire);ok(A.archiveWireContent(current.archive)===archive);
+  }
+  const row={count,validatedVersions:count,archiveCount:current.archive.archives.length,wireBytes:SB.assertSimulationBackupBudget(current),initializeMs:init.ms,read:stats(read),sessionFlush:stats(write)};
+  if(count===100){
+   const prior=current.simulations.revision;
+   await reject(()=>X.mutateSimulationLab(db,prior,{kind:'CREATE',id:'benchExtra',draft:rows[0].draft}));
+   await reject(()=>X.mutateSimulationLab(db,prior,{kind:'VALIDATE',id:'bench000',expectedRevision:session.state().draftRevision,reviewedAt:at,acknowledged:true}));
+   ok((await X.exportSimulationLab(db)).simulations.revision===prior,'capacity failure mutated data');
+   const enc=await timed(()=>C.encryptSimulationBackup(current,password)),dec=await timed(()=>C.decryptSimulationBackup(enc.value,password)),rest=await timed(()=>X.initializeSimulationLab(db+'-recovery',dec.value));
+   ok(JSON.stringify(rest.value.simulations)===JSON.stringify(current.simulations));ok(A.archiveWireContent(rest.value.archive)===archive);
+   row.capacityRefusal=true;row.encryptedRestore={encryptMs:enc.ms,decryptMs:dec.ms,restoreMs:rest.ms,encryptedBytes:enc.value.length};
+  }
+  samples.push(row);console.log('SC_L10_BENCH '+JSON.stringify(row));
+ }
+ return {samples,scope:'synthetic DB16 with 2 real archived PDFs; 5 samples each; no physical-device SLA'};
+},{name:report.name});
+await writeFile(out+'/benchmark.json',JSON.stringify({engine,...bench},null,2));
+assert.equal(bench.samples.length,4);
+console.log('SC_L10_BENCH_PASS',JSON.stringify({engine,counts:bench.samples.map(x=>x.count),capacity:bench.samples[3].capacityRefusal}));
 await writeFile(out+'/report.json',JSON.stringify({engine,captures},null,2));console.log('SC_L10_UI_PASS',JSON.stringify({engine,captures:captures.length}));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('SC_L10_PASS',JSON.stringify({engine,...report}));}finally{try{if(browser)await browser.close();}finally{await server.close();}}
