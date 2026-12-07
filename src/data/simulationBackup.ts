@@ -1,7 +1,13 @@
 // Versioned complete candidate backup: V14 archive + SC registry, a single encrypted payload.
 import {record,fail} from '../domain/smartCalculator/inputs.ts';
 import {parseSimulationRegistry,type SimulationRegistry} from '../domain/smartCalculator/registry.ts';
-import {parseArchiveBackup,ARCHIVE_WIRE_LIMIT,type ArchiveBackupWire} from './archiveBackup.ts';
+import {parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,type ArchiveBackupWire,type PdfArchive} from './archiveBackup.ts';
+import type {UnifiedDocumentBackup} from './documentVersionBackup.ts';
+export function assertCombinedSimulationBudget(base:UnifiedDocumentBackup,rows:PdfArchive[],simulations:SimulationRegistry,limit=ARCHIVE_WIRE_LIMIT){
+ if(!Number.isSafeInteger(limit)||limit<1||limit>ARCHIVE_WIRE_LIMIT)return fail('SC_BACKUP_LIMIT');
+ const extra=new TextEncoder().encode(JSON.stringify({version:15,archive:null,simulations})).length-4;
+ const size=assertArchiveBudget(base,rows,limit)+extra;if(size>limit)return fail('SC_BACKUP_BUDGET');return size;
+}
 export type SimulationBackupWire={version:15;archive:ArchiveBackupWire;simulations:SimulationRegistry};
 export function assertSimulationBackupBudget(w:SimulationBackupWire,limit=ARCHIVE_WIRE_LIMIT){
  if(!Number.isSafeInteger(limit)||limit<1||limit>ARCHIVE_WIRE_LIMIT)return fail('SC_BACKUP_LIMIT');

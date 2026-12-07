@@ -63,3 +63,18 @@ export function mutateSimulationRegistry(input:unknown,expected:unknown,command:
  r.revision++;r.simulations.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
  return parseSimulationRegistry(r);
 }
+
+// Conservative merge: a higher draft revision alone does not prove ancestry.
+// Only distinct IDs, identical drafts at the same revision and compatible validated histories merge.
+export function mergeSimulationRegistries(local:unknown,incoming:unknown):SimulationRegistry{
+ const a=parseSimulationRegistry(local),b=parseSimulationRegistry(incoming),map=new Map(a.simulations.map(s=>[s.id,s]));
+ for(const row of b.simulations){
+  const old=map.get(row.id);if(!old){map.set(row.id,row);continue;}
+  if(old.revision!==row.revision||canonical(old.draft)!==canonical(row.draft))return fail('SC_MERGE_CONFLICT');
+  const versions=new Map(old.versions.map(v=>[v.revision,v]));
+  for(const v of row.versions){const prior=versions.get(v.revision);if(prior&&canonical(prior)!==canonical(v))return fail('SC_MERGE_CONFLICT');versions.set(v.revision,v);}
+  map.set(row.id,{...old,versions:[...versions.values()].sort((x,y)=>x.revision-y.revision)});
+ }
+ const simulations=[...map.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+ return parseSimulationRegistry({schema:1,revision:simulations.reduce((n,s)=>n+s.revision+s.versions.length,0),simulations});
+}

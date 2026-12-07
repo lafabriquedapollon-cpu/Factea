@@ -23,8 +23,8 @@ import {recordSnapshot} from './reviewedRecord.ts';
 import {archiveId,archiveEntries,archiveMeta,sha256,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent} from './archiveBackup.ts';
 import type {PdfArchive,ArchiveBackupWire} from './archiveBackup.ts';
 import {versionPdfPlan} from '../domain/versionPdf.ts';
-import {emptySimulationRegistry,parseSimulationRegistry,mutateSimulationRegistry} from '../domain/smartCalculator/registry.ts';
-import {parseSimulationBackup,assertSimulationBackupBudget,type SimulationBackupWire} from './simulationBackup.ts';
+import {emptySimulationRegistry,parseSimulationRegistry,mutateSimulationRegistry,mergeSimulationRegistries} from '../domain/smartCalculator/registry.ts';
+import {parseSimulationBackup,assertSimulationBackupBudget,assertCombinedSimulationBudget,type SimulationBackupWire} from './simulationBackup.ts';
 const SC_STORE='smartCalculations',SC_KEY='registry-v1';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
 type Raw=Record<string,[IDBValidKey,unknown][]>;
@@ -230,11 +230,12 @@ export async function initializeArchiveLab(input:unknown,name:string,injectAbort
  * Hash verification is asynchronous before write; a full CAS binds it to the transaction.
  * The postcondition is synchronous, with exact bytes comparison and wire-budget check.
  */
-export async function archiveBusinessTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{
+export function archiveBusinessTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{return guardedBusinessTransaction(name,15,mode,fn,limit);}
+async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit:number):Promise<T>{
  assertArchiveWriter(name);
- const raw=await readRaw(name,15),wire=await readWire(raw),before=baseOf(raw);
+ const raw=await readRaw(name,version),wire=await readWire(raw),before=baseOf(raw),sc=version===16?(await scWire(raw)).simulations:null;
  assert(Number.isSafeInteger(limit)&&limit>0&&limit<=ARCHIVE_WIRE_LIMIT,'Limite archive invalide');
- return transact<T>(name,15,mode,(tx,current,set,fail)=>{
+ return transact<T>(name,version,mode,(tx,current,set,fail)=>{
   assert(rawSame(current,raw),'Données locales modifiées depuis la revue');
   let submitted=false,stopped=false,turns=0;
   // Internal callbacks must complete within the active IDB request chain. Keep a
@@ -261,7 +262,7 @@ export async function archiveBusinessTransaction<T>(name:string,mode:IDBTransact
     const versions=mergeUnifiedVersionRegistries(before.versions,next.versions,before.base.documents,before.base.revisions,next.base.documents,next.base.revisions,next.base.documents,next.base.revisions);
     assert(same(versions,next.versions),'Historique documentaire tronqué');
     for(const d of next.base.documents){const prior=before.base.documents.find(x=>x.id===d.id);if(d.status!=='DRAFT'&&(!prior||prior.status==='DRAFT'))assert(next.versions.native.some(c=>c.documentId===d.id),'Finalisation sans version originale interdite')}
-    assertArchiveBudget(next,rows,limit);set(value);
+    if(sc){assert(same(after[SC_STORE],raw[SC_STORE]),'Registre SC immuable via commande métier');assertCombinedSimulationBudget(next,rows,sc,limit);}else assertArchiveBudget(next,rows,limit);set(value);
    },stop)
   },stop);
   if(!submitted&&!stopped)watch();
@@ -372,3 +373,28 @@ export async function initializeSimulationLab(name:string,input:unknown,injectAb
  });
  return exportSimulationLab(name);
 }
+
+// DB16 existing-target restore: existing business planner, SC conservative merge, one CAS commit.
+function simulationContent(w:SimulationBackupWire){return recordSnapshot({archive:archiveWireContent(w.archive),simulations:w.simulations});}
+async function planSimulationRestore(raw:Raw,input:unknown){
+ const local=await scWire(raw),incoming=await parseSimulationBackup(input),plan=await planMerge(raw,await admit(incoming.archive));
+ const simulations=mergeSimulationRegistries(local.simulations,incoming.simulations);
+ const next=await parseSimulationBackup({version:15,archive:plan.next,simulations});
+ return {local,next,plan};
+}
+export async function reviewSimulationRestore(name:string,input:unknown){
+ scGuard(name);const {local,next}=await planSimulationRestore(await readRaw(name,16),structuredClone(input));return {expected:local,next};
+}
+export async function restoreSimulationLab(name:string,input:unknown,expected:unknown,injectAbort=false){
+ scGuard(name);const owned=structuredClone(input),reviewed=await parseSimulationBackup(expected),raw=await readRaw(name,16),{local,next,plan}=await planSimulationRestore(raw,owned);
+ assert(simulationContent(local)===simulationContent(reviewed),'Données locales modifiées depuis la revue SC');
+ await transact<void>(name,16,'readwrite',(tx,current,set,fail)=>{try{
+  assert(rawSame(raw,current),'Données locales modifiées depuis la revue SC');
+  writeCore(tx,plan.staged,true);for(const row of plan.added)tx.objectStore(STORE).add(row,row.id);
+  tx.objectStore('settings').add(next.archive.index,INDEX);tx.objectStore(SC_STORE).put(next.simulations,SC_KEY);
+  if(injectAbort)throw Error('Annulation restauration SC');set(undefined);
+ }catch(e){fail(e);}});
+ return next;
+}
+export function openSimulationLab(name:string){scGuard(name);return open(name,16);}
+export function simulationBusinessTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{scGuard(name);return guardedBusinessTransaction(name,16,mode,fn,limit);}
