@@ -55,3 +55,28 @@ export function confirmQuotePreview(registry:unknown,id:unknown,revision:unknown
  if(canonical(expected)!==canonical(reviewed))return fail('SC_TRANSFER_STALE');
  return expected; // still no write authority; target CAS and durable receipt remain separate.
 }
+
+// Catalogue: one explicitly mapped sellable line, not a stock receipt or an economic cost.
+export function planCatalogTransfer(registry:unknown,id:unknown,revision:unknown,input:unknown){
+ const p=projectValidatedSimulation(registry,id,revision),q=record(input,['operationId','sourceLine','designation','vatPercent']);
+ const operationId=identifier(q.operationId),designation=description(q.designation),line=p.lines.find(l=>l.sourceLine===q.sourceLine);
+ if(!line)return fail('SC_TRANSFER_MAPPING');
+ if(typeof q.vatPercent!=='string')return fail('SC_TRANSFER_VAT');
+ const rate=fromDecimal(q.vatPercent);
+ if(rate.n<0n||rate.n>100n*rate.d)return fail('SC_TRANSFER_VAT');
+ const vatRate=legacyNumber(q.vatPercent),lastUnitPriceHT=legacyNumber(line.unitPriceHT);
+ safeMoneyCents(lastUnitPriceHT);
+ // Preserve decimal price as text in the review; only the existing catalogue boundary uses Number.
+ const plan={schema:1,kind:'CREATE_CATALOG_ITEM',operationId,source:p.source,sourceLine:line.sourceLine,
+  item:{id:'sc-item-'+operationId,designation,unit:line.unit,unitPriceHT:line.unitPriceHT,vatPercent:q.vatPercent},
+  target:'NEW_ITEM_ONLY',stock:'UNCHANGED',costHistory:'UNCHANGED',vatScope:'MANUAL_SALE_VAT_NOT_CERTIFIED',status:'PREVIEW_ONLY',execution:'DISABLED'} as const;
+ // The two number conversions above are deliberately checked even though the plan is decimal text.
+ if(!Number.isFinite(vatRate)||!Number.isFinite(lastUnitPriceHT))return fail('SC_TRANSFER_PRECISION');
+ canonical(plan);return plan;
+}
+export function confirmCatalogPreview(registry:unknown,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
+ if(acknowledged!==true)return fail('SC_TRANSFER_REVIEW');
+ const expected=planCatalogTransfer(registry,id,revision,request);
+ if(canonical(expected)!==canonical(reviewed))return fail('SC_TRANSFER_STALE');
+ return expected;
+}
