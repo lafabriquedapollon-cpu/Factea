@@ -8,6 +8,7 @@ on:
       - 'src/components/SmartCalculatorLab*'
       - 'src/components/SmartAssistant.tsx'
       - 'src/domain/smartCalculator/**'
+      - 'tests/sc-l09*.test.mjs'
       - 'vercel.json'
 permissions:
   contents: read
