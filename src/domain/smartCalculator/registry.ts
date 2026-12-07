@@ -78,3 +78,9 @@ export function mergeSimulationRegistries(local:unknown,incoming:unknown):Simula
  const simulations=[...map.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
  return parseSimulationRegistry({schema:1,revision:simulations.reduce((n,s)=>n+s.revision+s.versions.length,0),simulations});
 }
+
+// Random UUIDs may begin with a digit; domain identifiers must begin with a letter.
+export function simulationIdFromUuid(uuid:unknown):string{
+ if(typeof uuid!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uuid))return fail('SC_UUID');
+ return identifier('sc_'+uuid.toLowerCase());
+}
