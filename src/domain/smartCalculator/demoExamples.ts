@@ -1,7 +1,9 @@
 // Synthetic L07 reference examples only. Never load real user records or imply actual tax rates.
 import {composeModel} from './models.ts';
-import {fromDecimal,mul,add,quantize,rational} from './exact.ts';
-import {fail} from './inputs.ts';
+import {fromDecimal,mul,add,sub,div,quantize,rational,type Rational} from './exact.ts';
+import {fail,record} from './inputs.ts';
+import {calculateImport} from './fiscal.ts';
+import {reviewProposal} from './assistant.ts';
 const mad={kind:'money',currency:'MAD'},kg={kind:'measure',dimension:'mass',symbol:'kg'},item={kind:'measure',dimension:'count',symbol:'item'},one={kind:'measure',dimension:'ratio',symbol:'one'},rate={kind:'rate',numerator:mad,denominator:kg},p={currency:'MAD',scale:2,mode:'HALF_AWAY'};
 const v=(id:string,unit:object,decimal:string)=>({id,unit,value:{state:'confirmed',decimal,provenance:{sourceId:id,detail:'Explicit hypothetical input'}}});
 const source=(id:string,variableId:string,evidenceId:string,role='ECONOMIC')=>({id,variableId,evidenceId,role});
@@ -27,16 +29,54 @@ export function tenderFixture(){
 
 export type DemoKind='IMPORT_DISTRIBUTION'|'TENDER';
 export function decimalMinor(n:bigint){const abs=n<0n?-n:n,whole=abs/100n,frac=(abs%100n).toString().padStart(2,'0').replace(/0+$/,'');return (n<0n?'-':'')+whole.toString()+(frac?'.'+frac:'');}
-export function demoScenario(kind:DemoKind,priceText:string){
- const price=priceText.trim().replace(',','.'),q=fromDecimal(price);
- if(q.n<0n||q.n>1000000000n*q.d)return fail('DEMO_PRICE');
+
+export const importFields=[
+ ['purchase','Achat du lot · USD','100'],['customsFx','Change douane · MAD/USD','10'],['paymentFx','Change paiement · MAD/USD','9.5'],['duty','Droit de douane manuel · %','30'],['vat','TVA import manuelle · %','20'],['recovery','Récupération TVA manuelle · %','50'],['bank','Frais bancaires · MAD','10'],['labor','Transformation · MAD','50'],['qtyIn','Quantité entrée · kg','10'],['qtyOut','Quantité vendable · kg','8']
+] as const;
+export const tenderFields=[
+ ['qtyA','Quantité ligne A · unités','10'],['qtyB','Quantité ligne B · unités','5'],['priceB','Prix HT ligne B · MAD/unité','100'],['directA','Coût direct ligne A · MAD','600'],['directB','Coût direct ligne B · MAD','300'],['overhead','Charges indirectes · MAD','100'],['risk','Provision aléas · MAD','50'],['guarantee','Garantie immobilisée · MAD','200']
+] as const;
+export type TemplateValues=Record<string,string>;
+export function templateFields(kind:DemoKind){if(kind==='IMPORT_DISTRIBUTION')return importFields;if(kind==='TENDER')return tenderFields;return fail('DEMO_KIND');}
+export function templateValues(kind:DemoKind,blank=false):TemplateValues{return Object.fromEntries(templateFields(kind).map(([id,,value])=>[id,blank?'':value]));}
+function numberText(raw:unknown){if(typeof raw!=='string')return fail('DEMO_INPUT');const s=raw.trim();if(!/^\d{1,12}(?:[.,]\d{1,6})?$/.test(s)||/^[1-9]\d{0,2}[.,]\d{3}$/.test(s))return fail('DEMO_INPUT');const [w,f='']=s.replace(',','.').split('.'),frac=f.replace(/0+$/,'');return BigInt(w).toString()+(frac?'.'+frac:'');}
+function exactText(q:Rational){const n=quantize(q,6,'HALF_AWAY');if(q.n*1000000n!==n*q.d)return fail('DEMO_PRECISION');const w=n/1000000n,frac=(n%1000000n).toString().padStart(6,'0').replace(/0+$/,'');return w.toString()+(frac?'.'+frac:'');}
+const cents=(q:Rational)=>quantize(q,2,'HALF_AWAY');
+function exactCents(q:Rational){const n=cents(q);if(n*q.d!==q.n*100n)return fail('DEMO_MONEY_PRECISION');return n;}
+export function proposalTemplate(text:unknown,proposal:unknown,review:unknown){
+ const r=reviewProposal(text,proposal,review),kind=r.proposal.intent;
+ if(kind!=='IMPORT_DISTRIBUTION'&&kind!=='TENDER')return fail('DEMO_KIND');
+ const values=templateValues(kind,true);let price='';
+ const mapped:string[]=[];
+ const rules:Record<string,[string,string]>=kind==='IMPORT_DISTRIBUTION'?{purchase:['purchase','USD'],quantity:['qtyIn','kg'],sellable:['qtyOut','kg'],duty:['duty','%'],vat:['vat','%'],recovery:['recovery','%'],price:['price','MAD/kg']}:{indirect:['overhead','MAD'],risk:['risk','MAD'],guarantee:['guarantee','MAD']};
+ for(const f of r.proposal.fields){const m=rules[f.id];if(!m||f.status!=='USER_STATED'||f.value===null||f.unit!==m[1])continue;if(m[0]==='price')price=f.value;else values[m[0]]=f.value;mapped.push(f.id);}
+ // A single FX quote cannot specify two different FX rates. Tender aggregate quantities/costs cannot identify a line.
+ // Estimates, unknowns, mismatched units and alternative prices stay blank, requiring explicit manual review.
+ return {kind,values,price,mapped,unmapped:r.proposal.fields.filter(f=>f.value!==null&&!mapped.includes(f.id)).map(f=>f.id)};
+}
+export function demoScenario(kind:DemoKind,priceText:string,values:unknown=templateValues(kind)){
+ const price=numberText(priceText),q=fromDecimal(price);if(q.n>1000000000n*q.d)return fail('DEMO_PRICE');
+ const raw=record(values,templateFields(kind).map(([id])=>id)),val=(id:string)=>numberText(raw[id]),num=(id:string)=>fromDecimal(val(id));
  if(kind==='IMPORT_DISTRIBUTION'){
-  const f=importFixture(),revenue=quantize(mul(q,rational(8n)),2,'HALF_AWAY');
-  const priceVar=f.draft.contract.inputs.variables.find(v=>v.id==='price')!,rev=f.draft.contract.inputs.variables.find(v=>v.id==='revenue')!;
-  priceVar.value.decimal=price;rev.value.decimal=decimalMinor(revenue);f.cash.events.find(e=>e.id==='sale')!.minor=revenue.toString();return f;
+  const f=importFixture(),im=f.case.import;
+  im.customsComponents[0].amount=val('purchase');im.customsComponents[0].customsFx.value=val('customsFx');im.customsComponents[0].paymentFx.value=val('paymentFx');
+  const percent=(id:string)=>exactText(div(num(id),rational(100n)));
+  im.charges[0].parameter.value=percent('duty');im.charges[1].parameter.value=val('bank');exactCents(num('bank'));im.vatRate.value=percent('vat');im.recovery.value=percent('recovery');
+  const i=calculateImport(im),qtyIn=num('qtyIn'),qtyOut=num('qtyOut'),loss=sub(qtyIn,qtyOut);if(qtyIn.n<=0n||qtyOut.n<=0n||loss.n<0n)return fail('DEMO_QUANTITY');
+  const labor=exactCents(num('labor')),revenue=cents(mul(q,qtyOut)),vat=BigInt(i.vatMinor),recoverable=BigInt(i.recoverableMinor);
+  const variables:Record<string,string>={goodsCost:i.components[0].paid===0n?'0':decimalMinor(i.components[0].paid),dutyCost:decimalMinor(i.charges[0].minor),bankCost:decimalMinor(i.charges[1].minor),vatCost:decimalMinor(vat-recoverable),vatCredit:decimalMinor(recoverable),labor:decimalMinor(labor),qtyIn:val('qtyIn'),qtyOut:val('qtyOut'),loss:exactText(loss),revenue:decimalMinor(revenue),price};
+  for(const v of f.draft.contract.inputs.variables)if(Object.hasOwn(variables,v.id))v.value.decimal=variables[v.id];
+  const payments:Record<string,bigint>={gPay:i.components[0].paid,dPay:i.charges[0].minor,bPay:i.charges[1].minor,tPay:vat-recoverable,rPay:recoverable,lPay:labor,sale:revenue};
+  for(const e of f.cash.events)e.minor=payments[e.id].toString();
+  return f;
  }
  if(kind!=='TENDER')return fail('DEMO_KIND');
- const f=tenderFixture();f.case.lines[0].unitPriceHT=price;
- const revenue=quantize(add(mul(q,rational(10n)),rational(500n)),2,'HALF_AWAY');
- f.cash.events.find(e=>e.id==='sale')!.minor=revenue.toString();return f;
+ const f=tenderFixture(),a=num('qtyA'),b=num('qtyB'),bPrice=num('priceB');if(a.n<=0n||b.n<=0n)return fail('DEMO_QUANTITY');
+ f.case.lines[0].quantity=val('qtyA');f.case.lines[0].unitPriceHT=price;f.case.lines[1].quantity=val('qtyB');f.case.lines[1].unitPriceHT=val('priceB');
+ const costs:Record<string,bigint>={directA:exactCents(num('directA')),directB:exactCents(num('directB')),overhead:exactCents(num('overhead')),risk:exactCents(num('risk'))};
+ for(const v of f.draft.contract.inputs.variables)v.value.decimal=decimalMinor(costs[v.id]);
+ const guarantee=exactCents(num('guarantee')),revenue=cents(mul(q,a))+cents(mul(bPrice,b));
+ const payments:Record<string,bigint>={aPay:costs.directA,bPay:costs.directB,oPay:costs.overhead,rPay:costs.risk,lock:guarantee,release:guarantee,sale:revenue};
+ for(const e of f.cash.events)e.minor=payments[e.id].toString();
+ return f;
 }
