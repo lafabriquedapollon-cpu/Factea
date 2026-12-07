@@ -2,7 +2,9 @@ import {archiveTarget,archiveReleaseTarget,assertArchiveWriter} from './archiveC
 import {projectLegacyDocumentTimelines} from '../domain/documentVersionCompatibility.ts';
 import type {ViewableVersion} from '../domain/versionPdf.ts';
 import {assertVersionSource} from '../domain/documentVersionCompatibility.ts';
-import type {Counter} from '../domain/types.ts';
+import type {Counter,Client,CommercialDocument} from '../domain/types.ts';
+import {newDocument,validateDocument} from '../domain/documents.ts';
+import {planQuoteTransfer,confirmQuotePreview} from '../domain/smartCalculator/transferPlan.ts';
 import {mergeUnifiedVersionRegistries} from '../domain/documentVersionRegistry.ts';
 import {mergeInvoiceRevisionRegistries} from '../domain/invoiceRevisionRegistry.ts';
 import {DocumentVersionLabRepository} from './documentVersionRepository.ts';
@@ -23,7 +25,7 @@ import {recordSnapshot} from './reviewedRecord.ts';
 import {archiveId,archiveEntries,archiveMeta,sha256,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent} from './archiveBackup.ts';
 import type {PdfArchive,ArchiveBackupWire} from './archiveBackup.ts';
 import {versionPdfPlan} from '../domain/versionPdf.ts';
-import {emptySimulationRegistry,parseSimulationRegistry,mutateSimulationRegistry,mergeSimulationRegistries} from '../domain/smartCalculator/registry.ts';
+import {emptySimulationRegistry,parseSimulationRegistry,mutateSimulationRegistry,mergeSimulationRegistries,appendQuoteReceipt,quoteDocumentId,type SimulationRegistry,type QuoteReceipt} from '../domain/smartCalculator/registry.ts';
 import {parseSimulationBackup,assertSimulationBackupBudget,assertCombinedSimulationBudget,type SimulationBackupWire} from './simulationBackup.ts';
 const SC_STORE='smartCalculations',SC_KEY='registry-v1';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
@@ -234,10 +236,12 @@ export async function initializeArchiveLab(input:unknown,name:string,injectAbort
  * The postcondition is synchronous, with exact bytes comparison and wire-budget check.
  */
 export function archiveBusinessTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{return guardedBusinessTransaction(name,15,mode,fn,limit);}
-async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit:number):Promise<T>{
+type QuoteTransition={baseline:Raw;next:SimulationRegistry;document:CommercialDocument;injectAbort:boolean};
+async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit:number,quote?:QuoteTransition):Promise<T>{
  assertArchiveWriter(name);
  const raw=await readRaw(name,version),wire=await readWire(raw),before=baseOf(raw),sc=version===16?(await scWire(raw)).simulations:null;
  assert(Number.isSafeInteger(limit)&&limit>0&&limit<=ARCHIVE_WIRE_LIMIT,'Limite archive invalide');
+ if(quote){scGuard(name);assert(version===16&&mode==='readwrite'&&rawSame(raw,quote.baseline),'Revue devis obsolète');}
  return transact<T>(name,version,mode,(tx,current,set,fail)=>{
   assert(rawSame(current,raw),'Données locales modifiées depuis la revue');
   let submitted=false,stopped=false,turns=0;
@@ -265,7 +269,15 @@ async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBT
     const versions=mergeUnifiedVersionRegistries(before.versions,next.versions,before.base.documents,before.base.revisions,next.base.documents,next.base.revisions,next.base.documents,next.base.revisions);
     assert(same(versions,next.versions),'Historique documentaire tronqué');
     for(const d of next.base.documents){const prior=before.base.documents.find(x=>x.id===d.id);if(d.status!=='DRAFT'&&(!prior||prior.status==='DRAFT'))assert(next.versions.native.some(c=>c.documentId===d.id),'Finalisation sans version originale interdite')}
-    if(sc){assert(same(after[SC_STORE],raw[SC_STORE]),'Registre SC immuable via commande métier');assertCombinedSimulationBudget(next,rows,sc,limit);}else assertArchiveBudget(next,rows,limit);set(value);
+    if(sc){assert(same(after[SC_STORE],raw[SC_STORE]),'Registre SC immuable via commande métier');
+     if(quote){
+      const expected:Raw={...raw,documents:[...raw.documents,[quote.document.id,quote.document] as [IDBValidKey,unknown]].sort(([a],[b])=>String(a)<String(b)?-1:String(a)>String(b)?1:0)};
+      assert(rawSame(after,expected),'Transfert devis: delta métier inattendu');
+      assertCombinedSimulationBudget(next,rows,quote.next,limit);
+      tx.objectStore(SC_STORE).put(quote.next,SC_KEY);
+      if(quote.injectAbort)throw Error('Annulation transfert devis SC');
+     }else assertCombinedSimulationBudget(next,rows,sc,limit);
+    }else assertArchiveBudget(next,rows,limit);set(value);
    },stop)
   },stop);
   if(!submitted&&!stopped)watch();
@@ -408,3 +420,45 @@ export async function restoreSimulationLab(name:string,input:unknown,review:{exp
 }
 export function openSimulationLab(name:string){scGuard(name);return open(name,16);}
 export function simulationBusinessTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{scGuard(name);return guardedBusinessTransaction(name,16,mode,fn,limit);}
+
+// L10B: quote creation uses the existing repository saveDraft and all its graph guards.
+// Receipt is inserted only by the private exact-delta transaction after the business callback.
+type QuoteReview={plan:ReturnType<typeof planQuoteTransfer>;client:Client;createdAt:string;document:CommercialDocument};
+function quoteReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):QuoteReview{
+ const plan=planQuoteTransfer(registry,id,revision,request),base=baseOf(raw).base,client=base.clients.find(c=>c.id===plan.target.clientId);
+ if(!client||(client.company.trim()||client.name.trim())!==plan.target.clientName)throw Error('Client du devis modifié ou absent');
+ if(typeof createdAt!=='string'||!Number.isFinite(Date.parse(createdAt))||new Date(createdAt).toISOString()!==createdAt)throw Error('Date de revue invalide');
+ const documentId=quoteDocumentId(plan.operationId);
+ assert(!base.documents.some(d=>d.id===documentId)&&!registry.quoteReceipts?.some(r=>r.operationId===plan.operationId),'Identité transfert déjà utilisée');
+ const document:CommercialDocument={...newDocument('DEVIS',0,'',new Date(createdAt),()=>documentId),date:createdAt.slice(0,10),client:plan.target.clientName,clientId:client.id,clientAddress:client.address,clientIce:client.ice,clientIfNumber:client.ifNumber,object:plan.target.object,
+  lines:plan.lines.map(l=>({id:documentId+'-'+l.sourceLine,designation:l.designation,unit:l.unit,quantity:Number(l.quantity),unitPriceHT:Number(l.unitPriceHT),vatRate:Number(l.vatPercent),discountPercent:0}))};
+ assert(validateDocument(document).length===0,'Devis issu de SC invalide');
+ return {plan,client,createdAt,document};
+}
+export async function reviewSimulationQuote(name:string,id:unknown,revision:unknown,request:unknown){
+ scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+ return quoteReviewFrom(raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
+}
+export async function createSimulationQuote(name:string,id:unknown,revision:unknown,request:unknown,review:QuoteReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
+ const owned=structuredClone(request),r=structuredClone(review),raw=await readRaw(name,16),wire=await scWire(raw);
+ const op=r.plan.operationId,reviewSha256=await sha256(new TextEncoder().encode(recordSnapshot(r))),existing=wire.simulations.quoteReceipts?.find(x=>x.operationId===op);
+ if(existing){assert(existing.reviewSha256===reviewSha256&&existing.simulationId===id&&existing.simulationRevision===revision,'Identité transfert en conflit');return {kind:'ALREADY_APPLIED' as const,receipt:existing};}
+ confirmQuotePreview(wire.simulations,id,revision,owned,r.plan,acknowledged);
+ const expected=quoteReviewFrom(raw,wire.simulations,id,revision,owned,r.createdAt);
+ assert(same(expected,r),'Revue devis obsolète');
+ const receipt:QuoteReceipt={operationId:op,simulationId:expected.plan.source.id,simulationRevision:expected.plan.source.revision,documentId:expected.document.id,reviewSha256,createdAt:r.createdAt};
+ const next=appendQuoteReceipt(wire.simulations,wire.simulations.revision,receipt);
+ const transition:QuoteTransition={baseline:raw,next,document:expected.document,injectAbort};
+ // This private instance has exactly one intended write path, inherited saveDraft.
+ const repo=new class extends DocumentVersionLabRepository{
+  protected override get documentSchemaVersion(){return 16}
+  override open(){return openSimulationLab(this.name)}
+  override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
+   if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isolé incompatible'));
+   return guardedBusinessTransaction<T>(this.name,16,mode,fn,limit,transition);
+  }
+ }(name);
+ await repo.saveDraft(expected.document,null);
+ return {kind:'CREATED' as const,receipt};
+}

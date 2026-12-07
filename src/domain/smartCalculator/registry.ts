@@ -7,7 +7,16 @@ export const SC_REGISTRY_LIMIT=8*1024*1024;
 export type SimulationDraft={title:string;kind:DemoKind;values:TemplateValues;price:string;favorable:string;adverse:string;sourceText:string};
 type Version={revision:number;draft:SimulationDraft;reviewedAt:string;wire:string};
 type Simulation={id:string;revision:number;draft:SimulationDraft;versions:Version[]};
-export type SimulationRegistry={schema:1;revision:number;simulations:Simulation[]};
+// Optional extension: old V15 readers fail closed on a nonempty receipt registry.
+export type QuoteReceipt={operationId:string;simulationId:string;simulationRevision:number;documentId:string;reviewSha256:string;createdAt:string};
+export type SimulationRegistry={schema:1;revision:number;simulations:Simulation[];quoteReceipts?:QuoteReceipt[]};
+export const quoteDocumentId=(operationId:unknown)=>'sc-quote-'+identifier(operationId);
+function parseQuoteReceipt(input:unknown,simulations:Simulation[]):QuoteReceipt{
+ const x=record(input,['operationId','simulationId','simulationRevision','documentId','reviewSha256','createdAt']);
+ const operationId=identifier(x.operationId),simulationId=identifier(x.simulationId),simulationRevision=integer(x.simulationRevision,1),documentId=quoteDocumentId(operationId),createdAt=date(x.createdAt);
+ if(x.documentId!==documentId||typeof x.reviewSha256!=='string'||!/^[0-9a-f]{64}$/.test(x.reviewSha256)||!simulations.find(s=>s.id===simulationId)?.versions.some(v=>v.revision===simulationRevision))return fail('SC_TRANSFER_RECEIPT');
+ return {operationId,simulationId,simulationRevision,documentId,reviewSha256:x.reviewSha256,createdAt};
+}
 const enc=new TextEncoder();
 const integer=(x:unknown,min=0)=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<1000000000?x:fail('SC_REVISION');
 const text=(x:unknown,max:number)=>typeof x==='string'&&x.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(x)?x:fail('SC_TEXT');
@@ -41,7 +50,8 @@ function computeSnapshot(id:string,revision:number,d:SimulationDraft,reviewedAt:
 }
 export const emptySimulationRegistry=():SimulationRegistry=>({schema:1,revision:0,simulations:[]});
 export function parseSimulationRegistry(input:unknown):SimulationRegistry{
- const x=record(input,['schema','revision','simulations']);if(x.schema!==1)return fail('SC_SCHEMA');
+ const hasReceipts=!!input&&typeof input==='object'&&Object.hasOwn(input,'quoteReceipts');
+ const x=record(input,hasReceipts?['schema','revision','simulations','quoteReceipts']:['schema','revision','simulations']);if(x.schema!==1)return fail('SC_SCHEMA');
  // Callers store JSON/IDB data; bound bytes before replay and cap total history.
  if(enc.encode(JSON.stringify(x)).length>SC_REGISTRY_LIMIT)return fail('SC_BUDGET');
  const revision=integer(x.revision),ids=new Set<string>();let total=0;
@@ -57,8 +67,10 @@ export function parseSimulationRegistry(input:unknown):SimulationRegistry{
   });
   return {id,revision:rev,draft,versions};
  });
- if(simulations.some((s,i)=>i>0&&simulations[i-1].id>=s.id)||revision!==simulations.reduce((n,s)=>n+s.revision+s.versions.length,0))return fail('SC_REGISTRY_ORDER');
- return {schema:1,revision,simulations};
+ const receipts=hasReceipts?list(x.quoteReceipts,100).map(v=>parseQuoteReceipt(v,simulations)):[];
+ if(hasReceipts&&!receipts.length||receipts.some((r,i)=>i>0&&receipts[i-1].operationId>=r.operationId))return fail('SC_TRANSFER_RECEIPT');
+ if(simulations.some((s,i)=>i>0&&simulations[i-1].id>=s.id)||revision!==simulations.reduce((n,s)=>n+s.revision+s.versions.length,0)+receipts.length)return fail('SC_REGISTRY_ORDER');
+ return {schema:1,revision,simulations,...(receipts.length?{quoteReceipts:receipts}:{})};
 }
 export function mutateSimulationRegistry(input:unknown,expected:unknown,command:unknown):SimulationRegistry{
  const r=parseSimulationRegistry(input);if(integer(expected)!==r.revision)return fail('SC_CAS');
@@ -81,6 +93,13 @@ export function mutateSimulationRegistry(input:unknown,expected:unknown,command:
  return parseSimulationRegistry(r);
 }
 
+export function appendQuoteReceipt(input:unknown,expected:number,receipt:unknown):SimulationRegistry{
+ const r=parseSimulationRegistry(input);if(r.revision!==expected)return fail('SC_CAS');
+ const q=parseQuoteReceipt(receipt,r.simulations),receipts=r.quoteReceipts??[];
+ if(receipts.some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
+ return parseSimulationRegistry({...r,revision:r.revision+1,quoteReceipts:[...receipts,q].sort((a,b)=>a.operationId<b.operationId?-1:a.operationId>b.operationId?1:0)});
+}
+
 // Conservative merge: a higher draft revision alone does not prove ancestry.
 // Only distinct IDs, identical drafts at the same revision and compatible validated histories merge.
 export function mergeSimulationRegistries(local:unknown,incoming:unknown):SimulationRegistry{
@@ -93,7 +112,10 @@ export function mergeSimulationRegistries(local:unknown,incoming:unknown):Simula
   map.set(row.id,{...old,versions:[...versions.values()].sort((x,y)=>x.revision-y.revision)});
  }
  const simulations=[...map.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
- return parseSimulationRegistry({schema:1,revision:simulations.reduce((n,s)=>n+s.revision+s.versions.length,0),simulations});
+ const receiptMap=new Map((a.quoteReceipts??[]).map(r=>[r.operationId,r]));
+ for(const r of b.quoteReceipts??[]){const old=receiptMap.get(r.operationId);if(old&&canonical(old)!==canonical(r))return fail('SC_TRANSFER_RECEIPT_CONFLICT');receiptMap.set(r.operationId,r);}
+ const quoteReceipts=[...receiptMap.values()].sort((x,y)=>x.operationId<y.operationId?-1:x.operationId>y.operationId?1:0);
+ return parseSimulationRegistry({schema:1,revision:simulations.reduce((n,s)=>n+s.revision+s.versions.length,0)+quoteReceipts.length,simulations,...(quoteReceipts.length?{quoteReceipts}:{})});
 }
 
 // Random UUIDs may begin with a digit; domain identifiers must begin with a letter.

@@ -20,3 +20,14 @@ test('L10 cached snapshot never admits altered history bytes or altered identity
  assert.deepEqual(parseSimulationRegistry(r),r);
  const next=mutateSimulationRegistry(r,2,{kind:'AUTOSAVE',id:'sim1',expectedRevision:1,draft:{...draft(),price:'201'}});assert.equal(next.simulations[0].versions[0].wire,r.simulations[0].versions[0].wire);
 });
+
+test('L10B optional receipt extension retains tombstone across autosave, merge and refuses fork',async()=>{
+ const {appendQuoteReceipt}=await import('../src/domain/smartCalculator/registry.ts');
+ const r=validate(create()),receipt={operationId:'quote1',simulationId:'sim1',simulationRevision:1,documentId:'sc-quote-quote1',reviewSha256:'a'.repeat(64),createdAt:'2026-12-07T09:00:00.000Z'};
+ const next=appendQuoteReceipt(r,r.revision,receipt);assert.equal(next.revision,3);assert.deepEqual(parseSimulationRegistry(next),next);
+ assert.throws(()=>appendQuoteReceipt(next,3,receipt),/SC_TRANSFER_DUPLICATE/);
+ assert.throws(()=>appendQuoteReceipt(r,2,{...receipt,simulationRevision:2}),/SC_TRANSFER_RECEIPT/);
+ const fork=appendQuoteReceipt(r,2,{...receipt,reviewSha256:'b'.repeat(64)});assert.throws(()=>mergeSimulationRegistries(next,fork),/SC_TRANSFER_RECEIPT_CONFLICT/);
+ assert.deepEqual(mergeSimulationRegistries(r,next),next);
+ const edited=mutateSimulationRegistry(next,3,{kind:'AUTOSAVE',id:'sim1',expectedRevision:1,draft:{...draft(),price:'201'}});assert.deepEqual(edited.quoteReceipts,[receipt]);assert.equal(edited.revision,4);
+});

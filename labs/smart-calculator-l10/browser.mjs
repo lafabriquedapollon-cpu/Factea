@@ -72,8 +72,32 @@ const report=await page.evaluate(async()=>{
   const latest=await X.exportSimulationLab(name);ok(S.recordSnapshot(latest.simulations)===S.recordSnapshot(prior.simulations));ok(latest.archive.archives.length===2);
   const v15=await C.decryptSimulationBackup(await C.encryptSimulationBackup(latest,password),password);ok(A.archiveWireContent(v15.archive)===A.archiveWireContent(latest.archive));
  });
+ await check('L10B atomic quote and receipt survive deletion and encrypted recovery',async()=>{
+  const qname=root+'quote',source=await X.exportSimulationLab(name);await X.initializeSimulationLab(qname,source);
+  let r=await X.exportSimulationLab(qname);r.simulations=await X.mutateSimulationLab(qname,r.simulations.revision,{kind:'CREATE',id:'quoteSource',draft});
+  await X.mutateSimulationLab(qname,r.simulations.revision,{kind:'VALIDATE',id:'quoteSource',expectedRevision:1,reviewedAt:'2026-12-07T09:00:00.000Z',acknowledged:true});
+  const prior=await X.exportSimulationLab(qname),base=(await A.parseArchiveBackup(prior.archive)).base.base,client=base.clients[0],req={operationId:'quote1',clientId:client.id,clientName:client.company.trim()||client.name.trim(),object:'Devis simulé',lines:[{sourceLine:'LOT',designation:'Lot fictif',vatPercent:'20'}]};
+  const review=await X.reviewSimulationQuote(qname,'quoteSource',1,req);
+  await reject(()=>X.createSimulationQuote(qname,'quoteSource',1,req,review,false));
+  const changed=structuredClone(review);changed.document.lines[0].unitPriceHT=1;await reject(()=>X.createSimulationQuote(qname,'quoteSource',1,req,changed,true));
+  await reject(()=>X.createSimulationQuote(qname,'quoteSource',1,req,review,true,50*1024*1024,true));
+  await reject(()=>X.createSimulationQuote(qname,'quoteSource',1,req,review,true,100));
+  const unchanged=await X.exportSimulationLab(qname);ok(A.archiveWireContent(unchanged.archive)===A.archiveWireContent(prior.archive));ok(S.recordSnapshot(unchanged.simulations)===S.recordSnapshot(prior.simulations));
+  const results=await Promise.allSettled([X.createSimulationQuote(qname,'quoteSource',1,req,review,true),X.createSimulationQuote(qname,'quoteSource',1,req,review,true)]);
+  ok(results.filter(v=>v.status==='fulfilled'&&v.value.kind==='CREATED').length===1,'Duplicate quote creation');
+  const repeat=await X.createSimulationQuote(qname,'quoteSource',1,req,review,true);ok(repeat.kind==='ALREADY_APPLIED');
+  await reject(()=>X.createSimulationQuote(qname,'quoteSource',1,req,changed,true));
+  const after=await X.exportSimulationLab(qname),parsed=await A.parseArchiveBackup(after.archive),quote=parsed.base.base.documents.find(d=>d.id===review.document.id);
+  ok(S.recordSnapshot(quote)===S.recordSnapshot(review.document));ok(quote.status==='DRAFT'&&quote.number===''&&quote.payments.length===0);ok(after.simulations.quoteReceipts.length===1);
+  ok(S.recordSnapshot(parsed.base.base.counters)===S.recordSnapshot(base.counters));ok(S.recordSnapshot(after.archive.archives)===S.recordSnapshot(prior.archive.archives));ok(S.recordSnapshot(parsed.base.base.documents.filter(d=>d.id!==quote.id))===S.recordSnapshot(base.documents));
+  const repo=new New.SimulationLabRepository(qname);await repo.deleteDraft(quote.id,quote);
+  const deleted=await X.exportSimulationLab(qname);ok(deleted.simulations.quoteReceipts.length===1);ok(!(await A.parseArchiveBackup(deleted.archive)).base.base.documents.some(d=>d.id===quote.id));
+  const recovered=await C.decryptSimulationBackup(await C.encryptSimulationBackup(deleted,password),password),destination=root+'quote-recovery';await X.initializeSimulationLab(destination,recovered);
+  const again=await X.createSimulationQuote(destination,'quoteSource',1,req,review,true);ok(again.kind==='ALREADY_APPLIED');ok(!(await A.parseArchiveBackup((await X.exportSimulationLab(destination)).archive)).base.base.documents.some(d=>d.id===quote.id));
+  console.log('SC_L10_QUOTE_RECEIPT_PASS');
+ });
  return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
-});assert.equal(report.checks.length,12);
+});assert.equal(report.checks.length,13);
 const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});const captures=[];
 for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await page.setViewportSize(viewport);await page.goto(origin+'/labs/smart-calculator-l10/editor.html?db='+encodeURIComponent(report.name));
