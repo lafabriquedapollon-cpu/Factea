@@ -24,9 +24,19 @@ const report=await page.evaluate(async()=>{
  await check('existing target merge preserves local and incoming simulations',async()=>{
   await X.mutateSimulationLab(target,3,{kind:'CREATE',id:'sim2',draft:{...draft,title:'Incoming'}});
   const incoming=await X.exportSimulationLab(target),review=await X.reviewSimulationRestore(name,incoming);
-  await reject(()=>X.restoreSimulationLab(name,incoming,review.expected,true));ok(S.recordSnapshot((await X.exportSimulationLab(name)).simulations)===S.recordSnapshot(baseline.simulations));
-  const restored=await X.restoreSimulationLab(name,incoming,review.expected);ok(restored.simulations.simulations.length===2);ok(A.archiveWireContent(restored.archive)===original);
-  await reject(()=>X.restoreSimulationLab(name,incoming,review.expected));
+  // Same local state, different valid incoming payload: neither a new source nor a different result
+  // can inherit the prior explicit review. No source mutations are needed for this negative control.
+  const changed=structuredClone(incoming),added=changed.simulations.simulations.find(s=>s.id==='sim2');added.draft.title='Incoming changed';
+  const changedReview=await X.reviewSimulationRestore(name,changed);
+  await reject(()=>X.restoreSimulationLab(name,changed,review));
+  await reject(()=>X.restoreSimulationLab(name,incoming,{...review,incomingToken:changedReview.incomingToken}));
+  await reject(()=>X.restoreSimulationLab(name,incoming,{...review,next:changedReview.next}));
+  const unchanged=await X.exportSimulationLab(name);
+  ok(S.recordSnapshot(unchanged.simulations)===S.recordSnapshot(baseline.simulations));ok(A.archiveWireContent(unchanged.archive)===A.archiveWireContent(baseline.archive));
+  console.log('SC_L10_RESTORE_BINDING_PASS');
+  await reject(()=>X.restoreSimulationLab(name,incoming,review,true));ok(S.recordSnapshot((await X.exportSimulationLab(name)).simulations)===S.recordSnapshot(baseline.simulations));
+  const restored=await X.restoreSimulationLab(name,incoming,review);ok(restored.simulations.simulations.length===2);ok(A.archiveWireContent(restored.archive)===original);
+  await reject(()=>X.restoreSimulationLab(name,incoming,review));
   const sameReview=await X.reviewSimulationRestore(name,incoming);ok(S.recordSnapshot(sameReview.expected.simulations)===S.recordSnapshot(sameReview.next.simulations));
  });
  await check('divergent draft merge is refused without overwrite',async()=>{

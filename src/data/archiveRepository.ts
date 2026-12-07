@@ -387,14 +387,17 @@ async function planSimulationRestore(raw:Raw,input:unknown){
  const local=await scWire(raw),incoming=await parseSimulationBackup(input),plan=await planMerge(raw,await admit(incoming.archive));
  const simulations=mergeSimulationRegistries(local.simulations,incoming.simulations);
  const next=await parseSimulationBackup({version:15,archive:plan.next,simulations});
- return {local,next,plan};
+ return {local,next,plan,incoming};
 }
+const simulationRestoreToken=(wire:SimulationBackupWire)=>sha256(new TextEncoder().encode(simulationContent(wire)));
 export async function reviewSimulationRestore(name:string,input:unknown){
- scGuard(name);const {local,next}=await planSimulationRestore(await readRaw(name,16),structuredClone(input));return {expected:local,next};
+ scGuard(name);const {local,next,incoming}=await planSimulationRestore(await readRaw(name,16),structuredClone(input));return {expected:local,next,incomingToken:await simulationRestoreToken(incoming)};
 }
-export async function restoreSimulationLab(name:string,input:unknown,expected:unknown,injectAbort=false){
- scGuard(name);const owned=structuredClone(input),reviewed=await parseSimulationBackup(expected),raw=await readRaw(name,16),{local,next,plan}=await planSimulationRestore(raw,owned);
+export async function restoreSimulationLab(name:string,input:unknown,review:{expected:unknown;next:unknown;incomingToken:string},injectAbort=false){
+ scGuard(name);const owned=structuredClone(input),r=structuredClone(review),reviewed=await parseSimulationBackup(r.expected),reviewedNext=await parseSimulationBackup(r.next),raw=await readRaw(name,16),{local,next,plan,incoming}=await planSimulationRestore(raw,owned);
  assert(simulationContent(local)===simulationContent(reviewed),'Données locales modifiées depuis la revue SC');
+ assert(await simulationRestoreToken(incoming)===r.incomingToken,'Sauvegarde entrante modifiée depuis la revue SC');
+ assert(simulationContent(next)===simulationContent(reviewedNext),'Plan de restauration modifié depuis la revue SC');
  await transact<void>(name,16,'readwrite',(tx,current,set,fail)=>{try{
   assert(rawSame(raw,current),'Données locales modifiées depuis la revue SC');
   writeCore(tx,plan.staged,true);for(const row of plan.added)tx.objectStore(STORE).add(row,row.id);
