@@ -19,7 +19,7 @@ export function parseSimulationDraft(input:unknown):SimulationDraft{
  return {title:description(x.title),kind:x.kind,values:Object.fromEntries(keys.map(k=>[k,text(raw[k],32)])),price:text(x.price,32),favorable:text(x.favorable,32),adverse:text(x.adverse,32),sourceText:text(x.sourceText,8192)};
 }
 function snapshot(id:string,revision:number,d:SimulationDraft,reviewedAt:string){
- const scenario=(price:string)=>{const s=demoScenario(d.kind,price,d.values);s.draft.simulationId=id;s.draft.revision=revision;s.review.reviewedAt=reviewedAt;return s;};
+ const scenario=(price:string)=>{const s=demoScenario(d.kind,price,d.values);return {...s,draft:{...s.draft,simulationId:id,revision},review:{...s.review,reviewedAt}};};
  return sealComparison({schema:1,central:scenario(d.price),favorable:scenario(d.favorable),adverse:scenario(d.adverse)});
 }
 export const emptySimulationRegistry=():SimulationRegistry=>({schema:1,revision:0,simulations:[]});
@@ -40,7 +40,7 @@ export function parseSimulationRegistry(input:unknown):SimulationRegistry{
   });
   return {id,revision:rev,draft,versions};
  });
- if(simulations.some((s,i)=>i>0&&simulations[i-1].id>=s.id)||revision<simulations.reduce((n,s)=>n+s.revision+s.versions.length,0))return fail('SC_REGISTRY_ORDER');
+ if(simulations.some((s,i)=>i>0&&simulations[i-1].id>=s.id)||revision!==simulations.reduce((n,s)=>n+s.revision+s.versions.length,0))return fail('SC_REGISTRY_ORDER');
  return {schema:1,revision,simulations};
 }
 export function mutateSimulationRegistry(input:unknown,expected:unknown,command:unknown):SimulationRegistry{
