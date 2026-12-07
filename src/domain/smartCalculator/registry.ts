@@ -18,7 +18,24 @@ export function parseSimulationDraft(input:unknown):SimulationDraft{
  const keys=templateFields(x.kind).map(([id])=>id),raw=record(x.values,keys);
  return {title:description(x.title),kind:x.kind,values:Object.fromEntries(keys.map(k=>[k,text(raw[k],32)])),price:text(x.price,32),favorable:text(x.favorable,32),adverse:text(x.adverse,32),sourceText:text(x.sourceText,8192)};
 }
+// Bounded process-local memo of deterministic expected wires, never imported bytes.
+// A hit requires exact canonical identity AND the complete expected wire is still compared.
+// No persistent cache, no digest shortcuts, no acceptance of unvalidated snapshots.
+const snapshotMemo=new Map<string,{wire:string;cost:number}>();
+let memoBytes=0;
+const MEMO_LIMIT=16*1024*1024;
 function snapshot(id:string,revision:number,d:SimulationDraft,reviewedAt:string){
+ const key=canonical({id,revision,d,reviewedAt}),hit=snapshotMemo.get(key);
+ if(hit){snapshotMemo.delete(key);snapshotMemo.set(key,hit);return hit.wire;}
+ const wire=computeSnapshot(id,revision,d,reviewedAt);
+ const cost=2*(key.length+wire.length); // conservative UTF-16 storage bound, plus at most 100 map entries
+ if(cost<=MEMO_LIMIT){
+  while(snapshotMemo.size>=100||memoBytes+cost>MEMO_LIMIT){const oldest=snapshotMemo.keys().next().value;if(oldest===undefined)break;memoBytes-=snapshotMemo.get(oldest)!.cost;snapshotMemo.delete(oldest);}
+  snapshotMemo.set(key,{wire,cost});memoBytes+=cost;
+ }
+ return wire;
+}
+function computeSnapshot(id:string,revision:number,d:SimulationDraft,reviewedAt:string){
  const scenario=(price:string)=>{const s=demoScenario(d.kind,price,d.values);return {...s,draft:{...s.draft,simulationId:id,revision},review:{...s.review,reviewedAt}};};
  return sealComparison({schema:1,central:scenario(d.price),favorable:scenario(d.favorable),adverse:scenario(d.adverse)});
 }

@@ -87,7 +87,7 @@ for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  const entries=await page.locator('.sc-resume').evaluateAll(xs=>xs.map(x=>({label:x.getAttribute('aria-label'),id:x.querySelector('small')?.textContent})));assert.equal(new Set(entries.map(x=>x.label)).size,entries.length);assert.equal(new Set(entries.map(x=>x.id)).size,entries.length);assert.ok(entries.some(x=>x.id===id));assert.ok(entries.some(x=>x.id===copied.copy.id));const listSize=await page.locator('.sc-store-list').evaluate(el=>({h:el.clientHeight,scroll:el.scrollHeight}));assert.ok(listSize.h<=260);await cap('library-identities');await click('Reprendre '+copied.copy.draft.title+' · '+copied.copy.id);assert.equal(await price.inputValue(),'242');
  await page.context().setOffline(true);
  try{
-  const t=Date.now();await price.fill('243');await wait('Brouillon sauvegardé');const offline=await page.evaluate(async({name,id})=>{const X=await import('/src/data/archiveRepository.ts');const r=await X.exportSimulationLab(name);return {price:r.simulations.simulations.find(s=>s.id===id).draft.price,archives:r.archive.archives.length};},{name:report.name,id:copied.copy.id});assert.equal(offline.price,'243');assert.equal(offline.archives,2);console.log('SC_L10_OFFLINE_PASS',JSON.stringify({engine,width:viewport.width,elapsedMs:Date.now()-t}));
+  const t=Date.now(),priorRevision=Number(await status.getAttribute('data-sc-saved-revision'));await price.fill('243');await page.waitForFunction(({prior})=>{const el=document.querySelector('[data-sc-store-status]');return el&&el.getAttribute('data-sc-dirty')==='false'&&Number(el.getAttribute('data-sc-saved-revision'))>prior&&el.textContent==='Brouillon sauvegardé';},{prior:priorRevision});const offline=await page.evaluate(async({name,id})=>{const X=await import('/src/data/archiveRepository.ts');const r=await X.exportSimulationLab(name);return {price:r.simulations.simulations.find(s=>s.id===id).draft.price,archives:r.archive.archives.length};},{name:report.name,id:copied.copy.id});assert.equal(offline.price,'243');assert.equal(offline.archives,2);console.log('SC_L10_OFFLINE_PASS',JSON.stringify({engine,width:viewport.width,elapsedMs:Date.now()-t}));
   await click('Fermer le brouillon');await page.getByRole('heading',{name:'Choisir un modèle'}).waitFor();await click('Reprendre '+copied.copy.draft.title+' · '+copied.copy.id);assert.equal(await price.inputValue(),'243');await click('Fermer le brouillon');await page.getByRole('heading',{name:'Choisir un modèle'}).waitFor();
  }finally{await page.context().setOffline(false);}
 
@@ -108,7 +108,15 @@ const bench=await page.evaluate(async({name})=>{
  const samples=[],timed=async f=>{const start=performance.now(),value=await f();return {value,ms:performance.now()-start};};
  const stats=xs=>({n:xs.length,medianMs:[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)],maxMs:Math.max(...xs),samplesMs:xs});
  for(const count of [1,10,50,100]){
-  const db=name+'-bench-'+count,registry=R.parseSimulationRegistry({schema:1,revision:count*2,simulations:rows.slice(0,count)}),wire={version:15,archive:source.archive,simulations:registry};
+  const db=name+'-bench-'+count;
+  let admitted=rows.slice(0,count),allValidatedBytes=new TextEncoder().encode(JSON.stringify({schema:1,revision:count*2,simulations:admitted})).length,fullHistoryRejected=false;
+  if(allValidatedBytes>R.SC_REGISTRY_LIMIT){
+   await reject(()=>R.parseSimulationRegistry({schema:1,revision:count*2,simulations:admitted}));fullHistoryRejected=true;
+   // Both caps apply independently. Keep all identities, substitute draft-only rows at the tail
+   // until the real UTF-8 budget permits the fixture, with headroom for the measured edits.
+   let n=count;do{n--;admitted=rows.slice(0,count).map((s,i)=>i<n?s:{...s,versions:[]});}while(new TextEncoder().encode(JSON.stringify({schema:1,revision:count+n,simulations:admitted})).length>R.SC_REGISTRY_LIMIT-1024&&n>0);
+  }
+  const validatedVersions=admitted.reduce((sum,s)=>sum+s.versions.length,0),registry=R.parseSimulationRegistry({schema:1,revision:count+validatedVersions,simulations:admitted}),wire={version:15,archive:source.archive,simulations:registry};
   const bytes=SB.assertSimulationBackupBudget(wire);ok(SB.assertSimulationBackupBudget(wire,bytes)===bytes);await reject(()=>SB.assertSimulationBackupBudget(wire,bytes-1));
   const init=await timed(()=>X.initializeSimulationLab(db,wire));
   ok(init.value.simulations.simulations.length===count);ok(A.archiveWireContent(init.value.archive)===archive);
@@ -121,19 +129,20 @@ const bench=await page.evaluate(async({name})=>{
    const saved=await timed(()=>session.flush());write.push(saved.ms);ok(session.state().status==='SAVED'&&!session.state().dirty);
    current=await X.exportSimulationLab(db);ok(current.simulations.simulations[0].draft.price===price);ok(current.simulations.simulations[0].versions[0].wire===rows[0].versions[0].wire);ok(A.archiveWireContent(current.archive)===archive);
   }
-  const row={count,validatedVersions:count,archiveCount:current.archive.archives.length,wireBytes:SB.assertSimulationBackupBudget(current),initializeMs:init.ms,read:stats(read),sessionFlush:stats(write)};
+  const row={count,validatedVersions,allValidatedBytes,fullHistoryRejected,archiveCount:current.archive.archives.length,wireBytes:SB.assertSimulationBackupBudget(current),initializeMs:init.ms,read:stats(read),sessionFlush:stats(write)};
   if(count===100){
    const prior=current.simulations.revision;
    await reject(()=>X.mutateSimulationLab(db,prior,{kind:'CREATE',id:'benchExtra',draft:rows[0].draft}));
-   await reject(()=>X.mutateSimulationLab(db,prior,{kind:'VALIDATE',id:'bench000',expectedRevision:session.state().draftRevision,reviewedAt:at,acknowledged:true}));
+   const proposed={kind:'AUTOSAVE',id:'bench000',expectedRevision:session.state().draftRevision,draft:{...session.state().draft,price:'299'}};
+   const next=R.mutateSimulationRegistry(current.simulations,prior,proposed),nextBytes=SB.assertSimulationBackupBudget({...current,simulations:next});await reject(()=>X.mutateSimulationLab(db,prior,proposed,nextBytes-1));
    ok((await X.exportSimulationLab(db)).simulations.revision===prior,'capacity failure mutated data');
    const enc=await timed(()=>C.encryptSimulationBackup(current,password)),dec=await timed(()=>C.decryptSimulationBackup(enc.value,password)),rest=await timed(()=>X.initializeSimulationLab(db+'-recovery',dec.value));
    ok(JSON.stringify(rest.value.simulations)===JSON.stringify(current.simulations));ok(A.archiveWireContent(rest.value.archive)===archive);
-   row.capacityRefusal=true;row.encryptedRestore={encryptMs:enc.ms,decryptMs:dec.ms,restoreMs:rest.ms,encryptedBytes:enc.value.length};
+   row.capacityRefusal=true;row.exactLimitRefusal=true;row.encryptedRestore={encryptMs:enc.ms,decryptMs:dec.ms,restoreMs:rest.ms,encryptedBytes:enc.value.length};
   }
   samples.push(row);console.log('SC_L10_BENCH '+JSON.stringify(row));
  }
- return {samples,scope:'synthetic DB16 with 2 real archived PDFs; 5 samples each; no physical-device SLA'};
+ return {samples,scope:'synthetic DB16 with 2 real archived PDFs; 5 samples each; warm deterministic replay memo; count and byte caps independently enforced; no physical-device SLA'};
 },{name:report.name});
 await writeFile(out+'/benchmark.json',JSON.stringify({engine,...bench},null,2));
 assert.equal(bench.samples.length,4);

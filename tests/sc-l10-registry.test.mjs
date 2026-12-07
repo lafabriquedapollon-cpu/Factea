@@ -8,3 +8,15 @@ test('L10 combined UTF8 backup budget strict boundary',()=>{const w={version:15,
 test('L10 conservative merge preserves distinct simulations, identical versions, rejects draft forks',()=>{const a=validate(create());const b=mutateSimulationRegistry(emptySimulationRegistry(),0,{kind:'CREATE',id:'sim2',draft:draft(true)});const m=mergeSimulationRegistries(a,b);assert.equal(m.revision,3);assert.equal(m.simulations.length,2);assert.deepEqual(mergeSimulationRegistries(m,m),m);assert.deepEqual(mergeSimulationRegistries(create(),a),a);const changed=mutateSimulationRegistry(a,2,{kind:'AUTOSAVE',id:'sim1',expectedRevision:1,draft:{...draft(),price:'200'}});assert.throws(()=>mergeSimulationRegistries(a,changed),/SC_MERGE_CONFLICT/);const fork=mutateSimulationRegistry(emptySimulationRegistry(),0,{kind:'CREATE',id:'sim1',draft:{...draft(),price:'200'}});assert.throws(()=>mergeSimulationRegistries(a,fork),/SC_MERGE_CONFLICT/);});
 
 test('L10 UUID digit-leading create and conflict copy are valid distinct IDs',async()=>{const {simulationIdFromUuid}=await import('../src/domain/smartCalculator/registry.ts');const a=simulationIdFromUuid('00000000-0000-4000-8000-000000000001'),b=simulationIdFromUuid('90000000-0000-4000-8000-000000000002');assert.equal(a,'sc_00000000-0000-4000-8000-000000000001');assert.notEqual(a,b);assert.throws(()=>simulationIdFromUuid('not-uuid'),/SC_UUID/);const first=mutateSimulationRegistry(emptySimulationRegistry(),0,{kind:'CREATE',id:a,draft:draft()});const next=mutateSimulationRegistry(first,1,{kind:'CREATE',id:b,draft:{...draft(),title:'Copie',price:'242'}});assert.equal(next.simulations.find(s=>s.id===a).draft.price,'250');assert.equal(next.simulations.find(s=>s.id===b).draft.price,'242');assert.equal(next.simulations.find(s=>s.id===b).versions.length,0);});
+
+test('L10 cached snapshot never admits altered history bytes or altered identity',()=>{
+ const r=validate(create());assert.deepEqual(parseSimulationRegistry(r),r);
+ for(const edit of [
+  x=>{x.simulations[0].versions[0].wire+=' ';},
+  x=>{x.simulations[0].versions[0].reviewedAt='2026-12-07T09:01:00.000Z';},
+  x=>{x.simulations[0].versions[0].draft.price='251';x.simulations[0].draft.price='251';},
+  x=>{x.simulations[0].id='sim2';}
+ ]){const bad=structuredClone(r);edit(bad);assert.throws(()=>parseSimulationRegistry(bad),/SC_HISTORY/);}
+ assert.deepEqual(parseSimulationRegistry(r),r);
+ const next=mutateSimulationRegistry(r,2,{kind:'AUTOSAVE',id:'sim1',expectedRevision:1,draft:{...draft(),price:'201'}});assert.equal(next.simulations[0].versions[0].wire,r.simulations[0].versions[0].wire);
+});
