@@ -261,3 +261,5 @@ Run 47826625283 SUCCESS exact 27268dbf6782594508f6c4f9e41277a9efa6f88c: Chromium
 
 ### SC-L10A UI candidate implementation
 Optional persistence injection into existing editor; only isolated lab entry supplies DB16 CAS. Explicit create/open, 350ms debounce, status strip, manual flush, durable validation after successful flush, close refused on conflict, beforeunload warning for unsaved/conflict; existing memory-only behavior unchanged. No automatic DB creation, no release route. Test same editor at both viewports with 6 AFTER captures per engine: autosave/reload, 480 MAD result, durable validation, close flush, concurrent writer conflict, local input retained, archive count unchanged. Real conflict recovery UI beyond refusal still pending; physical/offline/performance and score pending. No deployment.
+
+Conflict recovery refinement: explicit new local copy with new ID, fresh CAS, no history copied and no overwrite of remote/current durable version; if copy fails, preserve local input. Browser adds receipt/readback check on actual DB before reload and verifies copy recovery. Same 6 screenshots per engine. No implicit conflict resolution.
