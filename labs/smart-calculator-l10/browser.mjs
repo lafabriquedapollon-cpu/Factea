@@ -42,5 +42,25 @@ const report=await page.evaluate(async()=>{
   await reject(()=>repo.transaction(['settings'],'readwrite',(tx,set)=>{tx.objectStore('smartCalculations').clear();set(undefined);}));
   const after=await X.exportSimulationLab(name);ok(S.recordSnapshot(after.simulations)===S.recordSnapshot(next.simulations));ok(A.archiveWireContent(after.archive)===A.archiveWireContent(next.archive));
  });
- return {checks,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:full.archive.archives.length};
-});assert.equal(report.checks.length,11);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('SC_L10_PASS',JSON.stringify({engine,...report}));}finally{try{if(browser)await browser.close();}finally{await server.close();}}
+ await check('DB16 native archive creation read diffusion and cancellation fences',async()=>{
+  const repo=new New.SimulationLabRepository(name),prior=await X.exportSimulationLab(name),parsed=await A.parseArchiveBackup(prior.archive);
+  const doc=parsed.base.base.documents.find(d=>d.id!==issued.id&&d.status==='FINALIZED'),entry=A.archiveEntries(parsed.base).find(x=>x.entry.document.id===doc.id).entry;
+  const e=S.recordSnapshot(entry),source=S.recordSnapshot(doc);
+  ok(await X.readSimulationArchiveVersion(name,doc.id,1,e,source)===null,'Unexpected archive');
+  await reject(()=>X.authorizeSimulationArchiveDiffusion(name,doc.id,entry,source,null));
+  await reject(()=>X.archiveLabVersion(name,doc.id,1,e,source));
+  await reject(()=>X.archiveSimulationVersion(name,doc.id,1,e,'stale'));
+  const row=await X.archiveSimulationVersion(name,doc.id,1,e,source),same=await X.archiveSimulationVersion(name,doc.id,1,e,source),read=await X.readSimulationArchiveVersion(name,doc.id,1,e,source);
+  ok(row.sha===same.sha&&row.sha===read.sha&&row.sha===await A.sha256(row.bytes));
+  ok(S.recordSnapshot(Array.from(row.bytes))===S.recordSnapshot(Array.from(read.bytes)));
+  await X.authorizeSimulationArchiveDiffusion(name,doc.id,entry,source,row.sha);
+  await reject(()=>X.authorizeSimulationArchiveDiffusion(name,doc.id,entry,source,'invalid'));
+  const after=await X.exportSimulationLab(name);ok(after.archive.archives.length===2);ok(S.recordSnapshot(after.simulations)===S.recordSnapshot(prior.simulations));
+  const old=after.archive.archives.find(x=>x.id===prior.archive.archives[0].id);ok(S.recordSnapshot(old)===S.recordSnapshot(prior.archive.archives[0]));
+  const canceled=await repo.cancel(doc.id,doc);await reject(()=>X.authorizeSimulationArchiveDiffusion(name,doc.id,entry,source,row.sha));await reject(()=>X.authorizeSimulationArchiveDiffusion(name,doc.id,entry,S.recordSnapshot(canceled),row.sha));
+  const retained=await X.readSimulationArchiveVersion(name,doc.id,1,e,S.recordSnapshot(canceled));ok(retained.sha===row.sha,'Archive lost after cancellation');
+  const latest=await X.exportSimulationLab(name);ok(S.recordSnapshot(latest.simulations)===S.recordSnapshot(prior.simulations));ok(latest.archive.archives.length===2);
+  const v15=await C.decryptSimulationBackup(await C.encryptSimulationBackup(latest,password),password);ok(A.archiveWireContent(v15.archive)===A.archiveWireContent(latest.archive));
+ });
+ return {checks,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
+});assert.equal(report.checks.length,12);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('SC_L10_PASS',JSON.stringify({engine,...report}));}finally{try{if(browser)await browser.close();}finally{await server.close();}}

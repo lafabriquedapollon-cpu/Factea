@@ -135,9 +135,11 @@ export async function executeReviewedArchiveMigrationLab(name:string,review:Migr
 export async function exportArchiveLab(name:string){return readWire(await readRaw(name,15))}
 /** Store the exact renderer output only for a reviewed full snapshot; legacy is never archived retroactively.
  * No archive UI or DB15 business writer is enabled in this lot. */
-export async function archiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){
+export function archiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){return archiveVersionFor(name,15,id,version,reviewedEntry,reviewedSource);}
+export function archiveSimulationVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){scGuard(name);return archiveVersionFor(name,16,id,version,reviewedEntry,reviewedSource);}
+async function archiveVersionFor(name:string,schema:15|16,id:string,version:number,reviewedEntry:string,reviewedSource:string){
  assertArchiveWriter(name);
- const raw=await readRaw(name,15),wire=await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
+ const raw=await readRaw(name,schema),sc=schema===16?await scWire(raw):null,wire=sc?sc.archive:await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
  const key=archiveId(id,version),entry=archiveEntries(base).find(x=>x.id===key)?.entry,current=base.base.documents.find(d=>d.id===id);
  if(!entry||!current)throw Error('Snapshot complet absent');
  assert(recordSnapshot(entry)===reviewedEntry&&recordSnapshot(current)===reviewedSource,'Version ou document modifié');
@@ -146,7 +148,8 @@ export async function archiveLabVersion(name:string,id:string,version:number,rev
  const plan=versionPdfPlan(entry,current,base.base.company),{renderPdf}=await import('../pdf/render.ts');
  const bytes=new Uint8Array(renderPdf(plan.doc,plan.issuer,plan.theme,plan.options,undefined,plan.unified).pdf.output('arraybuffer'));
  const row=await createPdfArchive(entry,bytes),next=await archiveBackupWire(base,[...validated.archives,row]);
- await transact<void>(name,15,'readwrite',(tx,actual,set,fail)=>{try{assert(rawSame(actual,raw),'Base modifiée depuis la revue');tx.objectStore(STORE).add(row,key);tx.objectStore('settings').put(next.index,INDEX);set(undefined)}catch(e){fail(e)}});
+ if(sc)assertSimulationBackupBudget({...sc,archive:next});
+ await transact<void>(name,schema,'readwrite',(tx,actual,set,fail)=>{try{assert(rawSame(actual,raw),'Base modifiée depuis la revue');tx.objectStore(STORE).add(row,key);tx.objectStore('settings').put(next.index,INDEX);set(undefined)}catch(e){fail(e)}});
  return row
 }
 
@@ -271,8 +274,10 @@ async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBT
 export async function openArchiveLab(name:string){assertArchiveWriter(name);return open(name,15)}
 
 /** Read a reviewed native archive, without creating or regenerating anything. */
-export async function readArchiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){
- const raw=await readRaw(name,15),validated=await parseArchiveBackup(await readWire(raw)),key=archiveId(id,version);
+export function readArchiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){return readArchiveVersionFor(name,15,id,version,reviewedEntry,reviewedSource);}
+export function readSimulationArchiveVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){scGuard(name);return readArchiveVersionFor(name,16,id,version,reviewedEntry,reviewedSource);}
+async function readArchiveVersionFor(name:string,schema:15|16,id:string,version:number,reviewedEntry:string,reviewedSource:string){
+ const raw=await readRaw(name,schema),wire=schema===16?(await scWire(raw)).archive:await readWire(raw),validated=await parseArchiveBackup(wire),key=archiveId(id,version);
  const entry=archiveEntries(validated.base).find(x=>x.id===key)?.entry,current=validated.base.base.documents.find(d=>d.id===id);
  assert(entry&&current&&recordSnapshot(entry)===reviewedEntry&&recordSnapshot(current)===reviewedSource,'Version ou document modifié');
  return validated.archives.find(r=>r.id===key)??null
@@ -297,8 +302,10 @@ export async function previewArchiveInitialization(input:unknown){
 /** Re-read the durable source and verified archive immediately before explicit diffusion.
  * Not a guarantee against a subsequent cancellation after this read or OS handoff.
  */
-export async function authorizeArchiveDiffusion(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){
- const raw=await readRaw(name,15),validated=await parseArchiveBackup(await readWire(raw)),base=validated.base;
+export function authorizeArchiveDiffusion(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){return authorizeArchiveDiffusionFor(name,15,id,reviewed,reviewedSource,sha);}
+export function authorizeSimulationArchiveDiffusion(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){scGuard(name);return authorizeArchiveDiffusionFor(name,16,id,reviewed,reviewedSource,sha);}
+async function authorizeArchiveDiffusionFor(name:string,schema:15|16,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){
+ const raw=await readRaw(name,schema),wire=schema===16?(await scWire(raw)).archive:await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
  const current=base.base.documents.find(d=>d.id===id);
  if(!current||current.status==='CANCELLED'||recordSnapshot(current)!==reviewedSource)throw Error('Document modifié ou annulé : rouvrez les versions');
  const legacy='provenance' in reviewed;
