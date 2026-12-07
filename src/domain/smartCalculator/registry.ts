@@ -1,0 +1,65 @@
+// SC-L10A candidate: immutable validated versions, mutable CAS drafts, no I/O.
+import {record,list,identifier,description,fail} from './inputs.ts';
+import {canonical} from './models.ts';
+import {demoScenario,templateFields,type DemoKind,type TemplateValues} from './demoExamples.ts';
+import {sealComparison,replayComparison} from './scenarios.ts';
+export const SC_REGISTRY_LIMIT=8*1024*1024;
+export type SimulationDraft={title:string;kind:DemoKind;values:TemplateValues;price:string;favorable:string;adverse:string;sourceText:string};
+type Version={revision:number;draft:SimulationDraft;reviewedAt:string;wire:string};
+type Simulation={id:string;revision:number;draft:SimulationDraft;versions:Version[]};
+export type SimulationRegistry={schema:1;revision:number;simulations:Simulation[]};
+const enc=new TextEncoder();
+const integer=(x:unknown,min=0)=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<1000000000?x:fail('SC_REVISION');
+const text=(x:unknown,max:number)=>typeof x==='string'&&x.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(x)?x:fail('SC_TEXT');
+const date=(x:unknown)=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x?x:fail('SC_DATE');
+export function parseSimulationDraft(input:unknown):SimulationDraft{
+ const x=record(input,['title','kind','values','price','favorable','adverse','sourceText']);
+ if(x.kind!=='TENDER'&&x.kind!=='IMPORT_DISTRIBUTION')return fail('SC_KIND');
+ const keys=templateFields(x.kind).map(([id])=>id),raw=record(x.values,keys);
+ return {title:description(x.title),kind:x.kind,values:Object.fromEntries(keys.map(k=>[k,text(raw[k],32)])),price:text(x.price,32),favorable:text(x.favorable,32),adverse:text(x.adverse,32),sourceText:text(x.sourceText,8192)};
+}
+function snapshot(id:string,revision:number,d:SimulationDraft,reviewedAt:string){
+ const scenario=(price:string)=>{const s=demoScenario(d.kind,price,d.values);s.draft.simulationId=id;s.draft.revision=revision;s.review.reviewedAt=reviewedAt;return s;};
+ return sealComparison({schema:1,central:scenario(d.price),favorable:scenario(d.favorable),adverse:scenario(d.adverse)});
+}
+export const emptySimulationRegistry=():SimulationRegistry=>({schema:1,revision:0,simulations:[]});
+export function parseSimulationRegistry(input:unknown):SimulationRegistry{
+ const x=record(input,['schema','revision','simulations']);if(x.schema!==1)return fail('SC_SCHEMA');
+ // Callers store JSON/IDB data; bound bytes before replay and cap total history.
+ if(enc.encode(JSON.stringify(x)).length>SC_REGISTRY_LIMIT)return fail('SC_BUDGET');
+ const revision=integer(x.revision),ids=new Set<string>();let total=0;
+ const simulations=list(x.simulations,100).map(v=>{
+  const s=record(v,['id','revision','draft','versions']),id=identifier(s.id),rev=integer(s.revision,1),draft=parseSimulationDraft(s.draft);
+  if(ids.has(id))return fail('SC_DUP_ID');ids.add(id);let previous=0;
+  const versions=list(s.versions,100).map(v=>{
+   if(++total>100)return fail('SC_HISTORY_LIMIT');
+   const q=record(v,['revision','draft','reviewedAt','wire']),r=integer(q.revision,1),d=parseSimulationDraft(q.draft),at=date(q.reviewedAt);
+   if(r<=previous||r>rev||typeof q.wire!=='string'||q.wire!==snapshot(id,r,d,at))return fail('SC_HISTORY');
+   if(r===rev&&canonical(d)!==canonical(draft))return fail('SC_HISTORY');previous=r;
+   return {revision:r,draft:d,reviewedAt:at,wire:q.wire};
+  });
+  return {id,revision:rev,draft,versions};
+ });
+ if(simulations.some((s,i)=>i>0&&simulations[i-1].id>=s.id)||revision<simulations.reduce((n,s)=>n+s.revision+s.versions.length,0))return fail('SC_REGISTRY_ORDER');
+ return {schema:1,revision,simulations};
+}
+export function mutateSimulationRegistry(input:unknown,expected:unknown,command:unknown):SimulationRegistry{
+ const r=parseSimulationRegistry(input);if(integer(expected)!==r.revision)return fail('SC_CAS');
+ const kind=(command as {kind?:unknown}|null)?.kind;
+ if(kind==='CREATE'){
+  const c=record(command,['kind','id','draft']),id=identifier(c.id);if(r.simulations.some(s=>s.id===id))return fail('SC_DUP_ID');
+  r.simulations.push({id,revision:1,draft:parseSimulationDraft(c.draft),versions:[]});
+ }else if(kind==='AUTOSAVE'||kind==='VALIDATE'||kind==='DUPLICATE'){
+  const c=record(command,kind==='AUTOSAVE'?['kind','id','expectedRevision','draft']:kind==='VALIDATE'?['kind','id','expectedRevision','reviewedAt','acknowledged']:['kind','id','expectedRevision','newId','title']);
+  const s=r.simulations.find(s=>s.id===identifier(c.id));if(!s||s.revision!==integer(c.expectedRevision,1))return fail('SC_CAS');
+  if(kind==='AUTOSAVE'){s.draft=parseSimulationDraft(c.draft);s.revision++;}
+  else if(kind==='DUPLICATE'){const id=identifier(c.newId);if(r.simulations.some(s=>s.id===id))return fail('SC_DUP_ID');r.simulations.push({id,revision:1,draft:parseSimulationDraft({...s.draft,title:c.title}),versions:[]});}
+  else{
+   if(c.acknowledged!==true||s.versions.some(v=>v.revision===s.revision))return fail('SC_REVIEW');
+   const reviewedAt=date(c.reviewedAt);const wire=snapshot(s.id,s.revision,s.draft,reviewedAt);replayComparison(wire);
+   s.versions.push({revision:s.revision,draft:structuredClone(s.draft),reviewedAt,wire});
+  }
+ }else return fail('SC_COMMAND');
+ r.revision++;r.simulations.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+ return parseSimulationRegistry(r);
+}

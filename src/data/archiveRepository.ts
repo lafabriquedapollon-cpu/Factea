@@ -23,13 +23,16 @@ import {recordSnapshot} from './reviewedRecord.ts';
 import {archiveId,archiveEntries,archiveMeta,sha256,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent} from './archiveBackup.ts';
 import type {PdfArchive,ArchiveBackupWire} from './archiveBackup.ts';
 import {versionPdfPlan} from '../domain/versionPdf.ts';
+import {emptySimulationRegistry,parseSimulationRegistry,mutateSimulationRegistry} from '../domain/smartCalculator/registry.ts';
+import {parseSimulationBackup,assertSimulationBackupBudget,type SimulationBackupWire} from './simulationBackup.ts';
+const SC_STORE='smartCalculations',SC_KEY='registry-v1';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
 type Raw=Record<string,[IDBValidKey,unknown][]>;
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message)};
 const guard=(name:string)=>assert(!RELEASE&&(name.startsWith('factea-docu-lab-u3c-')||archiveTarget(name)),'Base archive isolée requise');
 const same=(a:unknown,b:unknown)=>recordSnapshot(a)===recordSnapshot(b);
 const existing=async(name:string,version:number)=>{guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');const entry=(await indexedDB.databases()).find(d=>d.name===name);assert(entry?.version===version,'Base ou schéma archive incompatible')};
-const validateSchema=(tx:IDBTransaction,version:number)=>{const keys:Record<string,string|null>={...STORE_KEYS,...(version===15?{[STORE]:null}:{})};assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma archive invalide')};
+const validateSchema=(tx:IDBTransaction,version:number)=>{const keys:Record<string,string|null>={...STORE_KEYS,...(version>=15?{[STORE]:null}:{}),...(version===16?{[SC_STORE]:null}:{})};assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma archive invalide')};
 const collect=(tx:IDBTransaction,finish:(raw:Raw)=>void,fail:(e:unknown)=>void)=>{
  const names=Array.from(tx.objectStoreNames),raw:Raw={};let pending=names.length;
  for(const name of names){const s=tx.objectStore(name),a=s.getAllKeys(),b=s.getAll();let keys:IDBValidKey[]|undefined,values:unknown[]|undefined;const receive=()=>{if(!keys||!values)return;try{assert(keys.length===values.length,'Lecture incohérente');raw[name]=keys.map((k,i)=>[k,values![i]]);if(--pending===0)finish(raw)}catch(e){fail(e)}};a.onsuccess=()=>{keys=a.result;receive()};b.onsuccess=()=>{values=b.result;receive()}}
@@ -304,4 +307,68 @@ export async function authorizeArchiveDiffusion(name:string,id:string,reviewed:V
  if(!entry||recordSnapshot(entry)!==recordSnapshot(reviewed)||!versionPdfPlan(entry,current,base.base.company).shareAllowed)throw Error('Version non diffusable : rouvrez les versions');
  if(!legacy){const row=validated.archives.find(r=>r.id===archiveId(id,reviewed.version));if(!row||!sha||row.sha!==sha)throw Error('Archive modifiée ou absente : rouvrez les versions')}
  else if(sha!==null)throw Error('Provenance incohérente');
+}
+
+// SC-L10A DB16 successor rehearsal only. No existing application writer or deployed origin.
+function scGuard(name:string){
+ assert(!RELEASE&&name.startsWith('factea-docu-lab-u3c-sc16-')&&typeof location!=='undefined'&&globalThis.isSecureContext&&['127.0.0.1','localhost','[::1]'].includes(location.hostname),'SC qualification isolée requise');
+}
+async function scWire(raw:Raw):Promise<SimulationBackupWire>{
+ assert(raw[SC_STORE]?.length===1&&raw[SC_STORE][0][0]===SC_KEY,'Registre SC absent ou inconnu');
+ return parseSimulationBackup({version:15,archive:await readWire(raw),simulations:raw[SC_STORE][0][1]});
+}
+const migrationToken=(wire:ArchiveBackupWire)=>sha256(new TextEncoder().encode(archiveWireContent(wire)));
+export async function reviewSimulationMigration(name:string){
+ scGuard(name);const raw=await readRaw(name,15),archive=await readWire(raw);
+ return {version:15 as const,token:await migrationToken(archive),archive};
+}
+export async function migrateSimulationLab(name:string,review:{version:number;token:string},bytes:Uint8Array,password:string,injectAbort=false){
+ scGuard(name);const raw=await readRaw(name,15),archive=await readWire(raw);
+ assert(review.version===15&&review.token===await migrationToken(archive),'Revue SC obsolète');
+ const {decryptArchiveImport}=await import('./encryptedBackup.ts'),input=await decryptArchiveImport(bytes,password);
+ await parseArchiveBackup(input);assert(archiveWireContent(input as ArchiveBackupWire)===archiveWireContent(archive),'Sauvegarde DB15 différente');
+ const next=await parseSimulationBackup({version:15,archive,simulations:emptySimulationRegistry()});
+ await new Promise<void>((resolve,reject)=>{
+  const req=indexedDB.open(name,16);let stopped=false,cause:unknown,changed=false;
+  req.onblocked=()=>{stopped=true;reject(Error('Migration SC bloquée'));};req.onerror=()=>reject(cause??req.error);
+  req.onupgradeneeded=e=>{const tx=req.transaction!,fail=(error:unknown)=>{cause=error;tx.abort();};try{
+   assert(!stopped&&e.oldVersion===15,'Migration SC incompatible');
+   collect(tx,current=>{assert(rawSame(current,raw),'Base modifiée depuis la revue SC');req.result.createObjectStore(SC_STORE).add(next.simulations,SC_KEY);if(injectAbort)throw Error('Annulation SC');changed=true;},fail);
+  }catch(error){fail(error);}};
+  req.onsuccess=()=>{req.result.close();if(!changed||stopped)reject(Error('Migration SC concurrente'));else resolve();};
+ });
+ return exportSimulationLab(name);
+}
+// Export/rescue are strictly read-only; never initialize a missing DB.
+export async function exportSimulationLab(name:string){scGuard(name);return scWire(await readRaw(name,16));}
+export async function mutateSimulationLab(name:string,expected:number,command:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scGuard(name);const owned=structuredClone(command),raw=await readRaw(name,16),wire=await scWire(raw);
+ const next=mutateSimulationRegistry(wire.simulations,expected,owned);assertSimulationBackupBudget({...wire,simulations:next},limit);
+ await transact<void>(name,16,'readwrite',(tx,current,set,fail)=>{try{
+  assert(rawSame(current,raw),'Données locales modifiées depuis la revue SC');tx.objectStore(SC_STORE).put(next,SC_KEY);
+  if(injectAbort)throw Error('Annulation SC');set(undefined);
+ }catch(e){fail(e);}});
+ return next;
+}
+// Fresh full recovery, with validated archive and simulation data written in one versionchange.
+export async function initializeSimulationLab(name:string,input:unknown,injectAbort=false){
+ scGuard(name);assert(!(await indexedDB.databases()).some(d=>d.name===name),'Base de destination déjà présente');
+ const wire=await parseSimulationBackup(input),parsed=await parseArchiveBackup(wire.archive);
+ const incoming=await admit(wire.archive,true),staged=await stage(incoming.base),archive=await archiveBackupWire(baseOf(staged),parsed.archives);
+ assert(archiveWireContent(archive)===archiveWireContent(wire.archive),'Restauration SC différente');
+ const next=await parseSimulationBackup({...wire,archive});
+ await new Promise<void>((resolve,reject)=>{
+  const req=indexedDB.open(name,16);let stopped=false,cause:unknown,created=false;
+  req.onblocked=()=>{stopped=true;reject(Error('Initialisation SC bloquée'));};req.onerror=()=>reject(cause??req.error);
+  req.onupgradeneeded=e=>{const tx=req.transaction!;try{
+   assert(!stopped&&e.oldVersion===0,'Base de destination déjà présente');
+   for(const [n,k] of Object.entries(STORE_KEYS))req.result.createObjectStore(n,k?{keyPath:k}:undefined);
+   req.result.createObjectStore(STORE);req.result.createObjectStore(SC_STORE);writeCore(tx,staged,false);
+   for(const row of parsed.archives)tx.objectStore(STORE).add(row,row.id);
+   tx.objectStore('settings').add(archive.index,INDEX);tx.objectStore(SC_STORE).add(next.simulations,SC_KEY);
+   if(injectAbort)throw Error('Annulation SC');created=true;
+  }catch(e){cause=e;tx.abort();}};
+  req.onsuccess=()=>{req.result.close();if(!created||stopped)reject(Error('Base de destination déjà présente'));else resolve();};
+ });
+ return exportSimulationLab(name);
 }

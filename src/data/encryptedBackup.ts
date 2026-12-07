@@ -67,3 +67,7 @@ async function decryptWire<T>(bytes:Uint8Array,password:string,parse:(x:unknown)
  try{plain=new Uint8Array(await requireCrypto().subtle.decrypt({name:'AES-GCM',iv,additionalData:header,tagLength:128},key,owned.subarray(HEADER)))}catch{throw Error('Phrase secrète incorrecte ou sauvegarde altérée.')}
  try{if(plain.length>MAX_BACKUP_BYTES)throw Error('Sauvegarde trop volumineuse.');const text=new TextDecoder('utf-8',{fatal:true}).decode(plain);return await parse(JSON.parse(text))}catch{throw Error('Contenu de sauvegarde invalide.')}finally{plain.fill(0)}
 }
+
+// Isolated successor envelope. Existing V14 readers remain strict and unchanged.
+export async function encryptSimulationBackup(input:unknown,password:string){const {parseSimulationBackup}=await import('./simulationBackup.ts');return encryptWire(await parseSimulationBackup(input),password);}
+export async function decryptSimulationBackup(bytes:Uint8Array,password:string){const {parseSimulationBackup}=await import('./simulationBackup.ts');return decryptWire(bytes,password,parseSimulationBackup);}

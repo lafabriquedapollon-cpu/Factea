@@ -1,0 +1,39 @@
+name: SC-L10 persistence qualification (NO DEPLOY)
+on:
+  push:
+    branches: [qa/sc-l10-persistence]
+    paths:
+      - 'src/data/**'
+      - 'src/domain/smartCalculator/**'
+      - 'tests/sc-l10*.test.mjs'
+      - 'labs/smart-calculator-l10/**'
+      - '.github/workflows/sc-l10-persistence.yml'
+      - 'vercel.json'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard and install
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/sc-l10-persistence']!==false)process.exit(1)"
+          git rev-parse HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/sc-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/sc-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Typecheck and regression
+        run: |
+          npm run typecheck
+          npm test
+      - name: Exercise isolated persistence
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/browser.mjs ${{ matrix.engine }}
