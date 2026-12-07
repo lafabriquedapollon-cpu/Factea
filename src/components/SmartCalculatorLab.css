@@ -13,3 +13,5 @@ main:has(.sc-lab){max-width:1380px;padding-bottom:28px}
 
 /* Clear draft progress and empty inputs; same inspected four-step layout. */
 .sc-required{font-size:14px;font-weight:600;margin:12px 0 6px;color:#69491d}.sc-lab input[aria-invalid=true]{border:2px solid #9a3526;outline-offset:2px}.sc-example-label{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top:2px}.sc-result-actions button:last-child{flex-basis:100%}@media(max-width:900px){.sc-lab .sc-result-actions button:nth-child(3){grid-column:1/-1}.sc-input-grid{gap:0}.sc-input-grid label{margin:5px 0}.sc-input-grid input{min-height:44px}}
+
+.sc-store{border:1px solid #d6c2a1;border-radius:12px;padding:12px;margin:0 0 14px;background:#fffdf8;display:grid;gap:6px;overflow-wrap:anywhere}.sc-store .sc-actions{margin:4px 0}.sc-store [role=status]{margin:0;font-size:14px;font-weight:600;color:#60461e}.sc-store [role=alert]{color:#9a3526;font-size:14px}.sc-store>button{justify-self:start}

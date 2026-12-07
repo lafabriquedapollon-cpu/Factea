@@ -4,6 +4,7 @@ on:
     branches: [qa/sc-l10-persistence]
     paths:
       - 'src/data/**'
+      - 'src/components/SmartCalculatorLab*'
       - 'src/domain/smartCalculator/**'
       - 'tests/sc-l10*.test.mjs'
       - 'labs/smart-calculator-l10/**'
@@ -37,3 +38,10 @@ jobs:
           npm test
       - name: Exercise isolated persistence
         run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/browser.mjs ${{ matrix.engine }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sc-l10-ui-${{ matrix.engine }}
+          path: sc-l10-ui/${{ matrix.engine }}
+          if-no-files-found: error

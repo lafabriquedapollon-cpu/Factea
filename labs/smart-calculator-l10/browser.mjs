@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {createServer} from 'vite';
+import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {createServer} from 'vite';import {mkdir,writeFile} from 'node:fs/promises';
 const engine=process.argv[2],pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright'),origin='http://127.0.0.1:4179';assert(['chromium','webkit'].includes(engine));const server=await createServer({server:{host:'127.0.0.1',port:4179,strictPort:true}});let browser;
 try{await server.listen();browser=await pw[engine].launch();const page=await browser.newPage(),errors=[],external=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.text().startsWith('SC_L10_'))console.log(m.text());});await page.route('**/*',r=>{if(!r.request().url().startsWith(origin+'/')){external.push(r.request().url());return r.abort();}if(r.request().url()===origin+'/sc16.html')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>SC DB16 lab</title>'});return r.continue();});await page.goto(origin+'/sc16.html');
 const report=await page.evaluate(async()=>{
@@ -62,5 +62,25 @@ const report=await page.evaluate(async()=>{
   const latest=await X.exportSimulationLab(name);ok(S.recordSnapshot(latest.simulations)===S.recordSnapshot(prior.simulations));ok(latest.archive.archives.length===2);
   const v15=await C.decryptSimulationBackup(await C.encryptSimulationBackup(latest,password),password);ok(A.archiveWireContent(v15.archive)===A.archiveWireContent(latest.archive));
  });
- return {checks,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
-});assert.equal(report.checks.length,12);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('SC_L10_PASS',JSON.stringify({engine,...report}));}finally{try{if(browser)await browser.close();}finally{await server.close();}}
+ return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
+});assert.equal(report.checks.length,12);
+const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});const captures=[];
+for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
+ await page.setViewportSize(viewport);await page.goto(origin+'/labs/smart-calculator-l10/editor.html?db='+encodeURIComponent(report.name));
+ const click=name=>page.getByRole('button',{name,exact:true}).click(),status=page.locator('[data-sc-store-status]'),price=page.getByLabel('Prix central HT / kg',{exact:true});
+ const wait=async(value)=>{await status.filter({hasText:value}).waitFor();};
+ const cap=async(name)=>{await page.evaluate(()=>document.fonts.ready);const d=await page.evaluate(()=>({width:innerWidth,height:innerHeight,documentWidth:document.documentElement.scrollWidth,documentHeight:document.documentElement.scrollHeight}));assert.ok(d.documentWidth<=viewport.width);await page.screenshot({path:out+'/'+viewport.width+'-AFTER-'+name+'.png',fullPage:true,animations:'disabled'});captures.push({name,...d});};
+ await page.getByRole('heading',{name:'Choisir un modèle'}).waitFor();
+ await page.getByRole('button',{name:viewport.width===390?'Ouvrir l’exemple Import et distribution':'Import et distribution',exact:true}).click();
+ await click('Créer un brouillon local');await wait('Brouillon sauvegardé');await price.fill('240');await wait('Brouillon sauvegardé');await cap('saved');
+ const id=await page.evaluate(async(name)=>{const X=await import('/src/data/archiveRepository.ts');const r=(await X.exportSimulationLab(name)).simulations;return r.simulations.find(s=>s.draft.price==='240'&&s.versions.length===0).id;},report.name);
+ await page.reload();await click('Reprendre Import et distribution · '+id.slice(0,8));assert.equal(await price.inputValue(),'240');
+ await click('Revoir les hypothèses');await page.getByRole('checkbox').check();await click('Calculer et comparer');assert.equal(await page.locator('[data-sc-profit]:visible').textContent(),'480,00 MAD');await click('Enregistrer et valider');await wait('Simulation validée et sauvegardée');await cap('validated');
+ await click('Modifier et recalculer');await price.fill('241');await click('Fermer le brouillon');await page.getByRole('heading',{name:'Choisir un modèle'}).waitFor();await click('Reprendre Import et distribution · '+id.slice(0,8));assert.equal(await price.inputValue(),'241');
+ await page.evaluate(async({name,id})=>{const X=await import('/src/data/archiveRepository.ts');const r=(await X.exportSimulationLab(name)).simulations,s=r.simulations.find(s=>s.id===id);await X.mutateSimulationLab(name,r.revision,{kind:'AUTOSAVE',id,expectedRevision:s.revision,draft:{...s.draft,price:'999'}});},{name:report.name,id});
+ await price.fill('242');await wait('Conflit : saisie locale conservée');assert.equal(await price.inputValue(),'242');await click('Fermer le brouillon');await wait('Conflit : saisie locale conservée');assert.equal(await price.inputValue(),'242');await cap('conflict');
+ const saved=await page.evaluate(async({name,id})=>{const X=await import('/src/data/archiveRepository.ts');const r=(await X.exportSimulationLab(name));return {row:r.simulations.simulations.find(s=>s.id===id),archives:r.archive.archives.length};},{name:report.name,id});assert.equal(saved.row.draft.price,'999');assert.equal(saved.row.versions.length,1);assert.equal(saved.archives,2);
+ // Test harness leaves the conflicting view by explicit navigation; suppress unload prompt only for synthetic test.
+ page.once('dialog',d=>d.accept());await page.goto(origin+'/sc16.html');
+}
+await writeFile(out+'/report.json',JSON.stringify({engine,captures},null,2));console.log('SC_L10_UI_PASS',JSON.stringify({engine,captures:captures.length}));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('SC_L10_PASS',JSON.stringify({engine,...report}));}finally{try{if(browser)await browser.close();}finally{await server.close();}}
