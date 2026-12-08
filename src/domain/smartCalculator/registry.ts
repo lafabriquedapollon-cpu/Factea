@@ -9,7 +9,16 @@ type Version={revision:number;draft:SimulationDraft;reviewedAt:string;wire:strin
 type Simulation={id:string;revision:number;draft:SimulationDraft;versions:Version[]};
 // Optional extension: old V15 readers fail closed on a nonempty receipt registry.
 export type QuoteReceipt={operationId:string;simulationId:string;simulationRevision:number;documentId:string;reviewSha256:string;createdAt:string};
-export type SimulationRegistry={schema:1;revision:number;simulations:Simulation[];quoteReceipts?:QuoteReceipt[]};
+export type CatalogReceipt={operationId:string;simulationId:string;simulationRevision:number;itemId:string;reviewSha256:string;createdAt:string};
+export type SimulationRegistry={schema:1;revision:number;simulations:Simulation[];quoteReceipts?:QuoteReceipt[];catalogReceipts?:CatalogReceipt[]};
+export const catalogItemId=(operationId:unknown)=>'sc-item-'+identifier(operationId);
+function parseCatalogReceipt(input:unknown,simulations:Simulation[]):CatalogReceipt{
+ const x=record(input,['operationId','simulationId','simulationRevision','itemId','reviewSha256','createdAt']);
+ const operationId=identifier(x.operationId),itemId=catalogItemId(operationId);
+ if(x.itemId!==itemId)return fail('SC_TRANSFER_RECEIPT');
+ const q=parseQuoteReceipt({operationId,simulationId:x.simulationId,simulationRevision:x.simulationRevision,documentId:quoteDocumentId(operationId),reviewSha256:x.reviewSha256,createdAt:x.createdAt},simulations);
+ return {operationId,simulationId:q.simulationId,simulationRevision:q.simulationRevision,itemId,reviewSha256:q.reviewSha256,createdAt:q.createdAt};
+}
 export const quoteDocumentId=(operationId:unknown)=>'sc-quote-'+identifier(operationId);
 function parseQuoteReceipt(input:unknown,simulations:Simulation[]):QuoteReceipt{
  const x=record(input,['operationId','simulationId','simulationRevision','documentId','reviewSha256','createdAt']);
@@ -51,7 +60,8 @@ function computeSnapshot(id:string,revision:number,d:SimulationDraft,reviewedAt:
 export const emptySimulationRegistry=():SimulationRegistry=>({schema:1,revision:0,simulations:[]});
 export function parseSimulationRegistry(input:unknown):SimulationRegistry{
  const hasReceipts=!!input&&typeof input==='object'&&Object.hasOwn(input,'quoteReceipts');
- const x=record(input,hasReceipts?['schema','revision','simulations','quoteReceipts']:['schema','revision','simulations']);if(x.schema!==1)return fail('SC_SCHEMA');
+ const hasCatalog=!!input&&typeof input==='object'&&Object.hasOwn(input,'catalogReceipts');
+ const x=record(input,['schema','revision','simulations',...(hasReceipts?['quoteReceipts']:[]),...(hasCatalog?['catalogReceipts']:[])]);if(x.schema!==1)return fail('SC_SCHEMA');
  // Callers store JSON/IDB data; bound bytes before replay and cap total history.
  if(enc.encode(JSON.stringify(x)).length>SC_REGISTRY_LIMIT)return fail('SC_BUDGET');
  const revision=integer(x.revision),ids=new Set<string>();let total=0;
@@ -68,9 +78,11 @@ export function parseSimulationRegistry(input:unknown):SimulationRegistry{
   return {id,revision:rev,draft,versions};
  });
  const receipts=hasReceipts?list(x.quoteReceipts,100).map(v=>parseQuoteReceipt(v,simulations)):[];
- if(hasReceipts&&!receipts.length||receipts.some((r,i)=>i>0&&receipts[i-1].operationId>=r.operationId))return fail('SC_TRANSFER_RECEIPT');
- if(simulations.some((s,i)=>i>0&&simulations[i-1].id>=s.id)||revision!==simulations.reduce((n,s)=>n+s.revision+s.versions.length,0)+receipts.length)return fail('SC_REGISTRY_ORDER');
- return {schema:1,revision,simulations,...(receipts.length?{quoteReceipts:receipts}:{})};
+ const catalog=hasCatalog?list(x.catalogReceipts,100).map(v=>parseCatalogReceipt(v,simulations)):[];
+ const operations=[...receipts,...catalog].map(v=>v.operationId);
+ if(hasReceipts&&!receipts.length||hasCatalog&&!catalog.length||operations.length>100||new Set(operations).size!==operations.length||receipts.some((r,i)=>i>0&&receipts[i-1].operationId>=r.operationId)||catalog.some((r,i)=>i>0&&catalog[i-1].operationId>=r.operationId))return fail('SC_TRANSFER_RECEIPT');
+ if(simulations.some((s,i)=>i>0&&simulations[i-1].id>=s.id)||revision!==simulations.reduce((n,s)=>n+s.revision+s.versions.length,0)+operations.length)return fail('SC_REGISTRY_ORDER');
+ return {schema:1,revision,simulations,...(receipts.length?{quoteReceipts:receipts}:{}),...(catalog.length?{catalogReceipts:catalog}:{})};
 }
 export function mutateSimulationRegistry(input:unknown,expected:unknown,command:unknown):SimulationRegistry{
  const r=parseSimulationRegistry(input);if(integer(expected)!==r.revision)return fail('SC_CAS');
@@ -96,8 +108,15 @@ export function mutateSimulationRegistry(input:unknown,expected:unknown,command:
 export function appendQuoteReceipt(input:unknown,expected:number,receipt:unknown):SimulationRegistry{
  const r=parseSimulationRegistry(input);if(r.revision!==expected)return fail('SC_CAS');
  const q=parseQuoteReceipt(receipt,r.simulations),receipts=r.quoteReceipts??[];
- if(receipts.some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
+ if([...receipts,...(r.catalogReceipts??[])].some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
  return parseSimulationRegistry({...r,revision:r.revision+1,quoteReceipts:[...receipts,q].sort((a,b)=>a.operationId<b.operationId?-1:a.operationId>b.operationId?1:0)});
+}
+
+export function appendCatalogReceipt(input:unknown,expected:number,receipt:unknown):SimulationRegistry{
+ const r=parseSimulationRegistry(input);if(r.revision!==expected)return fail('SC_CAS');
+ const q=parseCatalogReceipt(receipt,r.simulations),receipts=r.catalogReceipts??[];
+ if([...receipts,...(r.quoteReceipts??[])].some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
+ return parseSimulationRegistry({...r,revision:r.revision+1,catalogReceipts:[...receipts,q].sort((a,b)=>a.operationId<b.operationId?-1:a.operationId>b.operationId?1:0)});
 }
 
 // Conservative merge: a higher draft revision alone does not prove ancestry.
@@ -115,7 +134,11 @@ export function mergeSimulationRegistries(local:unknown,incoming:unknown):Simula
  const receiptMap=new Map((a.quoteReceipts??[]).map(r=>[r.operationId,r]));
  for(const r of b.quoteReceipts??[]){const old=receiptMap.get(r.operationId);if(old&&canonical(old)!==canonical(r))return fail('SC_TRANSFER_RECEIPT_CONFLICT');receiptMap.set(r.operationId,r);}
  const quoteReceipts=[...receiptMap.values()].sort((x,y)=>x.operationId<y.operationId?-1:x.operationId>y.operationId?1:0);
- return parseSimulationRegistry({schema:1,revision:simulations.reduce((n,s)=>n+s.revision+s.versions.length,0)+quoteReceipts.length,simulations,...(quoteReceipts.length?{quoteReceipts}:{})});
+ const catalogMap=new Map((a.catalogReceipts??[]).map(r=>[r.operationId,r]));
+ for(const r of b.catalogReceipts??[]){const old=catalogMap.get(r.operationId);if(old&&canonical(old)!==canonical(r))return fail('SC_TRANSFER_RECEIPT_CONFLICT');catalogMap.set(r.operationId,r);}
+ const catalogReceipts=[...catalogMap.values()].sort((x,y)=>x.operationId<y.operationId?-1:x.operationId>y.operationId?1:0);
+ if(catalogReceipts.some(r=>receiptMap.has(r.operationId)))return fail('SC_TRANSFER_RECEIPT_CONFLICT');
+ return parseSimulationRegistry({schema:1,revision:simulations.reduce((n,s)=>n+s.revision+s.versions.length,0)+quoteReceipts.length+catalogReceipts.length,simulations,...(quoteReceipts.length?{quoteReceipts}:{}),...(catalogReceipts.length?{catalogReceipts}:{})});
 }
 
 // Random UUIDs may begin with a digit; domain identifiers must begin with a letter.

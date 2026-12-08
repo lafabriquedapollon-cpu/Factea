@@ -31,3 +31,18 @@ test('L10B optional receipt extension retains tombstone across autosave, merge a
  assert.deepEqual(mergeSimulationRegistries(r,next),next);
  const edited=mutateSimulationRegistry(next,3,{kind:'AUTOSAVE',id:'sim1',expectedRevision:1,draft:{...draft(),price:'201'}});assert.deepEqual(edited.quoteReceipts,[receipt]);assert.equal(edited.revision,4);
 });
+
+test('L10B catalogue receipt validates source, retains deletion tombstone, merges and rejects forks or cross-target identities',async()=>{
+ const {appendCatalogReceipt,appendQuoteReceipt}=await import('../src/domain/smartCalculator/registry.ts');
+ const r=validate(create()),receipt={operationId:'item1',simulationId:'sim1',simulationRevision:1,itemId:'sc-item-item1',reviewSha256:'a'.repeat(64),createdAt:'2026-12-07T09:00:00.000Z'};
+ const next=appendCatalogReceipt(r,r.revision,receipt);assert.equal(next.revision,3);assert.deepEqual(parseSimulationRegistry(next),next);
+ assert.throws(()=>appendCatalogReceipt(next,3,receipt),/SC_TRANSFER_DUPLICATE/);
+ assert.throws(()=>appendCatalogReceipt(r,2,{...receipt,itemId:'wrong'}),/SC_TRANSFER_RECEIPT/);
+ assert.throws(()=>appendCatalogReceipt(r,2,{...receipt,simulationRevision:2}),/SC_TRANSFER_RECEIPT/);
+ const fork=appendCatalogReceipt(r,2,{...receipt,reviewSha256:'b'.repeat(64)});assert.throws(()=>mergeSimulationRegistries(next,fork),/SC_TRANSFER_RECEIPT_CONFLICT/);
+ const q={operationId:'item1',simulationId:'sim1',simulationRevision:1,documentId:'sc-quote-item1',reviewSha256:'a'.repeat(64),createdAt:receipt.createdAt};
+ assert.throws(()=>appendQuoteReceipt(next,3,q),/SC_TRANSFER_DUPLICATE/);
+ assert.throws(()=>mergeSimulationRegistries(next,appendQuoteReceipt(r,2,q)),/SC_TRANSFER_RECEIPT_CONFLICT/);
+ assert.deepEqual(mergeSimulationRegistries(r,next),next);
+ const edited=mutateSimulationRegistry(next,3,{kind:'AUTOSAVE',id:'sim1',expectedRevision:1,draft:{...draft(),price:'201'}});assert.deepEqual(edited.catalogReceipts,[receipt]);assert.equal(edited.revision,4);
+});
