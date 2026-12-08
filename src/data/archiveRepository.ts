@@ -20,7 +20,8 @@ import {COSTS_KEY,costReferences,readCostRegistry,mutateCosts,type CostWorkspace
 import {applyCostCommand,type CostRate} from '../domain/costHistory.ts';
 import {PROJECTS_KEY,readProjectRegistry} from './projectRegistry.ts';
 import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
-import {BUSINESS_KEY} from './businessState.ts';
+import {BUSINESS_KEY,storedBusinessState,type StockValueWorkspace} from './businessState.ts';
+import {planStockContext,confirmStockContext} from './simulationStockContext.ts';
 import {LEDGER_KEY,storedLedger} from './expenseLedger.ts';
 import {parseBackup,revisionBackupWire,databaseBackup,attachInvoiceRevisions,assertFinancialAdmission,assertBackupWriteEnabled,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
 import type {Backup} from './backup.ts';
@@ -576,4 +577,18 @@ export async function createSimulationCost(name:string,id:unknown,revision:unkno
  }(name);
  await mutateCosts(repo,expected.workspace,{kind:'HISTORY',command:{kind:'ADD_RATE',rate:expected.plan.rate}});
  return {kind:'CREATED' as const,receipt};
+}
+
+// R21: consistent read-only snapshot of source, article and actual quantity/value journal.
+function stockWorkspaceFrom(raw:Raw):StockValueWorkspace{
+ const catalog=raw.catalog.map(([,v])=>v as CatalogItem),documents=raw.documents.map(([,v])=>v as CommercialDocument);
+ return {state:storedBusinessState(Object.fromEntries(raw.settings)[BUSINESS_KEY],catalog),catalog,documents};
+}
+export async function reviewSimulationStockContext(name:string,id:unknown,revision:unknown,request:unknown){
+ scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+ return planStockContext(wire.simulations,id,revision,structuredClone(request),stockWorkspaceFrom(raw));
+}
+export async function confirmSimulationStockContext(name:string,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
+ scGuard(name);const owned=structuredClone(request),review=structuredClone(reviewed),raw=await readRaw(name,16),wire=await scWire(raw);
+ return confirmStockContext(wire.simulations,id,revision,owned,review,acknowledged,stockWorkspaceFrom(raw));
 }

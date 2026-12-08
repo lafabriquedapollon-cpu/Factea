@@ -172,8 +172,36 @@ const report=await page.evaluate(async()=>{
   ok(S.recordSnapshot((await costs.readCostWorkspace(new New.SimulationLabRepository(destination))).registry)===S.recordSnapshot(w.registry));
   console.log('SC_L10_COST_RECEIPT_PASS');
  });
+ await check('L10B R21 real stock context read only with known and unknown values',async()=>{
+  const cname=root+'r21',source=await X.exportSimulationLab(name);await X.initializeSimulationLab(cname,source);
+  const stock=await import('/src/data/businessState.ts'),repo=new New.SimulationLabRepository(cname),at=new Date().toISOString(),today=at.slice(0,10);
+  const item={id:'r21item',designation:'Article R21',unit:'kg',lastUnitPriceHT:250,vatRate:20,usageCount:0,createdAt:at,updatedAt:at};
+  await repo.saveItem(item,null);
+  const r=await X.mutateSimulationLab(cname,source.simulations.revision,{kind:'CREATE',id:'stockSource',draft});
+  await X.mutateSimulationLab(cname,r.revision,{kind:'VALIDATE',id:'stockSource',expectedRevision:1,reviewedAt:'2026-12-07T09:00:00.000Z',acknowledged:true});
+  const req={articleId:item.id,sourceLine:'LOT'};
+  await reject(()=>X.reviewSimulationStockContext(cname,'stockSource',1,req));
+  let s=await stock.readBusinessState(repo);
+  s=await stock.mutateBusinessProfile(repo,s.profile.revision,s.stock.revision,{kind:'CONFIGURE',activity:'TRADE',activityDetail:'',stockEnabled:true});
+  s=await stock.mutateBusinessProfile(repo,s.profile.revision,s.stock.revision,{kind:'CLASSIFY',articleId:item.id,itemType:'PRODUCT_TRACKED'});
+  const empty=await X.reviewSimulationStockContext(cname,'stockSource',1,req);
+  ok(empty.actual.quantityMilli===null&&empty.actual.valuationStatus==='NO_HISTORY');
+  let w=await stock.mutateStockValue(repo,await stock.readStockValueWorkspace(repo),{kind:'ACTIVATE'},today);
+  w=await stock.mutateStockValue(repo,w,{kind:'MOVE',movement:{kind:'OPENING',id:'open',articleId:item.id,date:today,quantityMilli:5000,reason:'Synthetic inventory'},cost:{kind:'UNKNOWN',reason:'No proof'}},today);
+  const unknown=await X.reviewSimulationStockContext(cname,'stockSource',1,req);
+  ok(unknown.actual.quantityMilli===5000&&unknown.actual.valueCents===null&&unknown.actual.valuationStatus==='UNKNOWN');
+  await reject(()=>X.confirmSimulationStockContext(cname,'stockSource',1,req,empty,true));
+  w=await stock.mutateStockValue(repo,w,{kind:'CHECKPOINT',id:'checkpoint',articleId:item.id,quantityMilli:5000,proof:{totalCents:60000,certainty:'CONFIRMED',reference:'Synthetic independent inventory proof',reason:'Synthetic checkpoint'}},today);
+  const before=await X.exportSimulationLab(cname),known=await X.reviewSimulationStockContext(cname,'stockSource',1,req);
+  ok(known.actual.quantityMilli===5000&&known.actual.valueCents===60000&&known.actual.valuationStatus==='CONFIRMED'&&known.planned.economicCostMinor==='144000'&&known.planned.quantity==='8');
+  await reject(()=>X.confirmSimulationStockContext(cname,'stockSource',1,req,unknown,true));
+  await reject(()=>X.confirmSimulationStockContext(cname,'stockSource',1,req,known,false));
+  ok(S.recordSnapshot(await X.confirmSimulationStockContext(cname,'stockSource',1,req,known,true))===S.recordSnapshot(known));
+  const after=await X.exportSimulationLab(cname);ok(A.archiveWireContent(after.archive)===A.archiveWireContent(before.archive));ok(S.recordSnapshot(after.simulations)===S.recordSnapshot(before.simulations));
+  console.log('SC_L10_STOCK_CONTEXT_PASS');
+ });
  return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
-});assert.equal(report.checks.length,15);
+});assert.equal(report.checks.length,16);
 const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});const captures=[];
 for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await page.setViewportSize(viewport);await page.goto(origin+'/labs/smart-calculator-l10/editor.html?db='+encodeURIComponent(report.name));
