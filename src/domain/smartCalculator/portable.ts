@@ -46,6 +46,11 @@ const units:Record<DemoKind,Record<string,string>>={
 };
 const header=['field','unit','value'];
 const quoted=(s:string)=>'"'+s.replace(/"/g,'""')+'"';
+export function assumptionsRowsToCsv(rows:unknown){
+ const reviewed=reviewAssumptionsRows(rows);
+ if(reviewed.status!=='READY_FOR_REVIEW')return fail('SC_FILE_REJECTED');
+ return boundedText(reviewed.rows.map(r=>r.map(quoted).join(',')).join('\r\n')+'\r\n');
+}
 function tableRows(draft:SimulationDraft):string[][]{
  const u=units[draft.kind];
  return [header,['format','-',TABLE],['kind','-',draft.kind],['title','text','text:'+draft.title],['sourceText','text','text:'+draft.sourceText],

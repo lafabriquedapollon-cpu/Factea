@@ -302,8 +302,29 @@ const report=await page.evaluate(async()=>{
   ok(S.recordSnapshot((await X.exportSimulationLab(dest)).simulations)===S.recordSnapshot(after.simulations));
   console.log('SC_L10_PORTABLE_PASS');
  });
+ await check('L10C XLSX strict real file roundtrip and reviewed isolated import',async()=>{
+  const cname=root+'xlsx',source=await X.exportSimulationLab(name);await X.initializeSimulationLab(cname,source);
+  const F=await import('/src/data/simulationXlsxFile.ts'),codec=await import('/vendor/xlsx-YQ4lDkt_.js'),P=await import('/src/domain/smartCalculator/portable.ts');
+  const file=await F.exportSimulationXlsx(source.simulations,'sim1',1),p=await F.readSimulationXlsx(file);
+  ok(p.review.status==='READY_FOR_REVIEW'&&p.review.draft.price==='250'&&p.review.draft.values.qtyOut==='8');
+  const rows=P.readCsvRows(P.exportAssumptionsCsv(source.simulations,'sim1',1));
+  const make=change=>{const wb=codec.utils.book_new(),ws=codec.utils.aoa_to_sheet(rows);change(ws,wb);codec.utils.book_append_sheet(wb,ws,'SC');return new Blob([codec.write(wb,{bookType:'xlsx',type:'array',compression:true})]);};
+  await reject(()=>F.readSimulationXlsx(make(ws=>{ws.C4={t:'s',v:'text:cached',f:'1+1'}})));
+  await reject(()=>F.readSimulationXlsx(make(ws=>{ws.C4={t:'n',v:2}})));
+  await reject(()=>F.readSimulationXlsx(make(ws=>{ws.C4.l={Target:'https://example.invalid/'};})));
+  const review=await X.reviewSimulationWorkbook(cname,'xlsxCopy',file);
+  const changed=make(ws=>{ws.C4.v='text:Autre titre';});
+  await reject(()=>X.importSimulationWorkbook(cname,'xlsxCopy',changed,review,true));
+  await reject(()=>X.importSimulationWorkbook(cname,'xlsxCopy',file,review,false));
+  await reject(()=>X.importSimulationWorkbook(cname,'xlsxCopy',file,review,true,50*1024*1024,true));
+  const unchanged=await X.exportSimulationLab(cname);ok(S.recordSnapshot(unchanged.simulations)===S.recordSnapshot(source.simulations));
+  const next=await X.importSimulationWorkbook(cname,'xlsxCopy',file,review,true),draft=next.simulations.find(s=>s.id==='xlsxCopy');
+  ok(draft.versions.length===0&&draft.draft.sourceText.includes('SC IMPORT XLSX SHA-256 '+p.fileSha256));
+  const after=await X.exportSimulationLab(cname);ok(A.archiveWireContent(after.archive)===A.archiveWireContent(source.archive));
+  console.log('SC_L10_XLSX_PASS');
+ });
  return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
-});assert.equal(report.checks.length,19);
+});assert.equal(report.checks.length,20);
 const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});const captures=[];
 for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await page.setViewportSize(viewport);await page.goto(origin+'/labs/smart-calculator-l10/editor.html?db='+encodeURIComponent(report.name));

@@ -25,6 +25,7 @@ import {BUSINESS_KEY,storedBusinessState,type StockValueWorkspace} from './busin
 import {planStockContext,confirmStockContext} from './simulationStockContext.ts';
 import {reviewPortableImport,confirmPortablePreview,readNativeSnapshot} from '../domain/smartCalculator/portable.ts';
 import {parseSimulationDraft} from '../domain/smartCalculator/registry.ts';
+import {readSimulationXlsx} from './simulationXlsxFile.ts';
 import {LEDGER_KEY,storedLedger} from './expenseLedger.ts';
 import {parseBackup,revisionBackupWire,databaseBackup,attachInvoiceRevisions,assertFinancialAdmission,assertBackupWriteEnabled,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
 import type {Backup} from './backup.ts';
@@ -656,17 +657,17 @@ export async function createSimulationProject(name:string,id:unknown,revision:un
 
 // L10C: exact reviewed file and destination registry; import creates a new draft only.
 // The visible source note is editable draft metadata, not authenticated source identity.
-type PortableReview={plan:ReturnType<typeof reviewPortableImport>;fileSha256:string;destinationSha256:string;command:{kind:'CREATE';id:string;draft:ReturnType<typeof parseSimulationDraft>}};
-async function portableReviewFrom(registry:SimulationRegistry,newId:unknown,format:unknown,input:unknown):Promise<PortableReview>{
+type PortableReview={plan:ReturnType<typeof reviewPortableImport>;inputFormat:'NATIVE'|'CSV'|'XLSX';fileSha256:string;destinationSha256:string;command:{kind:'CREATE';id:string;draft:ReturnType<typeof parseSimulationDraft>}};
+async function portableReviewFrom(registry:SimulationRegistry,newId:unknown,format:unknown,input:unknown,xlsxSha256?:string):Promise<PortableReview>{
  const plan=reviewPortableImport(registry,newId,format,input);
- const fileSha256=await sha256(new TextEncoder().encode(plan.wire)),destinationSha256=await sha256(new TextEncoder().encode(recordSnapshot(registry)));
+ const inputFormat=xlsxSha256?'XLSX':plan.format,fileSha256=xlsxSha256??await sha256(new TextEncoder().encode(plan.wire)),destinationSha256=await sha256(new TextEncoder().encode(recordSnapshot(registry)));
  const native=format==='NATIVE'?readNativeSnapshot(plan.wire).source:null;
- const note='[SC IMPORT '+plan.format+' SHA-256 '+fileSha256+(native?' source '+native.id+' rev '+native.revision:'')+'; revue locale requise]';
+ const note='[SC IMPORT '+inputFormat+' SHA-256 '+fileSha256+(native?' source '+native.id+' rev '+native.revision:'')+'; revue locale requise]';
  const original=plan.command.draft.sourceText;
  const draft=parseSimulationDraft({...plan.command.draft,sourceText:original?original+'\n'+note:note});
  const command={kind:'CREATE' as const,id:plan.command.id,draft};
  mutateSimulationRegistry(registry,registry.revision,command);
- return {plan,fileSha256,destinationSha256,command};
+ return {plan,inputFormat,fileSha256,destinationSha256,command};
 }
 export async function reviewSimulationFile(name:string,newId:unknown,format:unknown,input:unknown){
  scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
@@ -678,6 +679,9 @@ export async function importSimulationFile(name:string,newId:unknown,format:unkn
  confirmPortablePreview(wire.simulations,newId,format,input,owned.plan,acknowledged);
  const expected=await portableReviewFrom(wire.simulations,newId,format,input);
  assert(same(expected,owned),'Revue import obsolète');
+ return commitPortableDraft(name,raw,wire,expected,limit,injectAbort);
+}
+async function commitPortableDraft(name:string,raw:Raw,wire:SimulationBackupWire,expected:PortableReview,limit:number,injectAbort:boolean){
  const next=mutateSimulationRegistry(wire.simulations,wire.simulations.revision,expected.command);
  assertSimulationBackupBudget({...wire,simulations:next},limit);
  await transact<void>(name,16,'readwrite',(tx,current,set,fail)=>{try{
@@ -685,4 +689,19 @@ export async function importSimulationFile(name:string,newId:unknown,format:unkn
   tx.objectStore(SC_STORE).put(next,SC_KEY);if(injectAbort)throw Error('Annulation import SC');set(undefined);
  }catch(e){fail(e);}});
  return next;
+}
+
+export async function reviewSimulationWorkbook(name:string,newId:unknown,file:Blob){
+ scGuard(name);const p=await readSimulationXlsx(file);
+ if(p.review.status!=='READY_FOR_REVIEW'||typeof p.csv!=='string')throw Error('Classeur SC refusé');
+ const raw=await readRaw(name,16),wire=await scWire(raw);
+ return portableReviewFrom(wire.simulations,newId,'CSV',p.csv,p.fileSha256);
+}
+export async function importSimulationWorkbook(name:string,newId:unknown,file:Blob,review:PortableReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scGuard(name);assert(acknowledged===true,'Validation import explicite requise');
+ const owned=structuredClone(review),p=await readSimulationXlsx(file);
+ if(p.review.status!=='READY_FOR_REVIEW'||typeof p.csv!=='string')throw Error('Classeur SC refusé');
+ const raw=await readRaw(name,16),wire=await scWire(raw),expected=await portableReviewFrom(wire.simulations,newId,'CSV',p.csv,p.fileSha256);
+ assert(same(expected,owned),'Revue classeur obsolète');
+ return commitPortableDraft(name,raw,wire,expected,limit,injectAbort);
 }
