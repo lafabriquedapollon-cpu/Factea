@@ -29,3 +29,20 @@ test('L10B catalogue preview binds exact item identity, VAT, source and reviewed
  for(const change of [x=>x.item.id='different',x=>x.item.unitPriceHT='1',x=>x.item.vatPercent='0',x=>x.source.wire+=' ',x=>x.stock='CHANGED']){const bad=structuredClone(p);change(bad);assert.throws(()=>confirmCatalogPreview(r,'sim1',1,req,bad,true),/SC_TRANSFER_STALE/);}
  assert.throws(()=>confirmCatalogPreview(r,'sim1',1,{...req,designation:'Autre article'},p,true),/SC_TRANSFER_STALE/);
 });
+
+test('L10B R20 exact import economic unit cost is estimated and distinct from selling price',async()=>{
+ const {planCostTransfer,confirmCostPreview}=await import('../src/domain/smartCalculator/transferPlan.ts'),r=valid(),req={operationId:'cost1',articleId:'item-1',effectiveDate:'2026-12-08'},before=JSON.stringify(r),p=planCostTransfer(r,'sim1',1,req);
+ assert.equal(p.rate.unitCostCents,18000);assert.equal(p.totalCostMinor,'144000');assert.equal(p.quantity,'8');assert.equal(p.rate.certainty,'ESTIMATED');assert.equal(p.rate.unit,'kg');assert.equal(p.execution,'DISABLED');assert.equal(JSON.stringify(r),before);
+ assert.deepEqual(confirmCostPreview(r,'sim1',1,req,p,true),p);
+ for(const change of [x=>x.rate.unitCostCents=25000,x=>x.rate.certainty='CONFIRMED',x=>x.rate.articleId='another',x=>x.rate.effectiveDate='2026-12-07']){const q=structuredClone(p);change(q);assert.throws(()=>confirmCostPreview(r,'sim1',1,req,q,true),/SC_TRANSFER_STALE/);}
+ assert.throws(()=>confirmCostPreview(r,'sim1',1,req,p,false),/SC_TRANSFER_REVIEW/);
+});
+test('L10B R20 refuses tender scope, fractional unit cent, invalid date and unvalidated source',async()=>{
+ const {planCostTransfer}=await import('../src/domain/smartCalculator/transferPlan.ts'),req={operationId:'cost1',articleId:'item-1',effectiveDate:'2026-12-08'};
+ assert.throws(()=>planCostTransfer(valid(create('TENDER')),'sim1',1,req),/SC_TRANSFER_COST_SCOPE/);
+ const initial=create(),edited=mutateSimulationRegistry(initial,1,{kind:'AUTOSAVE',id:'sim1',expectedRevision:1,draft:{...initial.simulations[0].draft,values:{...initial.simulations[0].draft.values,qtyOut:'7'}}});
+ const r=mutateSimulationRegistry(edited,2,{kind:'VALIDATE',id:'sim1',expectedRevision:2,reviewedAt:'2026-12-07T09:00:00.000Z',acknowledged:true});
+ assert.throws(()=>planCostTransfer(r,'sim1',2,req),/SC_TRANSFER_COST_PRECISION/);
+ assert.throws(()=>planCostTransfer(valid(),'sim1',1,{...req,effectiveDate:'2026-02-30'}),/SC_TRANSFER_DATE/);
+ assert.throws(()=>planCostTransfer(create(),'sim1',1,req),/SC_TRANSFER_UNVALIDATED/);
+});

@@ -46,3 +46,13 @@ test('L10B catalogue receipt validates source, retains deletion tombstone, merge
  assert.deepEqual(mergeSimulationRegistries(r,next),next);
  const edited=mutateSimulationRegistry(next,3,{kind:'AUTOSAVE',id:'sim1',expectedRevision:1,draft:{...draft(),price:'201'}});assert.deepEqual(edited.catalogReceipts,[receipt]);assert.equal(edited.revision,4);
 });
+
+test('L10B R20 cost receipt merge and cross-target collision remain fail closed',async()=>{
+ const {appendCostReceipt,appendCatalogReceipt}=await import('../src/domain/smartCalculator/registry.ts'),r=validate(create()),q={operationId:'cost1',simulationId:'sim1',simulationRevision:1,rateId:'sc-rate-cost1',reviewSha256:'a'.repeat(64),createdAt:'2026-12-08T09:00:00.000Z'};
+ const next=appendCostReceipt(r,2,q);assert.equal(next.revision,3);assert.deepEqual(mergeSimulationRegistries(r,next),next);
+ assert.throws(()=>appendCostReceipt(next,3,q),/SC_TRANSFER_DUPLICATE/);
+ assert.throws(()=>appendCostReceipt(r,2,{...q,rateId:'wrong'}),/SC_TRANSFER_RECEIPT/);
+ assert.throws(()=>mergeSimulationRegistries(next,appendCostReceipt(r,2,{...q,reviewSha256:'b'.repeat(64)})),/SC_TRANSFER_RECEIPT_CONFLICT/);
+ const {rateId,...shared}=q;const other=appendCatalogReceipt(r,2,{...shared,itemId:'sc-item-cost1'});
+ assert.throws(()=>mergeSimulationRegistries(next,other),/SC_TRANSFER_RECEIPT_CONFLICT/);
+});

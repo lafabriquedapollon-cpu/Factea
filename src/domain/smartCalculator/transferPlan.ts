@@ -1,7 +1,9 @@
 // SC-L10B stage 1. Read-only projection and exact quote preview. No database or network writes.
 import {record,identifier,description,list,fail} from './inputs.ts';
 import {canonical,readCanonical} from './models.ts';
-import {parseSimulationRegistry} from './registry.ts';
+import {parseSimulationRegistry,costRateId} from './registry.ts';
+import {validDate} from '../documents.ts';
+import type {CostRate} from '../costHistory.ts';
 import {explainBusiness} from './scenarios.ts';
 import {fromDecimal,mul,div,add,rational,quantize} from './exact.ts';
 import {safeCalculatedTotals,safeMoneyCents} from '../finance.ts';
@@ -77,6 +79,29 @@ export function planCatalogTransfer(registry:unknown,id:unknown,revision:unknown
 export function confirmCatalogPreview(registry:unknown,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
  if(acknowledged!==true)return fail('SC_TRANSFER_REVIEW');
  const expected=planCatalogTransfer(registry,id,revision,request);
+ if(canonical(expected)!==canonical(reviewed))return fail('SC_TRANSFER_STALE');
+ return expected;
+}
+
+// R20: only a single-output import lot has an unambiguous fully loaded unit cost.
+// DQE direct costs do not establish allocation of indirect costs or contingency.
+export function planCostTransfer(registry:unknown,id:unknown,revision:unknown,input:unknown){
+ const p=projectValidatedSimulation(registry,id,revision),q=record(input,['operationId','articleId','effectiveDate']);
+ const operationId=identifier(q.operationId),articleId=description(q.articleId),effectiveDate=q.effectiveDate;
+ if(typeof effectiveDate!=='string'||!validDate(effectiveDate))return fail('SC_TRANSFER_DATE');
+ if(p.kind!=='IMPORT_DISTRIBUTION'||p.lines.length!==1)return fail('SC_TRANSFER_COST_SCOPE');
+ const line=p.lines[0],quantity=fromDecimal(line.quantity),total=BigInt(p.totals.costMinor);
+ if(quantity.n<=0n||total<0n)return fail('SC_TRANSFER_COST_SCOPE');
+ const exact=div(rational(total),quantity);
+ // R20 stores integer unit cents. Never silently round a nonrepresentable rate.
+ if(exact.d!==1n||exact.n>BigInt(Number.MAX_SAFE_INTEGER))return fail('SC_TRANSFER_COST_PRECISION');
+ const rate:Omit<CostRate,'recordedAt'>={id:costRateId(operationId),articleId,unit:line.unit,kind:'PRODUCT',effectiveDate,unitCostCents:Number(exact.n),certainty:'ESTIMATED',source:'SC '+p.source.id+' rev '+p.source.revision+' / import lot economic cost (simulation)'};
+ const plan={schema:1,kind:'ADD_ESTIMATED_COST_RATE',operationId,source:p.source,sourceLine:'LOT',quantity:line.quantity,totalCostMinor:total.toString(),rate,costScope:'FULL_ECONOMIC_COST_NOT_STOCK_VALUATION',stock:'UNCHANGED',documents:'UNCHANGED',status:'PREVIEW_ONLY',execution:'DISABLED'} as const;
+ canonical(plan);return plan;
+}
+export function confirmCostPreview(registry:unknown,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
+ if(acknowledged!==true)return fail('SC_TRANSFER_REVIEW');
+ const expected=planCostTransfer(registry,id,revision,request);
  if(canonical(expected)!==canonical(reviewed))return fail('SC_TRANSFER_STALE');
  return expected;
 }
