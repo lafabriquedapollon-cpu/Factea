@@ -46,3 +46,15 @@ test('L10B R20 refuses tender scope, fractional unit cent, invalid date and unva
  assert.throws(()=>planCostTransfer(valid(),'sim1',1,{...req,effectiveDate:'2026-02-30'}),/SC_TRANSFER_DATE/);
  assert.throws(()=>planCostTransfer(create(),'sim1',1,req),/SC_TRANSFER_UNVALIDATED/);
 });
+
+test('L10B project preview binds explicit client and metadata, never books simulation totals',async()=>{
+ const {planProjectTransfer,confirmProjectPreview}=await import('../src/domain/smartCalculator/transferPlan.ts'),r=valid(create('TENDER')),req={operationId:'project1',clientId:'client1',clientName:'Client test',title:'Dossier AO',description:'Objet explicite'},before=JSON.stringify(r),p=planProjectTransfer(r,'sim1',1,req);
+ assert.deepEqual(p.project,{id:'sc-project-project1',clientId:'client1',title:'Dossier AO',description:'Objet explicite'});
+ assert.equal(p.estimates.revenueMinor,'150000');assert.equal(p.estimateScope,'CONTEXT_ONLY_NOT_PROJECT_ACCOUNTING');assert.equal(p.execution,'DISABLED');assert.equal(JSON.stringify(r),before);
+ assert.deepEqual(confirmProjectPreview(r,'sim1',1,req,p,true),p);
+ for(const change of [x=>x.project.clientId='other',x=>x.estimates.revenueMinor='1',x=>x.source.wire+=' ',x=>x.project.title='Other']){const q=structuredClone(p);change(q);assert.throws(()=>confirmProjectPreview(r,'sim1',1,req,q,true),/SC_TRANSFER_STALE/);}
+ assert.throws(()=>confirmProjectPreview(r,'sim1',1,req,p,false),/SC_TRANSFER_REVIEW/);
+ assert.throws(()=>planProjectTransfer(r,'sim1',1,{...req,title:'x'.repeat(161)}),/SC_TRANSFER_PROJECT_FIELDS/);
+ assert.throws(()=>planProjectTransfer(create(),'sim1',1,req),/SC_TRANSFER_UNVALIDATED/);
+ assert.equal(planProjectTransfer(valid(),'sim1',1,req).simulationKind,'IMPORT_DISTRIBUTION');
+});

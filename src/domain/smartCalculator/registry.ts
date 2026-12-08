@@ -11,7 +11,16 @@ type Simulation={id:string;revision:number;draft:SimulationDraft;versions:Versio
 export type QuoteReceipt={operationId:string;simulationId:string;simulationRevision:number;documentId:string;reviewSha256:string;createdAt:string};
 export type CatalogReceipt={operationId:string;simulationId:string;simulationRevision:number;itemId:string;reviewSha256:string;createdAt:string};
 export type CostReceipt={operationId:string;simulationId:string;simulationRevision:number;rateId:string;reviewSha256:string;createdAt:string};
-export type SimulationRegistry={schema:1;revision:number;simulations:Simulation[];quoteReceipts?:QuoteReceipt[];catalogReceipts?:CatalogReceipt[];costReceipts?:CostReceipt[]};
+export type SimulationRegistry={schema:1;revision:number;simulations:Simulation[];quoteReceipts?:QuoteReceipt[];catalogReceipts?:CatalogReceipt[];costReceipts?:CostReceipt[];projectReceipts?:ProjectReceipt[]};
+export type ProjectReceipt={operationId:string;simulationId:string;simulationRevision:number;projectId:string;reviewSha256:string;createdAt:string};
+export const projectId=(operationId:unknown)=>'sc-project-'+identifier(operationId);
+function parseProjectReceipt(input:unknown,simulations:Simulation[]):ProjectReceipt{
+ const x=record(input,['operationId','simulationId','simulationRevision','projectId','reviewSha256','createdAt']);
+ const operationId=identifier(x.operationId),pid=projectId(operationId);
+ if(x.projectId!==pid)return fail('SC_TRANSFER_RECEIPT');
+ const q=parseQuoteReceipt({operationId,simulationId:x.simulationId,simulationRevision:x.simulationRevision,documentId:quoteDocumentId(operationId),reviewSha256:x.reviewSha256,createdAt:x.createdAt},simulations);
+ return {operationId,simulationId:q.simulationId,simulationRevision:q.simulationRevision,projectId:pid,reviewSha256:q.reviewSha256,createdAt:q.createdAt};
+}
 export const costRateId=(operationId:unknown)=>'sc-rate-'+identifier(operationId);
 function parseCostReceipt(input:unknown,simulations:Simulation[]):CostReceipt{
  const x=record(input,['operationId','simulationId','simulationRevision','rateId','reviewSha256','createdAt']);
@@ -71,7 +80,8 @@ export function parseSimulationRegistry(input:unknown):SimulationRegistry{
  const hasReceipts=!!input&&typeof input==='object'&&Object.hasOwn(input,'quoteReceipts');
  const hasCatalog=!!input&&typeof input==='object'&&Object.hasOwn(input,'catalogReceipts');
  const hasCost=!!input&&typeof input==='object'&&Object.hasOwn(input,'costReceipts');
- const x=record(input,['schema','revision','simulations',...(hasReceipts?['quoteReceipts']:[]),...(hasCatalog?['catalogReceipts']:[]),...(hasCost?['costReceipts']:[])]);if(x.schema!==1)return fail('SC_SCHEMA');
+ const hasProject=!!input&&typeof input==='object'&&Object.hasOwn(input,'projectReceipts');
+ const x=record(input,['schema','revision','simulations',...(hasReceipts?['quoteReceipts']:[]),...(hasCatalog?['catalogReceipts']:[]),...(hasCost?['costReceipts']:[]),...(hasProject?['projectReceipts']:[])]);if(x.schema!==1)return fail('SC_SCHEMA');
  // Callers store JSON/IDB data; bound bytes before replay and cap total history.
  if(enc.encode(JSON.stringify(x)).length>SC_REGISTRY_LIMIT)return fail('SC_BUDGET');
  const revision=integer(x.revision),ids=new Set<string>();let total=0;
@@ -90,10 +100,11 @@ export function parseSimulationRegistry(input:unknown):SimulationRegistry{
  const receipts=hasReceipts?list(x.quoteReceipts,100).map(v=>parseQuoteReceipt(v,simulations)):[];
  const catalog=hasCatalog?list(x.catalogReceipts,100).map(v=>parseCatalogReceipt(v,simulations)):[];
  const costs=hasCost?list(x.costReceipts,100).map(v=>parseCostReceipt(v,simulations)):[];
- const operations=[...receipts,...catalog,...costs].map(v=>v.operationId);
- if(hasReceipts&&!receipts.length||hasCatalog&&!catalog.length||hasCost&&!costs.length||operations.length>100||new Set(operations).size!==operations.length||receipts.some((r,i)=>i>0&&receipts[i-1].operationId>=r.operationId)||catalog.some((r,i)=>i>0&&catalog[i-1].operationId>=r.operationId)||costs.some((r,i)=>i>0&&costs[i-1].operationId>=r.operationId))return fail('SC_TRANSFER_RECEIPT');
+ const projects=hasProject?list(x.projectReceipts,100).map(v=>parseProjectReceipt(v,simulations)):[];
+ const operations=[...receipts,...catalog,...costs,...projects].map(v=>v.operationId);
+ if(hasReceipts&&!receipts.length||hasCatalog&&!catalog.length||hasCost&&!costs.length||hasProject&&!projects.length||operations.length>100||new Set(operations).size!==operations.length||receipts.some((r,i)=>i>0&&receipts[i-1].operationId>=r.operationId)||catalog.some((r,i)=>i>0&&catalog[i-1].operationId>=r.operationId)||costs.some((r,i)=>i>0&&costs[i-1].operationId>=r.operationId)||projects.some((r,i)=>i>0&&projects[i-1].operationId>=r.operationId))return fail('SC_TRANSFER_RECEIPT');
  if(simulations.some((s,i)=>i>0&&simulations[i-1].id>=s.id)||revision!==simulations.reduce((n,s)=>n+s.revision+s.versions.length,0)+operations.length)return fail('SC_REGISTRY_ORDER');
- return {schema:1,revision,simulations,...(receipts.length?{quoteReceipts:receipts}:{}),...(catalog.length?{catalogReceipts:catalog}:{}),...(costs.length?{costReceipts:costs}:{})};
+ return {schema:1,revision,simulations,...(receipts.length?{quoteReceipts:receipts}:{}),...(catalog.length?{catalogReceipts:catalog}:{}),...(costs.length?{costReceipts:costs}:{}),...(projects.length?{projectReceipts:projects}:{})};
 }
 export function mutateSimulationRegistry(input:unknown,expected:unknown,command:unknown):SimulationRegistry{
  const r=parseSimulationRegistry(input);if(integer(expected)!==r.revision)return fail('SC_CAS');
@@ -119,22 +130,29 @@ export function mutateSimulationRegistry(input:unknown,expected:unknown,command:
 export function appendQuoteReceipt(input:unknown,expected:number,receipt:unknown):SimulationRegistry{
  const r=parseSimulationRegistry(input);if(r.revision!==expected)return fail('SC_CAS');
  const q=parseQuoteReceipt(receipt,r.simulations),receipts=r.quoteReceipts??[];
- if([...receipts,...(r.catalogReceipts??[]),...(r.costReceipts??[])].some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
+ if([...receipts,...(r.catalogReceipts??[]),...(r.costReceipts??[]),...(r.projectReceipts??[])].some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
  return parseSimulationRegistry({...r,revision:r.revision+1,quoteReceipts:[...receipts,q].sort((a,b)=>a.operationId<b.operationId?-1:a.operationId>b.operationId?1:0)});
 }
 
 export function appendCatalogReceipt(input:unknown,expected:number,receipt:unknown):SimulationRegistry{
  const r=parseSimulationRegistry(input);if(r.revision!==expected)return fail('SC_CAS');
  const q=parseCatalogReceipt(receipt,r.simulations),receipts=r.catalogReceipts??[];
- if([...receipts,...(r.quoteReceipts??[]),...(r.costReceipts??[])].some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
+ if([...receipts,...(r.quoteReceipts??[]),...(r.costReceipts??[]),...(r.projectReceipts??[])].some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
  return parseSimulationRegistry({...r,revision:r.revision+1,catalogReceipts:[...receipts,q].sort((a,b)=>a.operationId<b.operationId?-1:a.operationId>b.operationId?1:0)});
 }
 
 export function appendCostReceipt(input:unknown,expected:number,receipt:unknown):SimulationRegistry{
  const r=parseSimulationRegistry(input);if(r.revision!==expected)return fail('SC_CAS');
  const q=parseCostReceipt(receipt,r.simulations),receipts=r.costReceipts??[];
- if([...receipts,...(r.quoteReceipts??[]),...(r.catalogReceipts??[])].some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
+ if([...receipts,...(r.quoteReceipts??[]),...(r.catalogReceipts??[]),...(r.projectReceipts??[])].some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
  return parseSimulationRegistry({...r,revision:r.revision+1,costReceipts:[...receipts,q].sort((a,b)=>a.operationId<b.operationId?-1:a.operationId>b.operationId?1:0)});
+}
+
+export function appendProjectReceipt(input:unknown,expected:number,receipt:unknown):SimulationRegistry{
+ const r=parseSimulationRegistry(input);if(r.revision!==expected)return fail('SC_CAS');
+ const q=parseProjectReceipt(receipt,r.simulations),receipts=r.projectReceipts??[];
+ if([...receipts,...(r.quoteReceipts??[]),...(r.catalogReceipts??[]),...(r.costReceipts??[])].some(x=>x.operationId===q.operationId))return fail('SC_TRANSFER_DUPLICATE');
+ return parseSimulationRegistry({...r,revision:r.revision+1,projectReceipts:[...receipts,q].sort((a,b)=>a.operationId<b.operationId?-1:a.operationId>b.operationId?1:0)});
 }
 
 // Conservative merge: a higher draft revision alone does not prove ancestry.
@@ -160,7 +178,11 @@ export function mergeSimulationRegistries(local:unknown,incoming:unknown):Simula
  for(const r of b.costReceipts??[]){const old=costMap.get(r.operationId);if(old&&canonical(old)!==canonical(r))return fail('SC_TRANSFER_RECEIPT_CONFLICT');costMap.set(r.operationId,r);}
  const costReceipts=[...costMap.values()].sort((x,y)=>x.operationId<y.operationId?-1:x.operationId>y.operationId?1:0);
  if(costReceipts.some(r=>receiptMap.has(r.operationId)||catalogMap.has(r.operationId)))return fail('SC_TRANSFER_RECEIPT_CONFLICT');
- return parseSimulationRegistry({schema:1,revision:simulations.reduce((n,s)=>n+s.revision+s.versions.length,0)+quoteReceipts.length+catalogReceipts.length+costReceipts.length,simulations,...(quoteReceipts.length?{quoteReceipts}:{}),...(catalogReceipts.length?{catalogReceipts}:{}),...(costReceipts.length?{costReceipts}:{})});
+ const projectMap=new Map((a.projectReceipts??[]).map(r=>[r.operationId,r]));
+ for(const r of b.projectReceipts??[]){const old=projectMap.get(r.operationId);if(old&&canonical(old)!==canonical(r))return fail('SC_TRANSFER_RECEIPT_CONFLICT');projectMap.set(r.operationId,r);}
+ const projectReceipts=[...projectMap.values()].sort((x,y)=>x.operationId<y.operationId?-1:x.operationId>y.operationId?1:0);
+ if(projectReceipts.some(r=>receiptMap.has(r.operationId)||catalogMap.has(r.operationId)||costMap.has(r.operationId)))return fail('SC_TRANSFER_RECEIPT_CONFLICT');
+ return parseSimulationRegistry({schema:1,revision:simulations.reduce((n,s)=>n+s.revision+s.versions.length,0)+quoteReceipts.length+catalogReceipts.length+costReceipts.length+projectReceipts.length,simulations,...(quoteReceipts.length?{quoteReceipts}:{}),...(catalogReceipts.length?{catalogReceipts}:{}),...(costReceipts.length?{costReceipts}:{}),...(projectReceipts.length?{projectReceipts}:{})});
 }
 
 // Random UUIDs may begin with a digit; domain identifiers must begin with a letter.

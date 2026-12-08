@@ -56,3 +56,14 @@ test('L10B R20 cost receipt merge and cross-target collision remain fail closed'
  const {rateId,...shared}=q;const other=appendCatalogReceipt(r,2,{...shared,itemId:'sc-item-cost1'});
  assert.throws(()=>mergeSimulationRegistries(next,other),/SC_TRANSFER_RECEIPT_CONFLICT/);
 });
+
+test('L10B project receipt strict merge and cross-target identity',async()=>{
+ const {appendProjectReceipt,appendCostReceipt}=await import('../src/domain/smartCalculator/registry.ts'),r=validate(create()),q={operationId:'project1',simulationId:'sim1',simulationRevision:1,projectId:'sc-project-project1',reviewSha256:'a'.repeat(64),createdAt:'2026-12-08T09:00:00.000Z'};
+ const next=appendProjectReceipt(r,2,q);assert.equal(next.revision,3);assert.deepEqual(mergeSimulationRegistries(r,next),next);
+ assert.throws(()=>appendProjectReceipt(next,3,q),/SC_TRANSFER_DUPLICATE/);
+ assert.throws(()=>appendProjectReceipt(r,2,{...q,projectId:'wrong'}),/SC_TRANSFER_RECEIPT/);
+ assert.throws(()=>mergeSimulationRegistries(next,appendProjectReceipt(r,2,{...q,reviewSha256:'b'.repeat(64)})),/SC_TRANSFER_RECEIPT_CONFLICT/);
+ const {projectId,...shared}=q;const other=appendCostReceipt(r,2,{...shared,rateId:'sc-rate-project1'});
+ assert.throws(()=>appendCostReceipt(next,3,{...shared,rateId:'sc-rate-project1'}),/SC_TRANSFER_DUPLICATE/);
+ assert.throws(()=>mergeSimulationRegistries(next,other),/SC_TRANSFER_RECEIPT_CONFLICT/);
+});

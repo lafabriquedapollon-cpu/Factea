@@ -4,7 +4,7 @@ import type {ViewableVersion} from '../domain/versionPdf.ts';
 import {assertVersionSource} from '../domain/documentVersionCompatibility.ts';
 import type {Counter,Client,CommercialDocument,CatalogItem} from '../domain/types.ts';
 import {newDocument,validateDocument} from '../domain/documents.ts';
-import {planQuoteTransfer,confirmQuotePreview,planCatalogTransfer,confirmCatalogPreview,planCostTransfer,confirmCostPreview} from '../domain/smartCalculator/transferPlan.ts';
+import {planQuoteTransfer,confirmQuotePreview,planCatalogTransfer,confirmCatalogPreview,planCostTransfer,confirmCostPreview,planProjectTransfer,confirmProjectPreview} from '../domain/smartCalculator/transferPlan.ts';
 import {canonical} from '../domain/smartCalculator/models.ts';
 import {norm} from './memory.ts';
 import {mergeUnifiedVersionRegistries} from '../domain/documentVersionRegistry.ts';
@@ -18,7 +18,8 @@ import {INVOICE_REVISIONS_KEY} from './invoiceRevisionRepository.ts';
 import {CONTRACTS_KEY} from './contractRegistry.ts';
 import {COSTS_KEY,costReferences,readCostRegistry,mutateCosts,type CostWorkspace} from './costRegistry.ts';
 import {applyCostCommand,type CostRate} from '../domain/costHistory.ts';
-import {PROJECTS_KEY,readProjectRegistry} from './projectRegistry.ts';
+import {PROJECTS_KEY,readProjectRegistry,mutateProjects,type ProjectWorkspaceSnapshot} from './projectRegistry.ts';
+import {applyProjectCommand,type ProjectCommand} from '../domain/projects.ts';
 import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {BUSINESS_KEY,storedBusinessState,type StockValueWorkspace} from './businessState.ts';
 import {planStockContext,confirmStockContext} from './simulationStockContext.ts';
@@ -29,7 +30,7 @@ import {recordSnapshot} from './reviewedRecord.ts';
 import {archiveId,archiveEntries,archiveMeta,sha256,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent} from './archiveBackup.ts';
 import type {PdfArchive,ArchiveBackupWire} from './archiveBackup.ts';
 import {versionPdfPlan} from '../domain/versionPdf.ts';
-import {emptySimulationRegistry,parseSimulationRegistry,mutateSimulationRegistry,mergeSimulationRegistries,appendQuoteReceipt,quoteDocumentId,appendCatalogReceipt,catalogItemId,appendCostReceipt,type SimulationRegistry,type QuoteReceipt,type CatalogReceipt,type CostReceipt} from '../domain/smartCalculator/registry.ts';
+import {emptySimulationRegistry,parseSimulationRegistry,mutateSimulationRegistry,mergeSimulationRegistries,appendQuoteReceipt,quoteDocumentId,appendCatalogReceipt,catalogItemId,appendCostReceipt,appendProjectReceipt,type SimulationRegistry,type QuoteReceipt,type CatalogReceipt,type CostReceipt,type ProjectReceipt} from '../domain/smartCalculator/registry.ts';
 import {parseSimulationBackup,assertSimulationBackupBudget,assertCombinedSimulationBudget,type SimulationBackupWire} from './simulationBackup.ts';
 const SC_STORE='smartCalculations',SC_KEY='registry-v1';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
@@ -243,7 +244,8 @@ export function archiveBusinessTransaction<T>(name:string,mode:IDBTransactionMod
 type QuoteTransition={baseline:Raw;next:SimulationRegistry;document:CommercialDocument;injectAbort:boolean};
 type CatalogTransition={baseline:Raw;next:SimulationRegistry;item:CatalogItem;injectAbort:boolean};
 type CostTransition={baseline:Raw;next:SimulationRegistry;rate:Omit<CostRate,'recordedAt'>;workspace:CostWorkspace;createdAt:string;injectAbort:boolean};
-type TransferTransition=QuoteTransition|CatalogTransition|CostTransition;
+type ProjectTransition={baseline:Raw;next:SimulationRegistry;projectCommand:Extract<ProjectCommand,{kind:'CREATE'}>;workspace:ProjectWorkspaceSnapshot;createdAt:string;injectAbort:boolean};
+type TransferTransition=QuoteTransition|CatalogTransition|CostTransition|ProjectTransition;
 async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit:number,quote?:TransferTransition):Promise<T>{
  assertArchiveWriter(name);
  const raw=await readRaw(name,version),wire=await readWire(raw),before=baseOf(raw),sc=version===16?(await scWire(raw)).simulations:null;
@@ -287,13 +289,20 @@ async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBT
        const at=actual?.updatedAt;
        assert(typeof at==='string'&&Number.isFinite(Date.parse(at))&&new Date(at).toISOString()===at&&at>=quote.item.createdAt,'Horodatage article invalide');
        expected={...raw,catalog:[...raw.catalog,[quote.item.id,{...quote.item,updatedAt:at}] as [IDBValidKey,unknown]].sort(sort)};
-      }else{
+      }else if('rate' in quote){
        const old=quote.workspace.registry,actual=Object.fromEntries(after.settings)[COSTS_KEY] as typeof old;
        const at=actual?.history?.rates.at(-1)?.recordedAt;
        assert(typeof at==='string'&&Number.isFinite(Date.parse(at))&&new Date(at).toISOString()===at&&at>=quote.createdAt&&at.slice(0,10)===quote.rate.effectiveDate,'Horodatage cout invalide');
        const history=applyCostCommand(old.history,old.history.revision,{kind:'ADD_RATE',rate:quote.rate},quote.workspace.refs.costRefs,at!);
        const costs=readCostRegistry({...old,revision:old.revision+1,history},quote.workspace.refs);
        expected={...raw,settings:raw.settings.map(([key,v])=>[key,key===COSTS_KEY?costs:v] as [IDBValidKey,unknown])};
+      }else{
+       const old=quote.workspace.registry,actual=Object.fromEntries(after.settings)[PROJECTS_KEY] as typeof old;
+       const at=actual?.state?.projects.find(p=>p.id===quote.projectCommand.id)?.createdAt;
+       assert(typeof at==='string'&&Number.isFinite(Date.parse(at))&&new Date(at).toISOString()===at&&at>=quote.createdAt,'Horodatage dossier invalide');
+       const refs={clients:quote.workspace.clients,documents:quote.workspace.documents},state=applyProjectCommand(old.state,old.state.revision,quote.projectCommand,refs,at!);
+       const projects=readProjectRegistry({...old,revision:old.revision+1,state},refs);
+       expected={...raw,settings:raw.settings.map(([key,v])=>[key,key===PROJECTS_KEY?projects:v] as [IDBValidKey,unknown])};
       }
       assert(rawSame(after,expected),'Transfert SC: delta métier inattendu');
       assertCombinedSimulationBudget(next,rows,quote.next,limit);
@@ -452,7 +461,7 @@ function quoteReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision
  if(!client||(client.company.trim()||client.name.trim())!==plan.target.clientName)throw Error('Client du devis modifié ou absent');
  if(typeof createdAt!=='string'||!Number.isFinite(Date.parse(createdAt))||new Date(createdAt).toISOString()!==createdAt)throw Error('Date de revue invalide');
  const documentId=quoteDocumentId(plan.operationId);
- assert(!base.documents.some(d=>d.id===documentId)&&![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[])].some(r=>r.operationId===plan.operationId),'Identité transfert déjà utilisée');
+ assert(!base.documents.some(d=>d.id===documentId)&&![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[]),...(registry.projectReceipts??[])].some(r=>r.operationId===plan.operationId),'Identité transfert déjà utilisée');
  const document:CommercialDocument={...newDocument('DEVIS',0,'',new Date(createdAt),()=>documentId),date:createdAt.slice(0,10),client:plan.target.clientName,clientId:client.id,clientAddress:client.address,clientIce:client.ice,clientIfNumber:client.ifNumber,object:plan.target.object,
   lines:plan.lines.map(l=>({id:documentId+'-'+l.sourceLine,designation:l.designation,unit:l.unit,quantity:Number(l.quantity),unitPriceHT:Number(l.unitPriceHT),vatRate:Number(l.vatPercent),discountPercent:0}))};
  assert(validateDocument(document).length===0,'Devis issu de SC invalide');
@@ -495,7 +504,7 @@ function catalogReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revisi
  const plan=planCatalogTransfer(registry,id,revision,request),base=baseOf(raw).base;
  assert(typeof createdAt==='string'&&Number.isFinite(Date.parse(createdAt))&&new Date(createdAt).toISOString()===createdAt,'Date de revue invalide');
  assert(!base.catalog.some(c=>c.id===plan.item.id||norm(c.designation)===norm(plan.item.designation)),'Article existant ou designation en conflit');
- assert(![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[])].some(r=>r.operationId===plan.operationId),'Identite transfert deja utilisee');
+ assert(![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[]),...(registry.projectReceipts??[])].some(r=>r.operationId===plan.operationId),'Identite transfert deja utilisee');
  const item:CatalogItem={id:catalogItemId(plan.operationId),designation:plan.item.designation,unit:plan.item.unit,lastUnitPriceHT:Number(plan.item.unitPriceHT),vatRate:Number(plan.item.vatPercent),usageCount:0,createdAt,updatedAt:createdAt};
  return {plan,item,createdAt};
 }
@@ -542,7 +551,7 @@ function costReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision:
  if(!item||item.unit!==plan.rate.unit)throw Error('Article ou unite incompatible');
  assert(workspace.registry.enabled,'Module couts desactive');
  assert(typeof createdAt==='string'&&Number.isFinite(Date.parse(createdAt))&&new Date(createdAt).toISOString()===createdAt&&plan.rate.effectiveDate===createdAt.slice(0,10),'Date de cout non courante');
- assert(![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[])].some(r=>r.operationId===plan.operationId),'Identite transfert deja utilisee');
+ assert(![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[]),...(registry.projectReceipts??[])].some(r=>r.operationId===plan.operationId),'Identite transfert deja utilisee');
  const old=workspace.registry.history;
  applyCostCommand(old,old.revision,{kind:'ADD_RATE',rate:plan.rate},workspace.refs.costRefs,createdAt);
  return {plan,item,workspace,createdAt};
@@ -591,4 +600,53 @@ export async function reviewSimulationStockContext(name:string,id:unknown,revisi
 export async function confirmSimulationStockContext(name:string,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
  scGuard(name);const owned=structuredClone(request),review=structuredClone(reviewed),raw=await readRaw(name,16),wire=await scWire(raw);
  return confirmStockContext(wire.simulations,id,revision,owned,review,acknowledged,stockWorkspaceFrom(raw));
+}
+
+// Project transfer creates one empty dossier through the existing guarded command.
+type ProjectReview={plan:ReturnType<typeof planProjectTransfer>;client:Client;workspace:ProjectWorkspaceSnapshot;createdAt:string};
+function projectWorkspaceFrom(raw:Raw):ProjectWorkspaceSnapshot{
+ const clients=raw.clients.map(([,v])=>v as Client),documents=raw.documents.map(([,v])=>v as CommercialDocument);
+ return {registry:readProjectRegistry(Object.fromEntries(raw.settings)[PROJECTS_KEY],{clients,documents}),clients,documents};
+}
+function projectReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):ProjectReview{
+ const plan=planProjectTransfer(registry,id,revision,request),workspace=projectWorkspaceFrom(raw),client=workspace.clients.find(c=>c.id===plan.project.clientId);
+ if(!client||(client.company.trim()||client.name.trim())!==plan.clientName)throw Error('Client dossier absent ou modifie');
+ assert(workspace.registry.enabled,'Module dossiers desactive');
+ assert(typeof createdAt==='string'&&Number.isFinite(Date.parse(createdAt))&&new Date(createdAt).toISOString()===createdAt,'Date revue invalide');
+ assert(!workspace.registry.state.projects.some(p=>p.id===plan.project.id||(p.clientId===client.id&&norm(p.title)===norm(plan.project.title))),'Dossier existant ou titre en conflit');
+ assert(![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[]),...(registry.projectReceipts??[])].some(r=>r.operationId===plan.operationId),'Identite transfert deja utilisee');
+ const old=workspace.registry;
+ applyProjectCommand(old.state,old.state.revision,{kind:'CREATE',...plan.project},workspace,createdAt);
+ return {plan,client,workspace,createdAt};
+}
+export async function reviewSimulationProject(name:string,id:unknown,revision:unknown,request:unknown){
+ scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+ return projectReviewFrom(raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
+}
+export async function createSimulationProject(name:string,id:unknown,revision:unknown,request:unknown,review:ProjectReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
+ const owned=structuredClone(request),r=structuredClone(review),raw=await readRaw(name,16),wire=await scWire(raw);
+ const op=r.plan.operationId,reviewSha256=await sha256(new TextEncoder().encode(recordSnapshot(r))),existing=wire.simulations.projectReceipts?.find(x=>x.operationId===op);
+ if(existing){
+  const bound={operationId:op,clientId:r.plan.project.clientId,clientName:r.plan.clientName,title:r.plan.project.title,description:r.plan.project.description};
+  assert(existing.reviewSha256===reviewSha256&&existing.simulationId===id&&existing.simulationRevision===revision&&canonical(owned)===canonical(bound),'Identite transfert en conflit');
+  assert(projectWorkspaceFrom(raw).registry.state.projects.some(p=>p.id===existing.projectId&&p.clientId===r.plan.project.clientId),'Recu dossier sans cible correspondante');
+  return {kind:'ALREADY_APPLIED' as const,receipt:existing};
+ }
+ confirmProjectPreview(wire.simulations,id,revision,owned,r.plan,acknowledged);
+ const expected=projectReviewFrom(raw,wire.simulations,id,revision,owned,r.createdAt);
+ assert(same(expected,r)&&r.createdAt<=new Date().toISOString(),'Revue dossier obsolete');
+ const receipt:ProjectReceipt={operationId:op,simulationId:expected.plan.source.id,simulationRevision:expected.plan.source.revision,projectId:expected.plan.project.id,reviewSha256,createdAt:r.createdAt};
+ const next=appendProjectReceipt(wire.simulations,wire.simulations.revision,receipt),projectCommand={kind:'CREATE' as const,...expected.plan.project};
+ const transition:ProjectTransition={baseline:raw,next,projectCommand,workspace:expected.workspace,createdAt:r.createdAt,injectAbort};
+ const repo=new class extends DocumentVersionLabRepository{
+  protected override get documentSchemaVersion(){return 16}
+  override open(){return openSimulationLab(this.name)}
+  override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
+   if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isole incompatible'));
+   return guardedBusinessTransaction<T>(this.name,16,mode,fn,limit,transition);
+  }
+ }(name);
+ await mutateProjects(repo,expected.workspace.registry.revision,{kind:'PROJECT',command:projectCommand});
+ return {kind:'CREATED' as const,receipt};
 }

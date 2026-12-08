@@ -1,7 +1,7 @@
 // SC-L10B stage 1. Read-only projection and exact quote preview. No database or network writes.
 import {record,identifier,description,list,fail} from './inputs.ts';
 import {canonical,readCanonical} from './models.ts';
-import {parseSimulationRegistry,costRateId} from './registry.ts';
+import {parseSimulationRegistry,costRateId,projectId} from './registry.ts';
 import {validDate} from '../documents.ts';
 import type {CostRate} from '../costHistory.ts';
 import {explainBusiness} from './scenarios.ts';
@@ -102,6 +102,22 @@ export function planCostTransfer(registry:unknown,id:unknown,revision:unknown,in
 export function confirmCostPreview(registry:unknown,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
  if(acknowledged!==true)return fail('SC_TRANSFER_REVIEW');
  const expected=planCostTransfer(registry,id,revision,request);
+ if(canonical(expected)!==canonical(reviewed))return fail('SC_TRANSFER_STALE');
+ return expected;
+}
+
+// Project creation is metadata only, never a booked budget or a document link.
+export function planProjectTransfer(registry:unknown,id:unknown,revision:unknown,input:unknown){
+ const p=projectValidatedSimulation(registry,id,revision),q=record(input,['operationId','clientId','clientName','title','description']);
+ const operationId=identifier(q.operationId),clientId=description(q.clientId),clientName=description(q.clientName),title=description(q.title),note=description(q.description);
+ if(title.length>160||clientId.length>200)return fail('SC_TRANSFER_PROJECT_FIELDS');
+ const project={id:projectId(operationId),clientId,title,description:note};
+ const plan={schema:1,kind:'CREATE_PROJECT',operationId,source:p.source,simulationKind:p.kind,clientName,project,estimates:p.totals,estimateScope:'CONTEXT_ONLY_NOT_PROJECT_ACCOUNTING',target:'NEW_PROJECT_ONLY',documents:'UNCHANGED',stock:'UNCHANGED',costHistory:'UNCHANGED',status:'PREVIEW_ONLY',execution:'DISABLED'} as const;
+ canonical(plan);return plan;
+}
+export function confirmProjectPreview(registry:unknown,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
+ if(acknowledged!==true)return fail('SC_TRANSFER_REVIEW');
+ const expected=planProjectTransfer(registry,id,revision,request);
  if(canonical(expected)!==canonical(reviewed))return fail('SC_TRANSFER_STALE');
  return expected;
 }
