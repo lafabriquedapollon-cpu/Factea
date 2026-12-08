@@ -234,8 +234,49 @@ const report=await page.evaluate(async()=>{
   ok((await projects.readProjectWorkspace(new New.SimulationLabRepository(destination))).registry.state.projects.find(p=>p.id===project.id).status==='ARCHIVED');
   console.log('SC_L10_PROJECT_RECEIPT_PASS');
  });
+ await check('L10B mixed receipts survive fresh and reviewed existing restore without duplicate writes',async()=>{
+  const cname=root+'mixed',source=await X.exportSimulationLab(name);await X.initializeSimulationLab(cname,source);
+  const costs=await import('/src/data/costRegistry.ts'),projects=await import('/src/data/projectRegistry.ts'),repo=new New.SimulationLabRepository(cname),today=new Date().toISOString().slice(0,10);
+  const R=await import('/src/domain/smartCalculator/registry.ts');
+  await costs.mutateCosts(repo,await costs.readCostWorkspace(repo),{kind:'ENABLE',enabled:true});
+  const initial=await projects.readProjectWorkspace(repo),client=initial.clients[0];await projects.mutateProjects(repo,initial.registry.revision,{kind:'ENABLE',enabled:true});
+  const r=await X.mutateSimulationLab(cname,source.simulations.revision,{kind:'CREATE',id:'mixedSource',draft});
+  await X.mutateSimulationLab(cname,r.revision,{kind:'VALIDATE',id:'mixedSource',expectedRevision:1,reviewedAt:'2026-12-07T09:00:00.000Z',acknowledged:true});
+  const prior=await X.exportSimulationLab(cname);
+  const cq={operationId:'mixCatalog',sourceLine:'LOT',designation:'Article mixte SC',vatPercent:'20'},cr=await X.reviewSimulationCatalog(cname,'mixedSource',1,cq);
+  await X.createSimulationCatalog(cname,'mixedSource',1,cq,cr,true);
+  const kq={operationId:'mixCost',articleId:cr.item.id,effectiveDate:today},kr=await X.reviewSimulationCost(cname,'mixedSource',1,kq);
+  await X.createSimulationCost(cname,'mixedSource',1,kq,kr,true);
+  const clientName=client.company.trim()||client.name.trim(),qq={operationId:'mixQuote',clientId:client.id,clientName,object:'Devis mixte SC',lines:[{sourceLine:'LOT',designation:'Lot',vatPercent:'20'}]},qr=await X.reviewSimulationQuote(cname,'mixedSource',1,qq);
+  await X.createSimulationQuote(cname,'mixedSource',1,qq,qr,true);
+  const pq={operationId:'mixProject',clientId:client.id,clientName,title:'Dossier mixte SC',description:'Dossier sans ecriture comptable'},pr=await X.reviewSimulationProject(cname,'mixedSource',1,pq);
+  await X.createSimulationProject(cname,'mixedSource',1,pq,pr,true);
+  const full=await X.exportSimulationLab(cname),s=full.simulations;
+  ok(s.revision===prior.simulations.revision+4&&s.quoteReceipts.length===1&&s.catalogReceipts.length===1&&s.costReceipts.length===1&&s.projectReceipts.length===1);
+  ok(S.recordSnapshot(full.archive.archives)===S.recordSnapshot(prior.archive.archives));
+  const now=new Date().toISOString(),badRate=R.appendCostReceipt(s,s.revision,{operationId:'orphanRate',simulationId:'mixedSource',simulationRevision:1,rateId:'sc-rate-orphanRate',reviewSha256:'a'.repeat(64),createdAt:now});
+  const badProject=R.appendProjectReceipt(s,s.revision,{operationId:'orphanProject',simulationId:'mixedSource',simulationRevision:1,projectId:'sc-project-orphanProject',reviewSha256:'a'.repeat(64),createdAt:now});
+  await reject(()=>SB.parseSimulationBackup({...full,simulations:badRate}));await reject(()=>SB.parseSimulationBackup({...full,simulations:badProject}));
+  await reject(()=>X.initializeSimulationLab(root+'orphan', {...full,simulations:badRate}));
+  ok(!(await indexedDB.databases()).some(d=>d.name===root+'orphan'));
+  const encrypted=await C.encryptSimulationBackup(full,password),decoded=await C.decryptSimulationBackup(encrypted,password);
+  for(const [target,existing] of [[root+'mixed-fresh',false],[root+'mixed-existing',true]]){
+   if(existing){await X.initializeSimulationLab(target,prior);const reviewed=await X.reviewSimulationRestore(target,decoded);await X.restoreSimulationLab(target,decoded,reviewed);}
+   else await X.initializeSimulationLab(target,decoded);
+   const restored=await X.exportSimulationLab(target);
+   ok(S.recordSnapshot(restored.simulations)===S.recordSnapshot(s)&&A.archiveWireContent(restored.archive)===A.archiveWireContent(full.archive));
+   for(const result of [
+    await X.createSimulationCatalog(target,'mixedSource',1,cq,cr,true),
+    await X.createSimulationCost(target,'mixedSource',1,kq,kr,true),
+    await X.createSimulationQuote(target,'mixedSource',1,qq,qr,true),
+    await X.createSimulationProject(target,'mixedSource',1,pq,pr,true)
+   ])ok(result.kind==='ALREADY_APPLIED');
+   const after=await X.exportSimulationLab(target);ok(S.recordSnapshot(after.simulations)===S.recordSnapshot(restored.simulations)&&A.archiveWireContent(after.archive)===A.archiveWireContent(restored.archive));
+  }
+  console.log('SC_L10_MIXED_RECEIPTS_PASS');
+ });
  return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
-});assert.equal(report.checks.length,17);
+});assert.equal(report.checks.length,18);
 const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});const captures=[];
 for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await page.setViewportSize(viewport);await page.goto(origin+'/labs/smart-calculator-l10/editor.html?db='+encodeURIComponent(report.name));
