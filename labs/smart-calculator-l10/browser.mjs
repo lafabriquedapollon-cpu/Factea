@@ -275,8 +275,35 @@ const report=await page.evaluate(async()=>{
   }
   console.log('SC_L10_MIXED_RECEIPTS_PASS');
  });
+ await check('L10C native and CSV import review exact file, new drafts only, encrypted recovery',async()=>{
+  const cname=root+'portable',source=await X.exportSimulationLab(name);await X.initializeSimulationLab(cname,source);
+  const P=await import('/src/domain/smartCalculator/portable.ts');
+  const native=P.exportNativeSnapshot(source.simulations,'sim1',1),csv=P.exportAssumptionsCsv(source.simulations,'sim1',1);
+  ok(await P.readPortableFile(new Blob([native]))===native);ok(P.reviewAssumptionsCsv(csv).status==='READY_FOR_REVIEW');
+  const n=await X.reviewSimulationFile(cname,'nativeCopy','NATIVE',native),oldCsv=await X.reviewSimulationFile(cname,'csvCopy','CSV',csv);
+  await reject(()=>X.importSimulationFile(cname,'nativeCopy','NATIVE',native,n,false));
+  await reject(()=>X.importSimulationFile(cname,'nativeCopy','NATIVE',native+' ',n,true));
+  await reject(()=>X.importSimulationFile(cname,'nativeCopy','NATIVE',native,{...n,fileSha256:'a'.repeat(64)},true));
+  await reject(()=>X.importSimulationFile(cname,'nativeCopy','NATIVE',native,n,true,50*1024*1024,true));
+  await reject(()=>X.importSimulationFile(cname,'nativeCopy','NATIVE',native,n,true,100));
+  const unchanged=await X.exportSimulationLab(cname);ok(S.recordSnapshot(unchanged.simulations)===S.recordSnapshot(source.simulations)&&A.archiveWireContent(unchanged.archive)===A.archiveWireContent(source.archive));
+  const race=await Promise.allSettled([X.importSimulationFile(cname,'nativeCopy','NATIVE',native,n,true),X.importSimulationFile(cname,'nativeCopy','NATIVE',native,n,true)]);
+  ok(race.filter(x=>x.status==='fulfilled').length===1,'Duplicate file import');
+  await reject(()=>X.importSimulationFile(cname,'csvCopy','CSV',csv,oldCsv,true));
+  const c=await X.reviewSimulationFile(cname,'csvCopy','CSV',csv);
+  await reject(()=>X.importSimulationFile(cname,'csvCopy','CSV',csv.replace('"8"','"7"'),c,true));
+  await X.importSimulationFile(cname,'csvCopy','CSV',csv,c,true);
+  const after=await X.exportSimulationLab(cname),fresh=after.simulations.simulations.filter(s=>['nativeCopy','csvCopy'].includes(s.id));
+  ok(after.simulations.revision===source.simulations.revision+2&&fresh.length===2&&fresh.every(s=>s.versions.length===0&&s.draft.price==='250'));
+  ok(fresh.find(s=>s.id==='nativeCopy').draft.sourceText.includes(n.fileSha256)&&fresh.find(s=>s.id==='csvCopy').draft.sourceText.includes(c.fileSha256));
+  ok(S.recordSnapshot(after.simulations.simulations.filter(s=>!['nativeCopy','csvCopy'].includes(s.id)))===S.recordSnapshot(source.simulations.simulations));
+  ok(A.archiveWireContent(after.archive)===A.archiveWireContent(source.archive));
+  const dest=root+'portable-recovery';await X.initializeSimulationLab(dest,await C.decryptSimulationBackup(await C.encryptSimulationBackup(after,password),password));
+  ok(S.recordSnapshot((await X.exportSimulationLab(dest)).simulations)===S.recordSnapshot(after.simulations));
+  console.log('SC_L10_PORTABLE_PASS');
+ });
  return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
-});assert.equal(report.checks.length,18);
+});assert.equal(report.checks.length,19);
 const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});const captures=[];
 for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await page.setViewportSize(viewport);await page.goto(origin+'/labs/smart-calculator-l10/editor.html?db='+encodeURIComponent(report.name));

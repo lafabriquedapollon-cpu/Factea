@@ -23,6 +23,8 @@ import {applyProjectCommand,type ProjectCommand} from '../domain/projects.ts';
 import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {BUSINESS_KEY,storedBusinessState,type StockValueWorkspace} from './businessState.ts';
 import {planStockContext,confirmStockContext} from './simulationStockContext.ts';
+import {reviewPortableImport,confirmPortablePreview,readNativeSnapshot} from '../domain/smartCalculator/portable.ts';
+import {parseSimulationDraft} from '../domain/smartCalculator/registry.ts';
 import {LEDGER_KEY,storedLedger} from './expenseLedger.ts';
 import {parseBackup,revisionBackupWire,databaseBackup,attachInvoiceRevisions,assertFinancialAdmission,assertBackupWriteEnabled,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
 import type {Backup} from './backup.ts';
@@ -649,4 +651,38 @@ export async function createSimulationProject(name:string,id:unknown,revision:un
  }(name);
  await mutateProjects(repo,expected.workspace.registry.revision,{kind:'PROJECT',command:projectCommand});
  return {kind:'CREATED' as const,receipt};
+}
+
+
+// L10C: exact reviewed file and destination registry; import creates a new draft only.
+// The visible source note is editable draft metadata, not authenticated source identity.
+type PortableReview={plan:ReturnType<typeof reviewPortableImport>;fileSha256:string;destinationSha256:string;command:{kind:'CREATE';id:string;draft:ReturnType<typeof parseSimulationDraft>}};
+async function portableReviewFrom(registry:SimulationRegistry,newId:unknown,format:unknown,input:unknown):Promise<PortableReview>{
+ const plan=reviewPortableImport(registry,newId,format,input);
+ const fileSha256=await sha256(new TextEncoder().encode(plan.wire)),destinationSha256=await sha256(new TextEncoder().encode(recordSnapshot(registry)));
+ const native=format==='NATIVE'?readNativeSnapshot(plan.wire).source:null;
+ const note='[SC IMPORT '+plan.format+' SHA-256 '+fileSha256+(native?' source '+native.id+' rev '+native.revision:'')+'; revue locale requise]';
+ const original=plan.command.draft.sourceText;
+ const draft=parseSimulationDraft({...plan.command.draft,sourceText:original?original+'\n'+note:note});
+ const command={kind:'CREATE' as const,id:plan.command.id,draft};
+ mutateSimulationRegistry(registry,registry.revision,command);
+ return {plan,fileSha256,destinationSha256,command};
+}
+export async function reviewSimulationFile(name:string,newId:unknown,format:unknown,input:unknown){
+ scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+ return portableReviewFrom(wire.simulations,newId,format,input);
+}
+export async function importSimulationFile(name:string,newId:unknown,format:unknown,input:unknown,review:PortableReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scGuard(name);assert(acknowledged===true,'Validation import explicite requise');
+ const owned=structuredClone(review),raw=await readRaw(name,16),wire=await scWire(raw);
+ confirmPortablePreview(wire.simulations,newId,format,input,owned.plan,acknowledged);
+ const expected=await portableReviewFrom(wire.simulations,newId,format,input);
+ assert(same(expected,owned),'Revue import obsolète');
+ const next=mutateSimulationRegistry(wire.simulations,wire.simulations.revision,expected.command);
+ assertSimulationBackupBudget({...wire,simulations:next},limit);
+ await transact<void>(name,16,'readwrite',(tx,current,set,fail)=>{try{
+  assert(rawSame(current,raw),'Données locales modifiées depuis la revue import');
+  tx.objectStore(SC_STORE).put(next,SC_KEY);if(injectAbort)throw Error('Annulation import SC');set(undefined);
+ }catch(e){fail(e);}});
+ return next;
 }
