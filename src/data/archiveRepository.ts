@@ -366,7 +366,7 @@ async function authorizeArchiveDiffusionFor(name:string,schema:15|16,id:string,r
 
 // SC-L10A DB16 successor rehearsal only. No existing application writer or deployed origin.
 function scGuard(name:string){
- assert(!RELEASE&&name.startsWith('factea-docu-lab-u3c-sc16-')&&typeof location!=='undefined'&&globalThis.isSecureContext&&['127.0.0.1','localhost','[::1]'].includes(location.hostname),'SC qualification isolée requise');
+ assert(import.meta.env.DEV&&!RELEASE&&name.startsWith('factea-docu-lab-u3c-sc16-')&&typeof location!=='undefined'&&globalThis.isSecureContext&&['127.0.0.1','localhost','[::1]'].includes(location.hostname),'SC qualification isolée requise');
 }
 async function scWire(raw:Raw):Promise<SimulationBackupWire>{
  assert(raw[SC_STORE]?.length===1&&raw[SC_STORE][0][0]===SC_KEY,'Registre SC absent ou inconnu');

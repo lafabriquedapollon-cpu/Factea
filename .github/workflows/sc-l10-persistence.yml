@@ -36,6 +36,8 @@ jobs:
         run: |
           npm run typecheck
           npm test
+      - name: Verify compiled production fence
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/production-fence.mjs ${{ matrix.engine }}
       - name: Exercise isolated persistence
         run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/browser.mjs ${{ matrix.engine }}
 
