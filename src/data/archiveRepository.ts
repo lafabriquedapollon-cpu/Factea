@@ -3,7 +3,7 @@ import {projectLegacyDocumentTimelines} from '../domain/documentVersionCompatibi
 import type {ViewableVersion} from '../domain/versionPdf.ts';
 import {assertVersionSource} from '../domain/documentVersionCompatibility.ts';
 import type {Counter,Client,CommercialDocument,CatalogItem} from '../domain/types.ts';
-import {newDocument,validateDocument} from '../domain/documents.ts';
+import {newDocument,validateDocument,localDate} from '../domain/documents.ts';
 import {planQuoteTransfer,confirmQuotePreview,planCatalogTransfer,confirmCatalogPreview,planCostTransfer,confirmCostPreview,planProjectTransfer,confirmProjectPreview} from '../domain/smartCalculator/transferPlan.ts';
 import {canonical} from '../domain/smartCalculator/models.ts';
 import {norm} from './memory.ts';
@@ -23,6 +23,7 @@ import {applyProjectCommand,type ProjectCommand} from '../domain/projects.ts';
 import {MODULE_SETTINGS_KEY} from './moduleSettings.ts';
 import {BUSINESS_KEY,storedBusinessState,type StockValueWorkspace} from './businessState.ts';
 import {planStockContext,confirmStockContext} from './simulationStockContext.ts';
+import {reconciliationPlan} from './simulationReconciliation.ts';
 import {reviewPortableImport,confirmPortablePreview,readNativeSnapshot} from '../domain/smartCalculator/portable.ts';
 import {parseSimulationDraft} from '../domain/smartCalculator/registry.ts';
 import {readSimulationXlsx} from './simulationXlsxFile.ts';
@@ -613,6 +614,24 @@ export async function confirmSimulationStockContext(name:string,id:unknown,revis
  assert(review&&typeof review==='object'&&Object.hasOwn(review,'destination'),'Destination stock absente');
  const {destination,...plan}=review as Record<string,unknown>;assert(destination===name,'Destination stock différente');
  return {...confirmStockContext(wire.simulations,id,revision,owned,plan,acknowledged,stockWorkspaceFrom(raw)),destination:name};
+}
+
+// L10D: read-only review on one consistent raw snapshot. Digest binds all relevant records, not only sums.
+async function reconciliationReviewFrom(name:string,raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown){
+ const settings=Object.fromEntries(raw.settings),workspace={documents:raw.documents.map(([,v])=>v as CommercialDocument),ledger:storedLedger(settings[LEDGER_KEY]),modules:settings[MODULE_SETTINGS_KEY],today:localDate()};
+ const plan=reconciliationPlan(registry,id,revision,request,workspace);
+ return {destination:name,workspaceSha256:await sha256(new TextEncoder().encode(recordSnapshot(workspace))),plan};
+}
+export async function reviewSimulationReconciliation(name:string,id:unknown,revision:unknown,request:unknown){
+ scGuard(name);const owned=structuredClone(request),raw=await readRaw(name,16),wire=await scWire(raw);
+ return reconciliationReviewFrom(name,raw,wire.simulations,id,revision,owned);
+}
+export async function confirmSimulationReconciliation(name:string,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
+ scGuard(name);assert(acknowledged===true,'Revue SC explicite requise');
+ const owned=structuredClone(request),prior=structuredClone(reviewed),raw=await readRaw(name,16),wire=await scWire(raw);
+ const expected=await reconciliationReviewFrom(name,raw,wire.simulations,id,revision,owned);
+ assert(same(expected,prior),'Rapprochement SC obsolète ou destination différente');
+ return expected; // No persistent write, no receipt, no sync.
 }
 
 // Project transfer creates one empty dossier through the existing guarded command.

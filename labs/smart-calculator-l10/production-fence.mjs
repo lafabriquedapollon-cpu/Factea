@@ -21,7 +21,7 @@ try{
  await context.route('**/*',r=>r.request().url().startsWith(origin+'/')&&['GET','HEAD'].includes(r.request().method())?r.continue():r.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));await page.goto(origin+'/');
  const result=await page.evaluate(async()=>{const m=await import('/fence.js');return m.checkProductionFence()});
- assert.deepEqual(result,{mode:'archive-release',dev:false,refused:4,dbCreated:false});
+ assert.deepEqual(result,{mode:'archive-release',dev:false,refused:6,dbCreated:false});
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
  console.log('SC_L11B_PRODUCTION_FENCE_PASS',JSON.stringify({engine,...result}));
 }finally{

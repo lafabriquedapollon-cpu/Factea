@@ -11,7 +11,7 @@ const report=await page.evaluate(async()=>{
  console.log('SC_L10_STAGE DB15 initialization');const core=await B.exportUnifiedBackup(seed);await X.initializeArchiveLab(K.documentVersionBackupWire(core.base,core.versions),name);console.log('SC_L10_STAGE DB15 initialized');const entry=A.archiveEntries(core).find(x=>x.entry.document.id===issued.id).entry;await X.archiveLabVersion(name,issued.id,1,S.recordSnapshot(entry),S.recordSnapshot(issued));
  console.log('SC_L10_STAGE migration');const before=await X.exportArchiveLab(name),original=A.archiveWireContent(before),review=await X.reviewSimulationMigration(name),bytes=await C.encryptArchiveBackup(before,password);
  await check('L11B non-lab target refused before DB access',async()=>{
-  const forbidden='factea-sc-forbidden-'+crypto.randomUUID();await reject(()=>X.exportSimulationLab(forbidden));await reject(()=>X.initializeSimulationLab(forbidden,{}));await reject(()=>X.reviewSimulationMigration(forbidden));
+  const forbidden='factea-sc-forbidden-'+crypto.randomUUID();await reject(()=>X.exportSimulationLab(forbidden));await reject(()=>X.initializeSimulationLab(forbidden,{}));await reject(()=>X.reviewSimulationMigration(forbidden));await reject(()=>X.reviewSimulationReconciliation(forbidden,'invalid',1,{}));await reject(()=>X.confirmSimulationReconciliation(forbidden,'invalid',1,{},{},true));
   ok(!(await indexedDB.databases()).some(d=>d.name===forbidden));console.log('SC_L10_SCOPE_FENCE_PASS');
  });
  await check('migration abort leaves DB15 intact',async()=>{await reject(()=>X.migrateSimulationLab(name,review,bytes,password,true));ok(A.archiveWireContent(await X.exportArchiveLab(name))===original);});
@@ -344,8 +344,55 @@ const report=await page.evaluate(async()=>{
   const after=await X.exportSimulationLab(cname);ok(A.archiveWireContent(after.archive)===A.archiveWireContent(source.archive));
   console.log('SC_L10_XLSX_PASS');console.log('SC_L10_DESTINATION_BINDING_PASS');
  });
- return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
-});assert.equal(report.checks.length,21);
+ let reconciliation;
+ await check('L10D reviewed real invoice expense reconciliation is read only and module guarded',async()=>{
+  const cname=root+'reconciliation',source=await X.exportSimulationLab(name);await X.initializeSimulationLab(cname,source);
+  const repo=new New.SimulationLabRepository(cname),led=await import('/src/data/expenseLedger.ts'),mod=await import('/src/data/moduleSettings.ts');
+  let r=await X.mutateSimulationLab(cname,source.simulations.revision,{kind:'CREATE',id:'reconcileSource',draft});
+  r=await X.mutateSimulationLab(cname,r.revision,{kind:'VALIDATE',id:'reconcileSource',expectedRevision:1,reviewedAt:'2026-12-07T09:00:00.000Z',acknowledged:true});
+  const day='2026-12-01',asOf=D.localDate(),fixtureDate=new Date('2026-12-01T12:00:00.000Z');
+  ok(asOf>=day,'synthetic fixture date not reached');
+  const inv=await repo.finalize({...D.newDocument('FACTURE',0,'',fixtureDate),client:'CLIENT RECONCILIATION FICTIF',object:'SC rapprochement',date:day,lines:[{id:crypto.randomUUID(),designation:'Lot fictif',unit:'kg',quantity:1,unitPriceHT:2100,vatRate:0,discountPercent:0}]},await repo.company());
+  let l=await led.readLedger(repo);
+  l=await led.mutateLedger(repo,l.revision,{kind:'expense',expense:{id:'reconGoods',date:day,label:'Lot fictif',category:'PURCHASE',supplierId:'',supplierName:'',reference:'',status:'RECORDED',totalCents:95000,htCents:95000,payments:[]}});
+  l=await led.mutateLedger(repo,l.revision,{kind:'pay',id:'reconGoods',payment:{id:'reconPay',date:day,amountCents:50000,method:'BANK_TRANSFER'}});
+  const req={asOf,mappings:[{postId:'REVENUE:LOT',complete:false,records:[{id:inv.id,basis:'INVOICED_HT',evidence:'Association fictive explicite'}]},{postId:'SOURCE:g',complete:false,records:[{id:'reconGoods',basis:'TTC',evidence:'Coût fictif explicitement revu'}]}],cashCoverageReviewed:false};
+  const prior=await X.exportSimulationLab(cname),review=await X.reviewSimulationReconciliation(cname,'reconcileSource',1,req),p=review.plan;
+  ok(p.rows.find(x=>x.id==='REVENUE:LOT').observedMinor==='210000'&&p.rows.find(x=>x.id==='SOURCE:g').observedMinor==='95000');
+  ok(p.totals.profit.actualMinor===null&&p.cash.observedSelectedClosingMinor==='-50000'&&p.cash.deltaClosingMinor===null&&p.sync==='NOT_IMPLEMENTED');
+  await reject(()=>X.confirmSimulationReconciliation(cname,'reconcileSource',1,req,review,false));
+  ok(S.recordSnapshot(await X.confirmSimulationReconciliation(cname,'reconcileSource',1,req,review,true))===S.recordSnapshot(review));
+  const twin=root+'reconciliation-twin';await X.initializeSimulationLab(twin,prior);await reject(()=>X.confirmSimulationReconciliation(twin,'reconcileSource',1,req,review,true));
+  const sameAfter=await X.exportSimulationLab(cname);ok(A.archiveWireContent(sameAfter.archive)===A.archiveWireContent(prior.archive)&&S.recordSnapshot(sameAfter.simulations)===S.recordSnapshot(prior.simulations));
+  await repo.payment(inv.id,{amount:1000,date:day,method:'BANK_TRANSFER'},inv);
+  await reject(()=>X.confirmSimulationReconciliation(cname,'reconcileSource',1,req,review,true));
+  const paid=await X.reviewSimulationReconciliation(cname,'reconcileSource',1,req);ok(paid.plan.cash.observedSelectedClosingMinor==='50000'&&paid.workspaceSha256!==review.workspaceSha256);
+  let module=await mod.readModuleReview(repo);await mod.mutateModuleSettings(repo,module,{id:'expenses',enabled:false});
+  await reject(()=>X.reviewSimulationReconciliation(cname,'reconcileSource',1,req));await reject(()=>X.confirmSimulationReconciliation(cname,'reconcileSource',1,req,paid,true));
+  const off=await X.exportSimulationLab(cname);ok(S.recordSnapshot(off.simulations)===S.recordSnapshot(prior.simulations));
+  module=await mod.readModuleReview(repo);await mod.mutateModuleSettings(repo,module,{id:'expenses',enabled:true});
+  const final=await X.reviewSimulationReconciliation(cname,'reconcileSource',1,req),current=await X.exportSimulationLab(cname);
+  ok(final.plan.cash.observedSelectedClosingMinor==='50000'&&S.recordSnapshot(current.simulations)===S.recordSnapshot(prior.simulations));
+  await reject(()=>X.confirmSimulationReconciliation(cname,'reconcileSource',1,req,paid,true));
+  const recoveredName=root+'reconciliation-recovered',recovered=await X.initializeSimulationLab(recoveredName,await C.decryptSimulationBackup(await C.encryptSimulationBackup(current,password),password));
+  ok(A.archiveWireContent(recovered.archive)===A.archiveWireContent(current.archive)&&S.recordSnapshot(recovered.simulations)===S.recordSnapshot(current.simulations));
+  const restored=await X.reviewSimulationReconciliation(recoveredName,'reconcileSource',1,req);ok(S.recordSnapshot(restored.plan)===S.recordSnapshot(final.plan));await reject(()=>X.confirmSimulationReconciliation(recoveredName,'reconcileSource',1,req,final,true));
+  reconciliation={name:cname,request:req,review:final};
+  console.log('SC_L10_RECONCILIATION_PASS');
+ });
+ return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length,reconciliation};
+});assert.equal(report.checks.length,22);
+const recon=report.reconciliation;
+await page.context().setOffline(true);
+try{
+ const proof=await page.evaluate(async({name,request,review})=>{
+  const X=await import('/src/data/archiveRepository.ts'),A=await import('/src/data/archiveBackup.ts'),S=await import('/src/data/reviewedRecord.ts');
+  const before=await X.exportSimulationLab(name),confirmed=await X.confirmSimulationReconciliation(name,'reconcileSource',1,request,review,true),after=await X.exportSimulationLab(name);
+  return {equal:S.recordSnapshot(confirmed)===S.recordSnapshot(review),unchanged:A.archiveWireContent(before.archive)===A.archiveWireContent(after.archive)&&S.recordSnapshot(before.simulations)===S.recordSnapshot(after.simulations),sync:confirmed.plan.sync};
+ },recon);
+ assert.deepEqual(proof,{equal:true,unchanged:true,sync:'NOT_IMPLEMENTED'});console.log('SC_L10_RECONCILIATION_OFFLINE_PASS',JSON.stringify({engine,...proof}));
+}finally{await page.context().setOffline(false);}
+delete report.reconciliation;
 const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});const captures=[];
 // Actual PDF.js extraction and rendering on both engines, with downloadable synthetic evidence.
 const pdfEvidence=await page.evaluate(async({name})=>{
