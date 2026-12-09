@@ -457,3 +457,6 @@ CI 48416565462 SUCCESS, job 148706144157: official MEF French BO 2229017 bytes S
 
 ### L06 pinned PDF inspection launched
 CI 48416997832 IN_PROGRESS on 5b961dba8554b5b5bc8e1edc8c83528bb0dda9dc: four MEF PDF sources pinned to observed hashes, Poppler installation if absent, bounded marker scan. No result assumed, no admission. Next: read CI evidence, close out, then dated tariff amendments and independent corpus. HOLD 80/100; no deployment.
+
+### L06 — pinned PDF inspection RED, targeted ADII diagnostic
+CI 48416997832 failure on 5b961dba8554b5b5bc8e1edc8c83528bb0dda9dc, job 148707714559: 4/4 SHA-256 match; three successful text scans (BO FR/AR 107 pages each, CGI 765 pages); ADII pdfinfo exit 99, exact internal cause unknown, stderr absent from original report. Artifact 16338559765. Targeted diagnostic committed a026e8a87aca74031d6fa1e40c89cc9a820c49c6: qpdf/Poppler diagnostics and independent MuPDF scan, same hash, no password bypass/repair, no admission. First run lookup empty. Next: exact CI verdict, preserve three positive results, closeout or alternate strategy. HOLD 80/100, no runtime change or deployment.
