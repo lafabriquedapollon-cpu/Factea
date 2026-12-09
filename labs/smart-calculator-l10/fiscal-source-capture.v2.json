@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "edition": "MA-CGI-2026-SOURCE-CAPTURE-v2",
+  "previous": "fiscal-source-capture.v1.json",
+  "status": "RETRIEVAL_EVIDENCE_ONLY",
+  "legalAdmission": "HOLD",
+  "retrievedAt": "2026-12-09T22:06:58.556796Z",
+  "commit": "fa7a6f63f784f677000d08b6ddd83c97f453a432",
+  "runId": 48416565462,
+  "jobId": 148706144157,
+  "artifact": {
+    "id": 16338549382,
+    "reportedZipSha256": "b891cefe1307bbf6b58488d63109c3f8975684cf463062072c93fb8cde3629b4",
+    "zipHashIndependentlyRecomputed": false
+  },
+  "sources": [
+    {
+      "id": "bo7465_mef_fr",
+      "url": "https://www.finances.gov.ma/Publication/db/2025/BO_7465-bis_fr.pdf",
+      "status": "PDF_BYTES_CAPTURED_ONLY",
+      "httpStatus": 200,
+      "bytes": 2229017,
+      "sha256": "053a070a4026b69ab963b72514e4d7347f5a541ebe31cb14a7cd7a738cf3fe2f",
+      "textInspection": "TOOLS_UNAVAILABLE"
+    },
+    {
+      "id": "bo7465_mef_ar",
+      "url": "https://www.finances.gov.ma/Publication/db/2025/BO_7465-bis_Ar.pdf",
+      "status": "PDF_BYTES_CAPTURED_ONLY",
+      "httpStatus": 200,
+      "bytes": 2503563,
+      "sha256": "c1e690e796aaccefce545760d59461fb5172726efbd4945c1d37d172500a2e31",
+      "textInspection": "TOOLS_UNAVAILABLE"
+    },
+    {
+      "id": "lf5025_adala_fr",
+      "url": "https://adala.justice.gov.ma/api/uploads/2025/12/18/loi%20de%20finances%202026-1766048666612.pdf",
+      "status": "UNAVAILABLE",
+      "sha256": null,
+      "error": "URLError: <urlopen error timed out>"
+    }
+  ],
+  "limitations": [
+    "Reconstructed from CI log output and artifact metadata, not original archive bytes",
+    "No PDF bytes retained; no independent ZIP hash verification or legal authenticity/consolidation certification",
+    "PDF text tools unavailable on runner; no page count or content inspection of downloaded bytes",
+    "French and Arabic editions distinct, no byte equality inferred"
+  ]
+}
