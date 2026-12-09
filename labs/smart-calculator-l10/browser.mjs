@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {createServer} from 'vite';import {mkdir,writeFile} from 'node:fs/promises';
 const engine=process.argv[2],pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright'),origin='http://127.0.0.1:4179';assert(['chromium','webkit'].includes(engine));const server=await createServer({server:{host:'127.0.0.1',port:4179,strictPort:true}});let browser;
-try{await server.listen();browser=await pw[engine].launch();const page=await browser.newPage(),errors=[],external=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.text().startsWith('SC_L10_'))console.log(m.text());});await page.route('**/*',r=>{if(!r.request().url().startsWith(origin+'/')){external.push(r.request().url());return r.abort();}if(r.request().url()===origin+'/sc16.html')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>SC DB16 lab</title>'});return r.continue();});await page.goto(origin+'/sc16.html');
+try{await server.listen();browser=await pw[engine].launch();const page=await browser.newPage(),errors=[],external=[];page.context().on('request',r=>{const url=r.url();if(/^https?:/i.test(url)&&!url.startsWith(origin+'/'))external.push(url)});page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.text().startsWith('SC_L10_'))console.log(m.text());});await page.context().route('**/*',r=>{if(!r.request().url().startsWith(origin+'/')||!['GET','HEAD'].includes(r.request().method())){external.push(r.request().method()+' '+r.request().url());return r.abort();}if(r.request().url()===origin+'/sc16.html')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>SC DB16 lab</title>'});return r.continue();});await page.goto(origin+'/sc16.html');
 const report=await page.evaluate(async()=>{
  const D=await import('/src/domain/documents.ts'),R=await import('/src/data/documentVersionRepository.ts'),B=await import('/src/data/backup.ts'),K=await import('/src/data/documentVersionBackup.ts'),L=await import('/src/data/release.ts'),X=await import('/src/data/archiveRepository.ts'),A=await import('/src/data/archiveBackup.ts'),S=await import('/src/data/reviewedRecord.ts'),C=await import('/src/data/encryptedBackup.ts'),E=await import('/src/domain/smartCalculator/demoExamples.ts'),Old=await import('/src/data/archiveLabRepository.ts'),New=await import('/src/data/simulationLabRepository.ts'),SB=await import('/src/data/simulationBackup.ts');
  const ok=(x,m)=>{if(!x)throw Error(m||'assertion')},reject=async f=>{try{await f()}catch{return}throw Error('expected rejection')},checks=[],check=async(name,f)=>{await f();checks.push(name);console.log('SC_L10_CHECK '+name)};
@@ -10,8 +10,12 @@ const report=await page.evaluate(async()=>{
  const issued=await seed.finalize({...D.newDocument('FACTURE',20),client:'CLIENT LAB',object:'SC',lines:[{id:crypto.randomUUID(),designation:'Test',unit:'Pièce',quantity:2,unitPriceHT:100,vatRate:20,discountPercent:0}]},await seed.company());
  console.log('SC_L10_STAGE DB15 initialization');const core=await B.exportUnifiedBackup(seed);await X.initializeArchiveLab(K.documentVersionBackupWire(core.base,core.versions),name);console.log('SC_L10_STAGE DB15 initialized');const entry=A.archiveEntries(core).find(x=>x.entry.document.id===issued.id).entry;await X.archiveLabVersion(name,issued.id,1,S.recordSnapshot(entry),S.recordSnapshot(issued));
  console.log('SC_L10_STAGE migration');const before=await X.exportArchiveLab(name),original=A.archiveWireContent(before),review=await X.reviewSimulationMigration(name),bytes=await C.encryptArchiveBackup(before,password);
+ await check('L11B non-lab target refused before DB access',async()=>{
+  const forbidden='factea-sc-forbidden-'+crypto.randomUUID();await reject(()=>X.exportSimulationLab(forbidden));await reject(()=>X.initializeSimulationLab(forbidden,{}));await reject(()=>X.reviewSimulationMigration(forbidden));
+  ok(!(await indexedDB.databases()).some(d=>d.name===forbidden));console.log('SC_L10_SCOPE_FENCE_PASS');
+ });
  await check('migration abort leaves DB15 intact',async()=>{await reject(()=>X.migrateSimulationLab(name,review,bytes,password,true));ok(A.archiveWireContent(await X.exportArchiveLab(name))===original);});
- await check('wrong password and stale review refuse',async()=>{await reject(()=>X.migrateSimulationLab(name,review,bytes,'wrong'));await reject(()=>X.migrateSimulationLab(name,{...review,token:'wrong'},bytes,password));});
+ await check('wrong password and stale review refuse',async()=>{const twin=root+'migration-twin';await X.initializeArchiveLab(before,twin);ok(A.archiveWireContent(await X.exportArchiveLab(twin))===original);await reject(()=>X.migrateSimulationLab(twin,review,bytes,password));ok(A.archiveWireContent(await X.exportArchiveLab(twin))===original);await reject(()=>X.migrateSimulationLab(name,review,bytes,'wrong'));await reject(()=>X.migrateSimulationLab(name,{...review,token:'wrong'},bytes,password));});
  await check('reviewed migration preserves original invoice and PDF',async()=>{const next=await X.migrateSimulationLab(name,review,bytes,password);ok(A.archiveWireContent(next.archive)===original);ok(next.simulations.revision===0);await reject(()=>X.exportArchiveLab(name));await reject(()=>new Old.ArchiveLabRepository(name).open());});
  const draft={title:'Simulation',kind:'IMPORT_DISTRIBUTION',values:E.templateValues('IMPORT_DISTRIBUTION'),price:'250',favorable:'275',adverse:'225',sourceText:''};
  await check('concurrent CAS single winner',async()=>{const a=await Promise.allSettled([X.mutateSimulationLab(name,0,{kind:'CREATE',id:'sim1',draft}),X.mutateSimulationLab(name,0,{kind:'CREATE',id:'sim1',draft})]);ok(a.filter(x=>x.status==='fulfilled').length===1);ok((await X.exportSimulationLab(name)).simulations.revision===1);});
@@ -197,6 +201,7 @@ const report=await page.evaluate(async()=>{
   await reject(()=>X.confirmSimulationStockContext(cname,'stockSource',1,req,unknown,true));
   await reject(()=>X.confirmSimulationStockContext(cname,'stockSource',1,req,known,false));
   ok(S.recordSnapshot(await X.confirmSimulationStockContext(cname,'stockSource',1,req,known,true))===S.recordSnapshot(known));
+  const twin=root+'stock-twin';await X.initializeSimulationLab(twin,before);await reject(()=>X.confirmSimulationStockContext(twin,'stockSource',1,req,known,true));
   const after=await X.exportSimulationLab(cname);ok(A.archiveWireContent(after.archive)===A.archiveWireContent(before.archive));ok(S.recordSnapshot(after.simulations)===S.recordSnapshot(before.simulations));
   console.log('SC_L10_STOCK_CONTEXT_PASS');
  });
@@ -243,13 +248,22 @@ const report=await page.evaluate(async()=>{
   const r=await X.mutateSimulationLab(cname,source.simulations.revision,{kind:'CREATE',id:'mixedSource',draft});
   await X.mutateSimulationLab(cname,r.revision,{kind:'VALIDATE',id:'mixedSource',expectedRevision:1,reviewedAt:'2026-12-07T09:00:00.000Z',acknowledged:true});
   const prior=await X.exportSimulationLab(cname);
+  const twin=root+'mixed-twin';await X.initializeSimulationLab(twin,prior);
   const cq={operationId:'mixCatalog',sourceLine:'LOT',designation:'Article mixte SC',vatPercent:'20'},cr=await X.reviewSimulationCatalog(cname,'mixedSource',1,cq);
+  await reject(()=>X.createSimulationCatalog(twin,'mixedSource',1,cq,cr,true));
   await X.createSimulationCatalog(cname,'mixedSource',1,cq,cr,true);
+  await X.createSimulationCatalog(twin,'mixedSource',1,cq,await X.reviewSimulationCatalog(twin,'mixedSource',1,cq),true);
   const kq={operationId:'mixCost',articleId:cr.item.id,effectiveDate:today},kr=await X.reviewSimulationCost(cname,'mixedSource',1,kq);
+  const costTwin=root+'cost-twin';await X.initializeSimulationLab(costTwin,await X.exportSimulationLab(cname));
+  await reject(()=>X.createSimulationCost(costTwin,'mixedSource',1,kq,kr,true));
   await X.createSimulationCost(cname,'mixedSource',1,kq,kr,true);
   const clientName=client.company.trim()||client.name.trim(),qq={operationId:'mixQuote',clientId:client.id,clientName,object:'Devis mixte SC',lines:[{sourceLine:'LOT',designation:'Lot',vatPercent:'20'}]},qr=await X.reviewSimulationQuote(cname,'mixedSource',1,qq);
+  const quoteTwin=root+'quote-twin';await X.initializeSimulationLab(quoteTwin,await X.exportSimulationLab(cname));
+  await reject(()=>X.createSimulationQuote(quoteTwin,'mixedSource',1,qq,qr,true));
   await X.createSimulationQuote(cname,'mixedSource',1,qq,qr,true);
   const pq={operationId:'mixProject',clientId:client.id,clientName,title:'Dossier mixte SC',description:'Dossier sans ecriture comptable'},pr=await X.reviewSimulationProject(cname,'mixedSource',1,pq);
+  const projectTwin=root+'project-twin';await X.initializeSimulationLab(projectTwin,await X.exportSimulationLab(cname));
+  await reject(()=>X.createSimulationProject(projectTwin,'mixedSource',1,pq,pr,true));
   await X.createSimulationProject(cname,'mixedSource',1,pq,pr,true);
   const full=await X.exportSimulationLab(cname),s=full.simulations;
   ok(s.revision===prior.simulations.revision+4&&s.quoteReceipts.length===1&&s.catalogReceipts.length===1&&s.costReceipts.length===1&&s.projectReceipts.length===1);
@@ -281,6 +295,11 @@ const report=await page.evaluate(async()=>{
   const native=P.exportNativeSnapshot(source.simulations,'sim1',1),csv=P.exportAssumptionsCsv(source.simulations,'sim1',1);
   ok(await P.readPortableFile(new Blob([native]))===native);ok(P.reviewAssumptionsCsv(csv).status==='READY_FOR_REVIEW');
   const n=await X.reviewSimulationFile(cname,'nativeCopy','NATIVE',native),oldCsv=await X.reviewSimulationFile(cname,'csvCopy','CSV',csv);
+  const twin=root+'portable-twin';await X.initializeSimulationLab(twin,source);
+  await reject(()=>X.importSimulationFile(twin,'nativeCopy','NATIVE',native,n,true));
+  await reject(()=>X.importSimulationFile(twin,'csvCopy','CSV',csv,oldCsv,true));
+  const restoreReview=await X.reviewSimulationRestore(cname,source);await reject(()=>X.restoreSimulationLab(twin,source,restoreReview));
+  ok(S.recordSnapshot((await X.exportSimulationLab(twin)).simulations)===S.recordSnapshot(source.simulations));
   await reject(()=>X.importSimulationFile(cname,'nativeCopy','NATIVE',native,n,false));
   await reject(()=>X.importSimulationFile(cname,'nativeCopy','NATIVE',native+' ',n,true));
   await reject(()=>X.importSimulationFile(cname,'nativeCopy','NATIVE',native,{...n,fileSha256:'a'.repeat(64)},true));
@@ -313,6 +332,8 @@ const report=await page.evaluate(async()=>{
   await reject(()=>F.readSimulationXlsx(make(ws=>{ws.C4={t:'n',v:2}})));
   await reject(()=>F.readSimulationXlsx(make(ws=>{ws.C4.l={Target:'https://example.invalid/'};})));
   const review=await X.reviewSimulationWorkbook(cname,'xlsxCopy',file);
+  const twin=root+'xlsx-twin';await X.initializeSimulationLab(twin,source);await reject(()=>X.importSimulationWorkbook(twin,'xlsxCopy',file,review,true));
+  ok(S.recordSnapshot((await X.exportSimulationLab(twin)).simulations)===S.recordSnapshot(source.simulations));
   const changed=make(ws=>{ws.C4.v='text:Autre titre';});
   await reject(()=>X.importSimulationWorkbook(cname,'xlsxCopy',changed,review,true));
   await reject(()=>X.importSimulationWorkbook(cname,'xlsxCopy',file,review,false));
@@ -321,10 +342,10 @@ const report=await page.evaluate(async()=>{
   const next=await X.importSimulationWorkbook(cname,'xlsxCopy',file,review,true),draft=next.simulations.find(s=>s.id==='xlsxCopy');
   ok(draft.versions.length===0&&draft.draft.sourceText.includes('SC IMPORT XLSX SHA-256 '+p.fileSha256));
   const after=await X.exportSimulationLab(cname);ok(A.archiveWireContent(after.archive)===A.archiveWireContent(source.archive));
-  console.log('SC_L10_XLSX_PASS');
+  console.log('SC_L10_XLSX_PASS');console.log('SC_L10_DESTINATION_BINDING_PASS');
  });
  return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
-});assert.equal(report.checks.length,20);
+});assert.equal(report.checks.length,21);
 const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});const captures=[];
 // Actual PDF.js extraction and rendering on both engines, with downloadable synthetic evidence.
 const pdfEvidence=await page.evaluate(async({name})=>{
@@ -455,5 +476,14 @@ const bench=await page.evaluate(async({name})=>{
 },{name:report.name});
 await writeFile(out+'/benchmark.json',JSON.stringify({engine,...bench},null,2));
 assert.equal(bench.samples.length,4);
+const budgets={1:{read:50,write:100,initialize:250},10:{read:100,write:200,initialize:500},50:{read:300,write:800,initialize:1500},100:{read:600,write:1800,initialize:3000}};
+for(const sample of bench.samples){
+ const b=budgets[sample.count];assert.ok(b,'Unknown capacity sample');
+ assert.ok(sample.read.maxMs<=b.read,'Read budget '+JSON.stringify(sample));
+ assert.ok(sample.sessionFlush.maxMs<=b.write,'Write budget '+JSON.stringify(sample));
+ assert.ok(sample.initializeMs<=b.initialize,'Initialize budget '+JSON.stringify(sample));
+ if(sample.count===100){assert.ok(sample.encryptedRestore.encryptMs<=2000&&sample.encryptedRestore.decryptMs<=2000&&sample.encryptedRestore.restoreMs<=3000,'Recovery budget '+JSON.stringify(sample));}
+}
+console.log('SC_L10_L11B_PERF_PASS',JSON.stringify({engine,budgets,samples:bench.samples.map(s=>({count:s.count,readMax:s.read.maxMs,flushMax:s.sessionFlush.maxMs,initialize:s.initializeMs})),scope:'warm lab CI, not physical or cold PWA'}));
 console.log('SC_L10_BENCH_PASS',JSON.stringify({engine,counts:bench.samples.map(x=>x.count),capacity:bench.samples[3].capacityRefusal}));
 await writeFile(out+'/report.json',JSON.stringify({engine,captures},null,2));console.log('SC_L10_UI_PASS',JSON.stringify({engine,captures:captures.length}));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('SC_L10_PASS',JSON.stringify({engine,...report}));}finally{try{if(browser)await browser.close();}finally{await server.close();}}

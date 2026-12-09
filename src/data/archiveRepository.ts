@@ -372,14 +372,14 @@ async function scWire(raw:Raw):Promise<SimulationBackupWire>{
  assert(raw[SC_STORE]?.length===1&&raw[SC_STORE][0][0]===SC_KEY,'Registre SC absent ou inconnu');
  return parseSimulationBackup({version:15,archive:await readWire(raw),simulations:raw[SC_STORE][0][1]});
 }
-const migrationToken=(wire:ArchiveBackupWire)=>sha256(new TextEncoder().encode(archiveWireContent(wire)));
+const migrationToken=(name:string,wire:ArchiveBackupWire)=>sha256(new TextEncoder().encode(recordSnapshot([name,archiveWireContent(wire)])));
 export async function reviewSimulationMigration(name:string){
  scGuard(name);const raw=await readRaw(name,15),archive=await readWire(raw);
- return {version:15 as const,token:await migrationToken(archive),archive};
+ return {version:15 as const,token:await migrationToken(name,archive),archive};
 }
 export async function migrateSimulationLab(name:string,review:{version:number;token:string},bytes:Uint8Array,password:string,injectAbort=false){
  scGuard(name);const raw=await readRaw(name,15),archive=await readWire(raw);
- assert(review.version===15&&review.token===await migrationToken(archive),'Revue SC obsolète');
+ assert(review.version===15&&review.token===await migrationToken(name,archive),'Revue SC obsolète');
  const {decryptArchiveImport}=await import('./encryptedBackup.ts'),input=await decryptArchiveImport(bytes,password);
  await parseArchiveBackup(input);assert(archiveWireContent(input as ArchiveBackupWire)===archiveWireContent(archive),'Sauvegarde DB15 différente');
  const next=await parseSimulationBackup({version:15,archive,simulations:emptySimulationRegistry()});
@@ -438,10 +438,11 @@ async function planSimulationRestore(raw:Raw,input:unknown){
 }
 const simulationRestoreToken=(wire:SimulationBackupWire)=>sha256(new TextEncoder().encode(simulationContent(wire)));
 export async function reviewSimulationRestore(name:string,input:unknown){
- scGuard(name);const {local,next,incoming}=await planSimulationRestore(await readRaw(name,16),structuredClone(input));return {expected:local,next,incomingToken:await simulationRestoreToken(incoming)};
+ scGuard(name);const {local,next,incoming}=await planSimulationRestore(await readRaw(name,16),structuredClone(input));return {destination:name,expected:local,next,incomingToken:await simulationRestoreToken(incoming)};
 }
-export async function restoreSimulationLab(name:string,input:unknown,review:{expected:unknown;next:unknown;incomingToken:string},injectAbort=false){
+export async function restoreSimulationLab(name:string,input:unknown,review:{destination:string;expected:unknown;next:unknown;incomingToken:string},injectAbort=false){
  scGuard(name);const owned=structuredClone(input),r=structuredClone(review),reviewed=await parseSimulationBackup(r.expected),reviewedNext=await parseSimulationBackup(r.next),raw=await readRaw(name,16),{local,next,plan,incoming}=await planSimulationRestore(raw,owned);
+ assert(r.destination===name,'Destination de restauration différente');
  assert(simulationContent(local)===simulationContent(reviewed),'Données locales modifiées depuis la revue SC');
  assert(await simulationRestoreToken(incoming)===r.incomingToken,'Sauvegarde entrante modifiée depuis la revue SC');
  assert(simulationContent(next)===simulationContent(reviewedNext),'Plan de restauration modifié depuis la revue SC');
@@ -458,8 +459,8 @@ export function simulationBusinessTransaction<T>(name:string,mode:IDBTransaction
 
 // L10B: quote creation uses the existing repository saveDraft and all its graph guards.
 // Receipt is inserted only by the private exact-delta transaction after the business callback.
-type QuoteReview={plan:ReturnType<typeof planQuoteTransfer>;client:Client;createdAt:string;document:CommercialDocument};
-function quoteReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):QuoteReview{
+type QuoteReview={destination:string;plan:ReturnType<typeof planQuoteTransfer>;client:Client;createdAt:string;document:CommercialDocument};
+function quoteReviewFrom(name:string,raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):QuoteReview{
  const plan=planQuoteTransfer(registry,id,revision,request),base=baseOf(raw).base,client=base.clients.find(c=>c.id===plan.target.clientId);
  if(!client||(client.company.trim()||client.name.trim())!==plan.target.clientName)throw Error('Client du devis modifié ou absent');
  if(typeof createdAt!=='string'||!Number.isFinite(Date.parse(createdAt))||new Date(createdAt).toISOString()!==createdAt)throw Error('Date de revue invalide');
@@ -468,11 +469,11 @@ function quoteReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision
  const document:CommercialDocument={...newDocument('DEVIS',0,'',new Date(createdAt),()=>documentId),date:createdAt.slice(0,10),client:plan.target.clientName,clientId:client.id,clientAddress:client.address,clientIce:client.ice,clientIfNumber:client.ifNumber,object:plan.target.object,
   lines:plan.lines.map(l=>({id:documentId+'-'+l.sourceLine,designation:l.designation,unit:l.unit,quantity:Number(l.quantity),unitPriceHT:Number(l.unitPriceHT),vatRate:Number(l.vatPercent),discountPercent:0}))};
  assert(validateDocument(document).length===0,'Devis issu de SC invalide');
- return {plan,client,createdAt,document};
+ return {destination:name,plan,client,createdAt,document};
 }
 export async function reviewSimulationQuote(name:string,id:unknown,revision:unknown,request:unknown){
  scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
- return quoteReviewFrom(raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
+ return quoteReviewFrom(name,raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
 }
 export async function createSimulationQuote(name:string,id:unknown,revision:unknown,request:unknown,review:QuoteReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
  scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
@@ -482,8 +483,9 @@ export async function createSimulationQuote(name:string,id:unknown,revision:unkn
   const bound={operationId:r.plan.operationId,...r.plan.target,lines:r.plan.lines.map(l=>({sourceLine:l.sourceLine,designation:l.designation,vatPercent:l.vatPercent}))};
   assert(existing.reviewSha256===reviewSha256&&existing.simulationId===id&&existing.simulationRevision===revision&&canonical(owned)===canonical(bound),'Identité transfert en conflit');return {kind:'ALREADY_APPLIED' as const,receipt:existing};
  }
+ assert(r.destination===name,'Destination de transfert différente');
  confirmQuotePreview(wire.simulations,id,revision,owned,r.plan,acknowledged);
- const expected=quoteReviewFrom(raw,wire.simulations,id,revision,owned,r.createdAt);
+ const expected=quoteReviewFrom(name,raw,wire.simulations,id,revision,owned,r.createdAt);
  assert(same(expected,r),'Revue devis obsolète');
  const receipt:QuoteReceipt={operationId:op,simulationId:expected.plan.source.id,simulationRevision:expected.plan.source.revision,documentId:expected.document.id,reviewSha256,createdAt:r.createdAt};
  const next=appendQuoteReceipt(wire.simulations,wire.simulations.revision,receipt);
@@ -502,18 +504,18 @@ export async function createSimulationQuote(name:string,id:unknown,revision:unkn
 }
 
 // L10B catalogue: no historical overwrite, classification, stock or cost mutation.
-type CatalogReview={plan:ReturnType<typeof planCatalogTransfer>;item:CatalogItem;createdAt:string};
-function catalogReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):CatalogReview{
+type CatalogReview={destination:string;plan:ReturnType<typeof planCatalogTransfer>;item:CatalogItem;createdAt:string};
+function catalogReviewFrom(name:string,raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):CatalogReview{
  const plan=planCatalogTransfer(registry,id,revision,request),base=baseOf(raw).base;
  assert(typeof createdAt==='string'&&Number.isFinite(Date.parse(createdAt))&&new Date(createdAt).toISOString()===createdAt,'Date de revue invalide');
  assert(!base.catalog.some(c=>c.id===plan.item.id||norm(c.designation)===norm(plan.item.designation)),'Article existant ou designation en conflit');
  assert(![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[]),...(registry.projectReceipts??[])].some(r=>r.operationId===plan.operationId),'Identite transfert deja utilisee');
  const item:CatalogItem={id:catalogItemId(plan.operationId),designation:plan.item.designation,unit:plan.item.unit,lastUnitPriceHT:Number(plan.item.unitPriceHT),vatRate:Number(plan.item.vatPercent),usageCount:0,createdAt,updatedAt:createdAt};
- return {plan,item,createdAt};
+ return {destination:name,plan,item,createdAt};
 }
 export async function reviewSimulationCatalog(name:string,id:unknown,revision:unknown,request:unknown){
  scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
- return catalogReviewFrom(raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
+ return catalogReviewFrom(name,raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
 }
 export async function createSimulationCatalog(name:string,id:unknown,revision:unknown,request:unknown,review:CatalogReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
  scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
@@ -524,8 +526,9 @@ export async function createSimulationCatalog(name:string,id:unknown,revision:un
   assert(existing.reviewSha256===reviewSha256&&existing.simulationId===id&&existing.simulationRevision===revision&&canonical(owned)===canonical(bound),'Identite transfert en conflit');
   return {kind:'ALREADY_APPLIED' as const,receipt:existing};
  }
+ assert(r.destination===name,'Destination de transfert différente');
  confirmCatalogPreview(wire.simulations,id,revision,owned,r.plan,acknowledged);
- const expected=catalogReviewFrom(raw,wire.simulations,id,revision,owned,r.createdAt);
+ const expected=catalogReviewFrom(name,raw,wire.simulations,id,revision,owned,r.createdAt);
  assert(same(expected,r),'Revue article obsolete');
  const receipt:CatalogReceipt={operationId:op,simulationId:expected.plan.source.id,simulationRevision:expected.plan.source.revision,itemId:expected.item.id,reviewSha256,createdAt:r.createdAt};
  const next=appendCatalogReceipt(wire.simulations,wire.simulations.revision,receipt);
@@ -543,13 +546,13 @@ export async function createSimulationCatalog(name:string,id:unknown,revision:un
 }
 
 // R20: reviewed estimate only; append via the existing cost command, never a direct put.
-type CostReview={plan:ReturnType<typeof planCostTransfer>;item:CatalogItem;workspace:CostWorkspace;createdAt:string};
+type CostReview={destination:string;plan:ReturnType<typeof planCostTransfer>;item:CatalogItem;workspace:CostWorkspace;createdAt:string};
 function costWorkspaceFrom(raw:Raw):CostWorkspace{
  const settings=Object.fromEntries(raw.settings),clients=raw.clients.map(([,v])=>v as Client),documents=raw.documents.map(([,v])=>v as CommercialDocument),catalog=raw.catalog.map(([,v])=>v as CatalogItem);
  const projects=readProjectRegistry(settings[PROJECTS_KEY],{clients,documents}),refs=costReferences(clients,documents,catalog,projects,storedLedger(settings[LEDGER_KEY]));
  return {registry:readCostRegistry(settings[COSTS_KEY],refs),refs,projectsEnabled:projects.enabled,documents};
 }
-function costReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):CostReview{
+function costReviewFrom(name:string,raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):CostReview{
  const plan=planCostTransfer(registry,id,revision,request),workspace=costWorkspaceFrom(raw),item=raw.catalog.find(([key])=>key===plan.rate.articleId)?.[1] as CatalogItem|undefined;
  if(!item||item.unit!==plan.rate.unit)throw Error('Article ou unite incompatible');
  assert(workspace.registry.enabled,'Module couts desactive');
@@ -557,11 +560,11 @@ function costReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision:
  assert(![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[]),...(registry.projectReceipts??[])].some(r=>r.operationId===plan.operationId),'Identite transfert deja utilisee');
  const old=workspace.registry.history;
  applyCostCommand(old,old.revision,{kind:'ADD_RATE',rate:plan.rate},workspace.refs.costRefs,createdAt);
- return {plan,item,workspace,createdAt};
+ return {destination:name,plan,item,workspace,createdAt};
 }
 export async function reviewSimulationCost(name:string,id:unknown,revision:unknown,request:unknown){
  scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
- return costReviewFrom(raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
+ return costReviewFrom(name,raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
 }
 export async function createSimulationCost(name:string,id:unknown,revision:unknown,request:unknown,review:CostReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
  scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
@@ -573,8 +576,9 @@ export async function createSimulationCost(name:string,id:unknown,revision:unkno
   assert(costWorkspaceFrom(raw).registry.history.rates.some(x=>x.id===existing.rateId&&same(Object.fromEntries(Object.entries(x).filter(([k])=>k!=='recordedAt')),r.plan.rate)),'Recu cout sans version correspondante');
   return {kind:'ALREADY_APPLIED' as const,receipt:existing};
  }
+ assert(r.destination===name,'Destination de transfert différente');
  confirmCostPreview(wire.simulations,id,revision,owned,r.plan,acknowledged);
- const expected=costReviewFrom(raw,wire.simulations,id,revision,owned,r.createdAt);
+ const expected=costReviewFrom(name,raw,wire.simulations,id,revision,owned,r.createdAt);
  assert(same(expected,r)&&r.createdAt<=new Date().toISOString()&&r.plan.rate.effectiveDate===new Date().toISOString().slice(0,10),'Revue cout obsolete');
  const receipt:CostReceipt={operationId:op,simulationId:expected.plan.source.id,simulationRevision:expected.plan.source.revision,rateId:expected.plan.rate.id,reviewSha256,createdAt:r.createdAt};
  const next=appendCostReceipt(wire.simulations,wire.simulations.revision,receipt);
@@ -598,20 +602,22 @@ function stockWorkspaceFrom(raw:Raw):StockValueWorkspace{
 }
 export async function reviewSimulationStockContext(name:string,id:unknown,revision:unknown,request:unknown){
  scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
- return planStockContext(wire.simulations,id,revision,structuredClone(request),stockWorkspaceFrom(raw));
+ return {...planStockContext(wire.simulations,id,revision,structuredClone(request),stockWorkspaceFrom(raw)),destination:name};
 }
 export async function confirmSimulationStockContext(name:string,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
  scGuard(name);const owned=structuredClone(request),review=structuredClone(reviewed),raw=await readRaw(name,16),wire=await scWire(raw);
- return confirmStockContext(wire.simulations,id,revision,owned,review,acknowledged,stockWorkspaceFrom(raw));
+ assert(review&&typeof review==='object'&&Object.hasOwn(review,'destination'),'Destination stock absente');
+ const {destination,...plan}=review as Record<string,unknown>;assert(destination===name,'Destination stock différente');
+ return {...confirmStockContext(wire.simulations,id,revision,owned,plan,acknowledged,stockWorkspaceFrom(raw)),destination:name};
 }
 
 // Project transfer creates one empty dossier through the existing guarded command.
-type ProjectReview={plan:ReturnType<typeof planProjectTransfer>;client:Client;workspace:ProjectWorkspaceSnapshot;createdAt:string};
+type ProjectReview={destination:string;plan:ReturnType<typeof planProjectTransfer>;client:Client;workspace:ProjectWorkspaceSnapshot;createdAt:string};
 function projectWorkspaceFrom(raw:Raw):ProjectWorkspaceSnapshot{
  const clients=raw.clients.map(([,v])=>v as Client),documents=raw.documents.map(([,v])=>v as CommercialDocument);
  return {registry:readProjectRegistry(Object.fromEntries(raw.settings)[PROJECTS_KEY],{clients,documents}),clients,documents};
 }
-function projectReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):ProjectReview{
+function projectReviewFrom(name:string,raw:Raw,registry:SimulationRegistry,id:unknown,revision:unknown,request:unknown,createdAt:string):ProjectReview{
  const plan=planProjectTransfer(registry,id,revision,request),workspace=projectWorkspaceFrom(raw),client=workspace.clients.find(c=>c.id===plan.project.clientId);
  if(!client||(client.company.trim()||client.name.trim())!==plan.clientName)throw Error('Client dossier absent ou modifie');
  assert(workspace.registry.enabled,'Module dossiers desactive');
@@ -620,11 +626,11 @@ function projectReviewFrom(raw:Raw,registry:SimulationRegistry,id:unknown,revisi
  assert(![...(registry.quoteReceipts??[]),...(registry.catalogReceipts??[]),...(registry.costReceipts??[]),...(registry.projectReceipts??[])].some(r=>r.operationId===plan.operationId),'Identite transfert deja utilisee');
  const old=workspace.registry;
  applyProjectCommand(old.state,old.state.revision,{kind:'CREATE',...plan.project},workspace,createdAt);
- return {plan,client,workspace,createdAt};
+ return {destination:name,plan,client,workspace,createdAt};
 }
 export async function reviewSimulationProject(name:string,id:unknown,revision:unknown,request:unknown){
  scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
- return projectReviewFrom(raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
+ return projectReviewFrom(name,raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
 }
 export async function createSimulationProject(name:string,id:unknown,revision:unknown,request:unknown,review:ProjectReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
  scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
@@ -636,8 +642,9 @@ export async function createSimulationProject(name:string,id:unknown,revision:un
   assert(projectWorkspaceFrom(raw).registry.state.projects.some(p=>p.id===existing.projectId&&p.clientId===r.plan.project.clientId),'Recu dossier sans cible correspondante');
   return {kind:'ALREADY_APPLIED' as const,receipt:existing};
  }
+ assert(r.destination===name,'Destination de transfert différente');
  confirmProjectPreview(wire.simulations,id,revision,owned,r.plan,acknowledged);
- const expected=projectReviewFrom(raw,wire.simulations,id,revision,owned,r.createdAt);
+ const expected=projectReviewFrom(name,raw,wire.simulations,id,revision,owned,r.createdAt);
  assert(same(expected,r)&&r.createdAt<=new Date().toISOString(),'Revue dossier obsolete');
  const receipt:ProjectReceipt={operationId:op,simulationId:expected.plan.source.id,simulationRevision:expected.plan.source.revision,projectId:expected.plan.project.id,reviewSha256,createdAt:r.createdAt};
  const next=appendProjectReceipt(wire.simulations,wire.simulations.revision,receipt),projectCommand={kind:'CREATE' as const,...expected.plan.project};
@@ -657,8 +664,8 @@ export async function createSimulationProject(name:string,id:unknown,revision:un
 
 // L10C: exact reviewed file and destination registry; import creates a new draft only.
 // The visible source note is editable draft metadata, not authenticated source identity.
-type PortableReview={plan:ReturnType<typeof reviewPortableImport>;inputFormat:'NATIVE'|'CSV'|'XLSX';fileSha256:string;destinationSha256:string;command:{kind:'CREATE';id:string;draft:ReturnType<typeof parseSimulationDraft>}};
-async function portableReviewFrom(registry:SimulationRegistry,newId:unknown,format:unknown,input:unknown,xlsxSha256?:string):Promise<PortableReview>{
+type PortableReview={destination:string;plan:ReturnType<typeof reviewPortableImport>;inputFormat:'NATIVE'|'CSV'|'XLSX';fileSha256:string;destinationSha256:string;command:{kind:'CREATE';id:string;draft:ReturnType<typeof parseSimulationDraft>}};
+async function portableReviewFrom(name:string,registry:SimulationRegistry,newId:unknown,format:unknown,input:unknown,xlsxSha256?:string):Promise<PortableReview>{
  const plan=reviewPortableImport(registry,newId,format,input);
  const inputFormat=xlsxSha256?'XLSX':plan.format,fileSha256=xlsxSha256??await sha256(new TextEncoder().encode(plan.wire)),destinationSha256=await sha256(new TextEncoder().encode(recordSnapshot(registry)));
  const native=format==='NATIVE'?readNativeSnapshot(plan.wire).source:null;
@@ -667,17 +674,17 @@ async function portableReviewFrom(registry:SimulationRegistry,newId:unknown,form
  const draft=parseSimulationDraft({...plan.command.draft,sourceText:original?original+'\n'+note:note});
  const command={kind:'CREATE' as const,id:plan.command.id,draft};
  mutateSimulationRegistry(registry,registry.revision,command);
- return {plan,inputFormat,fileSha256,destinationSha256,command};
+ return {destination:name,plan,inputFormat,fileSha256,destinationSha256,command};
 }
 export async function reviewSimulationFile(name:string,newId:unknown,format:unknown,input:unknown){
  scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
- return portableReviewFrom(wire.simulations,newId,format,input);
+ return portableReviewFrom(name,wire.simulations,newId,format,input);
 }
 export async function importSimulationFile(name:string,newId:unknown,format:unknown,input:unknown,review:PortableReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
  scGuard(name);assert(acknowledged===true,'Validation import explicite requise');
  const owned=structuredClone(review),raw=await readRaw(name,16),wire=await scWire(raw);
  confirmPortablePreview(wire.simulations,newId,format,input,owned.plan,acknowledged);
- const expected=await portableReviewFrom(wire.simulations,newId,format,input);
+ const expected=await portableReviewFrom(name,wire.simulations,newId,format,input);
  assert(same(expected,owned),'Revue import obsolète');
  return commitPortableDraft(name,raw,wire,expected,limit,injectAbort);
 }
@@ -695,13 +702,13 @@ export async function reviewSimulationWorkbook(name:string,newId:unknown,file:Bl
  scGuard(name);const p=await readSimulationXlsx(file);
  if(p.review.status!=='READY_FOR_REVIEW'||typeof p.csv!=='string')throw Error('Classeur SC refusé');
  const raw=await readRaw(name,16),wire=await scWire(raw);
- return portableReviewFrom(wire.simulations,newId,'CSV',p.csv,p.fileSha256);
+ return portableReviewFrom(name,wire.simulations,newId,'CSV',p.csv,p.fileSha256);
 }
 export async function importSimulationWorkbook(name:string,newId:unknown,file:Blob,review:PortableReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
  scGuard(name);assert(acknowledged===true,'Validation import explicite requise');
  const owned=structuredClone(review),p=await readSimulationXlsx(file);
  if(p.review.status!=='READY_FOR_REVIEW'||typeof p.csv!=='string')throw Error('Classeur SC refusé');
- const raw=await readRaw(name,16),wire=await scWire(raw),expected=await portableReviewFrom(wire.simulations,newId,'CSV',p.csv,p.fileSha256);
+ const raw=await readRaw(name,16),wire=await scWire(raw),expected=await portableReviewFrom(name,wire.simulations,newId,'CSV',p.csv,p.fileSha256);
  assert(same(expected,owned),'Revue classeur obsolète');
  return commitPortableDraft(name,raw,wire,expected,limit,injectAbort);
 }
