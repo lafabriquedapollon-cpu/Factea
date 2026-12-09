@@ -11,6 +11,12 @@ test('SC PDF exact historical snapshot, import and tender reference totals, no m
  assert.equal(central.revenueMinor,'200000');assert.equal(central.costMinor,'144000');assert.equal(central.profitMinor,'56000');
  const out=await renderSimulationReport(next,'sim1',1);assert.match(new TextDecoder().decode(out.bytes.subarray(0,8)),/^%PDF-/);assert.match(out.sha256,/^[0-9a-f]{64}$/);
  assert.ok(out.layout.some(x=>x.text==='Resultat economique : 560,00 MAD'));assert.equal(JSON.stringify(next),before);
+ const assumptions=out.layout.filter(x=>x.kind==='assumption');assert.equal(out.pageCount,2);
+ assert.equal(assumptions.length,13);assert.ok(assumptions.every(x=>x.page===2));
+ assert.ok(assumptions.some(x=>x.text.includes('[qtyOut] : 8 kg')));
+ assert.equal(out.layout.find(x=>x.kind==='section'&&x.text.startsWith('2.')).page,2);
+ assert.equal(out.layout.find(x=>x.kind==='section'&&x.text.startsWith('3.')).page,2);
+
  assert.equal((await renderSimulationReport(r,'sim1',1)).sha256,out.sha256);await assert.rejects(()=>renderSimulationReport(next,'sim1',2),/SC_FILE_UNVALIDATED/);
  const tender=await simulationReportData(valid(create('TENDER')),'sim1',1);
  assert.equal(tender.comparison.rows[0].revenueMinor,'150000');assert.equal(tender.comparison.rows[0].costMinor,'105000');assert.equal(tender.comparison.rows[0].profitMinor,'45000');

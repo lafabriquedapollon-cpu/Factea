@@ -5,6 +5,7 @@ import {parseSimulationRegistry} from '../domain/smartCalculator/registry.ts';
 import {compareScenarios} from '../domain/smartCalculator/scenarios.ts';
 import {readCanonical} from '../domain/smartCalculator/models.ts';
 import {record,fail} from '../domain/smartCalculator/inputs.ts';
+import {templateFields} from '../domain/smartCalculator/demoExamples.ts';
 const enc=new TextEncoder();
 const money=(v:string)=>{
  if(!/^-?(0|[1-9][0-9]*)$/.test(v))return fail('SC_PDF_MINOR');
@@ -17,7 +18,7 @@ export function reportText(value:string){
  return Array.from(value,c=>{const n=c.codePointAt(0)!;return c==='\\'?'\\\\':(n>=32&&n<=126)||(n>=160&&n<=255)?c:'\\u{'+n.toString(16).toUpperCase()+'}';}).join('');
 }
 const labels={CENTRAL:'Central',FAVORABLE:'Favorable',ADVERSE:'Defavorable'} as const;
-type Row={kind:string;text:string;bold?:boolean};
+type Row={kind:string;text:string;bold?:boolean;pageStart?:boolean};
 export async function simulationReportData(registry:unknown,id:unknown,revision:unknown){
  const r=parseSimulationRegistry(registry),native=exportNativeSnapshot(r,id,revision),p=readNativeSnapshot(native);
  const version=r.simulations.find(s=>s.id===p.source.id)!.versions.find(v=>v.revision===p.source.revision)!;
@@ -47,8 +48,10 @@ export async function simulationReportData(registry:unknown,id:unknown,revision:
    {kind:'result',text:'Ecart besoin de tresorerie vs central : '+money(s.peakDeltaMinor)});
   if(s.directionWarning)rows.push({kind:'warning',text:'Attention : le sens du scenario ne correspond pas a son libelle.',bold:true});
  }
- rows.push({kind:'section',text:'2. HYPOTHESES SAISIES - valeurs non certifiees',bold:true});
- for(const [field,unit,value] of fields)rows.push({kind:'assumption',text:field+' : '+reportText(value)+' '+reportText(unit)});
+ rows.push({kind:'section',text:'2. HYPOTHESES SAISIES - valeurs non certifiees',bold:true,pageStart:true});
+ const captions=new Map<string,string>(templateFields(p.draft.kind).map(([key,label])=>[key,label.split('·')[0].split('—')[0].trim()]));
+ captions.set('price','Prix central');captions.set('favorable','Prix favorable');captions.set('adverse','Prix défavorable');
+ for(const [field,unit,value] of fields)rows.push({kind:'assumption',text:reportText(captions.get(field)??field)+' ['+field+'] : '+reportText(value)+' '+reportText(unit)});
  rows.push({kind:'section',text:'3. PROVENANCE ET LIMITES',bold:true},
   {kind:'source',text:'Note source (declarative) : '+(p.draft.sourceText?reportText(p.draft.sourceText):'Non renseignee')},
   {kind:'warning',text:'Le fichier natif FACTEA_SC_SNAPSHOT v1 conserve le calcul complet et les hypotheses originales. Notation visible \\u{HEX} pour caracteres hors police; \\\\ pour une barre oblique inverse.'},
@@ -68,6 +71,7 @@ export async function renderSimulationReport(registry:unknown,id:unknown,revisio
  const newPage=()=>{if(pdf.getNumberOfPages()>=64)return fail('SC_PDF_PAGE_LIMIT');pdf.addPage();header();};
  header();
  for(const row of data.rows){
+  if(row.pageStart&&y>31)newPage();
   const size=row.kind==='section'?12:row.kind==='scenario'?11:9;
   const height=row.kind==='section'?7:5;
   font(size,!!row.bold);

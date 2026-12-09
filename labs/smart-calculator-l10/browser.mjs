@@ -339,6 +339,9 @@ const pdfEvidence=await page.evaluate(async({name})=>{
   const doc=await task.promise;
   try{
    ok(doc.numPages===rendered.pageCount&&doc.numPages>2,'PDF pagination');
+   ok(rendered.layout.filter(x=>x.kind==='assumption').every(x=>x.page===2),'PDF assumptions grouped');
+   ok(rendered.layout.find(x=>x.kind==='section'&&x.text.startsWith('2.')).page===2,'PDF section start');
+
    const texts=[],images=[];
    for(let i=1;i<=doc.numPages;i++){
     const p=await doc.getPage(i),viewport=p.getViewport({scale:1}),content=await p.getTextContent();
