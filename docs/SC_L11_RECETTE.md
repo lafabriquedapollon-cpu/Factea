@@ -34,3 +34,11 @@ Windows : un banc local peut être piloté sur le poste de qualification ; ident
 ## L11D — admission
 
 Recueillir résultats exacts L11A/B/C, limitations, SHA et CI, logs de sécurité, manifestes et fichiers de preuves. Toute gate non satisfaite reste réservée. Aucune admission réglementaire globale ou autorisation de déploiement présumée. Avant release, décider version de backup et compatibilité writer/rescue, plan de sauvegarde et GO PROD explicite.
+
+### Banc PWA compilé SC local (candidat 09/12/2026)
+- Construire depuis la racine : node labs/smart-calculator-l10/pwa-build.mjs. Produit un répertoire temporaire factea-sc-pwa-qualification-* exclusivement.
+- Origine autorisée : http://127.0.0.1:4189 ; mode sc-qualification et pin exact ; noms DB16 factea-docu-lab-u3c-sc16-pwa-* uniquement. Aucune ouverture réseau/LAN/public. Ne jamais servir avec Vite preview (décompression transparente des .gz OCR -> hash mismatch). Le banc pwa-offline.mjs sert les octets exacts, avec CSP et autres en-têtes de sécurité du repo.
+- Recette automatisée : SC_PLAYWRIGHT_PACKAGE chemin package.json Playwright, node labs/smart-calculator-l10/pwa-offline.mjs chromium puis webkit. Artefacts sc-l10-ui/<engine>/sc-pwa-proof.json et captures. Build isolé, pas de Vercel. Ne pas confondre mode archive-release ni shell vide avec PWA SC.
+- Le test ferme/recrée l'onglet, coupe l'origine (503 contrôlé), Chromium simule aussi réseau offline ; ce n'est ni redémarrage complet installé ni coupure OS physique. Le banc Windows ne permet pas d'inférer iPhone. Le port loopback Windows est inaccessible depuis iPhone ; une stratégie sécurisée dédiée doit être décidée avant accès depuis un autre appareil. Ne jamais contourner la garde pour publier la QA.
+
+- Recette manuelle Windows : après build, node labs/smart-calculator-l10/pwa-serve.mjs <répertoire temporaire exact>. Le serveur vérifie les empreintes du manifeste avant écoute, sert uniquement les fichiers admis en octets exacts, refuse POST et chemin inconnu, écoute seulement 127.0.0.1:4189. Arrêt Ctrl+C. Ouvrir dans un profil navigateur de qualification distinct ; ne pas utiliser un profil ou une base de production. Installer SC QA si disponible, puis exécuter la fiche physique ; arrêt du serveur seul ne constitue pas une coupure réseau OS. Le banc ne doit jamais être exposé au LAN ou sur Vercel.

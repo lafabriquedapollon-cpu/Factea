@@ -41,6 +41,9 @@ jobs:
       - name: Exercise isolated persistence
         run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/browser.mjs ${{ matrix.engine }}
 
+      - name: Verify isolated compiled SC PWA offline and rescue
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/pwa-offline.mjs ${{ matrix.engine }}
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
