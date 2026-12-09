@@ -17,12 +17,11 @@ jobs:
           set -eu
           mkdir -p proof
           python3 - <<'PY'
-          import hashlib,json,pathlib,urllib.request,urllib.parse,datetime
+          import hashlib,json,pathlib,urllib.request,urllib.parse,datetime,subprocess,tempfile,shutil,re
           sources={
-            'bo7465':'https://www.sgg.gov.ma/BO/FR/2873/2025/BO_7465-bis_fr.pdf',
-            'cgi2026':'https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf',
-            'adii6702':'https://www.finances.gov.ma/Publication/adii/2025/circulaire_97273.pdf',
-            'cgi2026_apsf':'https://apsf.ma/wp-content/uploads/2026/01/DGI_CODE-GENERAL-DES-IMPOTS-CGI-2026.pdf'
+            'bo7465_mef_fr':'https://www.finances.gov.ma/Publication/db/2025/BO_7465-bis_fr.pdf',
+            'bo7465_mef_ar':'https://www.finances.gov.ma/Publication/db/2025/BO_7465-bis_Ar.pdf',
+            'lf5025_adala_fr':'https://adala.justice.gov.ma/api/uploads/2025/12/18/loi%20de%20finances%202026-1766048666612.pdf'
           }
           from concurrent.futures import ThreadPoolExecutor
           allowed={urllib.parse.urlsplit(v).hostname for v in sources.values()}
@@ -47,13 +46,32 @@ jobs:
                   r['sha256']=hashlib.sha256(b).hexdigest()
                   r['bytes']=len(b)
                   r['status']='PDF_BYTES_CAPTURED_ONLY'
-                  # Do not redistribute third-party PDFs; only retain hashes and retrieval metadata.
+                  if shutil.which('pdftotext') and shutil.which('pdfinfo'):
+                      try:
+                          with tempfile.TemporaryDirectory() as d:
+                              p=pathlib.Path(d)/'source.pdf'
+                              p.write_bytes(b)
+                              info=subprocess.run(['pdfinfo',str(p)],capture_output=True,text=True,timeout=15,check=True).stdout
+                              m=re.search(r'^Pages:\s+(\d+)',info,re.M)
+                              r['pages']=int(m.group(1)) if m else None
+                              extracted=subprocess.run(['pdftotext','-layout',str(p),'-'],capture_output=True,text=True,timeout=30,check=True).stdout
+                              pages=extracted.split('\f')
+                              r['extractedCharacters']=len(extracted)
+                              r['exactCodeOccurrences']=sum(x.count('8517.13.00.30') for x in pages)
+                              r['codePages']=[i+1 for i,x in enumerate(pages) if '8517.13.00.30' in x]
+                              r['textInspection']='EXTRACTED_ONLY'
+                      except Exception as e:
+                          r['textInspection']='FAILED'
+                          r['textError']=type(e).__name__
+                  else:
+                      r['textInspection']='TOOLS_UNAVAILABLE'
+                  # Temporary PDF bytes deleted; no redistribution, only retrieval metadata.
               except Exception as e:
                   r['error']=type(e).__name__+': '+str(e)[:300]
               return r
           with ThreadPoolExecutor(max_workers=4) as pool:
               rows=list(pool.map(capture,sources.items()))
-          manifest={'version':1,'retrievedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sources':rows,'legalAdmission':'HOLD','note':'Hash identifies retrieved bytes, not legal authenticity, consolidation or applicability. No PDF redistributed.'}
+          manifest={'version':2,'retrievedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sources':rows,'legalAdmission':'HOLD','note':'Hash identifies retrieved bytes, not legal authenticity, consolidation or applicability. No PDF redistributed.'}
           pathlib.Path('proof/manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
           print(json.dumps(manifest,indent=2))
           if not any(r['status']=='PDF_BYTES_CAPTURED_ONLY' for r in rows):
