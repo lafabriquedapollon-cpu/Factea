@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "edition": "MA-CGI-2026-SOURCE-CAPTURE-v1",
+  "status": "RETRIEVAL_EVIDENCE_ONLY",
+  "legalAdmission": "HOLD",
+  "retrievedAt": "2026-12-09T22:03:55.470440Z",
+  "commit": "f26adb21ef4c552b07ae8b1615477e46bcdbdcd6",
+  "runId": 48416025944,
+  "jobId": 148704212436,
+  "artifact": {
+    "id": 16339779755,
+    "reportedZipSha256": "2f3c39fce55bf3b89ba6b85673c47ff09b12827cf4bb60f4c2be1738b418c7b5",
+    "zipHashIndependentlyRecomputed": false
+  },
+  "sources": [
+    {
+      "id": "bo7465",
+      "url": "https://www.sgg.gov.ma/BO/FR/2873/2025/BO_7465-bis_fr.pdf",
+      "status": "UNAVAILABLE",
+      "sha256": null,
+      "error": "URLError: <urlopen error timed out>"
+    },
+    {
+      "id": "cgi2026",
+      "url": "https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf",
+      "status": "PDF_BYTES_CAPTURED_ONLY",
+      "httpStatus": 200,
+      "bytes": 6417906,
+      "sha256": "fe03c94471aefd23a9be9de11da5bff0593b45a72c2f90939eeaae7298b413e1"
+    },
+    {
+      "id": "adii6702",
+      "url": "https://www.finances.gov.ma/Publication/adii/2025/circulaire_97273.pdf",
+      "status": "PDF_BYTES_CAPTURED_ONLY",
+      "httpStatus": 200,
+      "bytes": 1176170,
+      "sha256": "acf20a7e882b6e0e99f7ce9df8507124778b20b4dc011ce3a117dc86de720592"
+    },
+    {
+      "id": "cgi2026_apsf",
+      "url": "https://apsf.ma/wp-content/uploads/2026/01/DGI_CODE-GENERAL-DES-IMPOTS-CGI-2026.pdf",
+      "status": "PDF_BYTES_CAPTURED_ONLY",
+      "httpStatus": 200,
+      "bytes": 6417906,
+      "sha256": "fe03c94471aefd23a9be9de11da5bff0593b45a72c2f90939eeaae7298b413e1"
+    }
+  ],
+  "limitations": [
+    "Reconstructed from CI log output and artifact metadata, not original archive bytes",
+    "No retained PDF binary, no authority authentication, no legal consolidation or individual applicability",
+    "Identical CGI hashes are one document, not independent legal authorities"
+  ]
+}
