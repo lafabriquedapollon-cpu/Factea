@@ -1,0 +1,89 @@
+name: SC-L06 ADII alternate publication evidence (NO DEPLOY)
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/sc-l10-persistence]
+    paths: ['.github/workflows/sc-l06-adii-mirror.yml']
+permissions:
+  contents: read
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Install PDF reader
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          pdftotext -v
+      - name: Capture alternate public copies independently
+        run: |
+          set -eu
+          mkdir -p proof
+          python3 - <<'PY'
+          import hashlib,json,pathlib,urllib.request,urllib.parse,datetime,subprocess,tempfile,re
+          from concurrent.futures import ThreadPoolExecutor
+          sources={'iib':'https://api.iib.org.tr/files/fas1771242338715.pdf','ecoactu':'https://ecoactu.ma/wp-content/uploads/2025/12/circulaire_97273.pdf'}
+          original='acf20a7e882b6e0e99f7ce9df8507124778b20b4dc011ce3a117dc86de720592'
+          hosts={urllib.parse.urlsplit(v).hostname for v in sources.values()}
+          class Guard(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!='https' or u.hostname not in hosts or u.username or u.password or u.port not in (None,443):
+                      raise ValueError('redirect outside fixed hosts')
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def capture(item):
+              key,url=item
+              r={'id':key,'url':url,'authority':'THIRD_PARTY_COPY','status':'UNAVAILABLE','sha256':None,'legalAdmission':'HOLD'}
+              try:
+                  req=urllib.request.Request(url,headers={'User-Agent':'FACTEA documentary evidence retrieval'})
+                  with urllib.request.build_opener(Guard()).open(req,timeout=25) as response:
+                      r['httpStatus']=response.status
+                      r['finalUrl']=response.geturl()
+                      b=response.read(20*1024*1024+1)
+                  if len(b)>20*1024*1024 or not b.startswith(b'%PDF-') or b'%%EOF' not in b[-2048:]:
+                      raise ValueError('invalid PDF envelope')
+                  r['bytes']=len(b)
+                  r['sha256']=hashlib.sha256(b).hexdigest()
+                  r['sameBytesAsDamagedOfficial']=r['sha256']==original
+                  r['status']='HASH_CAPTURED'
+                  if r['sameBytesAsDamagedOfficial']:
+                      raise ValueError('same damaged bytes')
+                  with tempfile.TemporaryDirectory() as d:
+                      p=pathlib.Path(d)/'source.pdf'
+                      p.write_bytes(b)
+                      info=subprocess.run(['pdfinfo',str(p)],capture_output=True,text=True,timeout=20)
+                      r['pdfinfoExit']=info.returncode
+                      if info.returncode!=0: raise ValueError('pdfinfo: '+info.stderr[:500])
+                      count=re.search(r'^Pages:\s+(\d+)',info.stdout,re.M)
+                      encrypted=re.search(r'^Encrypted:\s+(\S+)',info.stdout,re.M)
+                      r['pages']=int(count.group(1)) if count else None
+                      if not encrypted or encrypted.group(1).lower()!='no': raise ValueError('not established unencrypted')
+                      if r['pages']!=38: raise ValueError('unexpected page count')
+                      page=subprocess.run(['pdftotext','-f','5','-l','5','-layout',str(p),'-'],capture_output=True,text=True,timeout=30)
+                      if page.returncode!=0: raise ValueError('pdftotext: '+page.stderr[:500])
+                      t=' '.join(page.stdout.split())
+                      r['page5TextSha256']=hashlib.sha256(t.encode()).hexdigest()
+                      patterns={'code':r'8517\s*\.\s*13\s*\.\s*00\s*\.\s*30','oldRate':r'17[,.]5\s*%','newRate':r'2[,.]5\s*%','ckd':r'C\s*\.?\s*K\s*\.?\s*D','skd':r'S\s*\.?\s*K\s*\.?\s*D'}
+                      r['page5Markers']={k:bool(re.search(v,t,re.I)) for k,v in patterns.items()}
+                      if not all(r['page5Markers'].values()): raise ValueError('missing target markers')
+                      r['status']='MARKERS_LOCATED'
+              except Exception as e:
+                  r['error']=type(e).__name__+': '+str(e)[:600]
+              return r
+          with ThreadPoolExecutor(max_workers=2) as pool:
+              rows=list(pool.map(capture,sources.items()))
+          good=[r for r in rows if r['status']=='MARKERS_LOCATED']
+          result={'version':1,'retrievedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sources':rows,'damagedOfficialSha256':original,'legalAdmission':'HOLD','bothCopiesByteIdentical':len(good)==2 and good[0]['sha256']==good[1]['sha256'],'bothCopiesPage5TextIdentical':len(good)==2 and good[0]['page5TextSha256']==good[1]['page5TextSha256'],'note':'Alternate third-party copies are not independent legal authorities. No official replacement, no PDF retained, no claim of legal consolidation or table alignment.'}
+          pathlib.Path('proof/mirrors.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          if len(good)!=2: raise SystemExit('Alternate copy corroboration incomplete')
+          PY
+      - name: Archive mirror evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sc-l06-adii-mirrors
+          path: proof/mirrors.json
+          if-no-files-found: error
+          retention-days: 14
