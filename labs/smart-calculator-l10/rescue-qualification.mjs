@@ -64,17 +64,32 @@ try{
   },manifest);
   assert.equal(count,manifest.manifest.length);return count;
  };
+ // Observe the old controlled neutral shell while the origin STILL serves the old build.
+ // Arm the observer before switching the server artifact: navigation may itself trigger a SW update.
+ const armTransition=async(page,previous)=>{
+  assert.equal(await page.locator('main').getAttribute('data-phase'),previous);
+  await cacheCheck(page,previous);
+  await page.evaluate(()=>{
+   const sw=navigator.serviceWorker,old=sw.controller;
+   if(!old||old.state!=='activated')throw Error('Old controller not activated');
+   const trace={old,changes:0};
+   sw.addEventListener('controllerchange',()=>{trace.changes++;});
+   window.__scTransitionTrace=trace;
+  });
+ };
  const activate=async(page,label,initial=false)=>{
   if(initial)await page.evaluate(()=>navigator.serviceWorker.register('/sw.js'));
-  else await page.evaluate(async()=>{
-   const r=await navigator.serviceWorker.getRegistration('/');
-   if(!r)throw Error('Missing registration');
-   // Install a listener before the update; reject a missing activation rather than assuming it.
-   const changed=new Promise((ok,bad)=>{const timeout=setTimeout(()=>bad(Error('SW update timeout')),25000);
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timeout);ok(true)},{once:true});
+  else {
+   await page.evaluate(async()=>{
+    const r=await navigator.serviceWorker.getRegistration('/');
+    if(!r||!window.__scTransitionTrace)throw Error('Missing registration or pre-switch observation');
+    await r.update();
    });
-   await r.update();await changed;
-  });
+   await page.waitForFunction(()=>{
+    const trace=window.__scTransitionTrace,controller=navigator.serviceWorker.controller;
+    return trace&&trace.changes>0&&controller&&controller!==trace.old&&controller.state==='activated';
+   },{},{timeout:30000});
+  }
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000});
   const verified=await cacheCheck(page,label);
   await page.reload({waitUntil:'load'});
@@ -87,15 +102,16 @@ try{
  const fixture=await page.evaluate(async()=>{const w=await import('/fixture.js');return w.seed();});
  assert.match(fixture.fingerprint,/^[0-9a-f]{64}$/);await page.close();
  assert.equal(context.pages().length,0,'Writer page still open');
- phase='reader';assert.equal((await fetch(origin+'/fixture.js')).status,404);
  if(swTransition){
-  // The cached writer shell contains no executable writer entry; no writer is imported by this handoff page.
+  // Open the neutral old shell before serving the new artifact. No writer is imported here.
   const handoff=await newPage();await handoff.goto(origin+'/');
-  assert.equal(await handoff.locator('main').getAttribute('data-phase'),'writer');
+  await armTransition(handoff,'writer');
+  phase='reader';assert.equal((await fetch(origin+'/fixture.js')).status,404);
   transition.readerCache=await activate(handoff,'reader');
+  transition.forwardControllerChange=true;
   await handoff.close();
   assert.equal(context.pages().length,0);
- }
+ }else{phase='reader';assert.equal((await fetch(origin+'/fixture.js')).status,404);}
  page=await newPage();
  await page.addInitScript(()=>{
   const modes=[],opens=[],writes=[];
@@ -154,12 +170,16 @@ try{
  assert.deepEqual(wrong,{origin:'http://127.0.0.1:4187',read:true,file:true,databases:0});
  await wrongContext.close();await new Promise(ok=>wrongServer.close(ok));wrongServer=undefined;
  // Explicit return to writer artifact only to restore in a fresh synthetic DB.
- phase='writer';assert.equal((await fetch(origin+'/rescue.js')).status,404);page=await newPage();await page.goto(origin+'/');
+ assert.equal(context.pages().length,0);
  if(swTransition){
-  assert.equal(await page.locator('main').getAttribute('data-phase'),'reader');
+  page=await newPage();await page.goto(origin+'/');
+  await armTransition(page,'reader');
+  phase='writer';assert.equal((await fetch(origin+'/rescue.js')).status,404);
   transition.returnWriterCache=await activate(page,'writer');transition.returnWriter=true;
+  transition.returnControllerChange=true;
   transition.previousCacheRetained=(await page.evaluate(()=>caches.keys())).includes(manifests.reader.cache);
- }
+  assert.equal(transition.previousCacheRetained,true);
+ }else{phase='writer';assert.equal((await fetch(origin+'/rescue.js')).status,404);page=await newPage();await page.goto(origin+'/');}
  const recovered=await page.evaluate(async(bytes)=>{const w=await import('/fixture.js');return w.restore(bytes)},result.bytes);
  assert.deepEqual(recovered,{fingerprint:fixture.fingerprint,source:fixture.fingerprint,oldReaderRefused:true});
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
