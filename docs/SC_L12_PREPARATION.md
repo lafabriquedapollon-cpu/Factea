@@ -43,3 +43,5 @@ Extension optionnelle --sw-transition de rescue-qualification.mjs. Deux artefact
 
 #### Synchronisation du banc de transition
 CI 48370852809 : WebKit a reçu le shell writer alors que le test attendait encore le shell reader (ligne 159). L'ancien test changeait d'artefact avant navigation ; une mise à jour automatique pouvait précéder l'observation. Correction candidate : ouvrir le shell neutre de l'ancienne version pendant que celle-ci est encore servie, vérifier son cache, mémoriser le contrôleur activé et armer controllerchange, puis basculer l'origine et demander update. Exiger un contrôleur différent et activé, événement observé, SHA du cache et shell exact après rechargement, dans les deux sens. Conservation du cache précédent exigée. Aucun changement du service worker produit, aucune revendication d'isolation de sécurité. Verdict du retry requis.
+
+Retry GREEN : CI 48374316084 sur e56ba56f072c5895a6223bb5a80d797c3ec0c7d2, Chromium et WebKit SC_L12_RESCUE_SW_PASS, événements forward/return constatés, ancien cache conservé, restauration exacte, source intacte, zéro mutation. Correction du banc clôturée ; recette physique et production non admises.
