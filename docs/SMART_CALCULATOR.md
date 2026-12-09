@@ -403,3 +403,5 @@ Final local intake proof: 811/811 full regression, zero fail/skip/cancel, 5/5 ta
 
 ### Independent corpus intake tooling closeout
 CI 48367214806 SUCCESS exact c54b97dd61df4e90cbf3e088c2ac5dcef7ece159, Chromium 148529320261 / WebKit 148529320869: 811/811 each, zero failures/skips, 22/22 DB16, fence 8/8, reconciliation/PWA/bench and rescue SW PASS both. Persistent Chromium restart 220/259 ms; manifest 59ac811378b55a3d3fdb0add05f5c07c957f8648cacc47c9a8a4a98fdafe8546 unchanged. Preparation of local reviewer intake closed, not independent corpus admission. L11A/L08A HOLD, no point. No production activation. 80/100.
+
+L06A/B/D documentary preparation: docs/SC_L06_ADMISSION_FISCALE.md. Official BO 7465 bis PDF pp.3810/3831/3834 visually checked, DGI/MEF indexed CGI 2026 and ADIL source locators only (direct access failed), Office des Changes HTML import documents and payment/freight/frais reviewed. No consolidated current tax law, tariff, rate, country-specific or FX admission; full source/independent fiscal expert still needed. Explicit candidate registry admission/refusal and blank expert matrix. No runtime change, no fiscal point. 80/100.
