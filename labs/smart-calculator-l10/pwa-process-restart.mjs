@@ -38,7 +38,7 @@ try{
  });
  await launch();await page.goto(origin+'/',{waitUntil:'load'});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000});
- await click('Initialiser le jeu synthétique');await page.getByRole('heading',{name:'Choisir un modèle',exact:true}).waitFor({timeout:30000});
+ await click('Essayer avec des exemples');await page.getByRole('heading',{name:'Choisir un modèle',exact:true}).waitFor({timeout:30000});
  const initial=await snapshot();assert.equal(initial.archives,1);
  await click('Ouvrir l’exemple Import et distribution');await click('Créer un brouillon local');await status().filter({hasText:'Brouillon sauvegardé'}).waitFor();
  await price().fill('240');await page.waitForFunction(async()=>{const x=await window.__scPwaQualification.snapshot();return x.simulations.simulations[0]?.draft.price==='240';});
