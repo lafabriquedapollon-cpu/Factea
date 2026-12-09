@@ -326,6 +326,51 @@ const report=await page.evaluate(async()=>{
  return {checks,name,revision:(await X.exportSimulationLab(name)).simulations.revision,archives:(await X.exportSimulationLab(name)).archive.archives.length};
 });assert.equal(report.checks.length,20);
 const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});const captures=[];
+// Actual PDF.js extraction and rendering on both engines, with downloadable synthetic evidence.
+const pdfEvidence=await page.evaluate(async({name})=>{
+ const X=await import('/src/data/archiveRepository.ts'),A=await import('/src/data/archiveBackup.ts'),S=await import('/src/data/reviewedRecord.ts'),R=await import('/src/domain/smartCalculator/registry.ts'),E=await import('/src/domain/smartCalculator/demoExamples.ts'),P=await import('/src/pdf/simulationReport.ts');
+ const pdfjs=await import('/vendor/pdf-DMRcuM1e.js');pdfjs.GlobalWorkerOptions.workerSrc=location.origin+'/vendor/pdf.worker.min-CHFwMXne.mjs';
+ const ok=(v,m)=>{if(!v)throw Error(m||'PDF evidence');};
+ const before=await X.exportSimulationLab(name),artifacts=[];
+ for(const kind of ['IMPORT_DISTRIBUTION','TENDER']){
+  const id=kind==='TENDER'?'pdfTender':'pdfImport',draft={title:'Simulation PDF',kind,values:E.templateValues(kind),price:kind==='TENDER'?'100':'250',favorable:kind==='TENDER'?'110':'275',adverse:kind==='TENDER'?'90':'225',sourceText:'Note source fictive '+('A'.repeat(8000))};
+  const r=R.mutateSimulationRegistry(R.emptySimulationRegistry(),0,{kind:'CREATE',id,draft}),v=R.mutateSimulationRegistry(r,1,{kind:'VALIDATE',id,expectedRevision:1,reviewedAt:'2026-12-08T09:00:00.000Z',acknowledged:true});
+  const rendered=await P.renderSimulationReport(v,id,1),task=pdfjs.getDocument({data:rendered.bytes.slice(),isEvalSupported:false,enableXfa:false});
+  const doc=await task.promise;
+  try{
+   ok(doc.numPages===rendered.pageCount&&doc.numPages>2,'PDF pagination');
+   const texts=[],images=[];
+   for(let i=1;i<=doc.numPages;i++){
+    const p=await doc.getPage(i),viewport=p.getViewport({scale:1}),content=await p.getTextContent();
+    const text=content.items.map(x=>x.str??'').join(' ');
+    ok(text.includes('Page '+i+' / '+doc.numPages),'PDF footer');
+    ok(text.includes('Rapport de simulation - non commercial'),'PDF header');
+    for(const item of content.items){if(!item.str?.trim())continue;const [,,,,x,y]=item.transform;ok(x>=35&&x+item.width<=565&&y>15&&y<830,'PDF text bounds');}
+    texts.push(text);const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    await p.render({canvas,viewport}).promise;const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let dark=0;for(let j=0;j<pixels.length;j+=4)if(pixels[j]<100&&pixels[j+1]<100&&pixels[j+2]<100&&pixels[j+3]>0)dark++;
+    ok(dark>100,'PDF blank render');images.push(canvas.toDataURL('image/png').split(',')[1]);canvas.width=0;canvas.height=0;p.cleanup();
+   }
+   const all=texts.join(' '),expected=kind==='TENDER'?'450,00 MAD':'560,00 MAD';
+   ok(all.includes('Resultat economique : '+expected),'PDF independent reference');
+   ok(all.includes('Central')&&all.includes('Favorable')&&all.includes('Defavorable')&&all.includes('HYPOTHESES SAISIES')&&all.includes('PROVENANCE ET LIMITES'),'PDF sections');
+   ok(all.replace(/\\s/g,'').includes(rendered.sha256),'PDF source digest');
+   ok(all.includes('Note source fictive')&&all.includes('Rapport non importable'),'PDF provenance');
+   artifacts.push({kind,pages:doc.numPages,sha256:rendered.sha256,bytes:Array.from(rendered.bytes),images,texts});
+  }finally{await task.destroy();}
+ }
+ const after=await X.exportSimulationLab(name);
+ ok(S.recordSnapshot(after.simulations)===S.recordSnapshot(before.simulations)&&A.archiveWireContent(after.archive)===A.archiveWireContent(before.archive),'PDF wrote data');
+ return artifacts;
+},{name:report.name});
+for(const evidence of pdfEvidence){
+ const prefix=out+'/pdf-'+evidence.kind.toLowerCase();
+ await writeFile(prefix+'.pdf',Buffer.from(evidence.bytes));
+ for(let i=0;i<evidence.images.length;i++)await writeFile(prefix+'-p'+(i+1)+'.png',Buffer.from(evidence.images[i],'base64'));
+ await writeFile(prefix+'.json',JSON.stringify({pages:evidence.pages,sha256:evidence.sha256,texts:evidence.texts},null,2));
+}
+console.log('SC_L10_PDF_PASS',JSON.stringify(pdfEvidence.map(e=>({kind:e.kind,pages:e.pages,sha256:e.sha256}))));
+
 for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await page.setViewportSize(viewport);await page.goto(origin+'/labs/smart-calculator-l10/editor.html?db='+encodeURIComponent(report.name));
  const click=name=>page.getByRole('button',{name,exact:true}).click(),status=page.locator('[data-sc-store-status]'),price=page.getByLabel('Prix central HT / kg',{exact:true});
