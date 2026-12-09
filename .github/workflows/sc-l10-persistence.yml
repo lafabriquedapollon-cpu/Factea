@@ -49,7 +49,7 @@ jobs:
         run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/pwa-process-restart.mjs
 
       - name: Verify isolated compiled read-only SC rescue and recovery
-        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/rescue-qualification.mjs ${{ matrix.engine }}
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/rescue-qualification.mjs ${{ matrix.engine }} --sw-transition
 
       - uses: actions/upload-artifact@v4
         if: always()
