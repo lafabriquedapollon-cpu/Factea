@@ -1,0 +1,173 @@
+name: SC first user experience (NO DEPLOY)
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/sc-l10-persistence]
+    paths: ['.github/workflows/sc-first-user-experience.yml']
+permissions:
+  contents: read
+jobs:
+  first-use:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard and install
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/sc-l10-persistence']!==false)process.exit(1)"
+          git rev-parse HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/sc-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/sc-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Fresh-user journeys in isolated compiled PWA
+        env:
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/sc-playwright/package.json
+          SC_ENGINE: ${{ matrix.engine }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createServer} from 'node:http';
+          import {createRequire} from 'node:module';
+          import {readFile,stat,mkdir,writeFile,rm} from 'node:fs/promises';
+          import {resolve,sep,extname} from 'node:path';
+          import {buildScPwa} from './labs/smart-calculator-l10/pwa-build.mjs';
+          const engine=process.env.SC_ENGINE;
+          assert.ok(['chromium','webkit'].includes(engine));
+          const pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright');
+          const origin='http://127.0.0.1:4189',out='sc-first-use/'+engine;
+          await mkdir(out,{recursive:true});
+          const root=resolve(await buildScPwa());
+          assert.ok(root.includes('factea-sc-pwa-qualification-'));
+          const conf=JSON.parse(await readFile('vercel.json','utf8'));
+          const headers=Object.fromEntries(conf.headers[0].headers.map(h=>[h.key,h.value]));
+          const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.wasm':'application/wasm','.gz':'application/gzip'};
+          const server=createServer(async(req,res)=>{
+            try{
+              if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
+              const u=new URL(req.url,origin),p=resolve(root,'.'+decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));
+              if(!p.startsWith(root+sep)||!(await stat(p)).isFile()){res.writeHead(404);res.end();return;}
+              const b=await readFile(p);res.writeHead(200,{...headers,'Content-Type':mime[extname(p)]??'application/octet-stream','Content-Length':b.length,'Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:b);
+            }catch{res.writeHead(404);res.end();}
+          });
+          let browser;
+          const results=[];
+          try{
+            await new Promise((ok,bad)=>{server.once('error',bad);server.listen(4189,'127.0.0.1',ok)});
+            browser=await pw[engine].launch();
+            for(const [view,viewport] of [['mobile',{width:390,height:844}],['desktop',{width:1440,height:900}]]){
+              for(const journey of ['import','tender','blank-description']){
+                const context=await browser.newContext({viewport}),errors=[],external=[],shots=[];
+                context.on('request',r=>{if(!r.url().startsWith(origin+'/')||!['GET','HEAD'].includes(r.method()))external.push(r.method()+' '+r.url())});
+                const page=await context.newPage();
+                page.setDefaultTimeout(8000);
+                page.on('pageerror',e=>errors.push(String(e)));
+                const started=Date.now(),prefix=view+'-'+journey;
+                const click=name=>page.getByRole('button',{name,exact:true}).click();
+                const heading=name=>page.getByRole('heading',{name,exact:true}).waitFor();
+                const snapshot=()=>page.evaluate(()=>window.__scPwaQualification.snapshot());
+                const capture=async stage=>{
+                  const size=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}));
+                  assert.ok(size.width<=size.viewport+1,stage+' horizontal overflow '+JSON.stringify(size));
+                  await page.screenshot({path:out+'/'+prefix+'-'+stage+'.png',fullPage:true,animations:'disabled'});
+                  shots.push({stage,...size});
+                };
+                try{
+                  await page.goto(origin+'/',{waitUntil:'load'});
+                  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000});
+                  assert.equal(await page.evaluate(async()=> (await indexedDB.databases()).length),0);
+                  await capture('00-entry');
+                  await click('Initialiser le jeu synthétique');
+                  await heading('Choisir un modèle');
+                  const initial=await snapshot();
+                  assert.equal(initial.simulations.simulations.length,0);
+                  await capture('01-discover');
+                  if(journey==='blank-description'){
+                    await page.getByText('Créer sans données d’exemple',{exact:true}).click();
+                    await click('Import vierge');
+                    await heading('Données du scénario');
+                    await click('Revoir les hypothèses');
+                    await page.getByRole('alert').filter({hasText:'Complétez le champ requis'}).waitFor();
+                    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-invalid')),'true');
+                    await capture('02-required');
+                    await click('1 Modèle');
+                    await heading('Choisir un modèle');
+                    await page.getByLabel('Décrivez votre besoin').fill('Projet: import\nAchat: 120 USD');
+                    await click('Structurer la description');
+                    await heading('Proposition à revoir');
+                    assert.equal(await page.getByRole('button',{name:'Créer le brouillon depuis la description',exact:true}).count(),0);
+                    await click('Marquer la proposition revue');
+                    await capture('03-proposal');
+                    await click('Créer le brouillon depuis la description');
+                    await heading('Données du scénario');
+                    assert.ok(await page.locator('input').evaluateAll(xs=>xs.some(x=>x.value==='120')));
+                    assert.equal(await page.getByLabel('Prix central HT / kg',{exact:true}).inputValue(),'');
+                    await capture('04-draft');
+                    assert.deepEqual(await snapshot(),initial);
+                  }else{
+                    const title=journey==='import'?'Import et distribution':'Appels d’offres BPU/DQE';
+                    if(view==='mobile')await click('Ouvrir l’exemple '+title);
+                    else await page.locator('.sc-library').getByRole('button',{name:title,exact:true}).click();
+                    await heading('Données du scénario');
+                    await capture('02-data');
+                    assert.deepEqual(await snapshot(),initial);
+                    await click('Revoir les hypothèses');
+                    await heading('Revoir les hypothèses');
+                    assert.ok(await page.getByRole('button',{name:'Calculer et comparer',exact:true}).isDisabled());
+                    await capture('03-review');
+                    await page.getByRole('checkbox').check();
+                    await click('Calculer et comparer');
+                    await heading('Résultats simulés');
+                    assert.equal(await page.locator('[data-sc-profit]:visible').textContent(),journey==='import'?'560,00 MAD':'450,00 MAD');
+                    assert.equal(await page.locator('.sc-compare > div').count(),3);
+                    await capture('04-results');
+                    assert.deepEqual(await snapshot(),initial);
+                    if(journey==='import'){
+                      await click('Modifier et recalculer');
+                      await click('Créer un brouillon local');
+                      await page.locator('[data-sc-store-status]').filter({hasText:'Brouillon sauvegardé'}).waitFor();
+                      await page.getByLabel('Prix central HT / kg',{exact:true}).fill('240');
+                      await page.waitForFunction(async()=> (await window.__scPwaQualification.snapshot()).simulations.simulations[0]?.draft.price==='240');
+                      await click('Revoir les hypothèses');await page.getByRole('checkbox').check();await click('Calculer et comparer');
+                      assert.equal(await page.locator('[data-sc-profit]:visible').textContent(),'480,00 MAD');
+                      await click('Enregistrer et valider');
+                      await page.locator('[data-sc-store-status]').filter({hasText:'Simulation validée et sauvegardée'}).waitFor();
+                      const saved=await snapshot(),row=saved.simulations.simulations[0];
+                      assert.equal(row.versions.length,1);assert.equal(saved.archive,initial.archive);
+                      await capture('05-saved');
+                      await page.reload({waitUntil:'load'});
+                      await click('Reprendre '+row.draft.title+' · '+row.id);
+                      assert.equal(await page.getByLabel('Prix central HT / kg',{exact:true}).inputValue(),'240');
+                      assert.deepEqual(await snapshot(),saved);
+                      await capture('06-resumed');
+                    }
+                  }
+                  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+                  results.push({view,journey,status:'PASS',elapsedMs:Date.now()-started,shots});
+                }catch(e){
+                  results.push({view,journey,status:'FAIL',error:String(e),errors,external,shots});
+                  await page.screenshot({path:out+'/'+prefix+'-failure.png',fullPage:true}).catch(()=>{});
+                }finally{await context.close();}
+              }
+            }
+          }finally{
+            await writeFile(out+'/report.json',JSON.stringify({engine,scope:'AUTOMATED_FIRST_USE_ONLY',physical:false,independentHuman:false,results},null,2));
+            console.log('SC_FIRST_USE_REPORT '+JSON.stringify({engine,results}));
+            if(browser)await browser.close();if(server.listening)await new Promise(ok=>server.close(ok));await rm(root,{recursive:true,force:true});
+          }
+          assert.equal(results.length,6);
+          assert.ok(results.every(x=>x.status==='PASS'),'First-use journey failure');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sc-first-use-${{ matrix.engine }}
+          path: sc-first-use/${{ matrix.engine }}
+          if-no-files-found: error
