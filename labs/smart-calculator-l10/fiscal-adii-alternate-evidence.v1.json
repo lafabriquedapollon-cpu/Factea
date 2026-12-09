@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "edition": "MA-2026-ADII-ALTERNATE-PUBLICATION-v1",
+  "status": "PARTIAL_DOCUMENTARY_EVIDENCE",
+  "legalAdmission": "HOLD",
+  "original": {
+    "url": "https://www.finances.gov.ma/Publication/adii/2025/circulaire_97273.pdf",
+    "sha256": "acf20a7e882b6e0e99f7ce9df8507124778b20b4dc011ce3a117dc86de720592",
+    "bytes": 1176170,
+    "runId": 48417697317,
+    "jobId": 148710181110,
+    "status": "STRUCTURALLY_DAMAGED",
+    "reason": "QPDF exit 2: missing xref; root of pages tree has no /Kids array; encryption status not established",
+    "artifactId": 16341372226
+  },
+  "alternateRun": {
+    "commit": "556fbd4ba819672668b379c8b53dc6ff7484c282",
+    "runId": 48417988028,
+    "jobId": 148711200569,
+    "conclusion": "failure",
+    "retrievedAt": "2026-12-09T22:14:37.376411Z",
+    "artifactId": 16341557376,
+    "reportedZipSha256": "ecaea0397bc06ef5c3c92cd1f93589a76b7dfd94ecf74192854abe13bfc476d1",
+    "zipIndependentlyVerified": false
+  },
+  "sources": [
+    {
+      "id": "iib",
+      "authority": "THIRD_PARTY_COPY",
+      "url": "https://api.iib.org.tr/files/fas1771242338715.pdf",
+      "sha256": "e231d014bae6f59e1b6a22a5aa6a8ed922e92788a560759ef9f49585db5c3d10",
+      "bytes": 1176520,
+      "status": "HASH_CAPTURED_PDFINFO_FAILED",
+      "pdfinfoExit": 99,
+      "reason": "Invalid XRef entry 8024; top-level pages object null"
+    },
+    {
+      "id": "ecoactu",
+      "authority": "THIRD_PARTY_COPY",
+      "url": "https://ecoactu.ma/wp-content/uploads/2025/12/circulaire_97273.pdf",
+      "sha256": "8f74cf1915d6a03d5df64f5f547ed97fb7254e8ef341e1bf1de73f44c8e09ccd",
+      "bytes": 1349122,
+      "status": "MARKERS_LOCATED",
+      "pdfinfoExit": 0,
+      "pages": 38,
+      "page5TextSha256": "aaa38851a3c5e0255b589131868718acd53f8d914b14f3524213ad022b8dc62c",
+      "page5Markers": {
+        "code": true,
+        "oldRate": true,
+        "newRate": true,
+        "ckd": true,
+        "skd": true
+      }
+    }
+  ],
+  "limitations": [
+    "Reconstructed from CI logs, artifact ZIP not independently verified",
+    "One readable third-party copy, not independent legal authority or official replacement",
+    "Marker co-location does not establish tariff table alignment, current applicability or consolidation",
+    "No retained PDF bytes, no active rates"
+  ]
+}
