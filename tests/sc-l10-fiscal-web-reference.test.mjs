@@ -45,3 +45,34 @@ test('manual mode does not guarantee statutory completeness: missing entry tax i
  assert.equal(x.status,'SIMULATION_MANUAL');assert.equal(x.vatBaseMinor,'1100000');assert.equal(x.vatMinor,'220000');
  // An authoritative rules layer MUST NOT treat this manual result as an admitted legal assessment.
 });
+
+import {reconcileImportBasis} from '../labs/smart-calculator-l10/import-basis-review.mjs';
+const review=()=>({version:1,referenceEdition:'CGI_2026_ART_121',declarationReference:'Fictitious declaration',reviewedOn:asOf,eventDate:asOf,origin:'FICTITIOUS',regime:'FICTITIOUS',hsCode:'123456',customsValueMinor:'1000000',entryTaxesComplete:true,valuationReconciled:true,outsideCostsReviewed:true,entryTaxes:[{evidenceId:'duty',sourceLine:'Line 1',kind:'DUTY',minor:'100000'},{evidenceId:'entryTax',sourceLine:'Line 2',kind:'OTHER_TAX',minor:'2500'}]});
+test('article 121 reviewed inventory matches exact computed basis and stays manual',()=>{
+ const s=sample(),r=review(),before=JSON.stringify({s,r}),v=reconcileImportBasis(s,r);
+ assert.equal(v.status,'RECONCILED_MANUAL_ONLY');assert.equal(v.inventoryRows,2);assert.equal(v.vatBaseMinor,'1102500');assert.equal(v.calculation.vatMinor,'220500');assert.equal(v.calculation.cashOutMinor,'1278000');
+ assert.equal(v.sourceAuthenticity,'NOT_VERIFIED');assert.equal(v.legalApplicability,'NOT_VERIFIED');assert.equal(v.taxCompleteness,'DECLARED_ONLY');assert.equal(JSON.stringify({s,r}),before);
+});
+test('reconciled import refuses omitted, excess, misclassified or mismatched tax lines',()=>{
+ for(const change of [r=>r.entryTaxes.pop(),r=>r.entryTaxes.push({evidenceId:'extra',sourceLine:'Line 3',kind:'OTHER_TAX',minor:'1'}),r=>r.entryTaxes[1].minor='2501',r=>r.entryTaxes[1].kind='DUTY']){
+  const r=review();change(r);assert.throws(()=>reconcileImportBasis(sample(),r),/IMPORT_BASIS_TAX_INVENTORY/);
+ }
+ const s=sample();s.charges.pop();s.charges.pop();assert.throws(()=>reconcileImportBasis(s,review()),/IMPORT_BASIS_TAX_INVENTORY/);
+});
+test('reconciled import refuses excluded entry taxes and outside service in VAT basis',()=>{
+ for(const i of [0,1,2]){const s=sample();s.charges[i].includedInVatBase=!s.charges[i].includedInVatBase;assert.throws(()=>reconcileImportBasis(s,review()),/IMPORT_BASIS_INCLUSION/);}
+});
+test('reconciled import refuses unresolved review and declaration scope mismatch',()=>{
+ for(const key of ['entryTaxesComplete','valuationReconciled','outsideCostsReviewed']){const r=review();r[key]=false;assert.throws(()=>reconcileImportBasis(sample(),r),/IMPORT_BASIS_REVIEW_REQUIRED/);}
+ for(const [key,value] of [['origin','OTHER'],['regime','OTHER'],['hsCode','654321']]){const r=review();r[key]=value;assert.throws(()=>reconcileImportBasis(sample(),r),/IMPORT_BASIS_DECLARATION_SCOPE/);}
+ const r=review();r.customsValueMinor='999999';assert.throws(()=>reconcileImportBasis(sample(),r),/IMPORT_BASIS_CUSTOMS_VALUE/);
+});
+test('reconciled import refuses duplicate evidence or declaration line, invalid amounts and dates',()=>{
+ for(const key of ['evidenceId','sourceLine']){const r=review();r.entryTaxes[1][key]=r.entryTaxes[0][key];assert.throws(()=>reconcileImportBasis(sample(),r),/IMPORT_BASIS_DUPLICATE_LINE/);}
+ for(const v of ['-1','02500','2.5']){const r=review();r.entryTaxes[1].minor=v;assert.throws(()=>reconcileImportBasis(sample(),r),/IMPORT_BASIS_MINOR/);}
+ for(const [key,v] of [['reviewedOn','2026-12-08'],['reviewedOn','2026-12-10'],['eventDate','2025-12-31']]){const r=review();r[key]=v;assert.throws(()=>reconcileImportBasis(sample(),r),/IMPORT_BASIS_REFERENCE_SCOPE/);}
+});
+test('reconciled import zero declared taxes does not invent duty or certify exemption',()=>{
+ const s=sample(),r=review();s.charges=s.charges.filter(c=>c.kind==='BANK');r.entryTaxes=[];
+ const v=reconcileImportBasis(s,r);assert.equal(v.inventoryRows,0);assert.equal(v.vatBaseMinor,'1000000');assert.equal(v.legalApplicability,'NOT_VERIFIED');
+});
