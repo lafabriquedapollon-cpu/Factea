@@ -50,7 +50,7 @@ try{
  assert.equal(cacheProof.verified,manifest.manifest.length);
  const installMs=Date.now()-started;
  const scope=await page.evaluate(()=>window.__scPwaQualification.scopeProof());assert.deepEqual(scope,{refused:true,dbCreated:false});
- await page.getByRole('button',{name:'Initialiser le jeu synthétique',exact:true}).click();
+ await page.getByRole('button',{name:'Essayer avec des exemples',exact:true}).click();
  await page.getByRole('heading',{name:'Choisir un modèle',exact:true}).waitFor({timeout:30000});
  const snapshot=()=>page.evaluate(()=>window.__scPwaQualification.snapshot());
  const click=name=>page.getByRole('button',{name,exact:true}).click(),status=()=>page.locator('[data-sc-store-status]'),price=()=>page.getByLabel('Prix central HT / kg',{exact:true});
