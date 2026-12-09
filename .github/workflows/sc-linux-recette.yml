@@ -1,0 +1,38 @@
+name: SC Linux functional acceptance (NO DEPLOY)
+on:
+  push:
+    branches: [qa/sc-linux-recette]
+    paths:
+      - 'labs/smart-calculator-l10/pwa-multi-model.mjs'
+      - '.github/workflows/sc-linux-recette.yml'
+      - 'vercel.json'
+permissions:
+  contents: read
+jobs:
+  functional:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard and install
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/sc-linux-recette']!==false)process.exit(1)"
+          git rev-parse HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/sc-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/sc-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Isolated browser multi-model and conflict acceptance
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/pwa-multi-model.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sc-linux-functional-${{ matrix.engine }}
+          path: sc-l10-ui/${{ matrix.engine }}
+          if-no-files-found: warn
