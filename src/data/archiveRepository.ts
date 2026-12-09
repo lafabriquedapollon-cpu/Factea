@@ -356,12 +356,16 @@ async function authorizeArchiveDiffusionFor(name:string,schema:15|16,id:string,r
 }
 
 // SC-L10A DB16 successor rehearsal only. No existing application writer or deployed origin.
+import {scPreviewOriginAllowed} from './scPreviewOrigin.ts';
 export function scQualificationOrigin(){
- return import.meta.env.MODE==='sc-qualification'&&typeof location!=='undefined'&&globalThis.isSecureContext===true&&location.origin==='http://127.0.0.1:4189'&&import.meta.env.VITE_FACTEA_SC_QUAL_ORIGIN===location.origin;
+ if(typeof location==='undefined'||globalThis.isSecureContext!==true)return false;
+ return (import.meta.env.MODE==='sc-qualification'&&location.origin==='http://127.0.0.1:4189'&&import.meta.env.VITE_FACTEA_SC_QUAL_ORIGIN===location.origin)||
+ scPreviewOriginAllowed({mode:import.meta.env.MODE,origin:location.origin,pinned:import.meta.env.VITE_FACTEA_SC_QUAL_ORIGIN,project:import.meta.env.VITE_FACTEA_SC_PREVIEW_PROJECT,secure:globalThis.isSecureContext});
 }
 function scGuard(name:string){
- const modeAllowed=import.meta.env.DEV||(scQualificationOrigin()&&name.startsWith('factea-docu-lab-u3c-sc16-pwa-'));
- assert(modeAllowed&&!RELEASE&&name.startsWith('factea-docu-lab-u3c-sc16-')&&typeof location!=='undefined'&&globalThis.isSecureContext&&['127.0.0.1','localhost','[::1]'].includes(location.hostname),'SC qualification isolée requise');
+ const loopbackDev=import.meta.env.DEV&&typeof location!=='undefined'&&['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+ const modeAllowed=loopbackDev||(scQualificationOrigin()&&name.startsWith('factea-docu-lab-u3c-sc16-pwa-'));
+ assert(modeAllowed&&!RELEASE&&name.startsWith('factea-docu-lab-u3c-sc16-')&&typeof location!=='undefined'&&globalThis.isSecureContext,'SC qualification isolée requise');
 }
 const migrationToken=(name:string,wire:ArchiveBackupWire)=>sha256(new TextEncoder().encode(recordSnapshot([name,archiveWireContent(wire)])));
 export async function reviewSimulationMigration(name:string){
