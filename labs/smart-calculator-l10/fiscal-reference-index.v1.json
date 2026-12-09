@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "edition": "MA-CGI-2026-LAB-v1",
+  "jurisdiction": "MA",
+  "observedOn": "2026-12-09",
+  "eventWindow": {
+    "from": "2026-01-01",
+    "through": "2026-12-09"
+  },
+  "status": "DOCUMENTARY_INDEX_ONLY",
+  "execution": "DISABLED",
+  "admission": "HOLD",
+  "usableRates": [],
+  "sourceAuthentication": "NOT_VERIFIED",
+  "consolidation": "NOT_VERIFIED",
+  "sources": [
+    {
+      "id": "CGI2026-APSF",
+      "authority": "DGI",
+      "host": "APSF",
+      "url": "https://apsf.ma/wp-content/uploads/2026/01/DGI_CODE-GENERAL-DES-IMPOTS-CGI-2026.pdf",
+      "access": "EXTRACTED_TEXT",
+      "binarySha256": null,
+      "visualVerification": false
+    },
+    {
+      "id": "CGI2026-MEF",
+      "authority": "DGI",
+      "host": "MEF",
+      "url": "https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf",
+      "access": "INDEXED_EXCERPTS",
+      "binarySha256": null,
+      "visualVerification": false
+    },
+    {
+      "id": "LF2026-DGI-NOTE",
+      "authority": "DGI",
+      "host": "MEF",
+      "url": "https://www.finances.gov.ma/Publication/dgi/2025/note-synthetique-mesures-fiscalesLF20265.pdf",
+      "access": "INDEXED_EXCERPTS",
+      "binarySha256": null,
+      "visualVerification": false
+    },
+    {
+      "id": "LF2026-BO",
+      "authority": "SGG",
+      "host": "MEF",
+      "url": "https://www.finances.gov.ma/Publication/db/2025/BO_7465-bis_fr.pdf",
+      "access": "INDEXED_EXCERPTS",
+      "binarySha256": null,
+      "visualVerification": false
+    }
+  ],
+  "references": [
+    {
+      "id": "MA26-VAT-RATES",
+      "revision": 1,
+      "locators": [
+        {
+          "source": "CGI2026-MEF",
+          "locator": "art.99, printed p.179"
+        },
+        {
+          "source": "LF2026-BO",
+          "locator": "LF 50-25 art.7, indexed PDF p.26"
+        },
+        {
+          "source": "LF2026-DGI-NOTE",
+          "locator": "p.1"
+        }
+      ],
+      "scope": "Explicitly selected 10% or 20% manual arithmetic only",
+      "exclusions": [
+        "automatic classification",
+        "exemption inference",
+        "withholding",
+        "unverified current consolidation"
+      ],
+      "implementation": "src/domain/smartCalculator/fiscal.ts"
+    },
+    {
+      "id": "MA26-IMPORT-BASIS",
+      "revision": 1,
+      "locators": [
+        {
+          "source": "CGI2026-APSF",
+          "locator": "art.121, printed pp.206-207"
+        }
+      ],
+      "scope": "Declared customs value plus declared entry duties and taxes excluding VAT itself; outside costs separately reviewed",
+      "exclusions": [
+        "tariff classification",
+        "origin preference",
+        "legal completeness",
+        "source authenticity"
+      ],
+      "implementation": "labs/smart-calculator-l10/import-basis-review.mjs"
+    },
+    {
+      "id": "MA26-VAT-PRORATA",
+      "revision": 1,
+      "locators": [
+        {
+          "source": "CGI2026-APSF",
+          "locator": "art.104 I, printed pp.190-191"
+        },
+        {
+          "source": "CGI2026-MEF",
+          "locator": "art.104 I, indexed p.190"
+        },
+        {
+          "source": "LF2026-DGI-NOTE",
+          "locator": "p.10, transitional reclassification of 2025 operations for affected businesses"
+        }
+      ],
+      "scope": "Ordinary fully paid purchases and direct imports, reviewed prior-year turnover categories, simulation cent rounding only",
+      "exclusions": [
+        "new businesses",
+        "sector-specific prorata",
+        "capital assets",
+        "partial payments",
+        "adjustments",
+        "refund decisions",
+        "verified legal entitlement"
+      ],
+      "implementation": "labs/smart-calculator-l10/vat-recovery-review.mjs"
+    }
+  ],
+  "limitations": [
+    "Not a rate registry: no candidate promoted into fiscal-documentary.mjs",
+    "APSF and MEF CGI reproductions are not independent legal authorities",
+    "No frozen source binaries or source hashes; no invented hashes",
+    "Event window is a lab evidence boundary, not statutory validity",
+    "Public-source arithmetic benchmark uses assistant-authored synthetic scenarios, not real declarations or blind independent holdout"
+  ]
+}
