@@ -56,7 +56,7 @@ const db=(await indexedDB.databases()).find(d=>d.name===name);
 const root=createRoot(document.getElementById('root')!);
 function Lab(){
  const [ready,setReady]=useState(db?.version===16),[busy,setBusy]=useState(false),[error,setError]=useState(''),[open,setOpen]=useState(true);
- return ready?(open?<main><SmartCalculatorLab onBack={()=>setOpen(false)} persistence={persistence}/></main>:<main><button onClick={()=>setOpen(true)}>Rouvrir le calculateur</button></main>):<main className="app-shell"><h1>Qualification SC locale</h1><p>Données fictives exclusivement. Aucune donnée de production.</p><button disabled={busy||!!db} onClick={()=>{setBusy(true);void seed().then(()=>setReady(true),e=>setError(String(e))).finally(()=>setBusy(false));}}>Initialiser le jeu synthétique</button>{db&&<p role="alert">Base incomplète : reprise refusée, aucun écrasement.</p>}{error&&<p role="alert">{error}</p>}</main>;
+ return ready?(open?<main><SmartCalculatorLab onBack={()=>setOpen(false)} persistence={persistence}/></main>:<main><button onClick={()=>setOpen(true)}>Rouvrir le calculateur</button></main>):<main className="app-shell"><h1>Bienvenue dans Smart Calculator</h1><p>Découvrez les simulations avec des exemples fictifs. Aucune donnée réelle n’est utilisée.</p><button disabled={busy||!!db} onClick={()=>{setBusy(true);void seed().then(()=>setReady(true),e=>setError(String(e))).finally(()=>setBusy(false));}}>Essayer avec des exemples</button>{db&&<p role="alert">Base incomplète : reprise refusée, aucun écrasement.</p>}{error&&<p role="alert">{error}</p>}</main>;
 }
 root.render(<Lab/>);
 if(!navigator.serviceWorker)throw Error('Service worker indisponible');
