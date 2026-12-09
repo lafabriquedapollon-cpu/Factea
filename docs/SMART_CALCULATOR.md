@@ -454,3 +454,6 @@ Versioned capture metadata v1 from CI 48416025944 committed at b1bd0877d8c32bacb
 
 ### L06 BO mirror capture v2 — observed
 CI 48416565462 SUCCESS, job 148706144157: official MEF French BO 2229017 bytes SHA-256 053a070a4026b69ab963b72514e4d7347f5a541ebe31cb14a7cd7a738cf3fe2f; Arabic BO 2503563 bytes SHA-256 c1e690e796aaccefce545760d59461fb5172726efbd4945c1d37d172500a2e31. Adala timeout; PDF extraction tools unavailable. Durable v2 manifest f669516bb79a80bc17a7b7ba8e943e500aa043a7; v1 preserved. No PDF binaries retained or legal applicability admitted. Next: hash-pinned reproducible PDF inspection, dated tariff applicability and independent corpus. HOLD, 80/100; no deployment.
+
+### L06 pinned PDF inspection launched
+CI 48416997832 IN_PROGRESS on 5b961dba8554b5b5bc8e1edc8c83528bb0dda9dc: four MEF PDF sources pinned to observed hashes, Poppler installation if absent, bounded marker scan. No result assumed, no admission. Next: read CI evidence, close out, then dated tariff amendments and independent corpus. HOLD 80/100; no deployment.
