@@ -1,0 +1,99 @@
+name: SC-L06 pinned PDF inspection (NO DEPLOY)
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/sc-l10-persistence]
+    paths: ['.github/workflows/sc-l06-pinned-pdf-inspection.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Install PDF inspection utilities when absent
+        shell: bash
+        run: |
+          set -eu
+          if ! command -v pdftotext >/dev/null || ! command -v pdfinfo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          pdftotext -v
+      - name: Inspect only bytes matching prior observed hashes
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          python3 - <<'PY'
+          import hashlib,json,pathlib,urllib.request,urllib.parse,datetime,subprocess,tempfile,re
+          from concurrent.futures import ThreadPoolExecutor
+          sources={
+            'bo_fr':('https://www.finances.gov.ma/Publication/db/2025/BO_7465-bis_fr.pdf','053a070a4026b69ab963b72514e4d7347f5a541ebe31cb14a7cd7a738cf3fe2f'),
+            'bo_ar':('https://www.finances.gov.ma/Publication/db/2025/BO_7465-bis_Ar.pdf','c1e690e796aaccefce545760d59461fb5172726efbd4945c1d37d172500a2e31'),
+            'cgi':('https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf','fe03c94471aefd23a9be9de11da5bff0593b45a72c2f90939eeaae7298b413e1'),
+            'adii':('https://www.finances.gov.ma/Publication/adii/2025/circulaire_97273.pdf','acf20a7e882b6e0e99f7ce9df8507124778b20b4dc011ce3a117dc86de720592')
+          }
+          class Guard(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!='https' or u.hostname!='www.finances.gov.ma' or u.username or u.password or u.port not in (None,443):
+                      raise ValueError('redirect outside approved host')
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          patterns={
+            'bo_fr':{'ckd_note':r'8517\s*\.\s*13\s*\.\s*00\s*\.\s*30','ckd_row':r'\bC\s*\.\s*K\s*\.\s*D\b|\bCKD\b','rate_2_5':r'\b2[,.]5\b'},
+            'bo_ar':{'ckd_code':r'8517\s*\.\s*13\s*\.\s*00\s*\.\s*30'},
+            'cgi':{'article_99':r'\bArticle\s+99\b','article_104':r'\bArticle\s+104\b','article_121':r'\bArticle\s+121\b'},
+            'adii':{'ckd':r'8517\s*\.\s*13\s*\.\s*00\s*\.\s*30|\bCKD\b|\bSKD\b','rate_2_5':r'\b2[,.]5\b','rate_17_5':r'\b17[,.]5\b'}
+          }
+          def inspect(item):
+              key,(url,expected)=item
+              r={'id':key,'url':url,'expectedSha256':expected,'observedSha256':None,'status':'UNAVAILABLE','legalAdmission':'HOLD'}
+              try:
+                  req=urllib.request.Request(url,headers={'User-Agent':'FACTEA documentary evidence retrieval'})
+                  with urllib.request.build_opener(Guard()).open(req,timeout=20) as res:
+                      r['httpStatus']=res.status
+                      b=res.read(20*1024*1024+1)
+                  r['bytes']=len(b)
+                  if len(b)>20*1024*1024 or not b.startswith(b'%PDF-') or b'%%EOF' not in b[-2048:]:
+                      raise ValueError('invalid or oversized PDF')
+                  r['observedSha256']=hashlib.sha256(b).hexdigest()
+                  if r['observedSha256']!=expected:
+                      r['status']='HASH_MISMATCH'
+                      return r
+                  r['status']='HASH_MATCH'
+                  with tempfile.TemporaryDirectory() as d:
+                      p=pathlib.Path(d)/'source.pdf'
+                      p.write_bytes(b)
+                      info=subprocess.run(['pdfinfo',str(p)],capture_output=True,text=True,timeout=20,check=True).stdout
+                      m=re.search(r'^Pages:\s+(\d+)',info,re.M)
+                      r['pages']=int(m.group(1)) if m else None
+                      extracted=subprocess.run(['pdftotext','-layout',str(p),'-'],capture_output=True,text=True,timeout=45,check=True).stdout
+                      pages=extracted.split('\f')
+                      r['extractedCharacters']=len(extracted)
+                      r['markers']={name:[i+1 for i,page in enumerate(pages) if re.search(pattern,page,re.I)] for name,pattern in patterns[key].items()}
+                      r['textInspection']='MARKER_SCAN_ONLY' if extracted.strip() else 'NO_TEXT'
+                      if key=='bo_fr':
+                          r['tariffCandidatePages']=sorted(set(r['markers']['ckd_row']) & set(r['markers']['rate_2_5']))
+                      if key=='adii':
+                          r['tariffCandidatePages']=sorted(set(r['markers']['ckd']) & set(r['markers']['rate_2_5']) & set(r['markers']['rate_17_5']))
+              except Exception as e:
+                  r['error']=type(e).__name__+': '+str(e)[:300]
+                  if r['status']=='HASH_MATCH': r['textInspection']='FAILED'
+              return r
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              rows=list(pool.map(inspect,sources.items()))
+          result={'version':1,'inspectedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sources':rows,'legalAdmission':'HOLD','note':'Marker co-location is not proof of row alignment, translation equivalence, completeness or individual applicability. No PDF redistributed.'}
+          pathlib.Path('proof/inspection.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          if any(r['status']!='HASH_MATCH' or r.get('textInspection') not in ('MARKER_SCAN_ONLY','NO_TEXT') for r in rows):
+              raise SystemExit('Pinned source inspection incomplete')
+          PY
+      - name: Archive inspection metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sc-l06-pinned-pdf-inspection
+          path: proof/inspection.json
+          if-no-files-found: error
+          retention-days: 14
