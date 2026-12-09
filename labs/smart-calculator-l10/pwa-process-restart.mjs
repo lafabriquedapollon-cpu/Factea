@@ -1,0 +1,71 @@
+// Persistent browser-process restart proof. Dedicated fresh synthetic profile only.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {mkdtemp,readFile,writeFile,mkdir,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve,basename} from 'node:path';
+import {buildScPwa} from './pwa-build.mjs';
+const origin='http://127.0.0.1:4189',pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright');
+const own=!process.argv[2],root=resolve(process.argv[2]??await buildScPwa());
+assert.ok(basename(root).startsWith('factea-sc-pwa-qualification-'));
+const profile=await mkdtemp(join(tmpdir(),'factea-sc-pwa-profile-')),out='sc-l10-ui/chromium';
+await mkdir(out,{recursive:true});
+const manifestBytes=await readFile(join(root,'precache.json')),manifest=JSON.parse(manifestBytes);
+const manifestSha256=Buffer.from(await crypto.subtle.digest('SHA-256',manifestBytes)).toString('hex');
+const external=[],errors=[];
+let server,context,page;
+const serverUnavailable=async()=>{try{await fetch(origin+'/',{signal:AbortSignal.timeout(3000)});return false;}catch{return true;}};
+const launch=async()=>{
+ context=await pw.chromium.launchPersistentContext(profile,{headless:true,viewport:{width:390,height:844},args:['--disable-background-networking','--no-first-run']});
+ context.on('request',r=>{if(!r.url().startsWith(origin+'/')||!['GET','HEAD'].includes(r.method()))external.push(r.url());});
+ page=context.pages()[0]??await context.newPage();page.on('pageerror',e=>errors.push(String(e)));
+};
+const close=async()=>{await context.close();context=undefined;page=undefined;};
+const snapshot=()=>page.evaluate(()=>window.__scPwaQualification.snapshot());
+const click=name=>page.getByRole('button',{name,exact:true}).click();
+const price=()=>page.getByLabel('Prix central HT / kg',{exact:true});
+const status=()=>page.locator('[data-sc-store-status]');
+const stop=async()=>{if(!server)return;if(server.exitCode===null&&server.signalCode===null){const exited=new Promise(ok=>server.once('exit',ok));server.kill();await exited;}server=undefined;};
+try{
+ assert.ok(await serverUnavailable(),'Port already in use; refusing to touch existing process');
+ server=spawn(process.execPath,['labs/smart-calculator-l10/pwa-serve.mjs',root],{stdio:['ignore','pipe','pipe']});
+ await new Promise((ok,bad)=>{
+  const timer=setTimeout(()=>bad(Error('SC server startup timeout')),15000);
+  server.once('error',e=>{clearTimeout(timer);bad(e)});server.once('exit',c=>{clearTimeout(timer);bad(Error('SC server exit '+c))});
+  server.stdout.on('data',b=>{if(String(b).includes('SC_MANUAL_LOCAL_READY')){clearTimeout(timer);ok()}});
+  server.stderr.on('data',b=>console.log('SC_SERVER',String(b).slice(0,500)));
+ });
+ await launch();await page.goto(origin+'/',{waitUntil:'load'});
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000});
+ await click('Initialiser le jeu synthétique');await page.getByRole('heading',{name:'Choisir un modèle',exact:true}).waitFor({timeout:30000});
+ const initial=await snapshot();assert.equal(initial.archives,1);
+ await click('Ouvrir l’exemple Import et distribution');await click('Créer un brouillon local');await status().filter({hasText:'Brouillon sauvegardé'}).waitFor();
+ await price().fill('240');await page.waitForFunction(async()=>{const x=await window.__scPwaQualification.snapshot();return x.simulations.simulations[0]?.draft.price==='240';});
+ await status().filter({hasText:'Brouillon sauvegardé'}).waitFor();
+ await click('Revoir les hypothèses');await page.getByRole('checkbox').check();await click('Calculer et comparer');assert.equal(await page.locator('[data-sc-profit]:visible').textContent(),'480,00 MAD');
+ await click('Enregistrer et valider');await status().filter({hasText:'Simulation validée et sauvegardée'}).waitFor();
+ const validated=await snapshot(),row=validated.simulations.simulations[0],label='Reprendre '+row.draft.title+' · '+row.id;
+ assert.equal(row.versions.length,1);assert.equal(validated.archive,initial.archive);
+ const cacheProof=await page.evaluate(async({cache,manifest})=>{const c=await caches.open(cache);for(const f of manifest){const r=await c.match(f.url);if(!r)throw Error('Missing '+f.url);const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');if(hash!==f.sha256)throw Error('Hash '+f.url);}return manifest.length;},manifest);
+ assert.equal(cacheProof,manifest.manifest.length);
+ await page.screenshot({path:out+'/sc-pwa-process-validated.png',fullPage:true,animations:'disabled'});
+ // Complete browser exit (persistent context owns browser process); stop only our server.
+ await close();await stop();assert.ok(await serverUnavailable(),'Origin still reachable');
+ const t1=Date.now();await launch();await page.goto(origin+'/',{waitUntil:'load',timeout:20000});await page.getByRole('button',{name:label,exact:true}).waitFor({timeout:20000});const restart1Ms=Date.now()-t1;
+ assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true);assert.deepEqual(await snapshot(),validated);
+ await click(label);assert.equal(await price().inputValue(),'240');await price().fill('241');
+ await page.waitForFunction(async()=>{const x=await window.__scPwaQualification.snapshot();return x.simulations.simulations[0]?.draft.price==='241';});
+ await status().filter({hasText:'Brouillon sauvegardé'}).waitFor();await click('Fermer le brouillon');
+ await page.getByRole('button',{name:label,exact:true}).waitFor();const saved=await snapshot();
+ await close();assert.ok(await serverUnavailable(),'Origin still reachable before second restart');
+ const t2=Date.now();await launch();await page.goto(origin+'/',{waitUntil:'load',timeout:20000});await click(label);const restart2Ms=Date.now()-t2;
+ assert.equal(await price().inputValue(),'241');const recovered=await snapshot();assert.deepEqual(recovered,saved);
+ assert.equal(recovered.simulations.simulations[0].versions[0].wire,row.versions[0].wire);assert.equal(recovered.archive,validated.archive);
+ const backup=await page.evaluate(()=>window.__scPwaQualification.backupProof());
+ assert.ok(backup.wrong&&backup.tamper&&backup.equal&&backup.predecessorRefused&&backup.unchanged);assert.equal(backup.archives,1);
+ await page.screenshot({path:out+'/sc-pwa-process-recovered.png',fullPage:true,animations:'disabled'});
+ assert.deepEqual(external,[]);assert.deepEqual(errors,[]);assert.ok(await serverUnavailable());
+ const report={engine:'chromium',platform:process.platform,node:process.version,manifestSha256,cache:manifest.cache,cacheProof,restart1Ms,restart2Ms,browserExits:2,serverStopped:true,validatedPrice:'240',reopenedPrice:'241',profitMinor:'48000',historicalWireUnchanged:true,archiveUnchanged:true,backup,external:external.length,errors:errors.length,headless:true,installedPwa:false,osNetworkDisconnected:false,physicalUserAcceptance:false};
+ await writeFile(out+'/sc-pwa-process-proof.json',JSON.stringify(report,null,2));console.log('SC_L11C_PROCESS_RESTART_PASS',JSON.stringify(report));
+}finally{if(context)await close();await stop();await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:200});if(own)await rm(root,{recursive:true,force:true});}
