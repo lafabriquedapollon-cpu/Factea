@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [qa/sc-l10-persistence]
-    paths: ['.github/workflows/sc-first-user-experience.yml']
+    paths: ['.github/workflows/sc-first-user-experience.yml', 'src/components/SmartCalculatorLab.tsx']
 permissions:
   contents: read
 jobs:
@@ -84,11 +84,14 @@ jobs:
                   await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000});
                   assert.equal(await page.evaluate(async()=> (await indexedDB.databases()).length),0);
                   await capture('00-entry');
-                  await click('Initialiser le jeu synthétique');
+                  await click('Essayer avec des exemples');
                   await heading('Choisir un modèle');
                   const initial=await snapshot();
                   assert.equal(initial.simulations.simulations.length,0);
                   await capture('01-discover');
+                  assert.equal(await page.getByText('Mode démo',{exact:true}).count(),1);
+                  assert.equal(await page.getByText('Mes simulations',{exact:true}).count(),1);
+                  assert.equal(await page.getByText(/DEV uniquement|DB16 test|LABORATOIRE/).count(),0);
                   if(journey==='blank-description'){
                     await page.getByText('Créer sans données d’exemple',{exact:true}).click();
                     await click('Import vierge');
@@ -97,6 +100,11 @@ jobs:
                     await page.getByRole('alert').filter({hasText:'Complétez le champ requis'}).waitFor();
                     assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-invalid')),'true');
                     await capture('02-required');
+                    assert.equal(await page.locator('.sc-input-groups details').count(),3);
+                    assert.equal(await page.locator('.sc-input-groups details[open]').count(),1);
+                    assert.equal(await page.locator('.sc-input-groups .sc-group-count').first().textContent(),'0/3');
+                    assert.equal(await page.locator('.sc-input-groups input').count(),10);
+                    if(view==='mobile')assert.ok(shots.at(-1).height<=1500,'Required form remains too long');
                     await click('1 Modèle');
                     await heading('Choisir un modèle');
                     await page.getByLabel('Décrivez votre besoin').fill('Projet: import\nAchat: 120 USD');
@@ -105,11 +113,27 @@ jobs:
                     assert.equal(await page.getByRole('button',{name:'Créer le brouillon depuis la description',exact:true}).count(),0);
                     await click('Marquer la proposition revue');
                     await capture('03-proposal');
+                    assert.equal(await page.locator('.sc-proposal-missing').count(),1);
+                    assert.equal(await page.locator('.sc-proposal-missing[open]').count(),0);
+                    if(view==='mobile')assert.ok(shots.at(-1).height<=1500,'Proposal remains too long');
+                    await page.locator('.sc-proposal-missing summary').click();
+                    assert.equal(await page.locator('.sc-proposal-missing .sc-field:visible').count(),7);
+                    await page.locator('.sc-proposal-missing summary').click();
                     await click('Créer le brouillon depuis la description');
                     await heading('Données du scénario');
                     assert.ok(await page.locator('input').evaluateAll(xs=>xs.some(x=>x.value==='120')));
                     assert.equal(await page.getByLabel('Prix central HT / kg',{exact:true}).inputValue(),'');
                     await capture('04-draft');
+                    assert.equal(await page.locator('.sc-input-groups details[open]').count(),0);
+                    assert.equal(await page.locator('.sc-input-groups .sc-group-count').first().textContent(),'1/3');
+                    if(view==='mobile')assert.ok(shots.at(-1).height<=1500,'Partial draft remains too long');
+                    for(let i=0;i<3;i++){
+                      const group=page.locator('.sc-input-groups details').nth(i);
+                      await group.locator('summary').click();
+                      assert.equal(await group.locator('input:visible').count(),[3,3,4][i]);
+                      if(i===0)assert.equal(await page.getByLabel('Achat du lot · USD',{exact:true}).inputValue(),'120');
+                      await group.locator('summary').click();
+                    }
                     assert.deepEqual(await snapshot(),initial);
                   }else{
                     const title=journey==='import'?'Import et distribution':'Appels d’offres BPU/DQE';
@@ -147,6 +171,8 @@ jobs:
                       assert.equal(await page.getByLabel('Prix central HT / kg',{exact:true}).inputValue(),'240');
                       assert.deepEqual(await snapshot(),saved);
                       await capture('06-resumed');
+                      assert.equal(await page.locator('.sc-input-groups details[open]').count(),0);
+                      if(view==='mobile')assert.ok(shots.at(-1).height<=1450,'Resumed form remains too long');
                     }
                   }
                   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
