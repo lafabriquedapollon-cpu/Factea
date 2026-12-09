@@ -1,0 +1,110 @@
+name: SC-L06 ADII parser diagnostic (NO DEPLOY)
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/sc-l10-persistence]
+    paths: ['.github/workflows/sc-l06-adii-parser.yml']
+permissions:
+  contents: read
+jobs:
+  inspect-adii:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Install independent PDF readers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils mupdf-tools qpdf
+          dpkg-query -W poppler-utils mupdf-tools qpdf
+      - name: Diagnose and inspect ADII only
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          python3 - <<'PY'
+          import hashlib,json,pathlib,urllib.request,urllib.parse,datetime,subprocess,tempfile,re
+          url='https://www.finances.gov.ma/Publication/adii/2025/circulaire_97273.pdf'
+          expected='acf20a7e882b6e0e99f7ce9df8507124778b20b4dc011ce3a117dc86de720592'
+          r={'version':1,'inspectedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'previousRun':48416997832,'url':url,'expectedSha256':expected,'observedSha256':None,'status':'UNAVAILABLE','legalAdmission':'HOLD','diagnostics':{}}
+          class Guard(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urllib.parse.urlsplit(newurl)
+                  if u.scheme!='https' or u.hostname!='www.finances.gov.ma' or u.username or u.password or u.port not in (None,443):
+                      raise ValueError('redirect outside approved host')
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def command(name,args):
+              p=subprocess.run(args,capture_output=True,text=True,errors='replace',timeout=45)
+              r['diagnostics'][name]={'exit':p.returncode,'stderr':p.stderr[:1500]}
+              return p
+          try:
+              req=urllib.request.Request(url,headers={'User-Agent':'FACTEA documentary evidence retrieval'})
+              with urllib.request.build_opener(Guard()).open(req,timeout=25) as response:
+                  r['httpStatus']=response.status
+                  b=response.read(20*1024*1024+1)
+              r['bytes']=len(b)
+              if len(b)>20*1024*1024 or not b.startswith(b'%PDF-') or b'%%EOF' not in b[-2048:]:
+                  raise ValueError('invalid PDF envelope')
+              r['observedSha256']=hashlib.sha256(b).hexdigest()
+              if r['observedSha256']!=expected:
+                  r['status']='HASH_MISMATCH'
+                  raise ValueError('hash mismatch')
+              r['status']='HASH_MATCH'
+              with tempfile.TemporaryDirectory() as d:
+                  p=pathlib.Path(d)/'source.pdf'
+                  p.write_bytes(b)
+                  # No passwords, no permission bypass, no source repair or rewriting.
+                  enc=command('qpdf_encryption',['qpdf','--show-encryption',str(p)])
+                  r['diagnostics']['qpdf_encryption']['summary']=enc.stdout[:1500]
+                  if enc.returncode!=0 or 'File is not encrypted' not in enc.stdout:
+                      raise ValueError('encryption status not established as unencrypted; stop')
+                  check=command('qpdf_check',['qpdf','--check',str(p)])
+                  r['diagnostics']['qpdf_check']['summary']=check.stdout[:1500]
+                  pop=command('pdfinfo',['pdfinfo',str(p)])
+                  m=re.search(r'^Pages:\s+(\d+)',pop.stdout,re.M)
+                  page_count=int(m.group(1)) if pop.returncode==0 and m else None
+                  if page_count is None:
+                      alt=command('mutool_info',['mutool','info',str(p)])
+                      m=re.search(r'^Pages:\s+(\d+)',alt.stdout,re.M)
+                      if alt.returncode==0 and m:
+                          page_count=int(m.group(1))
+                          r['pageCountReader']='MuPDF'
+                      else:
+                          raise ValueError('independent page count unavailable')
+                  else:
+                      r['pageCountReader']='Poppler'
+                  if not 1<=page_count<=500:
+                      raise ValueError('unexpected page count')
+                  r['pages']=page_count
+                  scan=command('mutool_draw',['mutool','draw','-F','text','-o',str(pathlib.Path(d)/'page-%d.txt'),str(p)])
+                  if scan.returncode!=0:
+                      raise ValueError('MuPDF extraction failed')
+                  pages=[]
+                  for n in range(1,page_count+1):
+                      f=pathlib.Path(d)/('page-%d.txt'%n)
+                      if not f.is_file(): raise ValueError('missing page extraction '+str(n))
+                      pages.append(f.read_text(errors='replace'))
+                  r['extractedCharacters']=sum(map(len,pages))
+                  if not any(x.strip() for x in pages):
+                      raise ValueError('no extractable text')
+                  patterns={'ckd':r'8517\s*\.\s*13\s*\.\s*00\s*\.\s*30|\bCKD\b|\bSKD\b','rate_2_5':r'\b2[,.]5\b','rate_17_5':r'\b17[,.]5\b'}
+                  r['markers']={key:[i+1 for i,t in enumerate(pages) if re.search(pattern,t,re.I)] for key,pattern in patterns.items()}
+                  r['tariffCandidatePages']=sorted(set.intersection(*(set(v) for v in r['markers'].values())))
+                  r['textInspection']='MARKER_SCAN_ONLY'
+                  if not r['tariffCandidatePages']:
+                      raise ValueError('no co-located tariff markers')
+                  r['status']='MARKERS_LOCATED'
+          except Exception as e:
+              r['error']=type(e).__name__+': '+str(e)[:300]
+          r['note']='No legal admission. Marker co-location does not prove table alignment or current applicability. PDF bytes not retained.'
+          pathlib.Path('proof/adii-diagnostic.json').write_text(json.dumps(r,indent=2)+'\n')
+          print(json.dumps(r,indent=2))
+          if r['status']!='MARKERS_LOCATED': raise SystemExit('ADII inspection incomplete')
+          PY
+      - name: Archive diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sc-l06-adii-parser-diagnostic
+          path: proof/adii-diagnostic.json
+          if-no-files-found: error
+          retention-days: 14
