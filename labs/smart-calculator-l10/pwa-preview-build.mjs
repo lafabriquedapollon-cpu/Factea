@@ -1,0 +1,25 @@
+// Dedicated protected Vercel preview only. Refuse all production/development builds.
+import assert from 'node:assert/strict';
+import {build} from 'vite';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {rename,readFile,writeFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {scPreviewOriginAllowed} from '../../src/data/scPreviewOrigin.ts';
+assert.equal(process.env.VERCEL,'1');
+assert.equal(process.env.VERCEL_ENV,'preview');
+assert.equal(process.env.SC_QA_PREVIEW_PROJECT,'factea-scqa');
+const origin='https://'+process.env.VERCEL_URL;
+assert.ok(scPreviewOriginAllowed({mode:'sc-preview-qualification',origin,pinned:origin,project:process.env.SC_QA_PREVIEW_PROJECT,secure:true}),'Unexpected deployment origin');
+process.env.VITE_FACTEA_SC_QUAL_ORIGIN=origin;
+process.env.VITE_FACTEA_SC_PREVIEW_PROJECT='factea-scqa';
+execFileSync(process.execPath,['--experimental-strip-types','--test','tests/sc-preview-origin.test.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['node_modules/typescript/bin/tsc','--project','labs/smart-calculator-l10/tsconfig.pwa.json'],{stdio:'inherit'});
+const dir=resolve('dist-sc-preview');
+await build({mode:'sc-preview-qualification',build:{outDir:dir,emptyOutDir:true,rollupOptions:{input:fileURLToPath(new URL('./pwa.html',import.meta.url))}},logLevel:'error'});
+await rename(resolve(dir,'labs/smart-calculator-l10/pwa.html'),resolve(dir,'index.html'));
+const manifestPath=resolve(dir,'manifest.webmanifest'),manifest=JSON.parse(await readFile(manifestPath,'utf8'));
+await writeFile(manifestPath,JSON.stringify({...manifest,name:'FACTEA SC QA Preview',short_name:'SC QA',id:'/',start_url:'/',scope:'/'}));
+execFileSync(process.execPath,['scripts/verify-vendor.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['scripts/build-sw.mjs',dir],{stdio:'inherit'});
+console.log('SC_PROTECTED_PREVIEW_BUILD '+origin);
