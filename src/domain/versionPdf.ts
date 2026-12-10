@@ -22,3 +22,8 @@ export function versionPdfPlan(entry:ViewableVersion,current:CommercialDocument,
  const subject=(correction?'Proposition de rectification':commercial?'Révision commerciale':undated?'Copie non datée':'Copie du document')+' '+label;
  return {doc,issuer,theme,options,unified:{kind:entry.kind,hideDate:undated,reconstruction:legacy,cancelled},notice,provenance,identityKnown:!!identity,shareAllowed,label,subject,message:subject+'\n'+notice+(legacy?'\n'+provenance:'')};
 }
+
+// Naming only: a generated copy is never advertised as an archive.
+export function versionPdfFilename(number:string,version:number,archived:boolean){
+ return number.replace(/[^a-zA-Z0-9_-]/g,'_')+'-V'+version+(archived?'-archive.pdf':'-copie-generee.pdf');
+}
