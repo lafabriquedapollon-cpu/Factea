@@ -1,0 +1,29 @@
+name: OS-01B module registry qualification (NO DEPLOY)
+on:
+  push:
+    branches: [qa/os-01b-registry]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: No deploy guard, full suite and registry
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/os-01b-registry']!==false)process.exit(1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm test
+          node scripts/verify-vendor.mjs
+      - name: Isolated commercial build and size budget
+        run: |
+          VITE_FACTEA_SC_RELEASE_ORIGIN=http://127.0.0.1:4193 npm run build:sc-release -- "$RUNNER_TEMP/os01b-dist"
+          node -e "const fs=require('fs'),p=require('path'),b=process.argv[1],m=JSON.parse(fs.readFileSync(p.join(b,'precache.json')));let bytes=0;for(const f of m.manifest){if(f.url.startsWith('/ocr/')||f.url.includes('tesseract'))process.exit(1);bytes+=fs.statSync(p.join(b,f.url)).size}console.log(JSON.stringify({bytes,count:m.manifest.length}));if(bytes>5560127*1.05)process.exit(1)" "$RUNNER_TEMP/os01b-dist"

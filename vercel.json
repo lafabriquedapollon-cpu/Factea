@@ -158,7 +158,8 @@
       "qa/sc-polish-p1": false,
       "qa/sc-polish-p2": false,
       "qa/os-00-audit": false,
-      "qa/os-01a-lightweight": false
+      "qa/os-01a-lightweight": false,
+      "qa/os-01b-registry": false
     }
   },
   "buildCommand": "VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release",
