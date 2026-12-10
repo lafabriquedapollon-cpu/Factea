@@ -16,7 +16,7 @@ let phase='writer',browser,server,wrongServer,readerModules=[],originUnavailable
 const swTransition=process.argv.includes('--sw-transition');
 async function compile(mode,outDir,entry,fileName){
  const readerMode=mode==='sc-rescue-qualification';
- await build({mode,publicDir:false,plugins:readerMode?[{name:'rescue-no-writer-graph',generateBundle(_options,bundle){
+ await build({mode,publicDir:false,define:readerMode?{'process.env.NODE_ENV':JSON.stringify('production')}:undefined,plugins:readerMode?[{name:'rescue-no-writer-graph',generateBundle(_options,bundle){
   readerModules=Object.values(bundle).filter(c=>c.type==='chunk').flatMap(c=>Object.keys(c.modules));
   assert.ok(!readerModules.some(id=>/\/(?:archiveRepository|simulationLabRepository|archiveLabRepository)\.ts$/.test(id.replaceAll('\\','/'))),'Writer module in rescue graph');
  }}]:[],build:{outDir,emptyOutDir:true,lib:{entry,formats:['es'],fileName},rollupOptions:{output:{manualChunks:undefined}}},logLevel:'error'});
