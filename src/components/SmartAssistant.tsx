@@ -26,14 +26,18 @@ const number=(s:string)=>/^\d+(?:[,.]\d+)?$/.test(s.trim())?Number(s.trim().repl
 type DraftIntent=Extract<AssistantIntent,{kind:'DRAFT'}>;
 type BridgeSuggestion=Extract<BridgeAnalysis,{ok:true}>;
 type Result={kind:'SEARCH';entity:'CLIENT'|'ARTICLE'|'DOCUMENT';value:SearchResult}|{kind:'FINANCE';value:AssistantFinanceResult}|{kind:'DRAFT';intent:DraftIntent}|{kind:'ALERTS';alerts:ReturnType<typeof assistantAlerts>;suggestions:ReturnType<typeof suggestFrequent>}|{kind:'HELP'};
+// Shared capability check: exactly the existing release, lab and demo fences.
+export function smartCalculatorCapability(repo:Repository){
+ const integratedDemo=scIntegratedDemoAllowed({mode:import.meta.env.MODE,flag:import.meta.env.VITE_FACTEA_SC_INTEGRATED_DEMO,origin:globalThis.location?.origin,pin:import.meta.env.VITE_FACTEA_ARCHIVE_ORIGIN,secure:globalThis.isSecureContext,archiveTarget:archiveReleaseTarget(repo.name)});
+ const durableDemo=repo instanceof SimulationLabRepository&&(scReleaseTarget(repo.name)||(import.meta.env.MODE==='sc-qualification'&&import.meta.env.VITE_FACTEA_SC_ASSISTANT_HARNESS==='1'&&scQualificationOrigin()&&repo instanceof SimulationLabRepository&&repo.name==='factea-docu-lab-u3c-sc16-pwa-main'));
+ return {integratedDemo,durableDemo,available:import.meta.env.DEV||integratedDemo||durableDemo};
+}
 export function SmartAssistant({repo,onBack,onOpenDocument,onDraft}:{repo:Repository;onBack:()=>void;onOpenDocument:(d:CommercialDocument)=>void;onDraft:(d:CommercialDocument)=>void}){
  const [command,setCommand]=useState(''),[snapshot,setSnapshot]=useState<AssistantSnapshot|null>(null),[result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);const lock=useRef(false);
  const [bridgeMode,setBridgeMode]=useState(false);
  const [calculatorMode,setCalculatorMode]=useState(false);
- const integratedDemo=scIntegratedDemoAllowed({mode:import.meta.env.MODE,flag:import.meta.env.VITE_FACTEA_SC_INTEGRATED_DEMO,origin:globalThis.location?.origin,pin:import.meta.env.VITE_FACTEA_ARCHIVE_ORIGIN,secure:globalThis.isSecureContext,archiveTarget:archiveReleaseTarget(repo.name)});
- const durableDemo=repo instanceof SimulationLabRepository&&(scReleaseTarget(repo.name)||(import.meta.env.MODE==='sc-qualification'&&import.meta.env.VITE_FACTEA_SC_ASSISTANT_HARNESS==='1'&&scQualificationOrigin()&&repo instanceof SimulationLabRepository&&repo.name==='factea-docu-lab-u3c-sc16-pwa-main'));
+ const {integratedDemo,durableDemo,available:calculatorAvailable}=smartCalculatorCapability(repo);
  const scPersistence=useMemo(()=>durableDemo?{read:async()=>(await exportSimulationLab(repo.name)).simulations,write:(expected:number,command:unknown)=>mutateSimulationLab(repo.name,expected,command)}:undefined,[durableDemo,repo]);
- const calculatorAvailable=import.meta.env.DEV||integratedDemo||durableDemo;
  const assistantAlive=useRef(true);useEffect(()=>{assistantAlive.current=true;return()=>{assistantAlive.current=false}},[]);
  const execute=async(raw:string)=>{if(lock.current)return;lock.current=true;setBusy(true);setCommand(raw);setError('');setResult(null);setSnapshot(null);window.scrollTo(0,0);try{const p=parseAssistantCommand(raw);if(p.status!=='READY')throw Error(p.reason);const s=await readAssistantSnapshot(repo);if(!assistantAlive.current)return;setSnapshot(s);const i=p.intent;
  switch(i.kind){case 'SEARCH':setResult({kind:'SEARCH',entity:i.entity,value:searchAssistant(s,i.entity,i.query)});break;case 'FINANCE':setResult({kind:'FINANCE',value:answerFinance(i,s.documents,s.ledger.expenses,s.today)});break;case 'DRAFT':setResult({kind:'DRAFT',intent:i});break;case 'ALERTS':setResult({kind:'ALERTS',alerts:assistantAlerts(s.documents,s.ledger.expenses,s.clients,s.catalog,s.today),suggestions:suggestFrequent(s.clients,s.catalog,s.today)});break;case 'HELP':setResult({kind:'HELP'});break;}

@@ -55,3 +55,13 @@ export function requestOsEntry(s:OsSnapshot,id:unknown):OsEntry|null{
  if(old&&s[old]!==true)return null;
  return {...m.entry};
 }
+
+/** Historic gated routes only. Profitability retains its workspace-level refusal and editor return semantics. */
+export function legacyOsGate(view:string):OsModuleId|null{
+ if(view==='projects'||view==='contracts')return view;
+ return moduleForView(view)??null;
+}
+export function legacyOsViewAllowed(view:string,s:OsSnapshot):boolean{
+ const id=legacyOsGate(view);
+ return id===null||projectOsCatalogue(s).some(m=>m.id===id&&m.availability==='active');
+}
