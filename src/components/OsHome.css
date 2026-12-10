@@ -27,3 +27,44 @@ body:has(.view-launcher){background:#f4f6f3}
 .os-reset{margin-top:10px;width:100%}.os-catalogue summary{min-height:44px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}.os-catalogue summary span{color:#587268;font-size:12px}.os-catalogue-row>span:nth-child(2){flex:1;min-width:0}.os-catalogue-row .os-icon{width:34px;height:34px}.os-state{font-size:11px;color:#52665d;white-space:nowrap}.os-state[data-state=active]{color:#196047;font-weight:700}.os-footnote{text-align:center;font-size:11px;color:var(--os-muted);margin:0 0 10px}
 @media(min-width:900px){.view-launcher{padding-top:24px}.os-layout{grid-template-columns:205px minmax(0,1fr);gap:24px;align-items:start}.os-sidebar{display:grid;gap:8px;position:sticky;top:24px;background:white;border:1px solid var(--os-line);border-radius:18px;padding:14px}.os-sidebar button{text-align:left;background:white;color:#285746;border:1px solid transparent;border-radius:10px;padding:10px;font-size:13px}.os-sidebar button[aria-current=page]{background:#e7f1e9;border-color:#d1e5d9}.os-sidebar>small{font-size:11px;color:#62786c;padding:10px 4px}.os-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.os-welcome{padding:27px}.os-quick{grid-template-columns:180px 180px}.os-home .os-tile{min-height:135px;padding:17px}.os-content{gap:16px}}
 @media(max-width:380px){.os-edit-row{align-items:flex-start;flex-direction:column}.os-edit-actions{width:100%;justify-content:flex-start}.os-welcome{padding:15px}.os-activity{align-items:flex-start;flex-direction:column}}
+
+/* OS-02B: compact launcher only; no changes to legacy commercial views. */
+body:has(main.view-launcher){background:#f4f6f3}
+main.view-launcher{padding:12px 14px calc(82px + env(safe-area-inset-bottom))}
+main.view-launcher .os-home section{margin:0}
+main.view-launcher .os-home{gap:10px}
+main.view-launcher .os-layout,main.view-launcher .os-content{gap:10px;align-content:start}
+main.view-launcher .os-header{padding:0}
+main.view-launcher .os-welcome{padding:14px;gap:10px;border-radius:18px}
+main.view-launcher .os-welcome h1{font-size:23px;margin:4px 0;line-height:1.15}
+main.view-launcher .os-summary strong{font-size:27px}
+main.view-launcher .os-quick button{padding:7px 8px;min-height:44px}
+main.view-launcher .os-activity{padding:8px 10px;gap:8px}
+main.view-launcher .os-activity p{margin:2px 0 0}
+main.view-launcher .os-section-head{margin-top:2px}
+main.view-launcher .os-section-head h2{font-size:20px}
+main.view-launcher .os-grid{gap:8px}
+main.view-launcher .os-home .os-tile{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:7px;min-height:80px;padding:8px;border-radius:13px}
+main.view-launcher .os-tile .os-icon{width:32px;height:32px;border-radius:9px}
+main.view-launcher .os-tile .os-icon svg{width:21px;height:21px}
+main.view-launcher .os-tile-copy{grid-column:auto;gap:3px}
+main.view-launcher .os-tile-copy strong{font-size:13px;line-height:1.15;overflow-wrap:anywhere}
+main.view-launcher .os-tile-copy small{font-size:10px;line-height:1.2}
+main.view-launcher .os-tile .os-chevron{display:none}
+main.view-launcher .os-home .os-kpi{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 12px;background:white;border:1px solid var(--os-line);border-radius:13px;color:var(--os-ink);text-align:left;min-height:52px}
+.os-kpi>span{min-width:0}.os-kpi strong,.os-kpi small{display:block}.os-kpi strong{font-size:12px}.os-kpi small{font-size:10px;color:var(--os-muted);font-weight:500}.os-kpi b{font-size:14px;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;min-width:0}
+main.view-launcher .bottom-nav.emerald-nav button.nav-active{background:#e5f0e9;color:#17634f}
+.os-sidebar .os-current{display:flex;align-items:center;min-height:44px;padding:10px;font-size:13px;font-weight:700;background:#e7f1e9;border:1px solid #d1e5d9;border-radius:10px;color:#285746}
+@media(min-width:900px){
+ main.view-launcher{padding:20px 16px 32px}
+ main.view-launcher .os-layout{gap:24px}
+ main.view-launcher .os-content{gap:12px}
+ main.view-launcher .os-welcome{padding:22px;gap:12px}
+ main.view-launcher .os-welcome h1{font-size:30px}
+ main.view-launcher .os-home .os-tile{min-height:94px;padding:14px;grid-template-columns:40px minmax(0,1fr);gap:12px}
+ main.view-launcher .os-tile .os-icon{width:40px;height:40px}
+ main.view-launcher .os-tile-copy strong{font-size:15px}
+ main.view-launcher .os-tile-copy small{font-size:12px}
+ main.view-launcher .bottom-nav.emerald-nav{display:none}
+}
+@media(max-width:380px){main.view-launcher .os-activity{flex-direction:row;align-items:center}main.view-launcher .os-welcome h1{font-size:21px}main.view-launcher .os-home .os-tile{padding:8px;grid-template-columns:28px minmax(0,1fr);gap:6px}main.view-launcher .os-tile .os-icon{width:28px;height:28px}}

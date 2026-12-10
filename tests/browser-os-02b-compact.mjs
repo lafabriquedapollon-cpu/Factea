@@ -44,9 +44,12 @@ for(const [view,viewport] of [['mobile',{width:390,height:844}],['desktop',{widt
  const checkDB=async()=>assert.equal(await raw(page),before);
  await page.reload();await launcher();await checkDB();assert.equal(await cacheCheck(page,newM),newM.manifest.length);await shot('AFTER-home');const afterHeight=row.shots.at(-1).scrollHeight;
  const geometry=await page.evaluate(()=>{const nav=document.querySelector('.bottom-nav'),rail=document.querySelector('.os-sidebar');const visible=e=>!!e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0;const navVisible=visible(nav),limit=navVisible?nav.getBoundingClientRect().top:innerHeight;return {navVisible,railVisible:visible(rail),visibleTiles:[...document.querySelectorAll('[data-os-module]')].filter(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=limit}).length};});
- assert.equal(geometry.navVisible,view==='mobile');assert.equal(geometry.railVisible,view==='desktop');assert.ok(geometry.visibleTiles>=4,JSON.stringify(geometry));
+ const tileStyle=await page.locator('.os-tile').first().evaluate(e=>({minHeight:parseFloat(getComputedStyle(e).minHeight),columns:getComputedStyle(e).gridTemplateColumns,chevron:getComputedStyle(e.querySelector('.os-chevron')).display}));
+ row.density={baselineHeight,afterHeight,...geometry,tileStyle};
+ assert.equal(tileStyle.minHeight,view==='mobile'?80:94,'compact CSS must be applied');assert.equal(tileStyle.chevron,'none');
+ assert.equal(geometry.navVisible,view==='mobile','bottom navigation visibility');assert.equal(geometry.railVisible,view==='desktop','desktop rail visibility');assert.ok(geometry.visibleTiles>=4,JSON.stringify(geometry));
  if(view==='mobile')assert.ok(afterHeight<=baselineHeight*0.85,'mobile height '+afterHeight+' vs '+baselineHeight);else assert.ok(afterHeight<=baselineHeight,'desktop height '+afterHeight+' vs '+baselineHeight);
- assert.match(await page.locator('[data-os-receivable]').innerText(),/360[,.]00\s*MAD/);row.density={baselineHeight,afterHeight,...geometry};
+ assert.match(await page.locator('[data-os-receivable]').innerText(),/360[,.]00\s*MAD/);
  await page.getByRole('button',{name:'Ouvrir la gestion commerciale, reste à encaisser',exact:true}).click();await heading('Tableau de bord');await page.locator('.r17-finance[aria-busy=false]').waitFor();await home();await checkDB();
  if(view==='desktop'){await page.locator('.os-sidebar').getByRole('button',{name:'Répertoire',exact:true}).click();await page.locator('.view-memory').waitFor();await home();await checkDB();}
  const targets=await page.locator('.os-home button:visible').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height}}));assert.ok(targets.every(x=>x.w>=44&&x.h>=44),'touch targets');
