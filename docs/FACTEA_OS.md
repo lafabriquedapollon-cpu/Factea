@@ -64,3 +64,6 @@ App projette le catalogue depuis les états métier existants, visibilité Dashb
 
 ### OS-01B étape 2 — correction typecheck
 CI 48663964922 sur 5274b40 : trois jobs FAILURE, cause commune TS18046 src/domain/osPreferences.ts:11:67 (propriété o.order de type unknown dans callback). Les tests fonctionnels n'ont pas été exécutés. Correction minimale : capturer les trois tableaux validés dans des constantes locales avant le callback, sans cast, changement de validation ni changement de logique. Nouvelle CI complète requise ; pas de closeout anticipé.
+
+### OS-01B — closeout technique
+CI 48667336055 sur cd4dffe : 3/3 jobs SUCCESS, logs lus. 874/874 tests PASS, typecheck et build PASS. Chromium/WebKit à 390×844 et 1440×900 : 4/4 PASS, bascule réelle Assistant et accès SC après réactivation, six imports, refus, cache, intégrité DB16 et roundtrip V15 ; aucune erreur JS ni requête externe. Poids officiel 5 563 411 octets, gzip 1 578 347, 22 ressources (+3 284 octets soit +0,059 % vs OS-01A). Artefacts 16466075931 et 16465064317 (52 captures au total, rapports lus via logs, ZIP non inspectés individuellement). OS-01B clôturé dans le périmètre socle ; contrôles visuels et consommation des préférences, accès direct SC, accueil et navigation relèvent OS-02. Pas de migration ni déploiement. Next : OS-02A accueil et navigation initiale.
