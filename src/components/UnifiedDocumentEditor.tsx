@@ -35,7 +35,7 @@ function initialPresentation(entry:Entry,company:Company,lockedIssuer?:FrozenPre
  if(!('provenance' in entry))return structuredClone(entry.presentation);
  return {theme:company.pdfTemplate,options:{...defaultPresentation(),hideDate:entry.presentation.hideDate,clientBankName:entry.presentation.clientBankName??''},issuer:lockedIssuer??entry.presentation.issuer??captureIssuer(company)};
 }
-export function UnifiedDocumentEditor({workspace,documentId,company,clients=[],catalog=[],onSave,onClose,onPdf,enablePdf=false,archiveName,initialMode='edit'}:{workspace:VersionWorkspace;documentId:string;company:Company;clients?:Client[];catalog?:CatalogItem[];onSave:(expected:VersionWorkspace,id:string,request:ContinuationRequest)=>Promise<VersionWorkspace>;onClose:()=>void;onPdf?:(entry:Entry)=>void;enablePdf?:boolean;archiveName?:string;initialMode?:'edit'|'history'|'pdf'}){
+export function UnifiedDocumentEditor({workspace,documentId,company,clients=[],catalog=[],onSave,onClose,onPdf,enablePdf=false,archiveName,archiveSchema=15,initialMode='edit'}:{workspace:VersionWorkspace;documentId:string;company:Company;clients?:Client[];catalog?:CatalogItem[];onSave:(expected:VersionWorkspace,id:string,request:ContinuationRequest)=>Promise<VersionWorkspace>;onClose:()=>void;onPdf?:(entry:Entry)=>void;enablePdf?:boolean;archiveName?:string;archiveSchema?:15|16;initialMode?:'edit'|'history'|'pdf'}){
  const [w,setW]=useState(workspace),[mode,setMode]=useState<'edit'|'history'>(()=>workspace.documents.find(d=>d.id===documentId)?.status==='CANCELLED'?'history':initialMode==='pdf'?'history':initialMode),[parent,setParent]=useState(()=>unifiedTimeline(workspace,documentId).at(-1)?.version??1);
  const timeline=unifiedTimeline(w,documentId),source=w.documents.find(d=>d.id===documentId),entry=timeline.find(v=>v.version===parent);
  const [pdfEntry,setPdfEntry]=useState<Entry|null>(()=>enablePdf&&initialMode==='pdf'?unifiedTimeline(workspace,documentId).at(-1)??null:null);
@@ -66,7 +66,7 @@ export function UnifiedDocumentEditor({workspace,documentId,company,clients=[],c
   }catch(e){setError(String(e))}finally{lock.current=false;setBusy(false)}
  }
  if(!source||!entry||!draft||!presentation||!policy)return <section role="alert">Document ou historique indisponible. <button onClick={onClose}>Retour</button></section>;
- if(pdfEntry)return <UnifiedVersionPdf key={pdfEntry.version} entry={pdfEntry} current={source} company={company} archiveName={archiveName} onClose={()=>{setPdfEntry(null);setMode('history')}}/>;
+ if(pdfEntry)return <UnifiedVersionPdf key={pdfEntry.version} entry={pdfEntry} current={source} company={company} archiveName={archiveName} archiveSchema={archiveSchema} onClose={()=>{setPdfEntry(null);setMode('history')}}/>;
  const o=presentation.options,editable=policy.createVersion&&!busy,update=(i:number,p:Partial<Line>)=>patch({lines:draft.lines.map((l,j)=>i===j?{...l,...p}:l)});
  const addArticle=()=>{if(!editable)return;const line=newLine(company.defaultVatRate);pendingArticle.current=line.id;setFolded(Object.fromEntries(draft.lines.map(l=>[l.id,true])));patch({lines:[...draft.lines,line]})};
  let total='À vérifier';try{total=money(safeCalculatedTotals(draft).totalTTC)}catch{}
