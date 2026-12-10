@@ -10,7 +10,8 @@ import {DocumentVersionLabRepository} from '../../src/data/documentVersionReposi
 import {initializeDocumentVersionLab} from '../../src/data/release.ts';
 import {parseBackup,exportUnifiedBackup} from '../../src/data/backup.ts';
 import {documentVersionBackupWire} from '../../src/data/documentVersionBackup.ts';
-import {archiveEntries,archiveWireContent} from '../../src/data/archiveBackup.ts';
+import {archiveEntries,archiveWireContent,archiveBackupWire,parseArchiveBackup} from '../../src/data/archiveBackup.ts';
+import {parseSimulationBackup} from '../../src/data/simulationBackup.ts';
 import {defaultCompany,newDocument} from '../../src/domain/documents.ts';
 import {recordSnapshot} from '../../src/data/reviewedRecord.ts';
 import {encryptArchiveBackup,encryptSimulationBackup,decryptSimulationBackup} from '../../src/data/encryptedBackup.ts';
@@ -57,7 +58,8 @@ async function scopeProof(){
  return {refused,dbCreated:before.some(d=>d.name===other)||after.some(d=>d.name===other)};
 }
 async function verifyFullCopy(bytes:number[],secret:string){if(!fullApp)throw Error('Full-app harness required');const input=await decryptSimulationBackup(new Uint8Array(bytes),secret),live=await exportSimulationLab(name);return {payload:input.version,archiveEqual:archiveWireContent(input.archive)===archiveWireContent(live.archive),registryEqual:recordSnapshot(input.simulations)===recordSnapshot(live.simulations),archives:input.archive.archives.length,simulations:input.simulations.simulations.length};}
-Object.defineProperty(window,'__scPwaQualification',{value:Object.freeze({snapshot,backupProof,scopeProof,...(fullApp?{verifyFullCopy}:{})}),writable:false,configurable:false});
+async function businessRestoreFixture(secret:string){if(!fullApp)throw Error('Full-app harness required');const live=await exportSimulationLab(name),parsed=await parseArchiveBackup(live.archive);const draft={...newDocument('DEVIS',20),id:'sc-restore-draft-001',client:'CLIENT RESTAURATION FICTIF',object:'Recette restauration V15'};const archive=await archiveBackupWire({...parsed.base,base:{...parsed.base.base,documents:[...parsed.base.base.documents,draft]}},parsed.archives);const input=await parseSimulationBackup({version:15,archive,simulations:live.simulations});return {bytes:Array.from(await encryptSimulationBackup(input,secret)),draftId:draft.id};}
+Object.defineProperty(window,'__scPwaQualification',{value:Object.freeze({snapshot,backupProof,scopeProof,...(fullApp?{verifyFullCopy,businessRestoreFixture}:{})}),writable:false,configurable:false});
 async function boot(){
 const db=(await indexedDB.databases()).find(d=>d.name===name);
 const root=createRoot(document.getElementById('root')!);
