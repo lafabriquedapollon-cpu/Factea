@@ -363,7 +363,7 @@ export function scQualificationOrigin(){
 }
 function scGuard(name:string){
  const modeAllowed=import.meta.env.DEV||(scQualificationOrigin()&&name.startsWith('factea-docu-lab-u3c-sc16-pwa-'));
- assert(modeAllowed&&!RELEASE&&name.startsWith('factea-docu-lab-u3c-sc16-')&&typeof location!=='undefined'&&globalThis.isSecureContext&&['127.0.0.1','localhost','[::1]'].includes(location.hostname),'SC qualification isolée requise');
+ assert(modeAllowed&&!RELEASE&&name.startsWith('factea-docu-lab-u3c-sc16-')&&typeof location!=='undefined'&&globalThis.isSecureContext&&(['127.0.0.1','localhost','[::1]'].includes(location.hostname)||(!import.meta.env.DEV&&scQualificationOrigin())),'SC qualification isolée requise');
 }
 const migrationToken=(name:string,wire:ArchiveBackupWire)=>sha256(new TextEncoder().encode(recordSnapshot([name,archiveWireContent(wire)])));
 export async function reviewSimulationMigration(name:string){
