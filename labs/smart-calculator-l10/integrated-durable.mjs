@@ -1,8 +1,9 @@
 // I2A: actual Assistant component with existing isolated DB16 repository, not the full commercial App.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {preview} from 'vite';
-import {mkdir,rm,writeFile,readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {resolve,sep,extname} from 'node:path';
+import {mkdir,rm,writeFile,readFile,stat} from 'node:fs/promises';
 import {buildScPwa} from './pwa-build.mjs';
 const engine=process.argv[2],origin='http://127.0.0.1:4189',out='sc-integrated-durable/'+engine;
 assert.ok(['chromium','webkit'].includes(engine));
@@ -12,20 +13,35 @@ await mkdir(out,{recursive:true});
 let root,server,browser;const results=[];
 try{
  process.env.VITE_FACTEA_SC_ASSISTANT_HARNESS='1';
- root=await buildScPwa();
+ root=resolve(await buildScPwa());
  delete process.env.VITE_FACTEA_SC_ASSISTANT_HARNESS;
- server=await preview({mode:'sc-qualification',build:{outDir:root},preview:{host:'127.0.0.1',port:4189,strictPort:true,headers},logLevel:'error'});
+ assert.ok(root.includes('factea-sc-pwa-qualification-'));
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.wasm':'application/wasm','.gz':'application/gzip'};
+server=createServer(async(req,res)=>{
+ try{
+  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
+  const url=new URL(req.url,origin),p=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+  if(!p.startsWith(root+sep)||!(await stat(p)).isFile()){res.writeHead(404);res.end();return;}
+  const bytes=await readFile(p);res.writeHead(200,{...headers,'Content-Type':mime[extname(p)]??'application/octet-stream','Content-Length':bytes.length,'Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:bytes);
+ }catch{res.writeHead(404);res.end();}
+});
+ await new Promise((ok,bad)=>{server.once('error',bad);server.listen(4189,'127.0.0.1',ok)});
+ const manifest=JSON.parse(await readFile(resolve(root,'precache.json'),'utf8'));
+ for(const f of manifest.manifest){const r=await fetch(origin+f.url);assert.equal(r.status,200);assert.equal(r.headers.get('content-encoding'),null);assert.equal(Buffer.from(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())).toString('hex'),f.sha256,'HTTP bytes '+f.url);}
+ console.log('SC_INTEGRATED_DURABLE_HTTP_HASHES '+manifest.manifest.length);
+
  browser=await pw[engine].launch();
  for(const [view,viewport] of [['mobile',{width:390,height:844}],['desktop',{width:1440,height:900}]]){
   const ctx=await browser.newContext({viewport}),page=await ctx.newPage(),errors=[],external=[],shots=[];
-  page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(String(e)));
+  page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')console.log('SC_I2A_CONSOLE '+m.text().slice(0,600))});
   ctx.on('request',r=>{if(!r.url().startsWith(origin+'/')||!['GET','HEAD'].includes(r.method()))external.push(r.method()+' '+r.url())});
   const btn=n=>page.getByRole('button',{name:n,exact:true}),click=n=>btn(n).click(),heading=n=>page.getByRole('heading',{name:n,exact:true}).waitFor();
   const snapshot=()=>page.evaluate(()=>window.__scPwaQualification.snapshot());
   const dbs=()=>page.evaluate(async()=> (await indexedDB.databases()).sort((a,b)=>a.name.localeCompare(b.name)));
   const cap=async stage=>{const g=await page.evaluate(()=>({width:innerWidth,height:innerHeight,documentWidth:document.documentElement.scrollWidth,documentHeight:document.documentElement.scrollHeight}));assert.ok(g.documentWidth<=g.width+1,stage+' overflow');await page.screenshot({path:out+'/'+view+'-'+stage+'.png',fullPage:true,animations:'disabled'});shots.push({stage,...g});};
   try{
-   await page.goto(origin);await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000});
+   await page.goto(origin+'/',{waitUntil:'load'});await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000});
+   const cached=await page.evaluate(async({cache,manifest})=>{const c=await caches.open(cache);for(const f of manifest){const r=await c.match(f.url);if(!r)throw Error('Missing '+f.url);const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');if(h!==f.sha256)throw Error('Hash '+f.url);}return manifest.length;},manifest);assert.equal(cached,manifest.manifest.length);
    assert.deepEqual(await dbs(),[]);await click('Essayer avec des exemples');await heading('Assistant FACTEA');await cap('assistant');
    const initial=await snapshot(),initialDbs=await dbs();assert.equal(initial.archives,1);assert.equal(initial.simulations.simulations.length,0);
    assert.equal(initialDbs.find(x=>x.name==='factea-docu-lab-u3c-sc16-pwa-main').version,16);
@@ -49,6 +65,6 @@ try{
 }finally{
  await writeFile(out+'/report.json',JSON.stringify({engine,scope:'ISOLATED_ASSISTANT_DB16_V15_ONLY',results},null,2));
  console.log('SC_INTEGRATED_DURABLE_REPORT '+JSON.stringify({engine,results}));
- if(browser)await browser.close();if(server)await new Promise(ok=>server.httpServer.close(ok));if(root)await rm(root,{recursive:true,force:true});
+ if(browser)await browser.close();if(server?.listening)await new Promise(ok=>server.close(ok));if(root)await rm(root,{recursive:true,force:true});
 }
 assert.equal(results.length,2);assert.ok(results.every(r=>r.status==='PASS'));
