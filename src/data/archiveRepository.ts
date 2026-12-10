@@ -42,7 +42,8 @@ const SC_STORE='smartCalculations',SC_KEY='registry-v1';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
 type Raw=RawArchiveSnapshot;
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message)};
-const guard=(name:string)=>assert(!RELEASE&&(SC_RELEASE_MODE?scReleaseTarget(name):(name.startsWith('factea-docu-lab-u3c-')||archiveTarget(name))),'Base archive isolée requise');
+const activeReleaseStages=new Set<string>();
+const guard=(name:string)=>assert(!RELEASE&&(SC_RELEASE_MODE?(scReleaseTarget(name)||activeReleaseStages.has(name)):(name.startsWith('factea-docu-lab-u3c-')||archiveTarget(name))),'Base archive isolée requise');
 const same=(a:unknown,b:unknown)=>recordSnapshot(a)===recordSnapshot(b);
 const existing=async(name:string,version:number)=>{guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');const entry=(await indexedDB.databases()).find(d=>d.name===name);assert(entry?.version===version,'Base ou schéma archive incompatible')};
 const validateSchema=(tx:IDBTransaction,version:number)=>{const keys:Record<string,string|null>={...STORE_KEYS,...(version>=15?{[STORE]:null}:{}),...(version===16?{[SC_STORE]:null}:{})};assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma archive invalide')};
@@ -171,13 +172,15 @@ async function stage(base:UnifiedDocumentBackup,incoming?:UnifiedDocumentBackup)
  // The existing DB14 admission/restore machinery is the sole business-data planner.
  // A private synthetic temporary DB is discarded before any destination commit.
  const name='factea-docu-lab-u3c-stage-'+crypto.randomUUID();
- guard(name);assert(!(await indexedDB.databases()).some(d=>d.name===name),'Base temporaire déjà présente');
- const repo=new DocumentVersionLabRepository(name);
+ if(SC_RELEASE_MODE)assert(scReleaseTarget('facture-pwa-production-r9'),'Origine SC commerciale non autorisée');
+ assert(!(await indexedDB.databases()).some(d=>d.name===name),'Base temporaire déjà présente');
+ activeReleaseStages.add(name);
  try{
+  guard(name);const repo=new DocumentVersionLabRepository(name);
   await initializeDocumentVersionLab(wireOf(base),repo);
   if(incoming){const current=await exportUnifiedBackup(repo),review=reviewUnifiedBackupRestore(current,incoming);if(!review.ok)throw Error(review.reason);await restoreUnifiedBackup(repo,incoming,current)}
   return await readRaw(name,14)
- }finally{await new Promise<void>((resolve,reject)=>{const r=indexedDB.deleteDatabase(name);r.onsuccess=()=>resolve();r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Nettoyage base temporaire bloqué'))})}
+ }finally{try{await new Promise<void>((resolve,reject)=>{const r=indexedDB.deleteDatabase(name);r.onsuccess=()=>resolve();r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Nettoyage base temporaire bloqué'))})}finally{activeReleaseStages.delete(name)}}
 }
 function writeCore(tx:IDBTransaction,raw:Raw,replace:boolean){
  for(const [name,keyPath] of Object.entries(STORE_KEYS)){const s=tx.objectStore(name);if(replace)s.clear();for(const [key,value] of raw[name]){if(keyPath===null)s.add(value,key);else s.add(value)}}

@@ -30,9 +30,12 @@ jobs:
           "$RUNNER_TEMP/sc-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
       - name: Typecheck and regressions
         run: |
+          mkdir -p sc-production-release/${{ matrix.engine }}
+          git rev-parse HEAD > sc-production-release/${{ matrix.engine }}/candidate.txt
           npm run typecheck
           npm test
           node --check labs/smart-calculator-l10/production-release.mjs
+          node --check scripts/build-sc-release.mjs
       - name: Compiled production fence remains closed
         run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/production-fence.mjs ${{ matrix.engine }}
       - name: Build exact preceding commercial source and new entrypoints
