@@ -24,7 +24,7 @@ async function compile(mode,outDir,entry,fileName){
 try{
  process.env.VITE_FACTEA_SC_QUAL_ORIGIN=origin;
  await compile('sc-qualification',writer,fileURLToPath(new URL('./rescueWriterFixture.ts',import.meta.url)),'fixture');
- await compile('sc-rescue-qualification',reader,fileURLToPath(new URL('../../src/data/simulationRescue.ts',import.meta.url)),'rescue');
+ await compile('sc-rescue-qualification',reader,fileURLToPath(new URL('./rescueUi.tsx',import.meta.url)),'rescue');
  assert.ok(readerModules.length>0);
  const manifests={};
  if(swTransition)for(const [label,dir] of [['writer',writer],['reader',reader]]){
@@ -137,7 +137,7 @@ try{
   const trace=window.__rescueTrace;
   return {names,inspect,exported:exported.summary,verified,original,negative,trace,before,after,bytes:Array.from(exported.bytes),envelope:exported.envelope};
  },fixture);
- assert.deepEqual(result.names,['exportEncryptedSimulationRescue','inspectSimulationRescue','verifyEncryptedSimulationRescue']);
+ assert.deepEqual(result.names,['exportEncryptedSimulationRescue','inspectSimulationRescue','mountRescue','verifyEncryptedSimulationRescue']);
  assert.equal(result.inspect.contentSha256,fixture.fingerprint);for(const v of [result.exported,result.verified,result.original])assert.deepEqual(v,result.inspect);
  assert.deepEqual(result.inspect.receipts,{quote:1,catalog:1,cost:1,project:1});assert.equal(result.inspect.archives,1);assert.equal(result.inspect.simulations,1);assert.equal(result.inspect.validatedVersions,1);
  assert.ok(Object.values(result.negative).every(Boolean));assert.deepEqual(result.before,result.after);
@@ -148,6 +148,18 @@ try{
   const offline=await page.evaluate(async({bytes,secret})=>{const m=await import('/rescue.js');return m.verifyEncryptedSimulationRescue(Uint8Array.from(bytes),secret)}, {bytes:result.bytes,secret:fixture.secret});
   assert.deepEqual(offline,result.inspect);
  }finally{await context.setOffline(false);}
+ // Actual read-only rescue UI on the same controlled reader artifact, no writer import.
+ const uiOut='sc-l10-ui/'+engine;await mkdir(uiOut,{recursive:true});
+ await page.setViewportSize({width:390,height:844});
+ await page.evaluate(async name=>{const m=await import('/rescue.js'),el=document.createElement('div');document.body.replaceChildren(el);m.mountRescue(el,name);},fixture.name);
+ await page.getByRole('heading',{name:'Récupérer une copie',exact:true}).waitFor();await page.getByText('PDF archivés : 1',{exact:true}).waitFor();
+ await page.getByLabel('Nouvelle phrase secrète',{exact:true}).fill(fixture.secret);await page.getByLabel('Confirmer la phrase secrète',{exact:true}).fill(fixture.secret);
+ const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Exporter la copie de secours',exact:true}).click();const path=uiOut+'/rescue-ui-copy.factea';await(await dl).saveAs(path);await page.getByText('Copie de secours V15 vérifiée. Conservez le fichier séparément.',{exact:true}).waitFor();
+ const uiBytes=await readFile(path);await page.getByLabel('Choisir une copie V15').setInputFiles({name:'rescue.factea',mimeType:'application/octet-stream',buffer:uiBytes});await page.getByLabel('Phrase secrète de la copie').fill('wrong');await page.getByRole('button',{name:'Vérifier la copie',exact:true}).click();await page.getByRole('alert').waitFor();
+ await page.getByLabel('Phrase secrète de la copie').fill(fixture.secret);await page.getByRole('button',{name:'Vérifier la copie',exact:true}).click();await page.getByText('Copie V15 authentifiée : 1 simulation(s), 1 PDF archivé(s). Aucune restauration effectuée.',{exact:true}).waitFor();
+ for(const [label,viewport] of [['mobile',{width:390,height:844}],['desktop',{width:1440,height:900}]]){await page.setViewportSize(viewport);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:uiOut+'/rescue-ui-'+label+'.png',fullPage:true,animations:'disabled'});}
+ const uiTrace=await page.evaluate(()=>({trace:window.__rescueTrace,dbs:undefined}));assert.ok(uiTrace.trace.modes.every(x=>x==='readonly'));assert.ok(uiTrace.trace.opens.every(x=>!x.explicitVersion&&x.name===fixture.name));assert.deepEqual(uiTrace.trace.writes,[]);assert.deepEqual((await page.evaluate(async()=> (await indexedDB.databases()).sort((a,b)=>a.name.localeCompare(b.name)))),result.before);
+ const uiVerified=await page.evaluate(async({bytes,secret})=>{const m=await import('/rescue.js');return m.verifyEncryptedSimulationRescue(Uint8Array.from(bytes),secret);},{bytes:Array.from(uiBytes),secret:fixture.secret});assert.deepEqual(uiVerified,result.inspect);
  await page.close();
  if(swTransition){
   assert.equal(context.pages().length,0);
@@ -183,7 +195,7 @@ try{
  const recovered=await page.evaluate(async(bytes)=>{const w=await import('/fixture.js');return w.restore(bytes)},result.bytes);
  assert.deepEqual(recovered,{fingerprint:fixture.fingerprint,source:fixture.fingerprint,oldReaderRefused:true});
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
- const report={engine,summary:result.inspect,envelope:result.envelope,negative:result.negative,trace:result.trace,unchanged:true,restoredExactly:true,wrongOrigin:wrong,offlineVerification:true,writerModulesAbsent:true,physical:false,production:false};
+ const report={engine,summary:result.inspect,envelope:result.envelope,negative:result.negative,trace:result.trace,unchanged:true,restoredExactly:true,wrongOrigin:wrong,offlineVerification:true,rescueUiVerified:true,rescueUiReadOnly:true,writerModulesAbsent:true,physical:false,production:false};
  const out='sc-l10-ui/'+engine;await mkdir(out,{recursive:true});
  if(swTransition){
   const proof={...report,transition,installedPwa:false,oldWriterSessionClosed:true,securityBoundary:false};

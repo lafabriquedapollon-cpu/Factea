@@ -1,1 +1,10 @@
-{"extends":"../../tsconfig.json","include":["../../src/**/*.ts","../../src/**/*.tsx","./pwaEntry.tsx","./rescueWriterFixture.ts"]}
+{
+  "extends": "../../tsconfig.json",
+  "include": [
+    "../../src/**/*.ts",
+    "../../src/**/*.tsx",
+    "./pwaEntry.tsx",
+    "./rescueWriterFixture.ts",
+    "./rescueUi.tsx"
+  ]
+}

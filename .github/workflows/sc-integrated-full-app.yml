@@ -2,7 +2,7 @@ name: SC integrated full App DB16 (NO DEPLOY)
 on:
   push:
     branches: [qa/sc-l10-persistence]
-    paths: ['.github/workflows/sc-integrated-full-app.yml', 'labs/smart-calculator-l10/integrated-full-app.mjs']
+    paths: ['.github/workflows/sc-integrated-full-app.yml', 'labs/smart-calculator-l10/integrated-full-app.mjs', 'labs/smart-calculator-l10/SimulationMigrationGate.tsx', 'labs/smart-calculator-l10/pwaEntry.tsx']
   workflow_dispatch:
 permissions:
   contents: read
