@@ -1,0 +1,61 @@
+name: SC-POLISH P1 production UI qualification (NO DEPLOY)
+on:
+  push:
+    branches: [qa/sc-polish-p1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard and install
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/sc-polish-p1']!==false)process.exit(1)"
+          git rev-parse HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/sc-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/sc-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Typecheck and regressions
+        run: |
+          npm run typecheck
+          npm test
+          node --check labs/smart-calculator-l10/calendar-browser.mjs
+          node --check labs/smart-calculator-l10/production-release.mjs
+      - name: Calendar and first-use proof (isolated PWA)
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/calendar-browser.mjs after ${{ matrix.engine }}
+      - name: Temporary demo remains non-persistent
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node --experimental-strip-types labs/smart-calculator-l10/integrated-demo.mjs ${{ matrix.engine }}
+      - name: Compiled production fence remains closed
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/production-fence.mjs ${{ matrix.engine }}
+      - name: Build both preceding commercial versions and candidate (local only)
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/sc-db15" ce28bb3d80467efbdd2a2a91b1306b713f5cbf78
+          (cd "$RUNNER_TEMP/sc-db15" && npm ci --ignore-scripts --no-audit --no-fund && VITE_FACTEA_ARCHIVE_ORIGIN=http://127.0.0.1:4193 npm run build:archive-release)
+          git worktree add --detach "$RUNNER_TEMP/sc-before" a50442cc62ee8c31de54e5cfda4211227900ec03
+          (cd "$RUNNER_TEMP/sc-before" && npm ci --ignore-scripts --no-audit --no-fund && VITE_FACTEA_SC_RELEASE_ORIGIN=http://127.0.0.1:4193 npm run build:sc-release -- "$RUNNER_TEMP/sc-before-build")
+          VITE_FACTEA_SC_RELEASE_ORIGIN=http://127.0.0.1:4193 npm run build:sc-release -- "$RUNNER_TEMP/sc-new"
+          VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release -- "$RUNNER_TEMP/sc-canonical"
+      - name: Commercial DB15 to DB16 to dated DB16, exact history and V15 recovery
+        run: SC_OLD_BUILD="$RUNNER_TEMP/sc-db15/dist" SC_PREVIOUS_SC_BUILD="$RUNNER_TEMP/sc-before-build" SC_NEW_BUILD="$RUNNER_TEMP/sc-new" SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node --experimental-strip-types labs/smart-calculator-l10/production-release.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sc-polish-p1-${{ matrix.engine }}
+          path: |
+            sc-polish-p0/after/${{ matrix.engine }}/
+            sc-integrated-demo/${{ matrix.engine }}/
+            sc-production-release/${{ matrix.engine }}/
+          if-no-files-found: error

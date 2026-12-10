@@ -33,3 +33,6 @@ main:has(.sc-lab){max-width:1380px;padding-bottom:28px}
 .sc-calendar summary>span{flex:1}
 .sc-calendar .sc-input-grid label,.sc-calendar input{min-width:0;max-width:100%}
 @media(max-width:900px){.sc-lab .sc-calendar{padding:4px 10px}}
+
+/* SC-POLISH P1: two equal actions, durable validation on its own row. */
+.sc-lab .sc-result-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sc-lab .sc-result-actions button{min-width:0}.sc-lab .sc-result-actions button:nth-child(3){grid-column:1/-1}.sc-diagnostic{margin:12px 0}

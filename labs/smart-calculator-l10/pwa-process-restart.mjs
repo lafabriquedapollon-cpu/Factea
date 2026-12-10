@@ -45,21 +45,21 @@ try{
  await status().filter({hasText:'Brouillon sauvegardé'}).waitFor();
  await click('Revoir les hypothèses');await page.getByRole('checkbox').check();await click('Calculer et comparer');assert.equal(await page.locator('[data-sc-profit]:visible').textContent(),'480,00 MAD');
  await click('Enregistrer et valider');await status().filter({hasText:'Simulation validée et sauvegardée'}).waitFor();
- const validated=await snapshot(),row=validated.simulations.simulations[0],label='Reprendre '+row.draft.title+' · '+row.id;
+ const validated=await snapshot(),row=validated.simulations.simulations[0],label='[data-sc-resume-id="'+row.id+'"]';
  assert.equal(row.versions.length,1);assert.equal(validated.archive,initial.archive);
  const cacheProof=await page.evaluate(async({cache,manifest})=>{const c=await caches.open(cache);for(const f of manifest){const r=await c.match(f.url);if(!r)throw Error('Missing '+f.url);const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');if(hash!==f.sha256)throw Error('Hash '+f.url);}return manifest.length;},manifest);
  assert.equal(cacheProof,manifest.manifest.length);
  await page.screenshot({path:out+'/sc-pwa-process-validated.png',fullPage:true,animations:'disabled'});
  // Complete browser exit (persistent context owns browser process); stop only our server.
  await close();await stop();assert.ok(await serverUnavailable(),'Origin still reachable');
- const t1=Date.now();await launch();await page.goto(origin+'/',{waitUntil:'load',timeout:20000});await page.getByRole('button',{name:label,exact:true}).waitFor({timeout:20000});const restart1Ms=Date.now()-t1;
+ const t1=Date.now();await launch();await page.goto(origin+'/',{waitUntil:'load',timeout:20000});await page.locator(label).waitFor({timeout:20000});const restart1Ms=Date.now()-t1;
  assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true);assert.deepEqual(await snapshot(),validated);
- await click(label);assert.equal(await price().inputValue(),'240');await price().fill('241');
+ await page.locator(label).click();assert.equal(await price().inputValue(),'240');await price().fill('241');
  await page.waitForFunction(async()=>{const x=await window.__scPwaQualification.snapshot();return x.simulations.simulations[0]?.draft.price==='241';});
  await status().filter({hasText:'Brouillon sauvegardé'}).waitFor();await click('Fermer le brouillon');
- await page.getByRole('button',{name:label,exact:true}).waitFor();const saved=await snapshot();
+ await page.locator(label).waitFor();const saved=await snapshot();
  await close();assert.ok(await serverUnavailable(),'Origin still reachable before second restart');
- const t2=Date.now();await launch();await page.goto(origin+'/',{waitUntil:'load',timeout:20000});await click(label);const restart2Ms=Date.now()-t2;
+ const t2=Date.now();await launch();await page.goto(origin+'/',{waitUntil:'load',timeout:20000});await page.locator(label).click();const restart2Ms=Date.now()-t2;
  assert.equal(await price().inputValue(),'241');const recovered=await snapshot();assert.deepEqual(recovered,saved);
  assert.equal(recovered.simulations.simulations[0].versions[0].wire,row.versions[0].wire);assert.equal(recovered.archive,validated.archive);
  const backup=await page.evaluate(()=>window.__scPwaQualification.backupProof());
