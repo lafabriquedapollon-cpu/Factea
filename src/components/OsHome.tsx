@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import type {ReactNode} from 'react';
 import type {OsModule,OsModuleId} from '../domain/osModuleRegistry.ts';
 import {defaultOsPreferences,osHomeModules} from '../domain/osPreferences.ts';
 import type {OsPreferences} from '../domain/osPreferences.ts';
@@ -15,8 +16,8 @@ function Icon({id}:{id:OsModuleId}){
  if(id==='projects'||id==='stock'||id==='finance'||id==='expenses'||id==='assistant')return <ModuleIcon name={id}/>;
  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{id==='smart-calculator'?<><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 11h1m6 0h1m-8 4h1m6 0h1m-8 3h1m6 0h1"/></>:id==='agenda'?<><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h3"/></>:id==='contracts'?<><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></>:id==='profitability'?<path d="M4 20V4m0 16h16M8 15l4-5 3 3 5-7"/>:<><circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/><path d="M10 7h5l2 3m-3 7H9l-2-3"/></>}</svg>;
 }
-type Props={company:string;loaded:boolean;remainingTTC:number|null;activityConfigured:boolean;catalogue:readonly OsModule[];preferences:OsPreferences;onPreferences:(v:OsPreferences)=>boolean;onOpen:(id:OsModuleId)=>void;onManage:()=>void;onConfigure:()=>void;onCreate:()=>void;onSettings:()=>void;onDocuments:()=>void};
-export function OsHome({company,loaded,remainingTTC,activityConfigured,catalogue,preferences,onPreferences,onOpen,onManage,onConfigure,onCreate,onSettings,onDocuments}:Props){
+type Props={switcher:ReactNode;company:string;loaded:boolean;remainingTTC:number|null;activityConfigured:boolean;catalogue:readonly OsModule[];preferences:OsPreferences;onPreferences:(v:OsPreferences)=>boolean;onOpen:(id:OsModuleId)=>void;onManage:()=>void;onConfigure:()=>void;onCreate:()=>void;onSettings:()=>void;onDocuments:()=>void};
+export function OsHome({switcher,company,loaded,remainingTTC,activityConfigured,catalogue,preferences,onPreferences,onOpen,onManage,onConfigure,onCreate,onSettings,onDocuments}:Props){
  const [editing,setEditing]=useState(false);
  const modules=osHomeModules(catalogue,preferences);
  const active=catalogue.filter(m=>m.availability==='active').length;
@@ -25,7 +26,7 @@ export function OsHome({company,loaded,remainingTTC,activityConfigured,catalogue
  const move=(id:OsModuleId,delta:number)=>{const order=[...preferences.order],i=order.indexOf(id),j=i+delta;if(i<0||j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];onPreferences({...preferences,order});};
  const tile=(m:OsModule&{favorite:boolean})=><button className="os-tile" key={m.id} data-os-module={m.id} onClick={()=>onOpen(m.id)} aria-label={'Ouvrir '+m.title}><span className={'os-icon os-icon-'+m.id}><Icon id={m.id}/></span><span className="os-tile-copy"><strong>{m.title}</strong><small>{details[m.id]}</small></span><span className="os-chevron" aria-hidden="true">›</span></button>;
  return <div className="os-home" aria-busy={!loaded}>
-  <header className="os-header"><img src="/factea-mark.svg" alt="" width="42" height="42"/><div><strong>FACTEA<span> OS</span></strong><small>ESPACE PROFESSIONNEL</small></div><button className="os-settings" aria-label="Réglages de l'espace" onClick={onSettings}><NavIcon name="settings"/></button></header>
+  <header className="os-header"><img src="/factea-mark.svg" alt="" width="42" height="42"/><div><strong>FACTEA<span> OS</span></strong><small>ESPACE PROFESSIONNEL</small></div>{switcher}<button className="os-settings" aria-label="Réglages de l'espace" onClick={onSettings}><NavIcon name="settings"/></button></header>
   <div className="os-layout"><aside className="os-sidebar" aria-label="Espace de travail"><span className="os-overline">ESPACE DE TRAVAIL</span><span className="os-current" aria-current="page">Accueil</span><button onClick={onDocuments}>Documents commerciaux</button><button disabled={!loaded} onClick={()=>onOpen('contacts')}>Répertoire</button><button onClick={onManage}>Gérer mes modules</button><button onClick={onSettings}>Réglages de l'espace</button><small>Stockage sur cet appareil</small></aside>
   <div className="os-content"><section className="os-welcome"><div><span className="os-overline">MON ESPACE</span><h1>Mon espace de travail</h1><p>{company.trim()||'Votre entreprise'}</p></div><div className="os-summary"><strong>{loaded?active:'—'}</strong><span>modules actifs</span></div><div className="os-quick"><button className="os-primary" disabled={!loaded} onClick={onCreate}>+ Créer un document</button><button className="os-secondary" onClick={onManage} disabled={!loaded}>Gérer mes modules</button></div></section>
   {!activityConfigured&&loaded&&<section className="os-activity"><div><strong>Configurez votre activité</strong><p>Des modules adaptés à votre métier.</p></div><button onClick={onConfigure}>Configurer</button></section>}
