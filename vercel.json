@@ -156,7 +156,8 @@
       "qa/sc-physical-preview-v2": false,
       "qa/sc-polish-p0": false,
       "qa/sc-polish-p1": false,
-      "qa/sc-polish-p2": false
+      "qa/sc-polish-p2": false,
+      "qa/os-00-audit": false
     }
   },
   "buildCommand": "VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release",

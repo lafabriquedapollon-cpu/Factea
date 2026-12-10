@@ -1,0 +1,505 @@
+{
+  "source": "7a62d0eb7cd8a7c27ecbf33b32f10132c6ddcd18 (runtime identical to da0f804)",
+  "cache": "factea-reconstruction-dev-e270c2fff4652000bc4e3dfb",
+  "assets": [
+    {
+      "url": "/apple-touch-icon.png",
+      "bytes": 16487,
+      "gzip": 950
+    },
+    {
+      "url": "/assets/_commonjsHelpers-CE1G-McA.js",
+      "bytes": 755,
+      "gzip": 400
+    },
+    {
+      "url": "/assets/html2canvas.esm-DXEQVQnt.js",
+      "bytes": 201041,
+      "gzip": 47431
+    },
+    {
+      "url": "/assets/index-AUiDkLS6.js",
+      "bytes": 310654,
+      "gzip": 99485
+    },
+    {
+      "url": "/assets/index-BulVdgiV.css",
+      "bytes": 124838,
+      "gzip": 21803
+    },
+    {
+      "url": "/assets/index-CbcpvVe8.js",
+      "bytes": 948232,
+      "gzip": 287884
+    },
+    {
+      "url": "/assets/index.es-t6aVjhKJ.js",
+      "bytes": 158978,
+      "gzip": 53067
+    },
+    {
+      "url": "/assets/pdf-engine-D1g90mSM.js",
+      "bytes": 386844,
+      "gzip": 126752
+    },
+    {
+      "url": "/assets/purify.es-DxdA0B9h.js",
+      "bytes": 31200,
+      "gzip": 12021
+    },
+    {
+      "url": "/assets/render-CQ0-RTq5.js",
+      "bytes": 12969,
+      "gzip": 5524
+    },
+    {
+      "url": "/assets/secours-CfWkCheb.js",
+      "bytes": 359900,
+      "gzip": 113612
+    },
+    {
+      "url": "/factea-mark.svg",
+      "bytes": 1528,
+      "gzip": 715
+    },
+    {
+      "url": "/index.html",
+      "bytes": 640,
+      "gzip": 376
+    },
+    {
+      "url": "/manifest.webmanifest",
+      "bytes": 377,
+      "gzip": 205
+    },
+    {
+      "url": "/ocr/eng.traineddata.gz",
+      "bytes": 2952873,
+      "gzip": 2948231
+    },
+    {
+      "url": "/ocr/fra.traineddata.gz",
+      "bytes": 707406,
+      "gzip": 705849
+    },
+    {
+      "url": "/ocr/manifest.json",
+      "bytes": 1619,
+      "gzip": 760
+    },
+    {
+      "url": "/ocr/tesseract-core-lstm.wasm",
+      "bytes": 2855361,
+      "gzip": 1064739
+    },
+    {
+      "url": "/ocr/tesseract-core-lstm.wasm.js",
+      "bytes": 3896484,
+      "gzip": 1455603
+    },
+    {
+      "url": "/ocr/tesseract.js-7.0.0-LICENSE.md",
+      "bytes": 11357,
+      "gzip": 3926
+    },
+    {
+      "url": "/ocr/tesseract.js-7.0.0-README.md",
+      "bytes": 11163,
+      "gzip": 3783
+    },
+    {
+      "url": "/ocr/tesseract.js-core-7.0.0-LICENSE",
+      "bytes": 11358,
+      "gzip": 3927
+    },
+    {
+      "url": "/ocr/tesseract.js-core-7.0.0-README.md",
+      "bytes": 4562,
+      "gzip": 1966
+    },
+    {
+      "url": "/ocr/tesseract.js-data-eng-1.0.0-README.md",
+      "bytes": 381,
+      "gzip": 264
+    },
+    {
+      "url": "/ocr/tesseract.js-data-fra-1.0.0-README.md",
+      "bytes": 381,
+      "gzip": 264
+    },
+    {
+      "url": "/ocr/worker.min.js",
+      "bytes": 111307,
+      "gzip": 33865
+    },
+    {
+      "url": "/pwa-192.png",
+      "bytes": 18731,
+      "gzip": 998
+    },
+    {
+      "url": "/pwa-512.png",
+      "bytes": 131701,
+      "gzip": 3086
+    },
+    {
+      "url": "/secours.html",
+      "bytes": 290,
+      "gzip": 234
+    },
+    {
+      "url": "/vendor/pdf-DMRcuM1e.js",
+      "bytes": 513120,
+      "gzip": 149653
+    },
+    {
+      "url": "/vendor/pdf.worker.min-CHFwMXne.mjs",
+      "bytes": 1313071,
+      "gzip": 390896
+    },
+    {
+      "url": "/vendor/pdfjs-LICENSE",
+      "bytes": 10174,
+      "gzip": 3540
+    },
+    {
+      "url": "/vendor/sheetjs-LICENSE",
+      "bytes": 11355,
+      "gzip": 3937
+    },
+    {
+      "url": "/vendor/tesseract.esm.min.js",
+      "bytes": 63220,
+      "gzip": 10718
+    },
+    {
+      "url": "/vendor/xlsx-YQ4lDkt_.js",
+      "bytes": 1008308,
+      "gzip": 255278
+    }
+  ],
+  "views": [
+    {
+      "engine": "chromium",
+      "view": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "coldGateMs": 199,
+      "coldCacheReadyMs": 932,
+      "initialRequestPaths": [
+        "/",
+        "/assets/index-CbcpvVe8.js",
+        "/assets/pdf-engine-D1g90mSM.js",
+        "/assets/index-BulVdgiV.css",
+        "/sw.js",
+        "/apple-touch-icon.png",
+        "/assets/_commonjsHelpers-CE1G-McA.js",
+        "/assets/html2canvas.esm-DXEQVQnt.js",
+        "/assets/index-AUiDkLS6.js",
+        "/assets/index.es-t6aVjhKJ.js",
+        "/assets/purify.es-DxdA0B9h.js",
+        "/assets/render-CQ0-RTq5.js",
+        "/assets/secours-CfWkCheb.js",
+        "/factea-mark.svg",
+        "/index.html",
+        "/manifest.webmanifest",
+        "/ocr/eng.traineddata.gz",
+        "/ocr/fra.traineddata.gz",
+        "/ocr/manifest.json",
+        "/ocr/tesseract-core-lstm.wasm",
+        "/ocr/tesseract-core-lstm.wasm.js",
+        "/ocr/tesseract.js-7.0.0-LICENSE.md",
+        "/ocr/tesseract.js-7.0.0-README.md",
+        "/ocr/tesseract.js-core-7.0.0-LICENSE",
+        "/ocr/tesseract.js-core-7.0.0-README.md",
+        "/ocr/tesseract.js-data-eng-1.0.0-README.md",
+        "/ocr/tesseract.js-data-fra-1.0.0-README.md",
+        "/ocr/worker.min.js",
+        "/pwa-192.png",
+        "/pwa-512.png",
+        "/secours.html",
+        "/vendor/pdf-DMRcuM1e.js",
+        "/vendor/pdf.worker.min-CHFwMXne.mjs",
+        "/vendor/pdfjs-LICENSE",
+        "/vendor/sheetjs-LICENSE",
+        "/vendor/tesseract.esm.min.js",
+        "/vendor/xlsx-YQ4lDkt_.js"
+      ],
+      "shots": [
+        {
+          "stage": "home",
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "scrollHeight": 906
+        },
+        {
+          "stage": "modules",
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "scrollHeight": 898
+        },
+        {
+          "stage": "assistant",
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "scrollHeight": 844
+        },
+        {
+          "stage": "calculator",
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "scrollHeight": 890
+        },
+        {
+          "stage": "offline-home",
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "scrollHeight": 906
+        }
+      ],
+      "db": [
+        {
+          "name": "facture-pwa-production-r9",
+          "version": 16
+        }
+      ],
+      "switches": 6,
+      "offlineReloadMs": [
+        576,
+        470,
+        371
+      ],
+      "status": "PASS",
+      "errors": [],
+      "external": []
+    },
+    {
+      "engine": "chromium",
+      "view": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "coldGateMs": 216,
+      "coldCacheReadyMs": 1039,
+      "initialRequestPaths": [
+        "/",
+        "/assets/index-CbcpvVe8.js",
+        "/assets/pdf-engine-D1g90mSM.js",
+        "/assets/index-BulVdgiV.css",
+        "/sw.js",
+        "/apple-touch-icon.png",
+        "/assets/_commonjsHelpers-CE1G-McA.js",
+        "/assets/html2canvas.esm-DXEQVQnt.js",
+        "/assets/index-AUiDkLS6.js",
+        "/assets/index.es-t6aVjhKJ.js",
+        "/assets/purify.es-DxdA0B9h.js",
+        "/assets/render-CQ0-RTq5.js",
+        "/assets/secours-CfWkCheb.js",
+        "/factea-mark.svg",
+        "/index.html",
+        "/manifest.webmanifest",
+        "/ocr/eng.traineddata.gz",
+        "/ocr/fra.traineddata.gz",
+        "/ocr/manifest.json",
+        "/ocr/tesseract-core-lstm.wasm",
+        "/ocr/tesseract-core-lstm.wasm.js",
+        "/ocr/tesseract.js-7.0.0-LICENSE.md",
+        "/ocr/tesseract.js-7.0.0-README.md",
+        "/ocr/tesseract.js-core-7.0.0-LICENSE",
+        "/ocr/tesseract.js-core-7.0.0-README.md",
+        "/ocr/tesseract.js-data-eng-1.0.0-README.md",
+        "/ocr/tesseract.js-data-fra-1.0.0-README.md",
+        "/ocr/worker.min.js",
+        "/pwa-192.png",
+        "/pwa-512.png",
+        "/secours.html",
+        "/vendor/pdf-DMRcuM1e.js",
+        "/vendor/pdf.worker.min-CHFwMXne.mjs",
+        "/vendor/pdfjs-LICENSE",
+        "/vendor/sheetjs-LICENSE",
+        "/vendor/tesseract.esm.min.js",
+        "/vendor/xlsx-YQ4lDkt_.js"
+      ],
+      "shots": [
+        {
+          "stage": "home",
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "scrollHeight": 924
+        },
+        {
+          "stage": "modules",
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "scrollHeight": 900
+        },
+        {
+          "stage": "assistant",
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "scrollHeight": 900
+        },
+        {
+          "stage": "calculator",
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "scrollHeight": 900
+        },
+        {
+          "stage": "offline-home",
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "scrollHeight": 924
+        }
+      ],
+      "db": [
+        {
+          "name": "facture-pwa-production-r9",
+          "version": 16
+        }
+      ],
+      "switches": 6,
+      "offlineReloadMs": [
+        436,
+        392,
+        381
+      ],
+      "status": "PASS",
+      "errors": [],
+      "external": []
+    },
+    {
+      "engine": "webkit",
+      "view": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "coldGateMs": 272,
+      "coldCacheReadyMs": 747,
+      "initialRequestPaths": [
+        "/",
+        "/manifest.webmanifest",
+        "/assets/index-CbcpvVe8.js",
+        "/assets/pdf-engine-D1g90mSM.js",
+        "/assets/index-BulVdgiV.css",
+        "/sw.js"
+      ],
+      "shots": [
+        {
+          "stage": "home",
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "scrollHeight": 896
+        },
+        {
+          "stage": "modules",
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "scrollHeight": 892
+        },
+        {
+          "stage": "assistant",
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "scrollHeight": 844
+        },
+        {
+          "stage": "calculator",
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "scrollHeight": 844
+        }
+      ],
+      "db": [
+        {
+          "name": "facture-pwa-production-r9",
+          "version": 16
+        }
+      ],
+      "switches": 6,
+      "offlineReloadMs": [],
+      "status": "FAIL",
+      "error": "Error: page.reload: WebKit encountered an internal error\nCall log:\n\u001b[2m  - waiting for navigation until \"load\"\u001b[22m\n",
+      "errors": [],
+      "external": []
+    },
+    {
+      "engine": "webkit",
+      "view": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "coldGateMs": 260,
+      "coldCacheReadyMs": 706,
+      "initialRequestPaths": [
+        "/",
+        "/manifest.webmanifest",
+        "/assets/index-CbcpvVe8.js",
+        "/assets/pdf-engine-D1g90mSM.js",
+        "/assets/index-BulVdgiV.css",
+        "/sw.js"
+      ],
+      "shots": [
+        {
+          "stage": "home",
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "scrollHeight": 913
+        },
+        {
+          "stage": "modules",
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "scrollHeight": 900
+        },
+        {
+          "stage": "assistant",
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "scrollHeight": 900
+        },
+        {
+          "stage": "calculator",
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "scrollHeight": 900
+        }
+      ],
+      "db": [
+        {
+          "name": "facture-pwa-production-r9",
+          "version": 16
+        }
+      ],
+      "switches": 6,
+      "offlineReloadMs": [],
+      "status": "FAIL",
+      "error": "Error: page.reload: WebKit encountered an internal error\nCall log:\n\u001b[2m  - waiting for navigation until \"load\"\u001b[22m\n",
+      "errors": [],
+      "external": []
+    }
+  ]
+}
