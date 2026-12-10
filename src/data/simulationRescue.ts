@@ -1,3 +1,4 @@
+import {SC_RELEASE_DB,scRescueReleaseOrigin} from './simulationReleaseScope.ts';
 // Compiled, isolated DB16 rescue reader. Deliberately no archiveRepository writer import.
 import {scWire,type RawArchiveSnapshot} from './archiveReadSnapshot.ts';
 import {STORE_KEYS} from './repository.ts';
@@ -7,10 +8,11 @@ import {encryptSimulationBackup,decryptSimulationBackup,inspectEncryptedEnvelope
 import type {SimulationBackupWire} from './simulationBackup.ts';
 const keys={...STORE_KEYS,pdfArchives:null,smartCalculations:null};
 const guard=()=>{
+ if(scRescueReleaseOrigin())return;
  if(import.meta.env.DEV||import.meta.env.MODE!=='sc-rescue-qualification'||typeof location==='undefined'||!globalThis.isSecureContext||location.origin!=='http://127.0.0.1:4189'||import.meta.env.VITE_FACTEA_SC_QUAL_ORIGIN!==location.origin)throw Error('Secours SC qualification isolée requis');
 };
 const nameGuard=(name:string)=>{
- guard();if(typeof name!=='string'||!/^factea-docu-lab-u3c-sc16-pwa-[a-zA-Z0-9-]{1,120}$/.test(name))throw Error('Base secours SC isolée requise');
+ guard();if(scRescueReleaseOrigin()){if(name!==SC_RELEASE_DB)throw Error('Base secours non autorisée');return;}if(typeof name!=='string'||!/^factea-docu-lab-u3c-sc16-pwa-[a-zA-Z0-9-]{1,120}$/.test(name))throw Error('Base secours SC isolée requise');
 };
 async function readExisting(name:string):Promise<SimulationBackupWire>{
  nameGuard(name);

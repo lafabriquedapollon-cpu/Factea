@@ -1,3 +1,4 @@
+import {scReleaseTarget} from '../data/simulationReleaseScope.ts';
 import {useState,useRef,useEffect,useMemo} from 'react';
 import {SmartCalculatorLab} from './SmartCalculatorLab.tsx';
 import {SimulationLabRepository} from '../data/simulationLabRepository.ts';
@@ -30,7 +31,7 @@ export function SmartAssistant({repo,onBack,onOpenDocument,onDraft}:{repo:Reposi
  const [bridgeMode,setBridgeMode]=useState(false);
  const [calculatorMode,setCalculatorMode]=useState(false);
  const integratedDemo=scIntegratedDemoAllowed({mode:import.meta.env.MODE,flag:import.meta.env.VITE_FACTEA_SC_INTEGRATED_DEMO,origin:globalThis.location?.origin,pin:import.meta.env.VITE_FACTEA_ARCHIVE_ORIGIN,secure:globalThis.isSecureContext,archiveTarget:archiveReleaseTarget(repo.name)});
- const durableDemo=import.meta.env.MODE==='sc-qualification'&&import.meta.env.VITE_FACTEA_SC_ASSISTANT_HARNESS==='1'&&scQualificationOrigin()&&repo instanceof SimulationLabRepository&&repo.name==='factea-docu-lab-u3c-sc16-pwa-main';
+ const durableDemo=repo instanceof SimulationLabRepository&&(scReleaseTarget(repo.name)||(import.meta.env.MODE==='sc-qualification'&&import.meta.env.VITE_FACTEA_SC_ASSISTANT_HARNESS==='1'&&scQualificationOrigin()&&repo instanceof SimulationLabRepository&&repo.name==='factea-docu-lab-u3c-sc16-pwa-main'));
  const scPersistence=useMemo(()=>durableDemo?{read:async()=>(await exportSimulationLab(repo.name)).simulations,write:(expected:number,command:unknown)=>mutateSimulationLab(repo.name,expected,command)}:undefined,[durableDemo,repo]);
  const calculatorAvailable=import.meta.env.DEV||integratedDemo||durableDemo;
  const assistantAlive=useRef(true);useEffect(()=>{assistantAlive.current=true;return()=>{assistantAlive.current=false}},[]);

@@ -1,3 +1,4 @@
+import {scReleaseTarget} from './simulationReleaseScope.ts';
 /** Compiled rehearsal only. This mode is never admitted on a deployed origin. */
 export const ARCHIVE_CANDIDATE_DB='facture-pwa-production-r9';
 const mode=import.meta.env?.MODE;
@@ -12,6 +13,6 @@ export function archiveReleaseOrigin(){
  const pinned=import.meta.env?.VITE_FACTEA_ARCHIVE_ORIGIN;
  return ARCHIVE_RELEASE_MODE&&typeof location!=='undefined'&&globalThis.isSecureContext===true&&typeof pinned==='string'&&pinned===location.origin;
 }
-export function archiveReleaseTarget(name:string){return name===ARCHIVE_CANDIDATE_DB&&archiveReleaseOrigin()}
+export function archiveReleaseTarget(name:string){return name===ARCHIVE_CANDIDATE_DB&&(archiveReleaseOrigin()||scReleaseTarget(name))}
 export function archiveTarget(name:string){return archiveCandidateTarget(name)||archiveReleaseTarget(name)}
-export function assertArchiveWriter(name:string){if(ARCHIVE_RESCUE_MODE)throw Error('Secours en lecture seule');if(archiveReleaseTarget(name)&&mode!=='archive-release')throw Error('Écriture archive non autorisée')}
+export function assertArchiveWriter(name:string){if(ARCHIVE_RESCUE_MODE)throw Error('Secours en lecture seule');if(archiveReleaseTarget(name)&&mode!=='archive-release'&&!scReleaseTarget(name))throw Error('Écriture archive non autorisée')}

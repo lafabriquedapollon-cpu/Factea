@@ -1,3 +1,4 @@
+import {scReleaseTarget} from './data/simulationReleaseScope.ts';
 import {archiveTarget,archiveReleaseTarget} from './data/archiveCandidate.ts';
 import {ArchiveLabRepository} from './data/archiveLabRepository.ts';
 import {SimulationLabRepository} from './data/simulationLabRepository.ts';
@@ -52,10 +53,10 @@ function ClientField({value,onChange}:{value:string;onChange:(value:string)=>voi
 }
 export function App({labRepository}:{labRepository?:DocumentVersionLabRepository}={}){
  // Explicit synthetic DB injection only. Normal release entrypoint never supplies it.
- if(labRepository&&(RELEASE||!(labRepository instanceof DocumentVersionLabRepository)||(!labRepository.name.startsWith('factea-docu-lab-')&&!(labRepository instanceof ArchiveLabRepository&&archiveTarget(labRepository.name)))))throw Error('Qualification isolée uniquement');
+ if(labRepository&&(RELEASE||!(labRepository instanceof DocumentVersionLabRepository)||(!labRepository.name.startsWith('factea-docu-lab-')&&!((labRepository instanceof ArchiveLabRepository&&archiveTarget(labRepository.name))||(labRepository instanceof SimulationLabRepository&&scReleaseTarget(labRepository.name))))))throw Error('Qualification isolée uniquement');
  const repo=labRepository??defaultRepo;
  const simulationApp=labRepository instanceof SimulationLabRepository;
- if(simulationApp&&!(import.meta.env.MODE==='sc-qualification'&&import.meta.env.VITE_FACTEA_SC_ASSISTANT_HARNESS==='1'&&import.meta.env.VITE_FACTEA_SC_FULL_APP_HARNESS==='1'&&scQualificationOrigin()&&labRepository.name==='factea-docu-lab-u3c-sc16-pwa-main'))throw Error('Application SC isolée requise');
+ if(simulationApp&&!scReleaseTarget(labRepository.name)&&!(import.meta.env.MODE==='sc-qualification'&&import.meta.env.VITE_FACTEA_SC_ASSISTANT_HARNESS==='1'&&import.meta.env.VITE_FACTEA_SC_FULL_APP_HARNESS==='1'&&scQualificationOrigin()&&labRepository.name==='factea-docu-lab-u3c-sc16-pwa-main'))throw Error('Application SC isolée requise');
  const archiveName=labRepository instanceof ArchiveLabRepository||simulationApp?labRepository.name:undefined;
  const [versionEntry,setVersionEntry]=useState<{workspace:VersionWorkspace;id:string;mode:'edit'|'history'|'pdf'}|null>(null);
  const[docs,setDocs]=useState<CommercialDocument[]>([]),[company,setCompany]=useState<Company>(defaultCompany()),[clients,setClients]=useState<Client[]>([]),[catalog,setCatalog]=useState<CatalogItem[]>([]),[edit,setEdit]=useState<CommercialDocument|null>(null),[view,setView]=useState<View>('home'),[message,setMessage]=useState(''),[query,setQuery]=useState(''),[menu,setMenu]=useState(false),[ttc,setTtc]=useState<Record<string,boolean>>({}),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[pay,setPay]=useState(false),[amount,setAmount]=useState(''),[payDate,setPayDate]=useState(localDate()),[method,setMethod]=useState<PaymentMethod>('CASH'),[note,setNote]=useState('');

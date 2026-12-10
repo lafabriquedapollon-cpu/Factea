@@ -11,7 +11,8 @@
     "build:release": "node scripts/verify-vendor.mjs && npm run typecheck && vite build --mode release && node scripts/release-assets.mjs && node scripts/build-sw.mjs",
     "build:archive-release": "node scripts/build-archive-release.mjs archive-release",
     "build:archive-rescue": "node scripts/build-archive-release.mjs archive-rescue",
-    "build:rescue": "node scripts/verify-vendor.mjs && npm run typecheck && vite build --mode rescue && node scripts/release-assets.mjs && node scripts/build-sw.mjs"
+    "build:rescue": "node scripts/verify-vendor.mjs && npm run typecheck && vite build --mode rescue && node scripts/release-assets.mjs && node scripts/build-sw.mjs",
+    "build:sc-release": "node scripts/build-sc-release.mjs"
   },
   "dependencies": {
     "jspdf": "4.2.1",

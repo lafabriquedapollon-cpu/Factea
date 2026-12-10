@@ -1,3 +1,4 @@
+import {SC_RELEASE_MODE,scReleaseTarget} from './simulationReleaseScope.ts';
 import {baseOf,rowsOf,readWire,scWire,type RawArchiveSnapshot} from './archiveReadSnapshot.ts';
 import {archiveTarget,archiveReleaseTarget,assertArchiveWriter} from './archiveCandidate.ts';
 import {projectLegacyDocumentTimelines} from '../domain/documentVersionCompatibility.ts';
@@ -41,7 +42,7 @@ const SC_STORE='smartCalculations',SC_KEY='registry-v1';
 const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
 type Raw=RawArchiveSnapshot;
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message)};
-const guard=(name:string)=>assert(!RELEASE&&(name.startsWith('factea-docu-lab-u3c-')||archiveTarget(name)),'Base archive isolée requise');
+const guard=(name:string)=>assert(!RELEASE&&(SC_RELEASE_MODE?scReleaseTarget(name):(name.startsWith('factea-docu-lab-u3c-')||archiveTarget(name))),'Base archive isolée requise');
 const same=(a:unknown,b:unknown)=>recordSnapshot(a)===recordSnapshot(b);
 const existing=async(name:string,version:number)=>{guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');const entry=(await indexedDB.databases()).find(d=>d.name===name);assert(entry?.version===version,'Base ou schéma archive incompatible')};
 const validateSchema=(tx:IDBTransaction,version:number)=>{const keys:Record<string,string|null>={...STORE_KEYS,...(version>=15?{[STORE]:null}:{}),...(version===16?{[SC_STORE]:null}:{})};assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma archive invalide')};
@@ -360,6 +361,7 @@ export function scQualificationOrigin(){
  return import.meta.env.MODE==='sc-qualification'&&typeof location!=='undefined'&&globalThis.isSecureContext===true&&location.origin==='http://127.0.0.1:4189'&&import.meta.env.VITE_FACTEA_SC_QUAL_ORIGIN===location.origin;
 }
 function scGuard(name:string){
+ if(SC_RELEASE_MODE){assert(scReleaseTarget(name),'Origine SC commerciale non autorisée');return;}
  const modeAllowed=import.meta.env.DEV||(scQualificationOrigin()&&name.startsWith('factea-docu-lab-u3c-sc16-pwa-'));
  assert(modeAllowed&&!RELEASE&&name.startsWith('factea-docu-lab-u3c-sc16-')&&typeof location!=='undefined'&&globalThis.isSecureContext&&['127.0.0.1','localhost','[::1]'].includes(location.hostname),'SC qualification isolée requise');
 }
