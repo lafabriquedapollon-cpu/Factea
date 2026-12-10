@@ -1,10 +1,11 @@
 // SC-L10A candidate: immutable validated versions, mutable CAS drafts, no I/O.
 import {record,list,identifier,description,fail} from './inputs.ts';
 import {canonical} from './models.ts';
-import {demoScenario,templateFields,type DemoKind,type TemplateValues} from './demoExamples.ts';
+import {scheduledScenario,templateFields,type DemoKind,type TemplateValues} from './demoExamples.ts';
+import {parseScenarioCalendar,type ScenarioCalendar} from './calendar.ts';
 import {sealComparison,replayComparison} from './scenarios.ts';
 export const SC_REGISTRY_LIMIT=8*1024*1024;
-export type SimulationDraft={title:string;kind:DemoKind;values:TemplateValues;price:string;favorable:string;adverse:string;sourceText:string};
+export type SimulationDraft={title:string;kind:DemoKind;values:TemplateValues;price:string;favorable:string;adverse:string;sourceText:string;calendar?:ScenarioCalendar};
 type Version={revision:number;draft:SimulationDraft;reviewedAt:string;wire:string};
 type Simulation={id:string;revision:number;draft:SimulationDraft;versions:Version[]};
 // Optional extension: old V15 readers fail closed on a nonempty receipt registry.
@@ -49,10 +50,11 @@ const integer=(x:unknown,min=0)=>typeof x==='number'&&Number.isSafeInteger(x)&&x
 const text=(x:unknown,max:number)=>typeof x==='string'&&x.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(x)?x:fail('SC_TEXT');
 const date=(x:unknown)=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x?x:fail('SC_DATE');
 export function parseSimulationDraft(input:unknown):SimulationDraft{
- const x=record(input,['title','kind','values','price','favorable','adverse','sourceText']);
+ const hasCalendar=!!input&&typeof input==='object'&&Object.hasOwn(input,'calendar');
+ const x=record(input,['title','kind','values','price','favorable','adverse','sourceText',...(hasCalendar?['calendar']:[])]);
  if(x.kind!=='TENDER'&&x.kind!=='IMPORT_DISTRIBUTION')return fail('SC_KIND');
  const keys=templateFields(x.kind).map(([id])=>id),raw=record(x.values,keys);
- return {title:description(x.title),kind:x.kind,values:Object.fromEntries(keys.map(k=>[k,text(raw[k],32)])),price:text(x.price,32),favorable:text(x.favorable,32),adverse:text(x.adverse,32),sourceText:text(x.sourceText,8192)};
+ return {title:description(x.title),kind:x.kind,values:Object.fromEntries(keys.map(k=>[k,text(raw[k],32)])),price:text(x.price,32),favorable:text(x.favorable,32),adverse:text(x.adverse,32),sourceText:text(x.sourceText,8192),...(hasCalendar?{calendar:parseScenarioCalendar(x.kind,x.calendar)}:{})};
 }
 // Bounded process-local memo of deterministic expected wires, never imported bytes.
 // A hit requires exact canonical identity AND the complete expected wire is still compared.
@@ -72,7 +74,7 @@ function snapshot(id:string,revision:number,d:SimulationDraft,reviewedAt:string)
  return wire;
 }
 function computeSnapshot(id:string,revision:number,d:SimulationDraft,reviewedAt:string){
- const scenario=(price:string)=>{const s=demoScenario(d.kind,price,d.values);return {...s,draft:{...s.draft,simulationId:id,revision},review:{...s.review,reviewedAt}};};
+ const scenario=(price:string)=>{const s=scheduledScenario(d.kind,price,d.values,d.calendar,reviewedAt);return {...s,draft:{...s.draft,simulationId:id,revision},review:{...s.review,reviewedAt}};};
  return sealComparison({schema:1,central:scenario(d.price),favorable:scenario(d.favorable),adverse:scenario(d.adverse)});
 }
 export const emptySimulationRegistry=():SimulationRegistry=>({schema:1,revision:0,simulations:[]});

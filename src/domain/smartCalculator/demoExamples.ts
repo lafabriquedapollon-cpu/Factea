@@ -4,6 +4,7 @@ import {fromDecimal,mul,add,sub,div,quantize,rational,type Rational} from './exa
 import {fail,record} from './inputs.ts';
 import {calculateImport} from './fiscal.ts';
 import {reviewProposal} from './assistant.ts';
+import {parseScenarioCalendar,type ScenarioCalendar} from './calendar.ts';
 const mad={kind:'money',currency:'MAD'},kg={kind:'measure',dimension:'mass',symbol:'kg'},item={kind:'measure',dimension:'count',symbol:'item'},one={kind:'measure',dimension:'ratio',symbol:'one'},rate={kind:'rate',numerator:mad,denominator:kg},p={currency:'MAD',scale:2,mode:'HALF_AWAY'};
 const v=(id:string,unit:object,decimal:string)=>({id,unit,value:{state:'confirmed',decimal,provenance:{sourceId:id,detail:'Explicit hypothetical input'}}});
 const source=(id:string,variableId:string,evidenceId:string,role='ECONOMIC')=>({id,variableId,evidenceId,role});
@@ -78,5 +79,23 @@ export function demoScenario(kind:DemoKind,priceText:string,values:unknown=templ
  const guarantee=exactCents(num('guarantee')),revenue=cents(mul(q,a))+cents(mul(bPrice,b));
  const payments:Record<string,bigint>={aPay:costs.directA,bPay:costs.directB,oPay:costs.overhead,rPay:costs.risk,lock:guarantee,release:guarantee,sale:revenue};
  for(const e of f.cash.events)e.minor=payments[e.id].toString();
+ return f;
+}
+
+// Deliberately preserve demoScenario byte-for-byte for historical drafts.
+export function scheduledScenario(kind:DemoKind,priceText:string,values:unknown,calendar:ScenarioCalendar|undefined,reviewedAt:string){
+ const f=demoScenario(kind,priceText,values);
+ if(calendar===undefined)return f;
+ const {dates}=parseScenarioCalendar(kind,calendar,true);
+ if('import' in f.case){
+  const im=f.case.import;im.asOf=dates.asOf;im.paymentDate=dates.payment;
+  // A manual rate is an assumption for the declared reference date, not a certified rate interval.
+  for(const a of [...im.customsComponents.flatMap(c=>[c.customsFx,c.paymentFx]),...im.charges.map(c=>c.parameter),im.vatRate,im.recovery]){
+   a.validFrom=dates.asOf;a.validThrough=dates.asOf;
+  }
+  for(const e of f.cash.events)e.date=e.id==='sale'?dates.sale:e.id==='lPay'?dates.labor:dates.payment;
+ }else for(const e of f.cash.events)e.date=dates[e.id];
+ const ordered=f.cash.events.map(e=>e.date).sort();f.cash.start=ordered[0];f.cash.end=ordered[ordered.length-1];
+ f.review={...f.review,reviewedAt};
  return f;
 }
