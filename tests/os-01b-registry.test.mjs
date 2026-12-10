@@ -32,7 +32,7 @@ test('legacy visibility parity for all 128 combinations, no data mutation',()=>{
   for(const id of fields){assert.equal(requestOsEntry(s,id)!==null,s[id]);assert.equal(projectOsCatalogue(s).find(m=>m.id===id).availability,s[id]?'active':'inactive');}
   for(const id of ['stock','finance','expenses','assistant'])assert.equal(requestOsEntry(s,id)!==null,viewAllowed(routes[id],s));
   assert.equal(requestOsEntry(s,'agenda')!==null,s.finance);assert.equal(requestOsEntry(s,'smart-calculator')!==null,s.assistant);
-  assert.equal(requestOsEntry(s,'commercial').view,'history');assert.equal(JSON.stringify(s),old);
+  assert.equal(requestOsEntry(s,'commercial').view,'home');assert.equal(JSON.stringify(s),old);
  }
 });
 test('calculator retains both release capability and legacy assistant gate',()=>{

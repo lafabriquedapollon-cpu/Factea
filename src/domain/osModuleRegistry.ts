@@ -9,12 +9,12 @@ export type OsModuleId=typeof OS_MODULE_IDS[number];
 export type OsAvailability='active'|'inactive'|'unavailable'|'coming-soon';
 export type OsFlag=boolean|null;
 export type OsSnapshot=Readonly<{loaded:boolean;activity:Activity|null;stock:OsFlag;finance:OsFlag;expenses:OsFlag;assistant:OsFlag;projects:OsFlag;profitability:OsFlag;contracts:OsFlag;calculatorAvailable:OsFlag}>;
-type LegacyView='history'|'projects'|'stock'|'treasury'|'expenses'|'profitability'|'contracts'|'memory'|'assistant'|'agenda';
+type LegacyView='home'|'history'|'projects'|'stock'|'treasury'|'expenses'|'profitability'|'contracts'|'memory'|'assistant'|'agenda';
 export type OsEntry=Readonly<{kind:'legacy-view';view:LegacyView}|{kind:'assistant-calculator';view:'assistant'}>;
 type Definition=Readonly<{id:OsModuleId;title:string;scope:'existing'|'partial'|'future';activation:'core'|'legacy'|'dependent'|'future';dependencies:readonly OsModuleId[];entry:OsEntry|null}>;
 const legacy=(view:LegacyView):OsEntry=>({kind:'legacy-view',view});
 export const OS_CATALOGUE:readonly Definition[]=[
- {id:'commercial',title:'Gestion commerciale',scope:'existing',activation:'core',dependencies:[],entry:legacy('history')},
+ {id:'commercial',title:'Gestion commerciale',scope:'existing',activation:'core',dependencies:[],entry:legacy('home')},
  {id:'projects',title:'Dossiers',scope:'existing',activation:'legacy',dependencies:[],entry:legacy('projects')},
  {id:'smart-calculator',title:'Smart Calculator',scope:'existing',activation:'dependent',dependencies:['assistant'],entry:{kind:'assistant-calculator',view:'assistant'}},
  {id:'stock',title:'Stock',scope:'existing',activation:'legacy',dependencies:[],entry:legacy('stock')},

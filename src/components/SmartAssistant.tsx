@@ -32,10 +32,10 @@ export function smartCalculatorCapability(repo:Repository){
  const durableDemo=repo instanceof SimulationLabRepository&&(scReleaseTarget(repo.name)||(import.meta.env.MODE==='sc-qualification'&&import.meta.env.VITE_FACTEA_SC_ASSISTANT_HARNESS==='1'&&scQualificationOrigin()&&repo instanceof SimulationLabRepository&&repo.name==='factea-docu-lab-u3c-sc16-pwa-main'));
  return {integratedDemo,durableDemo,available:import.meta.env.DEV||integratedDemo||durableDemo};
 }
-export function SmartAssistant({repo,onBack,onOpenDocument,onDraft}:{repo:Repository;onBack:()=>void;onOpenDocument:(d:CommercialDocument)=>void;onDraft:(d:CommercialDocument)=>void}){
+export function SmartAssistant({repo,onBack,onOpenDocument,onDraft,initialCalculator=false}:{repo:Repository;onBack:()=>void;onOpenDocument:(d:CommercialDocument)=>void;onDraft:(d:CommercialDocument)=>void;initialCalculator?:boolean}){
  const [command,setCommand]=useState(''),[snapshot,setSnapshot]=useState<AssistantSnapshot|null>(null),[result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);const lock=useRef(false);
  const [bridgeMode,setBridgeMode]=useState(false);
- const [calculatorMode,setCalculatorMode]=useState(false);
+ const [calculatorMode,setCalculatorMode]=useState(initialCalculator);
  const {integratedDemo,durableDemo,available:calculatorAvailable}=smartCalculatorCapability(repo);
  const scPersistence=useMemo(()=>durableDemo?{read:async()=>(await exportSimulationLab(repo.name)).simulations,write:(expected:number,command:unknown)=>mutateSimulationLab(repo.name,expected,command)}:undefined,[durableDemo,repo]);
  const assistantAlive=useRef(true);useEffect(()=>{assistantAlive.current=true;return()=>{assistantAlive.current=false}},[]);
@@ -44,7 +44,7 @@ export function SmartAssistant({repo,onBack,onOpenDocument,onDraft}:{repo:Reposi
  }catch(e){setError(e instanceof Error?e.message:String(e))}finally{lock.current=false;setBusy(false)}};
  const openDocument=async(id:string)=>{if(lock.current||!snapshot)return;lock.current=true;setBusy(true);setError('');try{const fresh=await readAssistantSnapshot(repo),d=resolveAssistantSelection(fresh.documents,id);if(!d||!same(d,resolveAssistantSelection(snapshot.documents,id)))throw Error('Document modifié ou absent : relancez la recherche.');if(assistantAlive.current)onOpenDocument(d)}catch(e){setError(e instanceof Error?e.message:String(e))}finally{lock.current=false;setBusy(false)}};
  const shortcutPanel=<section className="treasury-card"><h2>Raccourcis</h2><div className="smart-shortcuts">{shortcuts.map(s=><button key={s} disabled={busy} onClick={()=>void execute(s)}>{s}</button>)}</div><p className="smart-note">Recherche : « Client Atlas », « Article Gants », « Document F-2026-001 ».</p></section>;
- if(calculatorAvailable&&calculatorMode)return <SmartCalculatorLab integratedDemo={integratedDemo} persistence={scPersistence} onBack={()=>{setCalculatorMode(false);window.scrollTo(0,0)}}/>;
+ if(calculatorAvailable&&calculatorMode)return <SmartCalculatorLab integratedDemo={integratedDemo} persistence={scPersistence} onBack={()=>{if(initialCalculator){onBack();return}setCalculatorMode(false);window.scrollTo(0,0)}}/>;
  return <div className="treasury smart-assistant"><header className="page-heading"><button className="back" aria-label="Retour" disabled={busy} onClick={()=>bridgeMode?setBridgeMode(false):onBack()}>‹</button><div><small>FACTEA SIGNATURE · LOCAL</small><h1>Assistant FACTEA</h1><p>Vos données, vos décisions.</p></div></header>
  {bridgeMode?<BridgeWorkspace repo={repo} onDraft={onDraft}/>:<>
  <section className="treasury-card smart-command"><form onSubmit={e=>{e.preventDefault();void execute(command)}}><label htmlFor="smart-command">Que souhaitez-vous faire ?</label><div className="smart-input-row"><input id="smart-command" value={command} maxLength={240} disabled={busy} placeholder="Ex. Encaissements ce mois" onChange={e=>{setCommand(e.target.value);setResult(null);setSnapshot(null);setError('')}}/><button className="primary" disabled={busy||!command.trim()} type="submit">Exécuter</button></div></form><p className="smart-note">Commandes françaises prédéfinies, sans LLM ni transfert externe. Aucun enregistrement automatique.</p></section>
