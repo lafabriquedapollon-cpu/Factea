@@ -1,0 +1,43 @@
+name: SC integrated durable assistant DB16 (NO DEPLOY)
+on:
+  push:
+    branches: [qa/sc-l10-persistence]
+    paths: ['.github/workflows/sc-integrated-durable.yml', 'labs/smart-calculator-l10/integrated-durable.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard and install
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/sc-l10-persistence']!==false)process.exit(1)"
+          git rev-parse HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/sc-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/sc-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Typecheck and regressions
+        run: |
+          npm run typecheck
+          npm test
+          node --check labs/smart-calculator-l10/integrated-durable.mjs
+      - name: Compiled production fence remains closed
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node labs/smart-calculator-l10/production-fence.mjs ${{ matrix.engine }}
+      - name: Durable Assistant, DB16/V15 backup and archive invariants
+        run: SC_PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/sc-playwright/package.json" node --experimental-strip-types labs/smart-calculator-l10/integrated-durable.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sc-integrated-durable-${{ matrix.engine }}
+          path: sc-integrated-durable/${{ matrix.engine }}/
+          if-no-files-found: error

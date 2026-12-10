@@ -1,0 +1,54 @@
+// I2A: actual Assistant component with existing isolated DB16 repository, not the full commercial App.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {preview} from 'vite';
+import {mkdir,rm,writeFile,readFile} from 'node:fs/promises';
+import {buildScPwa} from './pwa-build.mjs';
+const engine=process.argv[2],origin='http://127.0.0.1:4189',out='sc-integrated-durable/'+engine;
+assert.ok(['chromium','webkit'].includes(engine));
+const pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright');
+const headers=Object.fromEntries(JSON.parse(await readFile('vercel.json','utf8')).headers[0].headers.map(h=>[h.key,h.value]));
+await mkdir(out,{recursive:true});
+let root,server,browser;const results=[];
+try{
+ process.env.VITE_FACTEA_SC_ASSISTANT_HARNESS='1';
+ root=await buildScPwa();
+ delete process.env.VITE_FACTEA_SC_ASSISTANT_HARNESS;
+ server=await preview({mode:'sc-qualification',build:{outDir:root},preview:{host:'127.0.0.1',port:4189,strictPort:true,headers},logLevel:'error'});
+ browser=await pw[engine].launch();
+ for(const [view,viewport] of [['mobile',{width:390,height:844}],['desktop',{width:1440,height:900}]]){
+  const ctx=await browser.newContext({viewport}),page=await ctx.newPage(),errors=[],external=[],shots=[];
+  page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(String(e)));
+  ctx.on('request',r=>{if(!r.url().startsWith(origin+'/')||!['GET','HEAD'].includes(r.method()))external.push(r.method()+' '+r.url())});
+  const btn=n=>page.getByRole('button',{name:n,exact:true}),click=n=>btn(n).click(),heading=n=>page.getByRole('heading',{name:n,exact:true}).waitFor();
+  const snapshot=()=>page.evaluate(()=>window.__scPwaQualification.snapshot());
+  const dbs=()=>page.evaluate(async()=> (await indexedDB.databases()).sort((a,b)=>a.name.localeCompare(b.name)));
+  const cap=async stage=>{const g=await page.evaluate(()=>({width:innerWidth,height:innerHeight,documentWidth:document.documentElement.scrollWidth,documentHeight:document.documentElement.scrollHeight}));assert.ok(g.documentWidth<=g.width+1,stage+' overflow');await page.screenshot({path:out+'/'+view+'-'+stage+'.png',fullPage:true,animations:'disabled'});shots.push({stage,...g});};
+  try{
+   await page.goto(origin);await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:30000});
+   assert.deepEqual(await dbs(),[]);await click('Essayer avec des exemples');await heading('Assistant FACTEA');await cap('assistant');
+   const initial=await snapshot(),initialDbs=await dbs();assert.equal(initial.archives,1);assert.equal(initial.simulations.simulations.length,0);
+   assert.equal(initialDbs.find(x=>x.name==='factea-docu-lab-u3c-sc16-pwa-main').version,16);
+   assert.ok(!initialDbs.some(x=>x.name==='facture-pwa-production-r9'));
+   await click('Smart Calculator · simulation');await heading('Choisir un modèle');await cap('library');
+   assert.equal(await page.getByText('Mes simulations',{exact:true}).count(),1);
+   if(view==='mobile')await click('Ouvrir l’exemple Import et distribution');else await page.locator('.sc-library').getByRole('button',{name:'Import et distribution',exact:true}).click();
+   await heading('Données du scénario');await cap('data');assert.deepEqual(await snapshot(),initial);
+   await click('Revoir les hypothèses');assert.ok(await btn('Calculer et comparer').isDisabled());await page.getByRole('checkbox').check();await click('Calculer et comparer');assert.equal(await page.locator('[data-sc-profit]:visible').textContent(),'560,00 MAD');assert.deepEqual(await snapshot(),initial);
+   await click('Modifier et recalculer');await click('Créer un brouillon local');await page.locator('[data-sc-store-status]').filter({hasText:'Brouillon sauvegardé'}).waitFor();await page.getByLabel('Prix central HT / kg',{exact:true}).fill('240');await page.waitForFunction(async()=> (await window.__scPwaQualification.snapshot()).simulations.simulations[0]?.draft.price==='240');
+   await click('Revoir les hypothèses');await page.getByRole('checkbox').check();await click('Calculer et comparer');assert.equal(await page.locator('[data-sc-profit]:visible').textContent(),'480,00 MAD');await click('Enregistrer et valider');await page.locator('[data-sc-store-status]').filter({hasText:'Simulation validée et sauvegardée'}).waitFor();await cap('saved');
+   const saved=await snapshot(),row=saved.simulations.simulations[0];assert.equal(row.versions.length,1);assert.equal(saved.archive,initial.archive);assert.deepEqual(await dbs(),initialDbs);
+   await click('Retour à l’assistant');await heading('Assistant FACTEA');await click('Smart Calculator · simulation');await heading('Choisir un modèle');await click('Reprendre '+row.draft.title+' · '+row.id);assert.equal(await page.getByLabel('Prix central HT / kg',{exact:true}).inputValue(),'240');assert.deepEqual(await snapshot(),saved);
+   await page.reload();await heading('Assistant FACTEA');await click('Smart Calculator · simulation');await heading('Choisir un modèle');await click('Reprendre '+row.draft.title+' · '+row.id);assert.equal(await page.getByLabel('Prix central HT / kg',{exact:true}).inputValue(),'240');await cap('resumed');assert.deepEqual(await snapshot(),saved);assert.deepEqual(await dbs(),initialDbs);
+   const proof=await page.evaluate(()=>window.__scPwaQualification.backupProof());
+   for(const k of ['wrong','tamper','equal','predecessorRefused','unchanged'])assert.equal(proof[k],true,k);assert.equal(proof.archives,1);
+   assert.deepEqual(await snapshot(),saved);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   results.push({view,status:'PASS',schema:16,backupPayload:15,archiveUnchanged:true,savedVersions:row.versions.length,backupProof:proof,shots});
+  }catch(e){results.push({view,status:'FAIL',error:String(e),errors,external,shots});await page.screenshot({path:out+'/'+view+'-FAILURE.png',fullPage:true,timeout:5000}).catch(()=>{});throw e;}finally{await ctx.close();}
+ }
+}finally{
+ await writeFile(out+'/report.json',JSON.stringify({engine,scope:'ISOLATED_ASSISTANT_DB16_V15_ONLY',results},null,2));
+ console.log('SC_INTEGRATED_DURABLE_REPORT '+JSON.stringify({engine,results}));
+ if(browser)await browser.close();if(server)await new Promise(ok=>server.httpServer.close(ok));if(root)await rm(root,{recursive:true,force:true});
+}
+assert.equal(results.length,2);assert.ok(results.every(r=>r.status==='PASS'));
