@@ -8,7 +8,8 @@ export function parseOsPreferences(v:unknown):OsPreferences{
  if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Préférences OS invalides.');
  const o=v as Record<string,unknown>;
  if(Object.keys(o).length!==4||!['version','order','hidden','favorites'].every(k=>Object.hasOwn(o,k))||o.version!==1||!idList(o.order)||!idList(o.hidden)||!idList(o.favorites))throw Error('Préférences OS invalides.');
- return {version:1,order:[...o.order,...OS_MODULE_IDS.filter(id=>!o.order.includes(id))],hidden:[...o.hidden],favorites:[...o.favorites]};
+ const {order,hidden,favorites}=o;
+ return {version:1,order:[...order,...OS_MODULE_IDS.filter(id=>!order.includes(id))],hidden:[...hidden],favorites:[...favorites]};
 }
 // Device-local cosmetic settings only. Not DB16 settings, not V15, not permissions.
 type StoragePort=Pick<Storage,'getItem'|'setItem'>;
