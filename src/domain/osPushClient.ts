@@ -3,7 +3,8 @@ import {parsePushSchedule,type PushSchedule} from './osPushSchedule.ts';
 export type PushStatus=Readonly<{revision:number;active:boolean;expiresAt:number;days:readonly string[]}>;
 export type PushApiErrorCode='UNAUTHORIZED'|'CONFLICT'|'RATE_LIMIT'|'UNAVAILABLE'|'INVALID_RESPONSE';
 export class PushApiError extends Error{
- constructor(public readonly code:PushApiErrorCode){super(code)}
+ readonly code:PushApiErrorCode;
+ constructor(code:PushApiErrorCode){super(code);this.code=code}
 }
 export const PUSH_LOCAL_KEY='factea-os04h-pilot-capability-v1';
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
