@@ -165,7 +165,8 @@
       "qa/os-02c-switcher": false,
       "qa/os-02c2-calculator": false,
       "qa/os-03a-qualification": false,
-      "qa/os-03b-physical": false
+      "qa/os-03b-physical": false,
+      "qa/os-03c-premium": false
     }
   },
   "buildCommand": "node --experimental-strip-types scripts/build-os-qa.mjs",
