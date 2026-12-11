@@ -33,3 +33,5 @@ Origine http://127.0.0.1:4193 et nom commercial exact, seulement modes os17-comm
 ## F1 GREEN / F2 candidat
 F1 CI 48857430885 ab20be4 : 3/3 SUCCESS, 912/912 tests, 5 scénarios par moteur, zéro JS/externe, 25 ressources cache, DB16→17 sept stores exacts, ancienne écriture refusée, rappel/ secours exacts. ZIP 16562560897/16562710314 SHA256 conformes, ZIP intègres, 6 PNG chacun inspectés ; revue claire, erreur ancienne session affichée dans bandeau vert (réserve UX historique), texte revue obsolète technique. Aucun déploiement.
 F2 : 100 documents/PDF supplémentaires, enveloppe V16 cible 47–<50 Mio, migration et reprise fraîche, projections et export exact, rejet du budget dépassé. Résultats non acquis. Charge physique et véritable origine HTTPS toujours HOLD ; pas de déploiement.
+
+F2 R1 RED CI 48860533853 : restauration DB16 non atteinte dans 120s après authentification de 48,52 Mio. R2 corrige ordre de la fixture et capture le motif de refus ; qualification charge HOLD, aucune conclusion de performance ni activation commerciale.

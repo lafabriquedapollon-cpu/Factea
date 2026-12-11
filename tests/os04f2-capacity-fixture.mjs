@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {jsPDF} from 'jspdf';
-import {archiveBackupWire,parseArchiveBackup,createPdfArchive,ARCHIVE_WIRE_LIMIT} from '../src/data/archiveBackup.ts';
+import {archiveBackupWire,parseArchiveBackup,createPdfArchive,ARCHIVE_WIRE_LIMIT,archiveWireContent} from '../src/data/archiveBackup.ts';
 import {parseOsBackup} from '../src/data/osBackup.ts';
 import {newDocument,formatNumber,nextSequence} from '../src/domain/documents.ts';
 import {captureIssuer} from '../src/domain/issuer.ts';
@@ -24,10 +24,21 @@ export async function capacityFixture(core){
   const bytes=new Uint8Array(pdf.output('arraybuffer'));assert.ok(bytes.length>100000);
   rows.push(await createPdfArchive(chain.entries[0],bytes,date));docs.push(doc);chains.push(chain);
  }
+ // IndexedDB getAll() returns primary-key order (UTF-16 for string keys).
+ // Preserve the exact logical content that a genuine DB16 export would produce.
+ const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
  base.base.documents.push(...docs);base.versions.native.push(...chains);
+ for(const key of ['documents','clients','catalog'])base.base[key].sort(byId);
  const archive=await archiveBackupWire(base,[...archives,...rows]),next={version:15,archive,simulations:core.simulations},wire={version:16,core:next,reminders:{version:1,revision:0,events:[]}};
  const size=new TextEncoder().encode(JSON.stringify(wire)).length;assert.ok(size>=47*1024*1024&&size<ARCHIVE_WIRE_LIMIT-128*1024,'Unexpected capacity '+size);
  await parseOsBackup(wire);
+ const decoded=await parseArchiveBackup(archive);
+ for(const key of ['documents','clients','catalog']){
+  const ids=decoded.base.base[key].map(x=>x.id);
+  assert.deepEqual(ids,[...ids].sort(),key+' must follow IndexedDB primary-key order');
+ }
+ const roundtrip=await archiveBackupWire(decoded.base,decoded.archives);
+ assert.equal(archiveWireContent(roundtrip),archiveWireContent(archive),'Fixture canonical roundtrip');
  // Prove full wire bound independently; same shape with a deliberately oversized encoded field.
  const oversized={...wire,core:{...next,archive:{...archive,archives:archive.archives.map((a,i)=>i===0?{...a,b64:a.b64+'A'.repeat(ARCHIVE_WIRE_LIMIT-size+4)}:a)}}};
  await assert.rejects(()=>parseOsBackup(oversized),/trop volumineuse/);
