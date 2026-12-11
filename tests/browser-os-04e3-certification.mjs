@@ -225,8 +225,9 @@ try{
   const fresh=await browser.newContext({viewport,acceptDownloads:true}),f=await fresh.newPage();await f.goto(origin+'/');await f.getByRole('heading',{name:'Récupérer votre historique',exact:true}).waitFor();await f.getByLabel('Choisir une copie V16').setInputFiles({name:'recovery.factea',mimeType:'application/octet-stream',buffer:copy});await f.getByLabel('Phrase secrète de la copie').fill(pass);await f.getByRole('button',{name:'Vérifier la copie V16',exact:true}).click();await f.getByRole('checkbox').check();await f.getByLabel('Phrase secrète de la copie').fill(pass);await f.getByRole('button',{name:'Récupérer et ouvrir FACTEA',exact:true}).click();await f.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor();assert.equal(await f.evaluate(async n=>(await indexedDB.databases()).find(x=>x.name===n)?.version,name),17);checks.push('fresh-recovery-ui');await fresh.close();
   if(view==='mobile'){
    report.phase='mobile-max-reminder-performance';
-   const stress=structuredClone(incoming),total=10000,seedCount=stress.reminders.revision,added=total-seedCount,at=new Date().toISOString(),target=extra.target;
-   assert.ok(added>0);stress.reminders={version:1,revision:total,events:[...stress.reminders.events,...Array.from({length:added},(_,i)=>({kind:'CREATE',id:'perf-os04e2-'+String(i).padStart(5,'0'),target,reason:'PERF-OS04E3 '+i,at,dueDate:'2099-12-01'}))]};
+   const stress=structuredClone(incoming),total=10000,seedCount=stress.reminders.revision,added=total-seedCount,at=new Date().toISOString(),target=extra.target,searchTerm='PERF-OS04E3';
+   assert.ok(added>0);stress.reminders={version:1,revision:total,events:[...stress.reminders.events,...Array.from({length:added},(_,i)=>({kind:'CREATE',id:'perf-os04e2-'+String(i).padStart(5,'0'),target,reason:searchTerm+' '+i,at,dueDate:'2099-12-01'}))]};
+   assert.equal(stress.reminders.events.filter(e=>e.kind==='CREATE'&&e.reason.includes(searchTerm)).length,added,'Synthetic query fixture mismatch');
    const fixtureBytes=Buffer.from(await encryptOsBackup(stress,pass));
    const bench=await browser.newContext({viewport,acceptDownloads:true}),b=await bench.newPage(),benchErrors=[],benchExternal=[];b.setDefaultTimeout(30000);b.on('pageerror',e=>benchErrors.push(String(e)));bench.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:'))benchExternal.push(r.url())});
    const ms={},measure=async(key,limit,fn)=>{report.phase='mobile-max-reminder-'+key;const start=performance.now();try{await fn()}finally{ms[key]=Math.round(performance.now()-start)}assert.ok(ms[key]<=limit,key+' exceeded '+limit+'ms: '+ms[key])};report.performance.push({view,events:total,added,encryptedBytes:fixtureBytes.length,documents:rawDocuments.length,pdf:rawArchives.length,ms,errors:benchErrors,external:benchExternal});
@@ -243,7 +244,7 @@ try{
     assert.equal(await b.locator('[data-agenda-item]').count(),20);
     await bhom();
     await measure('searchIndex',10000,async()=>{await b.getByRole('button',{name:'Ouvrir la recherche universelle',exact:true}).click();await bh('Recherche universelle');await b.getByText('Saisissez un terme pour rechercher.',{exact:true}).waitFor()});
-    await measure('searchQuery',3000,async()=>{await b.getByRole('combobox',{name:'Type de résultat'}).selectOption('REMINDER');await b.getByRole('searchbox',{name:'Rechercher dans FACTEA'}).fill('PERF-OS04E2');await b.getByRole('status').filter({hasText:new RegExp('^'+added+' résultat\\(s\\)$')}).waitFor()});
+    await measure('searchQuery',3000,async()=>{await b.getByRole('combobox',{name:'Type de résultat'}).selectOption('REMINDER');await b.getByRole('searchbox',{name:'Rechercher dans FACTEA'}).fill(searchTerm);await b.getByRole('status').filter({hasText:new RegExp('^'+added+' résultat\\(s\\)$')}).waitFor()});
     assert.equal(await b.locator('[data-os-search-kind]').count(),20);
     await bhom();
     await measure('library',10000,async()=>{await b.getByRole('button',{name:'Ouvrir la bibliothèque documentaire',exact:true}).click();await bh('Bibliothèque documentaire');await b.locator('[data-os-library-id]').first().waitFor()});
