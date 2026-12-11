@@ -4,6 +4,7 @@ on:
     branches: [qa/os-04h-push]
 permissions:
   contents: read
+  actions: read
 jobs:
   regression:
     runs-on: ubuntu-24.04
@@ -39,3 +40,49 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/os-push-mf" --ignore-scripts --no-audit --no-fund --save-exact miniflare@4.20260730.0
           OS_PUSH_MF_PACKAGE="$RUNNER_TEMP/os-push-mf/package.json" node --experimental-strip-types tests/workerd-os-04h-push.mjs
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Exact deployed OS-04G baseline
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ae6a7a84df851805e5c5df9788a5960e668aee46
+          path: .os-push-before
+          persist-credentials: false
+      - name: Prepare browsers and synthetic fixture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/os-04h-push']!==false)process.exit(1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/verify-vendor.mjs
+          npm install --prefix "$RUNNER_TEMP/os-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/os-playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+          gh run download 48645072870 --repo "$GITHUB_REPOSITORY" --name "sc-polish-p2-$ENGINE" --dir "$RUNNER_TEMP/os-fixtures"
+          mapfile -t matches < <(find "$RUNNER_TEMP/os-fixtures" -type f -name mobile-full-v15.factea)
+          test "${#matches[@]}" -eq 1
+          printf 'OS_V15_MOBILE=%s\n' "${matches[0]}" >> "$GITHUB_ENV"
+      - name: DB17 notifications and V16 restoration (simulated transport)
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os04h-evidence
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+        run: node --experimental-strip-types tests/browser-os-04h-push.mjs "$ENGINE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: os-04h-${{ matrix.engine }}
+          path: ${{ runner.temp }}/os04h-evidence/
+          if-no-files-found: warn
