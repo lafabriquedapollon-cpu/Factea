@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {jsPDF} from 'jspdf';
 import {archiveBackupWire,parseArchiveBackup,createPdfArchive,ARCHIVE_WIRE_LIMIT,archiveWireContent} from '../src/data/archiveBackup.ts';
 import {parseOsBackup} from '../src/data/osBackup.ts';
+import {validateOsSnapshotParts} from '../src/data/osValidatedSnapshot.ts';
 import {newDocument,formatNumber,nextSequence} from '../src/domain/documents.ts';
 import {captureIssuer} from '../src/domain/issuer.ts';
 import {defaultPresentation} from '../src/domain/presentation.ts';
@@ -37,6 +38,11 @@ export async function capacityFixture(core){
   const ids=decoded.base.base[key].map(x=>x.id);
   assert.deepEqual(ids,[...ids].sort(),key+' must follow IndexedDB primary-key order');
  }
+ const verified=await validateOsSnapshotParts(decoded.base,decoded.archives,archive.index,next.simulations,wire.reminders);assert.equal(verified.size,size,'Fast validation exact full wire budget');
+ await assert.rejects(()=>validateOsSnapshotParts(decoded.base,decoded.archives,archive.index.slice(1),next.simulations,wire.reminders),/Index archive incohérent/);
+ const tampered=decoded.archives.map((r,i)=>i===0?{...r,bytes:new Uint8Array(r.bytes)}:r);tampered[0].bytes[10]^=1;
+ await assert.rejects(()=>validateOsSnapshotParts(decoded.base,tampered,archive.index,next.simulations,wire.reminders),/Empreinte PDF invalide/);
+ await assert.rejects(()=>validateOsSnapshotParts(decoded.base,decoded.archives,archive.index,next.simulations,wire.reminders,size-1));
  const roundtrip=await archiveBackupWire(decoded.base,decoded.archives);
  assert.equal(archiveWireContent(roundtrip),archiveWireContent(archive),'Fixture canonical roundtrip');
  // Prove full wire bound independently; same shape with a deliberately oversized encoded field.

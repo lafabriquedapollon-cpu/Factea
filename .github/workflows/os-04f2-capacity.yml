@@ -41,6 +41,12 @@ jobs:
           ref: a7bac5ab33fef84ddac4b9c8969a9406335630c1
           path: .os-commercial-baseline
           persist-credentials: false
+      - name: Checkout exact pre-recurrence reader for security regression
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6a2d7e840ade28b0a66f0eb01bfa3847170b96a2
+          path: .os-legacy-reader
+          persist-credentials: false
       - name: Prepare isolated browser and synthetic V15
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,6 +79,12 @@ jobs:
           SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
           ENGINE: ${{ matrix.engine }}
         run: node --experimental-strip-types tests/browser-os-04b4c1-compiled.mjs "$ENGINE"
+      - name: Full E3 application and historical rollback security regression
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os04f2-evidence
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+        run: node --experimental-strip-types tests/browser-os-04e3-certification.mjs "$ENGINE"
       - name: Near-limit V15 migration, V16 recovery and local services
         env:
           OS_EVIDENCE: ${{ runner.temp }}/os04f2-evidence

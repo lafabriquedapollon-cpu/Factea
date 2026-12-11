@@ -1,10 +1,10 @@
 import {osCompiledTarget,osAdmissionState} from './osQualificationScope.ts';
-import {exportOsLab,reviewOsMigrationLab,migrateOsLab,initializeOsBackupLab} from './archiveRepository.ts';
+import {verifyOsLab,reviewOsMigrationLab,migrateOsLab,initializeOsBackupLab} from './archiveRepository.ts';
 import {OsBusinessLabRepository} from './osBusinessLabRepository.ts';
 const guard=(name:string)=>{if(!osCompiledTarget(name)||typeof indexedDB.databases!=='function')throw Error('Qualification OS non autorisée')};
 export async function inspectOsQualification(name:string){
  guard(name);const version=(await indexedDB.databases()).find(d=>d.name===name)?.version,state=osAdmissionState(version);
- if(state==='READY'){try{await exportOsLab(name)}catch{return 'BLOCKED' as const}}
+ if(state==='READY'){try{await verifyOsLab(name)}catch{return 'BLOCKED' as const}}
  return state;
 }
 export async function reviewOsQualificationMigration(name:string){

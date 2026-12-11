@@ -11,7 +11,9 @@ const enc=new TextEncoder(),dec=new TextDecoder();
 export const archiveId=(id:string,version:number)=>JSON.stringify([id,version]);
 export const archiveEntries=(b:UnifiedDocumentBackup)=>[...b.versions.native,...b.versions.continuations].flatMap(c=>c.entries.map(entry=>({id:archiveId(c.documentId,entry.version),entry})));
 export async function sha256(bytes:Uint8Array){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(bytes))),n=>n.toString(16).padStart(2,'0')).join('')}
-const b64=(bytes:Uint8Array)=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};
+// Byte-native where available; portable fallback has no per-byte callback or huge binary string.
+const b64=(bytes:Uint8Array)=>{const native=(bytes as Uint8Array&{toBase64?:()=>string}).toBase64;if(typeof native==='function')return native.call(bytes);const parts:string[]=[];for(let i=0;i<bytes.length;i+=24576)parts.push(btoa(String.fromCharCode(...bytes.subarray(i,i+24576))));return parts.join('')};
+const fromB64=(encoded:string)=>{const native=(Uint8Array as typeof Uint8Array&{fromBase64?:(s:string)=>Uint8Array}).fromBase64;if(typeof native==='function')return native.call(Uint8Array,encoded);const text=atob(encoded),bytes=new Uint8Array(text.length);for(let i=0;i<text.length;i++)bytes[i]=text.charCodeAt(i);return bytes};
 const order=(rows:PdfArchive[])=>[...rows].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
 export const archiveMeta=({bytes,...rest}:PdfArchive):PdfArchiveMeta=>({...rest,size:bytes.byteLength});
 export async function createPdfArchive(entry:DocumentVersion,bytes:Uint8Array,now=new Date()):Promise<PdfArchive>{
@@ -50,7 +52,7 @@ export async function parseArchiveBackup(raw:unknown,limit=ARCHIVE_WIRE_LIMIT){
  assert(w.version===14&&w.base?.version===13&&Array.isArray(w.index)&&Array.isArray(w.archives),'Enveloppe V14 invalide');
  assert(enc.encode(JSON.stringify(w)).length<=limit,'Sauvegarde trop volumineuse.');
  const base=parseDocumentVersionBackup(w.base);
- const rows=w.archives.map(r=>{assert(exact(r,'archivedAt,b64,id,sha,snapshotSha')&&typeof r.b64==='string','Archive invalide');const {b64:encoded,...rest}=r,bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));assert(b64(bytes)===encoded,'Base64 non canonique');return {...rest,bytes}});
+ const rows=w.archives.map(r=>{assert(exact(r,'archivedAt,b64,id,sha,snapshotSha')&&typeof r.b64==='string','Archive invalide');const {b64:encoded,...rest}=r,bytes=fromB64(encoded);assert(b64(bytes)===encoded,'Base64 non canonique');return {...rest,bytes}});
  await validateArchives(base,rows);
  const ordered=order(rows);assert(recordSnapshot(w.index)===recordSnapshot(ordered.map(archiveMeta)),'Index archive incohérent');
  return {base,archives:ordered}

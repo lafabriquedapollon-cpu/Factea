@@ -1,3 +1,4 @@
+import {validateOsSnapshotParts,assertOsSnapshotBudget} from './osValidatedSnapshot.ts';
 import {OS_QUAL_MODE,OS_RESCUE_QUAL_MODE,osCompiledTarget} from './osQualificationScope.ts';
 import {SC_RELEASE_MODE,scReleaseTarget} from './simulationReleaseScope.ts';
 import {baseOf,rowsOf,readWire,scWire,type RawArchiveSnapshot} from './archiveReadSnapshot.ts';
@@ -251,7 +252,7 @@ type ProjectTransition={baseline:Raw;next:SimulationRegistry;projectCommand:Extr
 type TransferTransition=QuoteTransition|CatalogTransition|CostTransition|ProjectTransition;
 async function guardedBusinessTransaction<T>(name:string,version:15|16|17,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit:number,quote?:TransferTransition):Promise<T>{
  assertArchiveWriter(name);
- const raw=version===17?await osLabRead(name):await readRaw(name,version),os=version===17?await osLabWire(raw):null,wire=await readWire(raw),before=baseOf(raw),sc=version>=16?(await scWire(raw)).simulations:null;
+ const raw=version===17?await osLabRead(name):await readRaw(name,version),os=version===17?await validateOsSnapshot(raw):null,wire=os?{index:os.index}:await readWire(raw),before=os?.base??baseOf(raw),sc=os?os.simulations:version>=16?(await scWire(raw)).simulations:null;
  const budgetLimit=limit-(os?new TextEncoder().encode(JSON.stringify({version:16,core:null,reminders:os.reminders})).length-4:0);
  if(os)osLabGuard(name);
  assert(Number.isSafeInteger(limit)&&limit>0&&limit<=ARCHIVE_WIRE_LIMIT,'Limite archive invalide');
@@ -328,7 +329,7 @@ export async function openArchiveLab(name:string){assertArchiveWriter(name);retu
 export function readArchiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){return readArchiveVersionFor(name,15,id,version,reviewedEntry,reviewedSource);}
 export function readSimulationArchiveVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){scGuard(name);return readArchiveVersionFor(name,16,id,version,reviewedEntry,reviewedSource);}
 async function readArchiveVersionFor(name:string,schema:15|16|17,id:string,version:number,reviewedEntry:string,reviewedSource:string){
- const raw=schema===17?await scScopedRead(name,17):await readRaw(name,schema),wire=schema>=16?(await scWire(raw)).archive:await readWire(raw),validated=await parseArchiveBackup(wire),key=archiveId(id,version);
+ const raw=schema===17?await osLabRead(name):await readRaw(name,schema),validated=schema===17?await validateOsSnapshot(raw):await parseArchiveBackup(schema>=16?(await scWire(raw)).archive:await readWire(raw)),key=archiveId(id,version);
  const entry=archiveEntries(validated.base).find(x=>x.id===key)?.entry,current=validated.base.base.documents.find(d=>d.id===id);
  assert(entry&&current&&recordSnapshot(entry)===reviewedEntry&&recordSnapshot(current)===reviewedSource,'Version ou document modifié');
  return validated.archives.find(r=>r.id===key)??null
@@ -356,7 +357,7 @@ export async function previewArchiveInitialization(input:unknown){
 export function authorizeArchiveDiffusion(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){return authorizeArchiveDiffusionFor(name,15,id,reviewed,reviewedSource,sha);}
 export function authorizeSimulationArchiveDiffusion(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){scGuard(name);return authorizeArchiveDiffusionFor(name,16,id,reviewed,reviewedSource,sha);}
 async function authorizeArchiveDiffusionFor(name:string,schema:15|16|17,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){
- const raw=schema===17?await scScopedRead(name,17):await readRaw(name,schema),wire=schema>=16?(await scWire(raw)).archive:await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
+ const raw=schema===17?await osLabRead(name):await readRaw(name,schema),validated=schema===17?await validateOsSnapshot(raw):await parseArchiveBackup(schema>=16?(await scWire(raw)).archive:await readWire(raw)),base=validated.base;
  const current=base.base.documents.find(d=>d.id===id);
  if(!current||current.status==='CANCELLED'||recordSnapshot(current)!==reviewedSource)throw Error('Document modifié ou annulé : rouvrez les versions');
  const legacy='provenance' in reviewed;
@@ -756,6 +757,12 @@ async function osLabTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:ID
  })}finally{db.close()}
 }
 const osLabRead=(name:string)=>osLabTransaction<Raw>(name,'readonly',(_tx,raw,set)=>set(raw));
+async function validateOsSnapshot(raw:Raw){
+ assert(raw.smartCalculations?.length===1&&raw.smartCalculations[0][0]==='registry-v1','Registre SC absent ou inconnu');
+ assert(raw.osReminders?.length===1&&raw.osReminders[0][0]==='registry-v1','Registre OS absent ou inconnu');
+ return validateOsSnapshotParts(baseOf(raw),rowsOf(raw),Object.fromEntries(raw.settings)['pdf-archive-index-v1'],raw.smartCalculations[0][1],raw.osReminders[0][1]);
+}
+
 async function osLabWire(raw:Raw){
  const {parseOsBackup}=await import('./osBackup.ts');
  assert(raw[OS_STORE]?.length===1&&raw[OS_STORE][0][0]===OS_KEY,'Registre OS absent ou inconnu');
@@ -786,15 +793,16 @@ export async function migrateOsLab(name:string,review:{version:number;token:stri
  return exportOsLab(name);
 }
 export async function exportOsLab(name:string){return osLabWire(await osLabRead(name))}
+export async function verifyOsLab(name:string){await validateOsSnapshot(await osLabRead(name))}
 export async function mutateOsReminderLab(name:string,expected:number,command:Parameters<typeof import('../domain/osReminderRegistry.ts').applyReminderCommand>[2],today:string,now:string,injectAbort=false,scope?:import('../domain/osReminderRegistry.ts').ReminderTarget){
- osLabGuard(name);const owned=structuredClone(command),reviewed=scope?structuredClone(scope):null,raw=await osLabRead(name),wire=await osLabWire(raw);
+ osLabGuard(name);const owned=structuredClone(command),reviewed=scope?structuredClone(scope):null,raw=await osLabRead(name),wire=await validateOsSnapshot(raw);
  const {buildOsObjectIndex}=await import('../domain/osContext.ts'),{applyReminderCommand,assertReminderScope}=await import('../domain/osReminderRegistry.ts');
- const base=baseOf(raw).base,projects=base.projects?.state??{version:1,revision:0,projects:[],links:[]};
+ const base=wire.base.base,projects=base.projects?.state??{version:1,revision:0,projects:[],links:[]};
  const objects=buildOsObjectIndex({clients:base.clients,documents:base.documents,projects});
  const identities=new Map<string,string>([...base.clients.map(c=>[JSON.stringify(['CONTACT',c.id]),c.createdAt] as const),...projects.projects.map(p=>[JSON.stringify(['PROJECT',p.id]),p.createdAt] as const)]);
  if(reviewed){assertReminderScope(wire.reminders,reviewed,owned,identities);if(reviewed.kind==='PROJECT')assert(base.projects?.enabled===true,'Module dossiers désactivé');}
  const reminders=applyReminderCommand(wire.reminders,expected,owned,objects,identities,today,now);
- const {parseOsBackup}=await import('./osBackup.ts');await parseOsBackup({...wire,reminders});
+ assertOsSnapshotBudget(wire.base,wire.archives,wire.simulations,reminders);
  await osLabTransaction<void>(name,'readwrite',(tx,current,set,fail)=>{try{
   assert(rawSame(current,raw),'Données locales modifiées depuis la revue OS');tx.objectStore(OS_STORE).put(reminders,OS_KEY);if(injectAbort)throw Error('Annulation OS');set(undefined)
  }catch(e){fail(e)}});
@@ -941,7 +949,7 @@ export function authorizeOsSimulationArchiveDiffusionLab(name:string,id:string,r
 
 /** Single-snapshot contextual projection. Old targets are not rebound to reused IDs. */
 export async function readOsContextReminderLab(name:string,scope:import('../domain/osReminderRegistry.ts').ReminderTarget){
- osLabGuard(name);const target=structuredClone(scope),raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw).base;
+ osLabGuard(name);const target=structuredClone(scope),raw=await osLabRead(name),wire=await validateOsSnapshot(raw),base=wire.base.base;
  const projects=base.projects?.state??{version:1,revision:0,projects:[],links:[]};
  const {buildOsObjectIndex,resolveOsObject}=await import('../domain/osContext.ts'),{scopedReminderRows}=await import('../domain/osReminderRegistry.ts');
  const object=resolveOsObject(buildOsObjectIndex({clients:base.clients,documents:base.documents,projects}),target);
@@ -954,15 +962,15 @@ export function mutateOsContextReminderLab(name:string,expected:number,scope:imp
 }
 
 export async function readOsAgendaLab(name:string,today:string){
- osLabGuard(name);const raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw).base;
+ osLabGuard(name);const raw=await osLabRead(name),wire=await validateOsSnapshot(raw),base=wire.base.base;
  const {projectOsAgenda}=await import('../domain/osAgenda.ts');
  return projectOsAgenda({clients:base.clients,documents:base.documents,projects:base.projects,modules:base.modules,reminders:wire.reminders,revision:wire.reminders.revision},today);
 }
 
 async function osSearchSnapshot(name:string){
- osLabGuard(name);const raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw).base;
+ osLabGuard(name);const raw=await osLabRead(name),wire=await validateOsSnapshot(raw),base=wire.base.base;
  const {buildOsSearch}=await import('../domain/osSearch.ts');
- return {rows:buildOsSearch({clients:base.clients,documents:base.documents,projects:base.projects,simulations:wire.core.simulations,reminders:wire.reminders}),documents:base.documents};
+ return {rows:buildOsSearch({clients:base.clients,documents:base.documents,projects:base.projects,simulations:wire.simulations,reminders:wire.reminders}),documents:base.documents};
 }
 export async function readOsSearchLab(name:string){return (await osSearchSnapshot(name)).rows}
 export async function resolveOsSearchLab(name:string,reviewed:import('../domain/osSearch.ts').SearchRow){
@@ -972,9 +980,9 @@ export async function resolveOsSearchLab(name:string,reviewed:import('../domain/
 
 /** The library indexes only verified, already stored bytes; opening does not generate an archive. */
 async function osLibrarySnapshot(name:string){
- osLabGuard(name);const raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw);
+ osLabGuard(name);const raw=await osLabRead(name),wire=await validateOsSnapshot(raw),base=wire.base;
  const {projectOsLibrary}=await import('../domain/osLibrary.ts');
- return {rows:projectOsLibrary(base,wire.core.archive.index),base};
+ return {rows:projectOsLibrary(base,wire.index),base};
 }
 export async function readOsLibraryLab(name:string){return (await osLibrarySnapshot(name)).rows}
 export async function resolveOsLibraryLab(name:string,reviewed:import('../domain/osLibrary.ts').LibraryRow){
@@ -985,9 +993,9 @@ export async function resolveOsLibraryLab(name:string,reviewed:import('../domain
 }
 
 export async function readOsTimelineLab(name:string,scope:import('../domain/osReminderRegistry.ts').ReminderTarget){
- osLabGuard(name);const owned=structuredClone(scope),raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw);
+ osLabGuard(name);const owned=structuredClone(scope),raw=await osLabRead(name),wire=await validateOsSnapshot(raw),base=wire.base;
  const {projectOsTimeline}=await import('../domain/osTimeline.ts');
- return projectOsTimeline(base,wire.reminders,wire.core.archive.index,owned);
+ return projectOsTimeline(base,wire.reminders,wire.index,owned);
 }
 
 /** Impact is derived from the same immutable snapshot and merge plan as the reviewed CAS token. */

@@ -35,3 +35,5 @@ F1 CI 48857430885 ab20be4 : 3/3 SUCCESS, 912/912 tests, 5 scénarios par moteur,
 F2 : 100 documents/PDF supplémentaires, enveloppe V16 cible 47–<50 Mio, migration et reprise fraîche, projections et export exact, rejet du budget dépassé. Résultats non acquis. Charge physique et véritable origine HTTPS toujours HOLD ; pas de déploiement.
 
 F2 R1 RED CI 48860533853 : restauration DB16 non atteinte dans 120s après authentification de 48,52 Mio. R2 corrige ordre de la fixture et capture le motif de refus ; qualification charge HOLD, aucune conclusion de performance ni activation commerciale.
+
+F2 R2 Chromium RED : V15 exact, DB17 atteint mais accueil non chargé au délai. R3 optimise validation interne sans cache, avec empreintes/index/registries/budget/CAS conservés. Qualification non acquise.

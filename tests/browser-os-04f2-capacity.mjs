@@ -26,7 +26,7 @@ try{
  const stableHome=async p=>{
   await p.waitForFunction(()=>!![...document.querySelectorAll('h1,h2')].find(h=>h.textContent.trim()==='Mon espace de travail')||!!document.querySelector('.os-admission [role="alert"]'));
   const error=await p.locator('.os-admission [role="alert"]').allTextContents();if(error.length)throw Error('Admission refusée: '+error.join(' / '));
-  await h(p,'Mon espace de travail');await p.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
+  await h(p,'Mon espace de travail');await p.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace')||!!document.querySelector('.app-shell .toast'));if(await p.getByText('Chargement de votre espace…',{exact:true}).count())throw Error('Accueil non chargé : '+await p.locator('.app-shell').innerText());
  };
  const draft=async(p,obj)=>{await p.locator('.os-quick').getByRole('button',{name:'+ Créer un document',exact:true}).click();await p.getByRole('dialog',{name:'Nouveau document'}).getByRole('button',{name:'Devis',exact:true}).click();await p.getByLabel('Client',{exact:true}).fill('RECETTE FICTIVE');await p.getByLabel('Objet',{exact:true}).fill(obj);await p.getByRole('textbox',{name:'Désignation 1',exact:true}).fill('FICTIF');await p.getByRole('textbox',{name:'Prix HT',exact:true}).fill('100')};
  const proveEntry=async(p,entry)=>assert.equal(await p.locator('script[type="module"][src]').getAttribute('src'),entry,'Unexpected runtime module');
