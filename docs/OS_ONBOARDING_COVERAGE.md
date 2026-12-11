@@ -1,0 +1,71 @@
+# FACTEA OS — revue de couverture onboarding (11/12/2026)
+Source : [roadmap canonique Notion](https://app.notion.com/p/41e77c66336281ad88a4cceade9ded74), séries 1–8 relues (64 décisions + D22 BIS). Candidat commercial 1cdefd4, closeout 6b9c43d, CI 48690618574. Décision produit 64/64 ne signifie pas réalisation 64/64. Ce relevé est une revue documentaire de couverture, non une nouvelle recette exhaustive par exigence. « Socle » = périmètre actuel étayé par les preuves existantes ; « Partiel » = composante existante mais ambition non complète ; « Futur » = non démontré dans la V1 ; « Révisé » = décision ultérieure explicite.
+| ID | Couverture | Écart / preuve ou lot |
+|---|---|---|
+| D01 | Socle | Lanceur OS, registre et modules existants |
+| D02 | Partiel | Profils métier existants, pas universalité démontrée |
+| D03 | Socle | Configuration métier et gestionnaire, OS-03A2 |
+| D04 | Socle | Grille, deux KPI et personnalisation, OS-02/03C |
+| D05 | Partiel | Bascule sept modules ; SC core sans interrupteur propre |
+| D06 | Partiel | Registre et route SC indépendante ; dépendances subsistent |
+| D07 | Partiel | DB partagée et parcours historiques, transferts universels à qualifier |
+| D08 | Futur | OS-06 isolation multi-entreprises |
+| D09 | Partiel | Catalogue existants/futurs ; pas tous les modules livrés |
+| D10 | Socle | Gestion commerciale préservée |
+| D11 | Partiel | Dossiers existants, pas tous types universels qualifiés |
+| D12 | Partiel | SC indépendant assistant ; pas depuis tous les modules |
+| D13 | Partiel | Stock existant, accès et bascule testés ; intégration achats/ventes exhaustive non requalifiée |
+| D14 | Partiel | Trésorerie existante ; prévisions complètes non démontrées |
+| D15 | Partiel | Répertoire existant ; transversalité à compléter |
+| D16 | Socle | Catalogue états + gestionnaire, futurs non activables |
+| D17 | Socle | Grille et widgets hybrides C3, note qualitative 9/10 |
+| D18 | Partiel | Barre mobile et rail desktop sur accueil ; pas rail partout |
+| D19 | Partiel | Sélecteur trois surfaces seulement |
+| D20 | Socle | Ordre/favoris/masquage persistants localement |
+| D21 | Futur | Recherche universelle OS-04 |
+| D22 | Futur | Notifications communes OS-04 |
+| D22 BIS | Futur | Rappels dossier/contact, délais 1 semaine/12/24 mois/date libre ; OS-04 |
+| D23 | Partiel | Accueil/secours/restauration harmonisés ; autres modules pas tous refondus |
+| D24 | Futur | Clair/sombre auto, FR/AR/EN, pas de qualification complète |
+| D25 | Partiel | Assistant existant ; contextualisation centrale à étendre OS-05 |
+| D26 | Partiel | Aide et calculs existants, actions contextualisées à qualifier |
+| D27 | Révisé | OCR/voix intégrée retirés sur décision ultérieure ; imports textuels conservés, OS-01A |
+| D28 | Futur | Rappels et anomalies OS-04/05 |
+| D29 | Futur | Règles configurables OS-05 |
+| D30 | Partiel | Import textuel ; classement/recherche/rapprochement universels à compléter |
+| D31 | Socle | Pas de LLM ni API IA payante introduite ; moteur déterministe |
+| D32 | Futur | Rapports personnalisables et synthèses périodiques OS-05 |
+| D33 | Socle | IndexedDB local-first ; sync facultative reste future |
+| D34 | Partiel | Parcours offline CI ; recette physique mode avion restante |
+| D35 | Futur | Sync chiffrée OS-06 |
+| D36 | Futur | Collaborateurs et permissions OS-06 |
+| D37 | Partiel | V15 chiffrée/restauration vérifiées ; rappels de sauvegarde à compléter |
+| D38 | Partiel | Cache et poids qualifiés ; chargement à la demande global non démontré |
+| D39 | Futur | Isolation entreprises, accès et journal transversal OS-06 |
+| D40 | Futur | Rappels locaux, Web Push facultatif OS-04 |
+| D41 | Futur | Freemium OS-07 |
+| D42 | Futur | Abonnement mensuel/annuel OS-07 |
+| D43 | Futur | Packs métiers OS-07 |
+| D44 | Futur | Essai 30 jours OS-07 |
+| D45 | Futur | Licence signée offline OS-07 |
+| D46 | Partiel | Maroc/MAD existants ; architecture internationale non qualifiée |
+| D47 | Futur | Consultation/export après expiration OS-07 |
+| D48 | Socle | Marque FACTEA OS, noms modules |
+| D49 | Socle | Transformation progressive, pas reconstruction |
+| D50 | Socle | Première livraison accueil, modules, navigation dans périmètre V1 |
+| D51 | Socle | DB16/V15 et cache migration qualifiés sur fixtures ; données réelles non inspectées |
+| D52 | Socle | Registre typé, états, gardes et dépendances actuelles |
+| D53 | Partiel | Bascule et conservation vérifiées sur modules activables, SC core |
+| D54 | Partiel | SW cache contrôlé et gardes historiques ; tous travaux en cours non requalifiés individuellement |
+| D55 | Partiel | 875 tests et 4 parcours, captures ; physique finale ouverte |
+| D56 | Socle | Activation des modules existants, futurs non activables, lots progressifs |
+| D57 | Futur | Bibliothèque documentaire centrale OS-04 |
+| D58 | Futur | Agenda central/tâches/rappels OS-04 ; agenda financier partiel existant |
+| D59 | Futur | Champs personnalisables OS-06 |
+| D60 | Futur | Bibliothèque configurations métiers OS-06 |
+| D61 | Partiel | + document commercial, pas + universel |
+| D62 | Partiel | Deux KPI réels ; personnalisation/alertes futures |
+| D63 | Partiel | PDF/archives et imports Excel/CSV vérifiés, exports universels non démontrés |
+| D64 | Futur | Chronologie dossier/contact OS-04 |
+## Suite
+OS-03 recette physique et décision de livraison séparée ; OS-04 contrats de rattachement, rappels contextualisés D22 BIS, agenda/notifications, bibliothèque, recherche et chronologie ; OS-05 intelligence déterministe ; OS-06 extensions/multi-entreprises/sync ; OS-07 monétisation. Aucun pourcentage global arbitraire. Ne pas effacer les limites V1. L'accord propriétaire du 11/12 porte sur validation visuelle et nouveau staging privé uniquement, pas production. Candidat QA 15edea3, CI 48691523635 : déployer uniquement après 3/3 GREEN, protection SSO relue, target staging explicite. 
