@@ -24,7 +24,7 @@ test('device preferences persist by repository and never own business flags',()=
 test('hidden/favorites cannot activate inactive or future modules',()=>{
  const c=projectOsCatalogue({...active,finance:false,assistant:false});
  const home=osHomeModules(c,{version:1,order:['finance','smart-calculator','documents'],hidden:[],favorites:['finance','documents']});
- assert.ok(!home.some(m=>['finance','agenda','smart-calculator','assistant','documents','automations'].includes(m.id)));
+ assert.ok(!home.some(m=>['finance','agenda','assistant','documents','automations'].includes(m.id)));
 });
 test('malformed preferences and unavailable storage fail safely, invalid writes preserve previous',()=>{
  const s=storage(),key=osPreferencesKey('test'),p=defaultOsPreferences();

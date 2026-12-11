@@ -20,7 +20,7 @@ test('not loaded and unknown states fail closed, no accidental activation',()=>{
  const s={...active,loaded:false};
  for(const id of OS_MODULE_IDS)assert.equal(requestOsEntry(s,id),null);
  const unknown={...active,assistant:null,stock:null,projects:null,profitability:null,contracts:null,finance:null,expenses:null};
- for(const id of ['assistant','smart-calculator','stock','projects','profitability','contracts','finance','agenda','expenses'])assert.equal(requestOsEntry(unknown,id),null);
+ for(const id of ['assistant','stock','projects','profitability','contracts','finance','agenda','expenses'])assert.equal(requestOsEntry(unknown,id),null);
  assert.throws(()=>projectOsCatalogue({...active,finance:'true'}));
 });
 test('legacy visibility parity for all 128 combinations, no data mutation',()=>{
@@ -31,13 +31,14 @@ test('legacy visibility parity for all 128 combinations, no data mutation',()=>{
   const old=JSON.stringify(s);
   for(const id of fields){assert.equal(requestOsEntry(s,id)!==null,s[id]);assert.equal(projectOsCatalogue(s).find(m=>m.id===id).availability,s[id]?'active':'inactive');}
   for(const id of ['stock','finance','expenses','assistant'])assert.equal(requestOsEntry(s,id)!==null,viewAllowed(routes[id],s));
-  assert.equal(requestOsEntry(s,'agenda')!==null,s.finance);assert.equal(requestOsEntry(s,'smart-calculator')!==null,s.assistant);
+  assert.equal(requestOsEntry(s,'agenda')!==null,s.finance);assert.equal(requestOsEntry(s,'smart-calculator')!==null,true);
   assert.equal(requestOsEntry(s,'commercial').view,'home');assert.equal(JSON.stringify(s),old);
  }
 });
-test('calculator retains both release capability and legacy assistant gate',()=>{
- assert.deepEqual(requestOsEntry(active,'smart-calculator'),{kind:'assistant-calculator',view:'assistant'});
- for(const s of [{...active,calculatorAvailable:false},{...active,calculatorAvailable:null},{...active,assistant:false}])assert.equal(requestOsEntry(s,'smart-calculator'),null);
+test('calculator uses its own guarded route independently of assistant state',()=>{
+ assert.deepEqual(requestOsEntry(active,'smart-calculator'),{kind:'legacy-view',view:'calculator'});
+ for(const s of [{...active,calculatorAvailable:false},{...active,calculatorAvailable:null}])assert.equal(requestOsEntry(s,'smart-calculator'),null);
+ for(const assistant of [true,false,null])assert.equal(requestOsEntry({...active,assistant},'smart-calculator').view,'calculator');
  assert.equal(projectOsCatalogue(active).find(m=>m.id==='smart-calculator').canRequestActivation,false);
 });
 test('recommendations project historical activity policy without modifying states',()=>{

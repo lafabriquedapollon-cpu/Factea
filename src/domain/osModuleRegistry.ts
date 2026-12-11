@@ -9,14 +9,14 @@ export type OsModuleId=typeof OS_MODULE_IDS[number];
 export type OsAvailability='active'|'inactive'|'unavailable'|'coming-soon';
 export type OsFlag=boolean|null;
 export type OsSnapshot=Readonly<{loaded:boolean;activity:Activity|null;stock:OsFlag;finance:OsFlag;expenses:OsFlag;assistant:OsFlag;projects:OsFlag;profitability:OsFlag;contracts:OsFlag;calculatorAvailable:OsFlag}>;
-type LegacyView='home'|'history'|'projects'|'stock'|'treasury'|'expenses'|'profitability'|'contracts'|'memory'|'assistant'|'agenda';
-export type OsEntry=Readonly<{kind:'legacy-view';view:LegacyView}|{kind:'assistant-calculator';view:'assistant'}>;
+type LegacyView='calculator'|'home'|'history'|'projects'|'stock'|'treasury'|'expenses'|'profitability'|'contracts'|'memory'|'assistant'|'agenda';
+export type OsEntry=Readonly<{kind:'legacy-view';view:LegacyView}>;
 type Definition=Readonly<{id:OsModuleId;title:string;scope:'existing'|'partial'|'future';activation:'core'|'legacy'|'dependent'|'future';dependencies:readonly OsModuleId[];entry:OsEntry|null}>;
 const legacy=(view:LegacyView):OsEntry=>({kind:'legacy-view',view});
 export const OS_CATALOGUE:readonly Definition[]=[
  {id:'commercial',title:'Gestion commerciale',scope:'existing',activation:'core',dependencies:[],entry:legacy('home')},
  {id:'projects',title:'Dossiers',scope:'existing',activation:'legacy',dependencies:[],entry:legacy('projects')},
- {id:'smart-calculator',title:'Smart Calculator',scope:'existing',activation:'dependent',dependencies:['assistant'],entry:{kind:'assistant-calculator',view:'assistant'}},
+ {id:'smart-calculator',title:'Smart Calculator',scope:'existing',activation:'core',dependencies:[],entry:legacy('calculator')},
  {id:'stock',title:'Stock',scope:'existing',activation:'legacy',dependencies:[],entry:legacy('stock')},
  {id:'finance',title:'Trésorerie',scope:'existing',activation:'legacy',dependencies:[],entry:legacy('treasury')},
  {id:'expenses',title:'Dépenses',scope:'existing',activation:'legacy',dependencies:[],entry:legacy('expenses')},
@@ -38,7 +38,7 @@ export function projectOsCatalogue(s:OsSnapshot):readonly OsModule[]{
   commercial:s.loaded?'active':'unavailable',contacts:s.loaded?'active':'unavailable',
   projects:flag(s.projects),stock:flag(s.stock),finance:flag(s.finance),expenses:flag(s.expenses),assistant:flag(s.assistant),
   profitability:flag(s.profitability),contracts:flag(s.contracts),agenda:flag(s.finance),
-  'smart-calculator':s.calculatorAvailable!==true||s.assistant===null?'unavailable':flag(s.assistant),
+  'smart-calculator':s.calculatorAvailable===true?'active':'unavailable',
   documents:'coming-soon',automations:'coming-soon'
  };
  return OS_CATALOGUE.map(d=>{
@@ -58,6 +58,7 @@ export function requestOsEntry(s:OsSnapshot,id:unknown):OsEntry|null{
 
 /** Historic gated routes only. Profitability retains its workspace-level refusal and editor return semantics. */
 export function legacyOsGate(view:string):OsModuleId|null{
+ if(view==='calculator')return 'smart-calculator';
  if(view==='projects'||view==='contracts')return view;
  return moduleForView(view)??null;
 }
