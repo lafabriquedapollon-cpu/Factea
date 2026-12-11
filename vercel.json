@@ -179,7 +179,8 @@
       "qa/os-04b4c2-app-lab": false,
       "qa/os-04b4c2b-routes-lab": false,
       "qa/os-04c1-context-reminders": false,
-      "qa/os-04c2-central-agenda": false
+      "qa/os-04c2-central-agenda": false,
+      "qa/os-04c3-recurring-reminders": false
     }
   },
   "buildCommand": "VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release",

@@ -35,7 +35,7 @@ export function relatedOsObjects(objects:ReadonlyMap<string,OsObject>,ref:OsObje
  const anchor=resolveOsObject(objects,ref);if(!anchor)return [];
  return [...objects.values()].filter(x=>key(x.ref)!==key(anchor.ref)&&(anchor.ref.kind==='CONTACT'?x.contactId===anchor.contactId:anchor.ref.kind==='PROJECT'?x.projectId===anchor.ref.id:x.ref.kind==='CONTACT'&&x.ref.id===anchor.contactId||anchor.projectId!==null&&x.ref.kind==='PROJECT'&&x.ref.id===anchor.projectId));
 }
-export type ReminderDelay=Readonly<{kind:'WEEK'|'MONTHS_12'|'MONTHS_24'}>|Readonly<{kind:'DATE';date:string}>;
+export type ReminderDelay=Readonly<{kind:'WEEK'|'MONTHS_1'|'MONTHS_3'|'MONTHS_6'|'MONTHS_12'|'MONTHS_24'}>|Readonly<{kind:'DATE';date:string}>;
 const civil=(date:string)=>{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<'1900-01-01'||date>'9999-12-31')throw Error('Date civile invalide.');
  const value=new Date(date+'T00:00:00.000Z');
@@ -47,8 +47,8 @@ export function reminderDueDate(today:string,delay:ReminderDelay):string{
  switch(delay.kind){
   case 'DATE':civil(delay.date);result=delay.date;break;
   case 'WEEK':start.setUTCDate(start.getUTCDate()+7);result=start.toISOString().slice(0,10);break;
-  case 'MONTHS_12':case 'MONTHS_24':{
-   const year=start.getUTCFullYear()+(delay.kind==='MONTHS_12'?1:2),month=start.getUTCMonth(),day=start.getUTCDate();
+  case 'MONTHS_1':case 'MONTHS_3':case 'MONTHS_6':case 'MONTHS_12':case 'MONTHS_24':{
+   const offset=Number(delay.kind.slice(7)),total=start.getUTCFullYear()*12+start.getUTCMonth()+offset,year=Math.floor(total/12),month=total%12,day=start.getUTCDate();
    if(year>9999)throw Error('Échéance hors limites.');
    const last=new Date(Date.UTC(year,month+1,0)).getUTCDate();
    result=new Date(Date.UTC(year,month,Math.min(day,last))).toISOString().slice(0,10);break;
