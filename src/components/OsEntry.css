@@ -1,0 +1,44 @@
+/* Standalone visual system; no writer dependencies. */
+body:has(.os-entry){margin:0;background:#f5f7f4;color:#19362c;font-family:system-ui,-apple-system,sans-serif}
+main.os-entry{box-sizing:border-box;max-width:620px;min-height:100dvh;margin:0 auto;padding:20px 16px 36px;display:flex;flex-direction:column;gap:14px;font:400 14px/1.5 system-ui,-apple-system,sans-serif;color:#19362c}
+.os-entry *{box-sizing:border-box}
+.os-entry .os-entry-brand{display:flex;align-items:center;gap:10px}
+.os-entry-brand img{width:40px;height:40px;border:1px solid #e5decf;border-radius:11px;background:#fbf6e9}
+.os-entry-brand b{display:block;font-size:20px;font-weight:700;letter-spacing:-.04em}
+.os-entry-brand small{display:block;font-size:10px;color:#54675f;letter-spacing:.07em;font-weight:600}
+.os-entry h1{font-size:26px;font-weight:650;letter-spacing:-.035em;line-height:1.2;margin:0}
+.os-entry h2{font-size:17px;font-weight:600;letter-spacing:-.015em;margin:0}
+.os-entry p{margin:0;color:#52645a;font-size:13px;line-height:1.45;font-weight:400}
+.os-entry .os-entry-panel{min-width:0;border:1px solid #dce4de;background:#fff;border-radius:16px;padding:14px;display:grid;gap:12px;margin:0;box-shadow:0 3px 12px #19362c06}
+.os-entry .os-entry-step{display:flex;align-items:center;gap:8px}
+.os-entry-step span{background:#e7efe8;color:#17634f;border-radius:8px;width:28px;height:28px;display:grid;place-items:center;font-size:13px;font-weight:650;flex-shrink:0}
+.os-entry label{display:grid;gap:5px;font-size:13px;font-weight:550;color:#19362c;min-width:0;margin:0}
+.os-entry input[type=password]{min-height:46px;width:100%;border:1px solid #cbd8cf;border-radius:10px;font:400 16px system-ui;padding:10px;background:#fff;color:#19362c}
+.os-entry input[type=file]{max-width:100%;width:100%;font-size:13px;min-height:44px;color:#52645a}
+.os-entry input[type=file]::file-selector-button{min-height:44px;border:1px solid #d2ded5;background:#edf3ed;color:#17634f;border-radius:9px;padding:8px;font:550 12px system-ui}
+.os-entry .os-entry-btn,.os-entry .wide{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:46px;border:1px solid #cbd8cf;border-radius:11px;padding:10px 12px;background:white;color:#17634f;font:600 14px/1.3 system-ui;box-shadow:none;text-decoration:none;margin:0;white-space:normal;cursor:pointer}
+.os-entry .os-entry-primary,.os-entry .primary{background:#17634f;color:white;border-color:#17634f}
+.os-entry button:disabled{opacity:.48;cursor:not-allowed}
+.os-entry .os-entry-note{background:#f4eee1;border:1px solid #e9ddc5;border-radius:11px;padding:10px 12px;color:#654d24;font-size:12px}
+.os-entry .os-entry-success{background:#eaf4ed;border:1px solid #c7e0cf;border-radius:12px;padding:12px;display:grid;gap:7px;color:#205e43;font-size:13px;overflow-wrap:anywhere}
+.os-entry .os-entry-success strong{font-weight:650;color:#205e43}
+.os-entry .os-entry-error{background:#fff0ee;border:1px solid #ebcbc5;color:#8a362b;border-radius:10px;padding:11px;overflow-wrap:anywhere}
+.os-entry .release-confirm{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:13px;min-height:44px}
+.os-entry .release-confirm input{width:22px;height:22px;accent-color:#17634f;flex-shrink:0}
+.os-entry .os-entry-filename{font-size:12px;color:#52645a;overflow-wrap:anywhere}
+.os-entry a:focus-visible,.os-entry button:focus-visible,.os-entry input:focus-visible{outline:3px solid #267a65;outline-offset:2px}
+.os-entry .os-entry-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.os-entry-metrics div{background:#f4f7f3;padding:10px;border-radius:10px;min-width:0}
+.os-entry-metrics b{display:block;font-size:21px;font-weight:650}
+.os-entry-metrics small{font-size:11px;color:#52645a}
+@media(min-width:700px){main.os-entry{padding:36px 20px 48px}.os-entry .os-entry-panel{padding:20px}}
+
+/* Shared file picker remains native and keyboard accessible. */
+.os-entry .local-file-control{display:flex;position:relative;align-items:center;justify-content:center;min-height:46px;border:1px solid #d2ded5;border-radius:10px;color:#17634f;background:#edf3ed;font-size:13px;font-weight:550;overflow:hidden}
+.os-entry .local-file-control input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.os-entry .local-file-control:focus-within{outline:3px solid #267a65;outline-offset:2px}
+.os-entry .local-file-control:has(input:disabled){opacity:.48}
+.os-entry .release-confirm{background:#f4f7f3;border:1px solid #dce4de;border-radius:10px;padding:10px;line-height:1.35}
+.os-entry .os-entry-filename{font-size:13px;line-height:1.35}
+.os-entry .os-entry-note{font-size:13px}
+.os-entry .os-entry-success p{font-size:13px}

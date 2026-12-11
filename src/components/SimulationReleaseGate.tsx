@@ -10,6 +10,7 @@ import {SimulationMigrationGate} from './SimulationMigrationGate.tsx';
 import {LocalFile} from './LocalFile.tsx';
 import type {SimulationBackupWire} from '../data/simulationBackup.ts';
 import './archive-admission.css';
+import './OsEntry.css';
 const name=SC_RELEASE_DB;
 export function SimulationReleaseGate(){
  const [state,setState]=useState<'checking'|'old'|'absent'|'migrate'|'ready'|'blocked'>('checking'),[error,setError]=useState(''),[file,setFile]=useState<File|null>(null),[copy,setCopy]=useState<SimulationBackupWire|null>(null),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false);
@@ -22,5 +23,21 @@ export function SimulationReleaseGate(){
  if(state==='ready'&&repo.current)return <App labRepository={repo.current}/>;
  if(state==='migrate')return <SimulationMigrationGate name={name} onReady={()=>void inspect()}/>;
  if(state==='old')return <ReleaseGate labRepository={new ArchiveLabRepository(name)}><SimulationMigrationGate name={name} onReady={()=>void inspect()}/></ReleaseGate>;
- return <main className="app-shell release-gate archive-admission"><h1>{state==='absent'?'Récupérer votre historique':'Vérifier votre historique'}</h1><p>La facturation reste verrouillée. Ne supprimez pas les données du navigateur.</p>{state==='absent'&&<><p>Importez une copie chiffrée V15 complète, ou utilisez la reprise des anciennes sauvegardes.</p><LocalFile label="Choisir une copie V15" accept=".factea,application/octet-stream" disabled={busy} onFile={f=>{setFile(f);setCopy(null);setConfirmed(false)}}/>{file&&<><label>Phrase secrète de la copie<input ref={pass} type="password" autoComplete="off" disabled={busy}/></label><button className="wide" disabled={busy} onClick={decode}>Vérifier la copie V15</button></>}{copy&&<><p>PDF archivés : {copy.archive.archives.length} · Simulations : {copy.simulations.simulations.length}</p><label className="release-confirm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Je confirme la reprise de cette copie.</label><button className="wide primary" disabled={busy||!confirmed} onClick={restore}>Récupérer et ouvrir FACTEA</button></>}<button className="wide" disabled={busy} onClick={()=>setState('old')}>Reprendre une sauvegarde antérieure</button></>}{error&&<p role="alert">{error}</p>}{state==='checking'&&<p role="status">Vérification locale…</p>}<button className="wide" disabled={busy} onClick={()=>void inspect()}>Réessayer</button><p><a href="/secours.html">Ouvrir le secours en lecture seule (DB16)</a></p></main>
+ return <main className="os-entry os-admission">
+ <header className="os-entry-brand"><img src="/factea-mark.svg" alt=""/><div><b>FACTEA OS</b><small>RESTAURATION LOCALE</small></div></header>
+ <h1>{state==='absent'?'Récupérer votre historique':'Vérifier votre historique'}</h1>
+ <p>Récupérez une copie chiffrée avant d’ouvrir votre espace. Vos données restent sur cet appareil.</p>
+ {state==='absent'&&<section className="os-entry-panel">
+ {!copy&&<><div className="os-entry-step"><span>1</span><h2>Sélectionner la sauvegarde</h2></div>
+ <LocalFile label="Choisir une copie V15" accept=".factea,application/octet-stream" disabled={busy} onFile={f=>{setFile(f);setCopy(null);setConfirmed(false);setError('')}}/>
+ {file&&<><p className="os-entry-filename">{file.name}</p><div className="os-entry-step"><span>2</span><h2>Authentifier la copie</h2></div><label>Phrase secrète de la copie<input ref={pass} type="password" autoComplete="off" disabled={busy}/></label><button className="os-entry-btn os-entry-primary" disabled={busy} onClick={decode}>Vérifier la copie V15</button></>}</>}
+ {copy&&<div className="os-entry-success" role="status"><strong>✓ Copie V15 authentifiée</strong><p className="os-entry-filename">{file?.name}</p><p>PDF archivés : {copy.archive.archives.length} · Simulations : {copy.simulations.simulations.length}</p><p>Aucune restauration effectuée.</p></div>}
+ {copy&&<><div className="os-entry-step"><span>3</span><h2>Confirmer la restauration</h2></div><label className="release-confirm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Je confirme la reprise de cette copie.</label><button className="os-entry-btn os-entry-primary" disabled={busy||!confirmed} onClick={restore}>Récupérer et ouvrir FACTEA</button><button className="os-entry-btn" disabled={busy} onClick={()=>{setCopy(null);setConfirmed(false);setFile(null);setError('')}}>Changer de copie</button></>}
+ {!copy&&<button className="os-entry-btn" disabled={busy} onClick={()=>setState('old')}>Reprendre une sauvegarde antérieure</button>}
+ </section>}
+ {error&&<p className="os-entry-error" role="alert">{error}</p>}{(state==='checking'||busy)&&<p role="status">Vérification locale…</p>}
+ {state!=='absent'&&<button className="os-entry-btn" disabled={busy} onClick={()=>void inspect()}>Réessayer</button>}
+ {!copy&&<section className="os-entry-panel"><h2>Vérifier sans restaurer</h2><p>Le secours est en lecture seule. Il ne modifie pas les données du navigateur.</p>{!busy&&<a className="os-entry-btn" href="/secours.html">Ouvrir le mode secours</a>}</section>}
+ <p>La facturation reste verrouillée. Ne supprimez pas les données du navigateur.</p>
+ </main>
 }
