@@ -5,7 +5,7 @@ import {versionPdfPlan,versionPdfFilename} from '../domain/versionPdf.ts';
 import type {ViewableVersion} from '../domain/versionPdf.ts';
 import {nativePdfShare} from '../domain/share.ts';
 import {PdfCanvas} from './PdfCanvas.tsx';
-export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,archiveSchema=15,expectedArchiveSha}:{entry:ViewableVersion;current:CommercialDocument;company:Company;onClose:()=>void;archiveName?:string;archiveSchema?:15|16|17;expectedArchiveSha?:string}){
+export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,archiveSchema=15,expectedArchiveSha,backLabel='Retour aux versions'}:{entry:ViewableVersion;current:CommercialDocument;company:Company;onClose:()=>void;archiveName?:string;archiveSchema?:15|16|17;expectedArchiveSha?:string;backLabel?:string}){
  const [result,setResult]=useState<{file:File;url:string;plan:ReturnType<typeof versionPdfPlan>;archivedAt:string|null;sha:string|null;reviewed:ViewableVersion;reviewedSource:string}|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const lock=useRef(false);
  useEffect(()=>{let alive=true,url='';setResult(null);setError('');setNotice('');
@@ -45,7 +45,7 @@ export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,arc
   }catch(e){popup?.close();setNotice('');setError(String(e));setResult(null)}
   finally{lock.current=false;setBusy(false)}
  };
- return <section className="pdf-preview" aria-label="Visionneuse PDF unifiée"><div className="pdf-heading"><div><h2>PDF · V{entry.version}</h2><small>{current.number}</small></div><button disabled={busy} onClick={onClose}>Retour aux versions</button></div>
+ return <section className="pdf-preview" aria-label="Visionneuse PDF unifiée"><div className="pdf-heading"><div><h2>PDF · V{entry.version}</h2><small>{current.number}</small></div><button disabled={busy} onClick={onClose}>{backLabel}</button></div>
  {result&&<><p className="pdf-notice">{result.plan.notice}</p><small>{result.archivedAt?'PDF archivé · empreinte SHA-256 vérifiée. Archive créée le '+new Date(result.archivedAt).toLocaleString('fr-FR')+' ; ne prouve pas la date d’émission.':result.plan.provenance}</small>{!result.plan.identityKnown&&<p role="alert">Identité historique inconnue : réglages actuels utilisés, partage désactivé.</p>}{result.plan.unified.cancelled&&<p role="alert">Document annulé : consultation uniquement, diffusion désactivée.</p>}
  <div className="pdf-actions pdf-main-actions">{archiveName?result.plan.shareAllowed&&<><a href="#" aria-disabled={busy} onClick={e=>{e.preventDefault();void diffuse('open')}}>Ouvrir le PDF</a><a href="#" aria-disabled={busy} onClick={e=>{e.preventDefault();void diffuse('download')}}>Télécharger PDF</a></>:<><a href={result.url} target="_blank" rel="noopener noreferrer">Ouvrir le PDF</a><a href={result.url} download={result.file.name}>Télécharger PDF</a></>}<button className="primary" disabled={busy||!result.plan.shareAllowed} onClick={()=>void diffuse('share')}>Partager PDF + texte</button></div><PdfCanvas key={result.url} file={result.file}/></>}
  {error&&<p role="alert">PDF indisponible : {error}. Aucun autre PDF n’a été substitué.</p>}{!result&&!error&&<p role="status">Génération du PDF…</p>}{notice&&<p role="status">{notice}</p>}</section>

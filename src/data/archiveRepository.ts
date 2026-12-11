@@ -983,3 +983,9 @@ export async function resolveOsLibraryLab(name:string,reviewed:import('../domain
  if(!entry||!current)throw Error('Archive indisponible');
  return {row,entry,current,company:s.base.base.company};
 }
+
+export async function readOsTimelineLab(name:string,scope:import('../domain/osReminderRegistry.ts').ReminderTarget){
+ osLabGuard(name);const owned=structuredClone(scope),raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw);
+ const {projectOsTimeline}=await import('../domain/osTimeline.ts');
+ return projectOsTimeline(base,wire.reminders,wire.core.archive.index,owned);
+}
