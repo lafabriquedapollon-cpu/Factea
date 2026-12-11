@@ -71,7 +71,7 @@ function ClientField({value,onChange}:{value:string;onChange:(value:string)=>voi
 }
 export function App({labRepository}:{labRepository?:DocumentVersionLabRepository}={}){
  // Explicit synthetic DB injection only. Normal release entrypoint never supplies it.
- if(labRepository&&(RELEASE||!(labRepository instanceof DocumentVersionLabRepository)||(!labRepository.name.startsWith('factea-docu-lab-')&&!((labRepository instanceof ArchiveLabRepository&&archiveTarget(labRepository.name))||(labRepository instanceof SimulationLabRepository&&scReleaseTarget(labRepository.name))))))throw Error('Qualification isolée uniquement');
+ if(labRepository&&(RELEASE||!(labRepository instanceof DocumentVersionLabRepository)||(!labRepository.name.startsWith('factea-docu-lab-')&&!((labRepository instanceof ArchiveLabRepository&&archiveTarget(labRepository.name))||(labRepository instanceof SimulationLabRepository&&scReleaseTarget(labRepository.name))||(labRepository instanceof OsBusinessLabRepository&&osCompiledTarget(labRepository.name))))))throw Error('Qualification isolée uniquement');
  const repo=labRepository??defaultRepo;
  const os17App=labRepository instanceof OsBusinessLabRepository;
  if(os17App&&!osCompiledTarget(labRepository.name))throw Error('Application OS17 isolée requise');

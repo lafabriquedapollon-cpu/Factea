@@ -1,13 +1,13 @@
 import {createRoot} from 'react-dom/client';
 import {useEffect,useRef,useState} from 'react';
 import {readOsRescueLab} from './data/osRescueLab.ts';
-import {osCompiledRescueTarget} from './data/osQualificationScope.ts';
+import {osCompiledRescueTarget,OS_REHEARSAL_RESCUE_MODE,OS_REHEARSAL_DB} from './data/osQualificationScope.ts';
 import {verifiedV16,readOsCopyFile,downloadOsCopy,sameV16} from './data/osCopyUi.ts';
 import {decryptOsBackup} from './data/encryptedBackup.ts';
 import type {OsBackupWire} from './data/osBackup.ts';
 import {LocalFile} from './components/LocalFile.tsx';
 import './components/OsEntry.css';
-const name='factea-docu-lab-u3c-sc16-os04-app';
+const name=OS_REHEARSAL_RESCUE_MODE?OS_REHEARSAL_DB:'factea-docu-lab-u3c-sc16-os04-app';
 function Rescue(){
  const [wire,setWire]=useState<OsBackupWire|null>(null),[file,setFile]=useState<File|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const p=useRef<HTMLInputElement>(null),r=useRef<HTMLInputElement>(null),u=useRef<HTMLInputElement>(null),lock=useRef(false);
