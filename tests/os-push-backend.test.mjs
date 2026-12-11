@@ -47,7 +47,13 @@ test('atomic claim survives duplicate/concurrent alarm and ambiguous send; next 
 test('provider 410 clears endpoint; lease expires; no catch-up next day',async()=>{
  const h=await mk(async()=>410);await h.enroll();h.setNow('2026-12-11T08:00:00Z');await h.svc.alarm();assert.equal(h.state().endpoint,null);assert.equal(h.alarm(),null);
  let sent=0;const e=await mk(async()=>{sent++;return 201});await e.enroll(['2026-12-11']);e.setNow('2026-12-12T08:00:00Z');await e.svc.alarm();assert.equal(sent,0);
- e.setNow('2028-01-01T08:00:00Z');await e.svc.alarm();assert.equal(e.state().endpoint,null);
+ const expiry=Date.parse('2026-12-11T07:00:00Z')+400*86400000;
+ assert.equal(e.state().expiresAt,expiry);assert.equal(e.alarm(),expiry);
+ e.setNow(new Date(expiry-1).toISOString());await e.svc.alarm();
+ assert.equal(e.state().endpoint,endpoint);assert.equal(e.alarm(),expiry);assert.equal(sent,0);
+ e.setNow(new Date(expiry).toISOString());await e.svc.alarm();
+ assert.equal(e.state().endpoint,null);assert.equal(e.state().plan.schedule,null);
+ assert.equal(e.alarm(),null);assert.equal(sent,0);
 });
 test('Casablanca 09:00 DST/Ramadan',()=>{assert.equal(morning('2026-12-11'),Date.parse('2026-12-11T08:00:00Z'));assert.equal(morning('2026-03-01'),Date.parse('2026-03-01T09:00:00Z'))});
 test('strict bounded payload; no business fields',async()=>{
