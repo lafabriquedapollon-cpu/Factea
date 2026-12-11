@@ -1,0 +1,23 @@
+name: OS-04H push contract (NO DEPLOY)
+on:
+  push:
+    branches: [qa/os-04h-push]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/os-04h-push']!==false)process.exit(1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          node --experimental-strip-types --test tests/os-push-schedule.test.mjs
+          npm test
