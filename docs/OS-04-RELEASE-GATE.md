@@ -1,14 +1,14 @@
 # OS-04 — Gate de livraison et reprise
 
-**État : HOLD commercial. E3 candidat, aucune autorisation Vercel.**
+**État : GO laboratoire A–E (E3 R4 GREEN). HOLD commercial. Aucune autorisation Vercel.**
 
 ## Périmètre et preuves
 - Base E2 6893192, CI 48837188368 : 911 tests, 440 contrôles, 10 000 événements ; 2 610 236 octets, 3 documents, 1 PDF. Pas preuve 50 Mio ou appareil physique.
-- E3 : retour réel au runtime C2 compilé sur origine 4195, SW historique, blocage de l'ancien app/secours, empreinte brute inchangée, retour du secours compatible et copie V16 exacte. Verdict à inscrire après CI.
+- E3 : retour réel au runtime C2 compilé sur origine 4195, SW historique, blocage de l'ancien app/secours, empreinte brute inchangée, retour du secours compatible et copie V16 exacte. Verdict GREEN, CI 48851427831, 32699c7.
 - Aucun déploiement automatique, aucune écriture commerciale, aucune donnée réelle en CI. D21/D22/D22 BIS/D40/D57/D58/D61/D64 partiels selon matrice ; pas de push fermé, pièces externes ou tâches génériques.
 
 ## Conditions avant mise à disposition
-1. E3 vert, inspecter preuves ; vérifier HEAD et canonique, branches QA protégées. Pas de merge main susceptible de déployer. Relecture du build et du secours compatibles exacts, archive des artefacts et empreintes.
+1. E3 vert, preuves inspectées, HEAD et canonique vérifiés ; garde Vercel false sur branche QA. Vérifier séparément la protection Git avant intégration. Pas de merge main susceptible de déployer. Relecture du build et du secours compatibles exacts, archive des artefacts et empreintes.
 2. Préparer qualification commerciale séparée : contrat de migration DB16→17 sur origine/base commerciale explicites, admission fermée, anti-downgrade et stratégie SW testés sur sessions concurrentes ; préserver copies V15 historiques, ne jamais supprimer stockage, ne jamais utiliser ancien code comme secours d'un V16 étendu. Un retour ancien build doit bloquer, pas réparer/effacer. Si incident après migration, arrêter les écritures et revenir exclusivement à un build compatible DB17/V16 étendu avec correctif forward. Pas de downgrade DB.
 3. Charge : bench représentatif plus de documents/PDF, limites enveloppe 50 Mio et mémoire sur appareil cible ; ne pas extrapoler E2. Vérifier module désactivé, sauvegarde divergente, CAS, et secours indépendant.
 4. Human gate : autorisation explicite pour staging privé ou prod ; plan distinct, vérification alias, SHA, protection accès, garde déploiement. Jamais déployer sur simple GREEN.
@@ -21,4 +21,8 @@
 - Après : relecture SHA et état, confirmation propriétaire explicite de tous contrôles. Si FAIL : HOLD, diagnostic, correctif forward. Si tous PASS : décision commerciale séparée, pas GO automatique.
 
 ## Closeout
-E3 GREEN permet clôture du périmètre laboratoire uniquement. Recette physique et garde commerciale restent ouvertes tant que preuves absentes. Ne pas avancer une certification globale ou pourcentage inventé.
+E3 R4 GREEN clôture le périmètre laboratoire uniquement. Recette physique et garde commerciale restent ouvertes tant que preuves absentes. Ne pas avancer une certification globale ou pourcentage inventé.
+
+## Preuve finale E3
+CI 48851427831 sur 32699c7 : 3/3 SUCCESS, 911/911 tests (0 fail/skipped), 442 contrôles app (222 Chromium + 220 WebKit), zéro erreur JS/externe. Sur chaque moteur, SW historique C2 réellement activé puis SW compatible activé, SHA scripts et entrées app/secours exacts, caches 24/25 ressources intégralement vérifiés ; ancien app bloqué, ancien secours refuse le registre étendu, SHA256 brut huit stores inchangé, export V16 compatible exact, accueil réadmis. Aucune suppression manuelle. Bench 10000 événements, 2610236 octets, 3 documents/1 PDF ; Chromium/WebKit ms : verify 374/439, recovery+home 2306/2364, agenda 209/305, index 370/396, query 32/160, bibliothèque 332/337, chronologie 371/492. Artefacts 16558027222 (SHA256 fd2336c321f6b3071eb30411868196421e038553715c6cf62c55a80b57d20e09) et 16558629357 (SHA256 827e9986228b7e4720be55a4c6255c735580ed366260ad05f3e8770b703f9391) téléchargés, empreintes et ZIP vérifiés, 92 PNG chacun ; 8 captures rollback examinées : blocage visible, export indisponible ancien secours, export compatible confirmé (13 événements). Réserve UX : message ancien gate générique et erreur ancien secours technique ; améliorer l'explication dans le futur build compatible sans modifier l'ancien lecteur. Aucun changement UI en E3.
+Le test historique ferme l'ancien document et ouvre un nouveau client dans le même profil ; il ne démontre pas les sessions concurrentes ouvertes. Le secours ancien refuse la lecture ; seule la version compatible est une voie de récupération. Le gate physique/commercial reste fermé. Aucun déploiement, aucune fusion main.
