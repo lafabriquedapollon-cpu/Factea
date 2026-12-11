@@ -1,6 +1,6 @@
 # OS-04 — Gate de livraison et reprise
 
-**État : GO laboratoire A–E (E3 R4 GREEN). HOLD commercial. Aucune autorisation Vercel.**
+**État : GO laboratoire A–F2 (F2 R3 GREEN). HOLD physique et commercial. Aucune autorisation Vercel.**
 
 ## Périmètre et preuves
 - Base E2 6893192, CI 48837188368 : 911 tests, 440 contrôles, 10 000 événements ; 2 610 236 octets, 3 documents, 1 PDF. Pas preuve 50 Mio ou appareil physique.
@@ -37,3 +37,8 @@ F2 : 100 documents/PDF supplémentaires, enveloppe V16 cible 47–<50 Mio, migra
 F2 R1 RED CI 48860533853 : restauration DB16 non atteinte dans 120s après authentification de 48,52 Mio. R2 corrige ordre de la fixture et capture le motif de refus ; qualification charge HOLD, aucune conclusion de performance ni activation commerciale.
 
 F2 R2 Chromium RED : V15 exact, DB17 atteint mais accueil non chargé au délai. R3 optimise validation interne sans cache, avec empreintes/index/registries/budget/CAS conservés. Qualification non acquise.
+
+## OS-04F2 R3 — GREEN laboratoire (11 décembre 2026)
+CI 48865839696, HEAD 5b78158f3bed99e7cd061a0b78843c210155ed75, 3/3 SUCCESS, 912/912 tests, zéro fail ; E3 rejouée intégralement. F2 : 9/9 contrôles par moteur (18/18), erreurs et externes vides. Charge 50 878 281 octets wire (48,52 Mio), V15 chiffré 50 878 264 octets, V16 chiffré 50 878 586 octets, 102 documents / 101 PDF. Export V15, empreintes sept stores DB16→17, PDF, recherche, rappel, agenda, chronologie, secours V16 et récupération fraîche exacts selon rapports. Temps Chromium/WebKit ms : verifyV15 4401/2607 ; recoverDB16 78232/55865 ; exportV15 6687/2747 ; migrateDB17 17481/10148 ; searchIndex 692/379 ; searchQuery 17/28 ; bibliothèque 1193/910 ; PDF 1319/830 ; rappel 2512/1747 ; agenda 1094/493 ; chronologie 706/986 ; secours lecture 3207/1956 ; export V16 7918/3725 ; verifyV16 2158/1586 ; recoverV16 16492/9533. Budgets CI respectés, pas de mesure appareil réel.
+Archives 16564069689 (SHA256 4b3e019363f0e92ba38d970630ec1e0ba8df0180fb46a3b554bbc287bf78af02) et 16563914160 (SHA256 6c69f2aacfc4665723550155ff45108befe49a9b0ce66544f28d5c664328faaa) téléchargées ; SHA conformes aux métadonnées GitHub, ZIP testzip sans erreur, 99 PNG et quatre JSON chacun. Rapports capacity et app PASS ; sept captures F2 par moteur à 390 px examinées en planches : migration, accueil historique et récupération fraîche, bibliothèque, PDF, recherche, secours. Réserve UX : liste recherche longue sur mobile ; score qualitatif indicatif 8/10, pas un audit exhaustif. Aucun changement UI intentionnel.
+GO laboratoire A–F2 uniquement ; F1 sessions concurrentes sur boucle locale et F2 charge proche limite acquis. Pas de preuve exactement 50 Mio, mémoire appareil réel, origine HTTPS commerciale ou mode avion physique. HOLD commercial, garde Vercel false sur qa/os-04f2-capacity. Aucun merge main ni déploiement autorisé. Next : identifier et autoriser la cible physique isolée (iPhone Safari/PWA, données synthétiques), recette migration, persistance, mode avion réel, secours et restauration distincte selon OS-04-RELEASE-GATE.md ; décision commerciale séparée après preuve. Ne jamais utiliser la base commerciale pour cette recette.
