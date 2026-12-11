@@ -174,7 +174,8 @@
       "qa/os-04b3-restore-lab": false,
       "qa/os-04b4a-business-lab": false,
       "qa/os-04b4b-sc-pdf-lab": false,
-      "qa/os-04b4b2-portable-lab": false
+      "qa/os-04b4b2-portable-lab": false,
+      "qa/os-04b4c1-compiled-lab": false
     }
   },
   "buildCommand": "VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release",

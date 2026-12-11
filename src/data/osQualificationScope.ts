@@ -1,0 +1,15 @@
+// OS17 compiled qualification, intentionally no commercial origin or database.
+export const OS_QUAL_ORIGIN='http://127.0.0.1:4195';
+export type OsScopeMode='os17-qualification'|'os17-rescue-qualification';
+export function osQualificationScope(x:{mode:unknown;origin:unknown;pin:unknown;secure:unknown;dev:unknown},mode:OsScopeMode){
+ return (mode==='os17-qualification'||mode==='os17-rescue-qualification')&&x.mode===mode&&x.dev===false&&x.secure===true&&x.origin===OS_QUAL_ORIGIN&&x.pin===OS_QUAL_ORIGIN;
+}
+const scope=()=>({mode:import.meta.env?.MODE,origin:globalThis.location?.origin,pin:import.meta.env?.VITE_FACTEA_OS_QUAL_ORIGIN,secure:globalThis.isSecureContext,dev:import.meta.env?.DEV});
+export const OS_QUAL_MODE=import.meta.env?.MODE==='os17-qualification';
+export const OS_RESCUE_QUAL_MODE=import.meta.env?.MODE==='os17-rescue-qualification';
+export const osQualificationName=(name:unknown):name is string=>typeof name==='string'&&/^factea-docu-lab-u3c-sc16-os04-[a-z0-9-]{1,80}$/.test(name);
+export const osCompiledTarget=(name:unknown)=>osQualificationName(name)&&osQualificationScope(scope(),'os17-qualification');
+export const osCompiledRescueTarget=(name:unknown)=>osQualificationName(name)&&osQualificationScope(scope(),'os17-rescue-qualification');
+export function osAdmissionState(version:unknown):'ABSENT'|'MIGRATE'|'READY'|'BLOCKED'{
+ return version===undefined||version===0?'ABSENT':version===16?'MIGRATE':version===17?'READY':'BLOCKED';
+}

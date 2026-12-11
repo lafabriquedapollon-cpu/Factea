@@ -1,3 +1,4 @@
+import {OS_QUAL_MODE,OS_RESCUE_QUAL_MODE,osCompiledTarget} from './osQualificationScope.ts';
 import {SC_RELEASE_MODE,scReleaseTarget} from './simulationReleaseScope.ts';
 import {baseOf,rowsOf,readWire,scWire,type RawArchiveSnapshot} from './archiveReadSnapshot.ts';
 import {archiveTarget,archiveReleaseTarget,assertArchiveWriter} from './archiveCandidate.ts';
@@ -43,7 +44,7 @@ const STORE='pdfArchives',INDEX='pdf-archive-index-v1';
 type Raw=RawArchiveSnapshot;
 const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message)};
 const activeReleaseStages=new Set<string>();
-const guard=(name:string)=>assert(!RELEASE&&(SC_RELEASE_MODE?(scReleaseTarget(name)||activeReleaseStages.has(name)):(name.startsWith('factea-docu-lab-u3c-')||archiveTarget(name))),'Base archive isolée requise');
+const guard=(name:string)=>assert(!RELEASE&&!OS_RESCUE_QUAL_MODE&&(OS_QUAL_MODE?(osCompiledTarget(name)||activeReleaseStages.has(name)):SC_RELEASE_MODE?(scReleaseTarget(name)||activeReleaseStages.has(name)):(name.startsWith('factea-docu-lab-u3c-')||archiveTarget(name))),'Base archive isolée requise');
 const same=(a:unknown,b:unknown)=>recordSnapshot(a)===recordSnapshot(b);
 const existing=async(name:string,version:number)=>{guard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');const entry=(await indexedDB.databases()).find(d=>d.name===name);assert(entry?.version===version,'Base ou schéma archive incompatible')};
 const validateSchema=(tx:IDBTransaction,version:number)=>{const keys:Record<string,string|null>={...STORE_KEYS,...(version>=15?{[STORE]:null}:{}),...(version===16?{[SC_STORE]:null}:{})};assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma archive invalide')};
@@ -372,6 +373,7 @@ export function scQualificationOrigin(){
  return import.meta.env.MODE==='sc-qualification'&&typeof location!=='undefined'&&globalThis.isSecureContext===true&&location.origin==='http://127.0.0.1:4189'&&import.meta.env.VITE_FACTEA_SC_QUAL_ORIGIN===location.origin;
 }
 function scGuard(name:string){
+ if(OS_QUAL_MODE){assert(osCompiledTarget(name),'Origine OS17 qualification non autorisée');return}
  if(SC_RELEASE_MODE){assert(scReleaseTarget(name),'Origine SC commerciale non autorisée');return;}
  const modeAllowed=import.meta.env.DEV||(scQualificationOrigin()&&name.startsWith('factea-docu-lab-u3c-sc16-pwa-'));
  assert(modeAllowed&&!RELEASE&&name.startsWith('factea-docu-lab-u3c-sc16-')&&typeof location!=='undefined'&&globalThis.isSecureContext&&['127.0.0.1','localhost','[::1]'].includes(location.hostname),'SC qualification isolée requise');
@@ -738,7 +740,7 @@ async function importSimulationWorkbookFor(schema:16|17,name:string,newId:unknow
 // OS-04B2: development-loopback qualification only, never a commercial writer.
 const OS_STORE='osReminders',OS_KEY='registry-v1';
 function osLabGuard(name:string){
- assert(import.meta.env.DEV&&!RELEASE&&!SC_RELEASE_MODE&&typeof location!=='undefined'&&location.origin==='http://127.0.0.1:4194'&&globalThis.isSecureContext&&/^factea-docu-lab-u3c-sc16-os04-[a-z0-9-]{1,80}$/.test(name),'OS17 qualification isolée requise');
+ assert(osCompiledTarget(name)||(import.meta.env.DEV&&!RELEASE&&!SC_RELEASE_MODE&&typeof location!=='undefined'&&location.origin==='http://127.0.0.1:4194'&&globalThis.isSecureContext&&/^factea-docu-lab-u3c-sc16-os04-[a-z0-9-]{1,80}$/.test(name)),'OS17 qualification isolée requise');
 }
 function osLabSchema(tx:IDBTransaction){
  const keys:Record<string,string|null>={...STORE_KEYS,[STORE]:null,[SC_STORE]:null,[OS_STORE]:null};

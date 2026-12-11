@@ -1,9 +1,10 @@
+import {osCompiledRescueTarget} from './osQualificationScope.ts';
 // Read-only DB17 lab reader. No import of the archive writer, no upgrade or mutation.
 import {scWire,type RawArchiveSnapshot} from './archiveReadSnapshot.ts';
 import {parseOsBackup} from './osBackup.ts';
 const keys:Record<string,string|null>={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id',pdfArchives:null,smartCalculations:null,osReminders:null};
 export async function readOsRescueLab(name:string){
- if(!import.meta.env.DEV||globalThis.location?.origin!=='http://127.0.0.1:4194'||!globalThis.isSecureContext||!/^factea-docu-lab-u3c-sc16-os04-[a-z0-9-]{1,80}$/.test(name))throw Error('Secours OS isolé requis');
+ if(!osCompiledRescueTarget(name)&&(!import.meta.env.DEV||globalThis.location?.origin!=='http://127.0.0.1:4194'||!globalThis.isSecureContext||!/^factea-docu-lab-u3c-sc16-os04-[a-z0-9-]{1,80}$/.test(name)))throw Error('Secours OS isolé requis');
  if(typeof indexedDB.databases!=='function'||!(await indexedDB.databases()).some(d=>d.name===name&&d.version===17))throw Error('Base OS absente ou incompatible');
  const db=await new Promise<IDBDatabase>((resolve,reject)=>{
   const r=indexedDB.open(name);let stopped=false;
