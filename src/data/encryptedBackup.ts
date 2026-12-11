@@ -71,3 +71,7 @@ async function decryptWire<T>(bytes:Uint8Array,password:string,parse:(x:unknown)
 // Isolated successor envelope. Existing V14 readers remain strict and unchanged.
 export async function encryptSimulationBackup(input:unknown,password:string){const {parseSimulationBackup}=await import('./simulationBackup.ts');return encryptWire(await parseSimulationBackup(input),password);}
 export async function decryptSimulationBackup(bytes:Uint8Array,password:string){const {parseSimulationBackup}=await import('./simulationBackup.ts');return decryptWire(bytes,password,parseSimulationBackup);}
+
+// OS-04B2 isolated candidate; older readers stay strict.
+export async function encryptOsBackup(input:unknown,password:string){const {parseOsBackup}=await import('./osBackup.ts');return encryptWire(await parseOsBackup(input),password);}
+export async function decryptOsBackup(bytes:Uint8Array,password:string){const {parseOsBackup}=await import('./osBackup.ts');return decryptWire(bytes,password,parseOsBackup);}

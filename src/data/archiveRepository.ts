@@ -730,3 +730,78 @@ export async function importSimulationWorkbook(name:string,newId:unknown,file:Bl
  assert(same(expected,owned),'Revue classeur obsolète');
  return commitPortableDraft(name,raw,wire,expected,limit,injectAbort);
 }
+
+// OS-04B2: development-loopback qualification only, never a commercial writer.
+const OS_STORE='osReminders',OS_KEY='registry-v1';
+function osLabGuard(name:string){
+ assert(import.meta.env.DEV&&!RELEASE&&!SC_RELEASE_MODE&&typeof location!=='undefined'&&location.origin==='http://127.0.0.1:4194'&&globalThis.isSecureContext&&/^factea-docu-lab-u3c-sc16-os04-[a-z0-9-]{1,80}$/.test(name),'OS17 qualification isolée requise');
+}
+function osLabSchema(tx:IDBTransaction){
+ const keys:Record<string,string|null>={...STORE_KEYS,[STORE]:null,[SC_STORE]:null,[OS_STORE]:null};
+ assert(tx.db.version===17&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma OS17 invalide');
+}
+async function osLabTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(v:T)=>void,fail:(e:unknown)=>void)=>void){
+ osLabGuard(name);const db=await open(name,17);
+ try{return await new Promise<T>((resolve,reject)=>{
+  const tx=db.transaction(Array.from(db.objectStoreNames),mode);let value:T,cause:unknown;
+  const fail=(e:unknown)=>{cause=e;try{tx.abort()}catch{}};
+  tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(cause??tx.error??Error('Transaction OS annulée'));
+  try{osLabSchema(tx);collect(tx,raw=>fn(tx,raw,v=>value=v,fail),fail)}catch(e){fail(e)}
+ })}finally{db.close()}
+}
+const osLabRead=(name:string)=>osLabTransaction<Raw>(name,'readonly',(_tx,raw,set)=>set(raw));
+async function osLabWire(raw:Raw){
+ const {parseOsBackup}=await import('./osBackup.ts');
+ assert(raw[OS_STORE]?.length===1&&raw[OS_STORE][0][0]===OS_KEY,'Registre OS absent ou inconnu');
+ return parseOsBackup({version:16,core:await scWire(raw),reminders:raw[OS_STORE][0][1]});
+}
+const osCoreToken=(name:string,w:SimulationBackupWire)=>sha256(new TextEncoder().encode(recordSnapshot([name,simulationContent(w)])));
+export async function reviewOsMigrationLab(name:string){
+ osLabGuard(name);const core=await scWire(await readRaw(name,16));
+ return {version:16 as const,token:await osCoreToken(name,core),core};
+}
+export async function migrateOsLab(name:string,review:{version:number;token:string},bytes:Uint8Array,password:string,injectAbort=false){
+ osLabGuard(name);const r=structuredClone(review),raw=await readRaw(name,16),core=await scWire(raw);
+ assert(r.version===16&&r.token===await osCoreToken(name,core),'Revue OS obsolète');
+ const {decryptSimulationBackup}=await import('./encryptedBackup.ts');
+ const incoming=await decryptSimulationBackup(bytes,password);
+ assert(simulationContent(core)===simulationContent(incoming),'Sauvegarde DB16 différente');
+ const {emptyReminderRegistry}=await import('../domain/osReminderRegistry.ts'),{parseOsBackup}=await import('./osBackup.ts');
+ const next=await parseOsBackup({version:16,core,reminders:emptyReminderRegistry()});
+ await new Promise<void>((resolve,reject)=>{
+  const req=indexedDB.open(name,17);let stopped=false,cause:unknown,changed=false;
+  req.onblocked=()=>{stopped=true;reject(Error('Migration OS bloquée'))};req.onerror=()=>reject(cause??req.error);
+  req.onupgradeneeded=e=>{const tx=req.transaction!,fail=(error:unknown)=>{cause=error;tx.abort()};try{
+   assert(!stopped&&e.oldVersion===16,'Migration OS incompatible');
+   collect(tx,current=>{assert(rawSame(current,raw),'Base modifiée depuis la revue OS');req.result.createObjectStore(OS_STORE).add(next.reminders,OS_KEY);if(injectAbort)throw Error('Annulation OS');changed=true},fail)
+  }catch(e){fail(e)}};
+  req.onsuccess=()=>{req.result.close();if(stopped||!changed)reject(Error('Migration OS concurrente'));else resolve()}
+ });
+ return exportOsLab(name);
+}
+export async function exportOsLab(name:string){return osLabWire(await osLabRead(name))}
+export async function mutateOsReminderLab(name:string,expected:number,command:Parameters<typeof import('../domain/osReminderRegistry.ts').applyReminderCommand>[2],today:string,now:string,injectAbort=false){
+ osLabGuard(name);const owned=structuredClone(command),raw=await osLabRead(name),wire=await osLabWire(raw);
+ const {buildOsObjectIndex}=await import('../domain/osContext.ts'),{applyReminderCommand}=await import('../domain/osReminderRegistry.ts');
+ const base=baseOf(raw).base,projects=base.projects?.state??{version:1,revision:0,projects:[],links:[]};
+ const objects=buildOsObjectIndex({clients:base.clients,documents:base.documents,projects});
+ const identities=new Map<string,string>([...base.clients.map(c=>[JSON.stringify(['CONTACT',c.id]),c.createdAt] as const),...projects.projects.map(p=>[JSON.stringify(['PROJECT',p.id]),p.createdAt] as const)]);
+ const reminders=applyReminderCommand(wire.reminders,expected,owned,objects,identities,today,now);
+ const {parseOsBackup}=await import('./osBackup.ts');await parseOsBackup({...wire,reminders});
+ await osLabTransaction<void>(name,'readwrite',(tx,current,set,fail)=>{try{
+  assert(rawSame(current,raw),'Données locales modifiées depuis la revue OS');tx.objectStore(OS_STORE).put(reminders,OS_KEY);if(injectAbort)throw Error('Annulation OS');set(undefined)
+ }catch(e){fail(e)}});
+ return reminders;
+}
+/** Limited restore: same commercial core only; authenticated append-only reminder history. */
+export async function restoreOsRemindersLab(name:string,expectedRevision:number,bytes:Uint8Array,password:string,injectAbort=false){
+ osLabGuard(name);const raw=await osLabRead(name),local=await osLabWire(raw);
+ const {decryptOsBackup}=await import('./encryptedBackup.ts'),incoming=await decryptOsBackup(bytes,password);
+ assert(expectedRevision===local.reminders.revision&&simulationContent(local.core)===simulationContent(incoming.core),'Restauration OS différente ou obsolète');
+ const {admitReminderRestore}=await import('../domain/osReminderRegistry.ts'),reminders=admitReminderRestore(local.reminders,incoming.reminders);
+ const {parseOsBackup}=await import('./osBackup.ts');await parseOsBackup({...local,reminders});
+ await osLabTransaction<void>(name,'readwrite',(tx,current,set,fail)=>{try{
+  assert(rawSame(current,raw),'Données locales modifiées depuis la revue OS');tx.objectStore(OS_STORE).put(reminders,OS_KEY);if(injectAbort)throw Error('Annulation OS');set(undefined)
+ }catch(e){fail(e)}});
+ return reminders;
+}
