@@ -33,7 +33,7 @@ import {LEDGER_KEY,storedLedger} from './expenseLedger.ts';
 import {parseBackup,revisionBackupWire,databaseBackup,attachInvoiceRevisions,assertFinancialAdmission,assertBackupWriteEnabled,exportUnifiedBackup,reviewUnifiedBackupRestore,restoreUnifiedBackup} from './backup.ts';
 import type {Backup} from './backup.ts';
 import {recordSnapshot} from './reviewedRecord.ts';
-import {archiveId,archiveEntries,archiveMeta,sha256,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent} from './archiveBackup.ts';
+import {archiveId,archiveEntries,archiveMeta,sha256,archiveBackupWire,createPdfArchive,parseArchiveBackup,assertArchiveBudget,ARCHIVE_WIRE_LIMIT,archiveWireContent,archiveContentMismatchSections} from './archiveBackup.ts';
 import type {PdfArchive,ArchiveBackupWire} from './archiveBackup.ts';
 import {versionPdfPlan} from '../domain/versionPdf.ts';
 import {emptySimulationRegistry,parseSimulationRegistry,mutateSimulationRegistry,mergeSimulationRegistries,appendQuoteReceipt,quoteDocumentId,appendCatalogReceipt,catalogItemId,appendCostReceipt,appendProjectReceipt,type SimulationRegistry,type QuoteReceipt,type CatalogReceipt,type CostReceipt,type ProjectReceipt} from '../domain/smartCalculator/registry.ts';
