@@ -1,0 +1,70 @@
+import {prepareContextReminder,resolveOsObject,reminderDueDate,type OsObject,type OsObjectRef,type ReminderDelay} from './osContext.ts';
+export type ReminderTarget=Readonly<{kind:'CONTACT'|'PROJECT';id:string;createdAt:string}>;
+export type ReminderEvent=Readonly<{kind:'CREATE';id:string;target:ReminderTarget;dueDate:string;reason:string;at:string}>|Readonly<{kind:'RESCHEDULE';id:string;dueDate:string;at:string}>|Readonly<{kind:'DONE'|'CANCEL';id:string;at:string}>;
+export type ReminderRegistry=Readonly<{version:1;revision:number;events:readonly ReminderEvent[]}>;
+export type ReminderRow=Readonly<{id:string;target:ReminderTarget;dueDate:string;reason:string;status:'OPEN'|'DONE'|'CANCELLED';createdAt:string;updatedAt:string}>;
+type Identities=ReadonlyMap<string,string>;
+const bad=():never=>{throw Error('Registre rappels invalide ou conflit.');};
+const obj=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const exact=(x:Record<string,unknown>,k:string)=>Object.keys(x).sort().join(',')===k;
+const id=(x:unknown):x is string=>typeof x==='string'&&x.length>0&&x.length<=200&&x===x.trim();
+const stamp=(x:unknown):x is string=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
+const date=(x:unknown):x is string=>{if(typeof x!=='string')return false;try{return reminderDueDate(x,{kind:'DATE',date:x})===x}catch{return false}};
+const targetKey=(t:OsObjectRef)=>JSON.stringify([t.kind,t.id]);
+const target=(x:unknown):ReminderTarget=>{
+ if(!obj(x)||!exact(x,'createdAt,id,kind')||(x.kind!=='CONTACT'&&x.kind!=='PROJECT')||!id(x.id)||!stamp(x.createdAt))return bad();
+ return {kind:x.kind,id:x.id,createdAt:x.createdAt};
+};
+export const emptyReminderRegistry=():ReminderRegistry=>({version:1,revision:0,events:[]});
+function replay(raw:unknown):{registry:ReminderRegistry;rows:Map<string,ReminderRow>}{
+ if(!obj(raw)||!exact(raw,'events,revision,version')||raw.version!==1||!Array.isArray(raw.events)||raw.events.length>10000||raw.revision!==raw.events.length)return bad();
+ const rows=new Map<string,ReminderRow>(),events:ReminderEvent[]=[];
+ for(const e of raw.events){
+  if(!obj(e)||!id(e.id)||!stamp(e.at))return bad();
+  const prior=rows.get(e.id);
+  if(e.kind==='CREATE'){
+   if(prior||!exact(e,'at,dueDate,id,kind,reason,target')||!date(e.dueDate)||typeof e.reason!=='string'||e.reason.length>500||e.reason!==e.reason.trim())return bad();
+   const t=target(e.target);if(t.createdAt>e.at)return bad();
+   events.push({kind:'CREATE',id:e.id,target:t,dueDate:e.dueDate,reason:e.reason,at:e.at});
+   rows.set(e.id,{id:e.id,target:t,dueDate:e.dueDate,reason:e.reason,status:'OPEN',createdAt:e.at,updatedAt:e.at});
+  }else{
+   if(!prior||prior.status!=='OPEN'||e.at<prior.updatedAt)return bad();
+   if(e.kind==='RESCHEDULE'&&exact(e,'at,dueDate,id,kind')&&date(e.dueDate)){
+    events.push({kind:e.kind,id:e.id,dueDate:e.dueDate,at:e.at});rows.set(e.id,{...prior,dueDate:e.dueDate,updatedAt:e.at});
+   }else if((e.kind==='DONE'||e.kind==='CANCEL')&&exact(e,'at,id,kind')){
+    events.push({kind:e.kind,id:e.id,at:e.at});rows.set(e.id,{...prior,status:e.kind==='DONE'?'DONE':'CANCELLED',updatedAt:e.at});
+   }else return bad();
+  }
+ }
+ return {registry:{version:1,revision:events.length,events},rows};
+}
+export const parseReminderRegistry=(raw:unknown)=>replay(raw).registry;
+export function reminderRows(raw:unknown,identities:Identities){
+ return [...replay(raw).rows.values()].map(r=>({...r,orphaned:identities.get(targetKey(r.target))!==r.target.createdAt}));
+}
+type Command={kind:'CREATE';id:string;target:OsObjectRef;delay:ReminderDelay;reason:string}|{kind:'RESCHEDULE';id:string;delay:ReminderDelay}|{kind:'DONE'|'CANCEL';id:string};
+export function applyReminderCommand(raw:unknown,expected:number,command:Command,objects:ReadonlyMap<string,OsObject>,identities:Identities,today:string,now:string):ReminderRegistry{
+ const {registry,rows}=replay(raw);if(expected!==registry.revision||!stamp(now)||!date(today)||!obj(command)||!id(command.id))return bad();
+ let event:ReminderEvent;
+ if(command.kind==='CREATE'){
+  if(!exact(command,'delay,id,kind,reason,target')||rows.has(command.id))return bad();
+  const draft=prepareContextReminder(objects,command.target,today,command.delay,command.reason);
+  const t=target({...draft.target,createdAt:identities.get(targetKey(draft.target))});
+  event={kind:'CREATE',id:command.id,target:t,dueDate:draft.dueDate,reason:draft.reason,at:now};
+ }else{
+  const prior=rows.get(command.id);if(!prior||prior.status!=='OPEN')return bad();
+  if(command.kind==='RESCHEDULE'){
+   const object=resolveOsObject(objects,prior.target);
+   if(!exact(command,'delay,id,kind')||!object||object.archived||identities.get(targetKey(prior.target))!==prior.target.createdAt)return bad();
+   event={kind:'RESCHEDULE',id:command.id,dueDate:reminderDueDate(today,command.delay),at:now};
+  }else if((command.kind==='DONE'||command.kind==='CANCEL')&&exact(command,'id,kind'))event={kind:command.kind,id:command.id,at:now};
+  else return bad();
+ }
+ return parseReminderRegistry({version:1,revision:registry.revision+1,events:[...registry.events,event]});
+}
+/** Restore can only extend the current event history; older or conflicting copies cannot erase it. */
+export function admitReminderRestore(current:unknown,incoming:unknown):ReminderRegistry{
+ const a=parseReminderRegistry(current),b=parseReminderRegistry(incoming);
+ if(b.revision<a.revision||a.events.some((event,i)=>JSON.stringify(event)!==JSON.stringify(b.events[i])))return bad();
+ return b;
+}
