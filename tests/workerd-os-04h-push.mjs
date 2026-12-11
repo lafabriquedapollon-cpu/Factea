@@ -19,7 +19,7 @@ const dayAt=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',ye
 const plan=days=>({version:1,timezone:'Africa/Casablanca',localTime:'09:00',days});
 const artifact=await build({entryPoints:['tests/fixtures/os-push-workerd-entry.mjs'],bundle:true,write:false,format:'esm',platform:'browser',external:['cloudflare:workers']});
 const script=artifact.outputFiles[0].text;
-let mf=null,sends=0,sendError=null,notify=()=>{};
+let mf=null,sends=0,sendError=null,notify=()=>{},phase='init';
 const bindings={PUSH_INVITE_HASH:await digestToken(invite),VAPID_PRIVATE_JWK:JSON.stringify(jwk),VAPID_PUBLIC_KEY:pub,VAPID_SUBJECT:'mailto:lab@example.invalid'};
 const checks=[];
 async function start(label,offset=0){
@@ -38,25 +38,25 @@ async function start(label,offset=0){
  await mf.ready;
 }
 const req=(method,body,token=owner,origin=ORIGIN,ip='192.0.2.10')=>mf.dispatchFetch('http://localhost/v1/pilot',{method,headers:{Origin:origin,Authorization:'Bearer '+token,'Content-Type':'application/json','CF-Connecting-IP':ip},body:body===undefined?undefined:JSON.stringify(body)});
+async function labFetch(path,init){const ns=await mf.getDurableObjectNamespace('FACTEA_PUSH_PILOT');return ns.getByName('single-owner-v1').fetch('http://localhost'+path,init)}
 async function inspect(){
- const ns=await mf.getDurableObjectNamespace('FACTEA_PUSH_PILOT');
- const r=await ns.getByName('single-owner-v1').fetch('http://localhost/__lab');
+ const r=await labFetch('/__lab');
  assert.equal(r.status,200);const v=await r.json();assert.equal(v.sql,1);return v;
 }
 async function status(r,expected){assert.equal(r.status,expected,await r.text());}
 try{
- await start('persist');
+ phase='origin/auth/persistence';await start('persist');
  const tomorrow=dayAt(Date.now()+86400000),after=dayAt(Date.now()+2*86400000),third=dayAt(Date.now()+3*86400000);
  await status(await req('GET',undefined,'invalid'),401);
  await status(await req('GET',undefined,owner,'https://evil.invalid'),403);
  await status(await req('GET'),401);assert.equal((await inspect()).exists,false);
  await status(await mf.dispatchFetch('http://localhost/__lab',{headers:{Origin:ORIGIN}}),403);
  await status(await req('OPTIONS'),204);
- checks.push('origin-auth-no-unauthorized-persistence');
+ checks.push('origin-auth-no-unauthorized-persistence');console.log('OS04H_PHASE '+checks.at(-1));
  await status(await req('POST',{invite,endpoint,schedule:plan([tomorrow])}),201);
  const before=await inspect();assert.equal(before.active,true);assert.equal(before.revision,1);assert.equal(before.alarm,morning(tomorrow));
  await start('persist');assert.deepEqual(await inspect(),before);
- const r=await req('GET');assert.equal(r.status,200);assert.deepEqual((await r.json()).days,[tomorrow]);checks.push('sqlite-restart-alarm-persisted');
+ const r=await req('GET');assert.equal(r.status,200);assert.deepEqual((await r.json()).days,[tomorrow]);checks.push('sqlite-restart-alarm-persisted');console.log('OS04H_PHASE '+checks.at(-1));
  // Wait for the deliberate one-second write limiter by using a bounded test timer.
  await new Promise(r=>setTimeout(r,1100));
  const pair=await Promise.all([req('PUT',{expected:1,schedule:plan([after])}),req('PUT',{expected:1,schedule:plan([third])})]);assert.deepEqual(pair.map(r=>r.status).sort(),[200,409]);const winner=pair[0].status===200?after:third;await Promise.all(pair.map(r=>r.text()));
@@ -65,15 +65,34 @@ try{
  await status(await req('DELETE',{expected:2}),200);
  const revoked=await inspect();assert.equal(revoked.active,false);assert.equal(revoked.alarm,null);assert.equal(revoked.revision,3);
  await start('persist');assert.deepEqual(await inspect(),revoked);await status(await req('POST',{invite,endpoint,schedule:plan([tomorrow])}),409);
- checks.push('concurrent-cas-revoke-restart-tombstone');
- // Separate isolated DB. Shift only lab clock to yesterday at 09:01; the due alarm
- // is in the runtime's past and fires natively without an arbitrary day-long wait.
- const yesterday=dayAt(Date.now()-86400000),offset=morning(yesterday)+60000-Date.now();
+ checks.push('concurrent-cas-revoke-restart-tombstone');console.log('OS04H_PHASE '+checks.at(-1));
+ // Prove the exact production sender inside workerd independently from alarms.
+ phase='workerd-transport';await start('transport');
+ const direct=await labFetch('/__lab/transport',{method:'POST'});const directBody=await direct.json();
+ assert.equal(direct.status,200,JSON.stringify(directBody));assert.equal(directBody.status,201);
+ if(sendError)throw sendError;assert.equal(sends,1);
+ checks.push('workerd-vapid-transport-intercepted');console.log('OS04H_PHASE '+checks.at(-1));
+ // Separate isolated database and explicit translation between logical and wall clocks.
+ // Set a real future wall-clock alarm; no past-due alarm trick and no manual alarm invocation.
+ phase='native-alarm';const day=dayAt(Date.now()-86400000);
+ const target=Date.now()+6000,offset=morning(day)-target;
  await start('alarm',offset);
- let timer;const notified=new Promise((resolve,reject)=>{notify=resolve;timer=setTimeout(()=>reject(Error('Native alarm did not reach intercepted transport')),15000)});
- try{await status(await req('POST',{invite,endpoint,schedule:plan([yesterday])}),201);await notified}finally{clearTimeout(timer)}
+ let timer;const notified=new Promise((resolve,reject)=>{notify=resolve;timer=setTimeout(()=>reject(Error('Native alarm did not reach intercepted transport')),20000)});
+ try{
+  await status(await req('POST',{invite,endpoint,schedule:plan([day])}),201);
+  const scheduled=await inspect();console.log('OS04H_ALARM_SCHEDULE '+JSON.stringify({target,actual:scheduled.alarm,now:Date.now()}));
+  assert.equal(scheduled.alarm,target);assert.ok(target>Date.now(),'Test setup exhausted the native alarm lead time');
+  await notified;
+ }catch(e){console.log('OS04H_ALARM_DIAG '+JSON.stringify(await inspect()));throw e}finally{clearTimeout(timer)}
  if(sendError)throw sendError;
- const claimed=await inspect();assert.equal(claimed.claimed,yesterday);assert.equal(claimed.revision,2);assert.equal(sends,1);assert.ok(claimed.alarm>Date.now());
- await start('alarm',offset);assert.deepEqual(await inspect(),claimed);assert.equal(sends,1);checks.push('native-alarm-real-vapid-no-replay-after-restart');
+ // Outbound callback fires before alarm finishes; await an authenticated lab-only
+ // storage read, which may interleave during I/O. Assert eventual completion with
+ // bounded short test observation, not a production retry.
+ let claimed;
+ for(let i=0;i<20;i++){claimed=await inspect();if(claimed.alarmFinished===1)break;await new Promise(r=>setTimeout(r,50))}
+ assert.equal(claimed.alarmEntered,1);assert.equal(claimed.alarmFinished,1);assert.equal(claimed.sendError,null);
+ assert.equal(claimed.claimed,day);assert.equal(claimed.revision,2);assert.equal(sends,2);assert.ok(claimed.alarm>Date.now());
+ await start('alarm',offset);assert.deepEqual(await inspect(),claimed);assert.equal(sends,2);
+ checks.push('native-alarm-real-vapid-no-replay-after-restart');
  console.log('OS04H_WORKERD '+JSON.stringify({status:'PASS',checks,sends,external:0,miniflare:'4.20260730.0',sqlite:true}));
-}finally{if(mf)await mf.dispose();await rm(dir,{recursive:true,force:true})}
+}catch(e){console.log('OS04H_FAILURE '+JSON.stringify({phase,checks,sends}));throw e}finally{if(mf)await mf.dispose();await rm(dir,{recursive:true,force:true})}

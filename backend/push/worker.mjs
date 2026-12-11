@@ -16,7 +16,7 @@ export default {async fetch(req,env){
  return env.FACTEA_PUSH_PILOT.getByName('single-owner-v1').fetch(req);
 }};
 /** Clock injection is internal to the separate lab entry only. No production debug routes. */
-export function createPilotHandler(ctx,env,clock=Date.now){
+export function createPilotHandler(ctx,env,clock=Date.now,lab={}){
  const storage=ctx.storage;
  const store={atomic:fn=>storage.transaction(async()=>{
   // SQLite-backed transaction: operate directly on storage, not legacy txn proxy.
@@ -26,14 +26,17 @@ export function createPilotHandler(ctx,env,clock=Date.now){
   // or reset the alarm. Alarm handler produces a new state even for a no-send wakeup.
   if(next.state!==old){
    await storage.put('pilot',next.state);
-   if(next.alarm===null)await storage.deleteAlarm();else await storage.setAlarm(next.alarm);
+   if(next.alarm===null)await storage.deleteAlarm();else await storage.setAlarm(lab.wallTime?lab.wallTime(next.alarm):next.alarm);
   }
   return next.result;
  })};
  return service({store,inviteHash:env.PUSH_INVITE_HASH,clock,send:async endpoint=>{
-  const sender=await createAppleSender({privateJwk:JSON.parse(env.VAPID_PRIVATE_JWK),publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT});
-  return sender(endpoint);
+  try{return await sendApple(env,endpoint)}catch(e){if(lab.onSendError)await lab.onSendError(e);throw e}
  }});
+}
+export async function sendApple(env,endpoint){
+ const sender=await createAppleSender({privateJwk:JSON.parse(env.VAPID_PRIVATE_JWK),publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT});
+ return sender(endpoint);
 }
 export class FacteaPushPilot extends DurableObject{
  constructor(ctx,env){super(ctx,env);this.handler=createPilotHandler(ctx,env)}
