@@ -185,7 +185,8 @@
       "qa/os-04d2-library": false,
       "qa/os-04d3a-timeline": false,
       "qa/os-04d3b-universal-create": false,
-      "qa/os-04e1-restore-review": false
+      "qa/os-04e1-restore-review": false,
+      "qa/os-04e2-compat-performance": false
     }
   },
   "buildCommand": "VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release",

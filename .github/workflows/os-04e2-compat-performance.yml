@@ -1,0 +1,87 @@
+name: OS-04E2 compatibility and performance (NO DEPLOY)
+on:
+  push:
+    branches: [qa/os-04e2-compat-performance]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/os-04e2-compat-performance']!==false)process.exit(1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm test
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Checkout exact pre-recurrence V16 reader
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6a2d7e840ade28b0a66f0eb01bfa3847170b96a2
+          path: .os-legacy-reader
+          persist-credentials: false
+      - name: Prepare isolated browser and synthetic V15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/os-04e2-compat-performance']!==false)process.exit(1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          node scripts/verify-vendor.mjs
+          npm install --prefix "$RUNNER_TEMP/os-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/os-playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+          gh run download 48645072870 --repo "$GITHUB_REPOSITORY" --name "sc-polish-p2-$ENGINE" --dir "$RUNNER_TEMP/os-fixtures"
+          mapfile -t matches < <(find "$RUNNER_TEMP/os-fixtures" -type f -name mobile-full-v15.factea)
+          test "${#matches[@]}" -eq 1
+          printf 'OS_V15_MOBILE=%s\n' "${matches[0]}" >> "$GITHUB_ENV"
+      - name: DB17 full SC portable and read-only contexts
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os04e2-evidence
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm run dev -- --port 4194 --strictPort > "$RUNNER_TEMP/os04-vite.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:4194/ > /dev/null
+          node --experimental-strip-types tests/browser-os-04b4b2-portable.mjs "$ENGINE"
+      - name: Compiled qualification and independent rescue graph
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os04e2-evidence
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+        run: node --experimental-strip-types tests/browser-os-04b4c1-compiled.mjs "$ENGINE"
+      - name: Compatibility, capacity and full app regression
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os04e2-evidence
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+        run: node --experimental-strip-types tests/browser-os-04e2-compat-performance.mjs "$ENGINE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: os-04e2-${{ matrix.engine }}
+          path: ${{ runner.temp }}/os04e2-evidence/
+          if-no-files-found: warn
