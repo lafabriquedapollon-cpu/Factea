@@ -1,3 +1,4 @@
+import {SC_QA_MODE} from './simulationReleaseScope.ts';
 import {INVOICE_REVISIONS_KEY,guardInvoiceRevisionGraph} from './invoiceRevisionRepository.ts';
 import {readInvoiceRevisionRegistry} from '../domain/invoiceRevisionRegistry.ts';
 import {assertProformaGraph} from '../domain/proformaGraph.ts';
@@ -18,7 +19,7 @@ import{rememberDocument,norm,clientConflict}from './memory.ts';
 import{validRaster}from"../pdf/identity.ts";
 import type {CommercialDocument,Company,Client,CatalogItem,Counter,PaymentMethod,DocumentType} from '../domain/types.ts';
 import {defaultCompany,validateDocument,formatNumber,nextSequence,applyPayment,copyDocument} from '../domain/documents.ts';
-export const DB_NAME='facture-pwa';export const DB_VERSION=13;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
+export const DB_NAME=SC_QA_MODE?'factea-osqa-legacy-v1':'facture-pwa';export const DB_VERSION=13;export const STORE_KEYS={documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'} as const;type Store=keyof typeof STORE_KEYS;
 export type ConversionResult={kind:'created';document:CommercialDocument}|{kind:'existing';documents:CommercialDocument[];snapshot:string[]};
 export class Repository {
  readonly name:string;

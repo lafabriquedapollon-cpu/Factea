@@ -1,3 +1,4 @@
+import {SC_QA_MODE,SC_RELEASE_DB} from './simulationReleaseScope.ts';
 import {DocumentVersionLabRepository} from './documentVersionRepository.ts';
 import {DOCUMENT_VERSION_DB,DOCUMENT_VERSION_KEY,parseDocumentVersionInitializationBackup} from './documentVersionBackup.ts';
 import type {UnifiedVersionRegistry} from '../domain/documentVersionRegistry.ts';
@@ -15,7 +16,7 @@ import{parseBackup,assertFinancialAdmission,assertBackupWriteEnabled}from './bac
 import type{Backup}from './backup.ts';
 import{Repository}from './repository.ts';
 export const RELEASE=import.meta.env.MODE==='release';
-export const RELEASE_DB='facture-pwa-production-r9';
+export const RELEASE_DB=SC_QA_MODE?SC_RELEASE_DB:'facture-pwa-production-r9';
 export const READY_KEY='release-r9-verified';
 export const releaseRepo=new Repository(RELEASE_DB);
 export async function releaseReady(repo=releaseRepo){return (await repo.get<number>('settings',READY_KEY))===1}

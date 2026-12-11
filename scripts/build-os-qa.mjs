@@ -1,0 +1,24 @@
+import {osQaDeploymentOrigin,OS_QA_PROJECT,OS_QA_LOOPBACK} from '../src/data/osQaScope.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {build} from 'vite';
+import {resolve,basename} from 'node:path';
+const ci=process.argv[2]==='--ci';
+if(ci?(process.env.GITHUB_ACTIONS!=='true'||process.env.VERCEL==='1'):(process.env.VERCEL!=='1'||process.env.VERCEL_ENV!=='preview'))throw Error('FACTEA OS QA preview only');
+const pin=ci?OS_QA_LOOPBACK:'https://'+process.env.VERCEL_URL,target=resolve(process.argv[ci?3:2]??'dist');
+if(!ci&&!osQaDeploymentOrigin(pin))throw Error('Exact protected FACTEA OS QA deployment origin required');
+process.env.VITE_FACTEA_SC_RELEASE_ORIGIN=pin;
+process.env.VITE_FACTEA_OS_QA='1';process.env.VITE_FACTEA_OS_QA_PROJECT=OS_QA_PROJECT;
+const run=args=>execFileSync(process.execPath,args,{stdio:'inherit'});
+const writerModules=new Set(['archiveRepository.ts','simulationLabRepository.ts','archiveLabRepository.ts','App.tsx']);
+run(['scripts/verify-vendor.mjs']);run(['node_modules/typescript/bin/tsc','--noEmit']);
+await build({mode:'sc-release',build:{outDir:target,emptyOutDir:true}});
+await build({mode:'sc-rescue-release',publicDir:false,plugins:[{name:'independent-rescue',generateBundle(_o,b){
+ const ids=Object.values(b).filter(c=>c.type==='chunk').flatMap(c=>Object.keys(c.modules));
+ if(ids.some(id=>writerModules.has(basename(id))))throw Error('Writer dependency in rescue');
+ console.log('SC_RELEASE_RESCUE_GRAPH_OK '+ids.length);
+}}],build:{outDir:target,emptyOutDir:false,rollupOptions:{input:resolve('secours.html'),output:{manualChunks:undefined}}}});
+run(['scripts/release-assets.mjs',target]);
+const manifest=target+'/manifest.webmanifest',m=JSON.parse(readFileSync(manifest,'utf8'));writeFileSync(manifest,JSON.stringify({...m,name:'FACTEA OS · RECETTE',short_name:'FACTEA QA',id:'/'},null,2));
+const index=target+'/index.html';writeFileSync(index,readFileSync(index,'utf8').replace('<title>FACTEA</title>','<title>FACTEA OS QA</title>'));
+run(['scripts/build-sw.mjs',target]);console.log('OS_QA_BUILD_OK '+pin);

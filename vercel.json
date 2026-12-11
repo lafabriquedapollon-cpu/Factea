@@ -164,9 +164,10 @@
       "qa/os-02b-compact": false,
       "qa/os-02c-switcher": false,
       "qa/os-02c2-calculator": false,
-      "qa/os-03a-qualification": false
+      "qa/os-03a-qualification": false,
+      "qa/os-03b-physical": false
     }
   },
-  "buildCommand": "VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release",
+  "buildCommand": "node --experimental-strip-types scripts/build-os-qa.mjs",
   "outputDirectory": "dist"
 }

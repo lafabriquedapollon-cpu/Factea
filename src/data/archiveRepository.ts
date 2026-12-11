@@ -1,4 +1,4 @@
-import {SC_RELEASE_MODE,scReleaseTarget} from './simulationReleaseScope.ts';
+import {SC_RELEASE_DB,SC_RELEASE_MODE,scReleaseTarget} from './simulationReleaseScope.ts';
 import {baseOf,rowsOf,readWire,scWire,type RawArchiveSnapshot} from './archiveReadSnapshot.ts';
 import {archiveTarget,archiveReleaseTarget,assertArchiveWriter} from './archiveCandidate.ts';
 import {projectLegacyDocumentTimelines} from '../domain/documentVersionCompatibility.ts';
@@ -172,7 +172,7 @@ async function stage(base:UnifiedDocumentBackup,incoming?:UnifiedDocumentBackup)
  // The existing DB14 admission/restore machinery is the sole business-data planner.
  // A private synthetic temporary DB is discarded before any destination commit.
  const name='factea-docu-lab-u3c-stage-'+crypto.randomUUID();
- if(SC_RELEASE_MODE)assert(scReleaseTarget('facture-pwa-production-r9'),'Origine SC commerciale non autorisée');
+ if(SC_RELEASE_MODE)assert(scReleaseTarget(SC_RELEASE_DB),'Origine SC commerciale non autorisée');
  assert(!(await indexedDB.databases()).some(d=>d.name===name),'Base temporaire déjà présente');
  activeReleaseStages.add(name);
  try{
