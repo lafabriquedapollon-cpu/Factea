@@ -13,8 +13,8 @@ type Mode='list'|'supplier'|'expense'|'payment';
 const blankExpense=()=>({label:'',date:localDate(),category:'PURCHASE' as ExpenseCategory,supplierId:'',reference:'',total:'',ht:''});
 const blankSupplier=()=>({name:'',ice:'',phone:'',email:''});
 const blankPayment=()=>({amount:'',date:localDate(),method:'CASH' as ExpensePayment['method']});
-export function ExpenseWorkspace({repo,onBack}:{repo:Repository;onBack:()=>void}){
- const [ledger,setLedger]=useState<Ledger|null>(null),[mode,setMode]=useState<Mode>('list'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[query,setQuery]=useState(''),[filter,setFilter]=useState('ALL'),[s,setS]=useState(blankSupplier),[e,setE]=useState(blankExpense),[p,setP]=useState(blankPayment),[selected,setSelected]=useState('');const lock=useRef(false),heading=useRef<HTMLHeadingElement>(null);
+export function ExpenseWorkspace({repo,onBack,initialCreate}:{repo:Repository;onBack:()=>void;initialCreate?:'expense'|'supplier'}){
+ const [ledger,setLedger]=useState<Ledger|null>(null),[mode,setMode]=useState<Mode>(initialCreate??'list'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[query,setQuery]=useState(''),[filter,setFilter]=useState('ALL'),[s,setS]=useState(blankSupplier),[e,setE]=useState(blankExpense),[p,setP]=useState(blankPayment),[selected,setSelected]=useState('');const lock=useRef(false),heading=useRef<HTMLHeadingElement>(null);
  const load=async()=>{try{setLedger(await readLedger(repo));setError('')}catch(x){setError(x instanceof Error?x.message:String(x))}};
  useEffect(()=>{void load()},[repo]);useEffect(()=>{heading.current?.focus({preventScroll:true});window.scrollTo(0,0)},[mode]);
  const switchMode=(m:Mode)=>{setError('');setNotice('');setMode(m)};

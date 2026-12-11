@@ -183,7 +183,8 @@
       "qa/os-04c3-recurring-reminders": false,
       "qa/os-04d1-universal-search": false,
       "qa/os-04d2-library": false,
-      "qa/os-04d3a-timeline": false
+      "qa/os-04d3a-timeline": false,
+      "qa/os-04d3b-universal-create": false
     }
   },
   "buildCommand": "VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release",
