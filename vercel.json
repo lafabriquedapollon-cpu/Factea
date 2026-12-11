@@ -167,7 +167,8 @@
       "qa/os-03a-qualification": false,
       "qa/os-03c-commercial": false,
       "qa/os-03d-legacy": false,
-      "qa/os-03d-diagnostic": false
+      "qa/os-03d-diagnostic": false,
+      "qa/os-04a-foundation": false
     }
   },
   "buildCommand": "VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release",
