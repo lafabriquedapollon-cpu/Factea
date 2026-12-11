@@ -248,12 +248,15 @@ type CatalogTransition={baseline:Raw;next:SimulationRegistry;item:CatalogItem;in
 type CostTransition={baseline:Raw;next:SimulationRegistry;rate:Omit<CostRate,'recordedAt'>;workspace:CostWorkspace;createdAt:string;injectAbort:boolean};
 type ProjectTransition={baseline:Raw;next:SimulationRegistry;projectCommand:Extract<ProjectCommand,{kind:'CREATE'}>;workspace:ProjectWorkspaceSnapshot;createdAt:string;injectAbort:boolean};
 type TransferTransition=QuoteTransition|CatalogTransition|CostTransition|ProjectTransition;
-async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit:number,quote?:TransferTransition):Promise<T>{
+async function guardedBusinessTransaction<T>(name:string,version:15|16|17,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit:number,quote?:TransferTransition):Promise<T>{
  assertArchiveWriter(name);
- const raw=await readRaw(name,version),wire=await readWire(raw),before=baseOf(raw),sc=version===16?(await scWire(raw)).simulations:null;
+ const raw=version===17?await osLabRead(name):await readRaw(name,version),os=version===17?await osLabWire(raw):null,wire=await readWire(raw),before=baseOf(raw),sc=version>=16?(await scWire(raw)).simulations:null;
+ const budgetLimit=limit-(os?new TextEncoder().encode(JSON.stringify({version:16,core:null,reminders:os.reminders})).length-4:0);
+ if(os)osLabGuard(name);
  assert(Number.isSafeInteger(limit)&&limit>0&&limit<=ARCHIVE_WIRE_LIMIT,'Limite archive invalide');
  if(quote){scGuard(name);assert(version===16&&mode==='readwrite'&&rawSame(raw,quote.baseline),'Revue devis obsolète');}
- return transact<T>(name,version,mode,(tx,current,set,fail)=>{
+ const transactGuarded=(callback:(tx:IDBTransaction,current:Raw,set:(v:T)=>void,fail:(e:unknown)=>void)=>void)=>version===17?osLabTransaction<T>(name,mode,callback):transact<T>(name,version,mode,callback);
+ return transactGuarded((tx,current,set,fail)=>{
   assert(rawSame(current,raw),'Données locales modifiées depuis la revue');
   let submitted=false,stopped=false,turns=0;
   // Internal callbacks must complete within the active IDB request chain. Keep a
@@ -270,6 +273,7 @@ async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBT
     assert(rows.length===old.length&&rows.every((r,i)=>r.id===old[i].id&&identicalArchive(r,old[i])),'Archives immuables : modification interdite');
     assert(same(Object.fromEntries(after.settings)[INDEX],wire.index),'Index archive immuable');
     const next=baseOf(after);
+    if(os)assert(same(after[OS_STORE],raw[OS_STORE]),'Registre rappels immuable via commande métier');
     assertFinancialAdmission(next.base.documents);
     const currentDocs=new Map(next.base.documents.map(d=>[d.id,d]));
     for(const oldDoc of before.base.documents){if(oldDoc.status==='DRAFT')continue;const d=currentDocs.get(oldDoc.id);if(!d)throw Error('Document définitif supprimé');if(!same(oldDoc,d)){assert(oldDoc.status!=='CANCELLED','Document annulé immuable');assertVersionSource(oldDoc,d)}}
@@ -310,7 +314,7 @@ async function guardedBusinessTransaction<T>(name:string,version:15|16,mode:IDBT
       assertCombinedSimulationBudget(next,rows,quote.next,limit);
       tx.objectStore(SC_STORE).put(quote.next,SC_KEY);
       if(quote.injectAbort)throw Error('Annulation transfert devis SC');
-     }else assertCombinedSimulationBudget(next,rows,sc,limit);
+     }else assertCombinedSimulationBudget(next,rows,sc,budgetLimit);
     }else assertArchiveBudget(next,rows,limit);set(value);
    },stop)
   },stop);
@@ -862,3 +866,7 @@ export async function restoreOsBackupLab(name:string,bytes:Uint8Array,password:s
  }catch(e){fail(e)}});
  return p.next;
 }
+
+// OS-04B4A: explicit lab adapter; the DB16 and commercial call paths stay unchanged.
+export async function openOsBusinessLab(name:string){osLabGuard(name);const db=await open(name,17);try{const tx=db.transaction(Array.from(db.objectStoreNames),'readonly');osLabSchema(tx);return db}catch(e){db.close();throw e}}
+export function osBusinessTransactionLab<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{osLabGuard(name);return guardedBusinessTransaction(name,17,mode,fn,limit)}
