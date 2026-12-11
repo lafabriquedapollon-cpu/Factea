@@ -1,11 +1,11 @@
-import {osCommercialRehearsalTarget} from './osQualificationScope.ts';
+import {osCommercialWriterTarget} from './osQualificationScope.ts';
 import {DocumentVersionLabRepository} from './documentVersionRepository.ts';
 import {STORE_KEYS} from './repository.ts';
 import {openOsBusinessLab,osBusinessTransactionLab} from './archiveRepository.ts';
 import {ARCHIVE_WIRE_LIMIT} from './archiveBackup.ts';
 /** Laboratory only. All business commands still use historical domain and archive guards. */
 export class OsBusinessLabRepository extends DocumentVersionLabRepository{
- constructor(name:string,private readonly budget=ARCHIVE_WIRE_LIMIT){super(name);if(!/^factea-docu-lab-u3c-sc16-os04-[a-z0-9-]{1,80}$/.test(name)&&!osCommercialRehearsalTarget(name))throw Error('Base OS isolée requise')}
+ constructor(name:string,private readonly budget=ARCHIVE_WIRE_LIMIT){super(name);if(!/^factea-docu-lab-u3c-sc16-os04-[a-z0-9-]{1,80}$/.test(name)&&!osCommercialWriterTarget(name))throw Error('Base OS isolée requise')}
  protected override get documentSchemaVersion(){return 17}
  override open(){return openOsBusinessLab(this.name)}
  override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{

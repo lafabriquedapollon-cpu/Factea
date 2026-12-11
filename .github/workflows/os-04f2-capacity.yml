@@ -21,6 +21,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run typecheck
           npm test
+          VITE_FACTEA_OS_QUAL_ORIGIN=https://facture-pwa.vercel.app npm run build:os17-release
+          node -e "const f=require('fs'),m=require('./dist/precache.json');for(const x of ['/index.html','/secours.html','/legacy-v15.html','/secours-v15.html'])if(!f.existsSync('dist'+x)||!m.manifest.some(y=>y.url===x))process.exit(1)"
   browsers:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -85,8 +87,9 @@ jobs:
           SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
           ENGINE: ${{ matrix.engine }}
         run: node --experimental-strip-types tests/browser-os-04e3-certification.mjs "$ENGINE"
-      - name: Near-limit V15 migration, V16 recovery and local services
+      - name: Near-limit V15 migration, V16 recovery and local services (commercial build)
         env:
+          OS17_RELEASE_REPLAY: '1'
           OS_EVIDENCE: ${{ runner.temp }}/os04f2-evidence
           SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
           ENGINE: ${{ matrix.engine }}

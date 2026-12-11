@@ -192,6 +192,6 @@
       "qa/os-04f2-capacity": false
     }
   },
-  "buildCommand": "VITE_FACTEA_SC_RELEASE_ORIGIN=https://facture-pwa.vercel.app npm run build:sc-release",
+  "buildCommand": "VITE_FACTEA_OS_QUAL_ORIGIN=https://facture-pwa.vercel.app npm run build:os17-release",
   "outputDirectory": "dist"
 }

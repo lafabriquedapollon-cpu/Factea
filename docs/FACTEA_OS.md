@@ -1,4 +1,7 @@
 # FACTEA OS — dossier technique canonique
+
+## Politique de livraison actualisée — 11 décembre 2026
+Décision propriétaire : aucune preview privée obligatoire. Qualification GitHub/laboratoire GREEN du build réellement destiné à la production, publication directe sur https://facture-pwa.vercel.app après autorisation explicite, puis recette physique sur l'appareil du propriétaire. Autorisation explicite accordée pour OS-04 dans ce lot ; elle ne s'étend pas aux futurs déploiements. Aucun déploiement automatique ni assouplissement des gardes d'origine, de sauvegarde, d'admission, de CAS ou de compatibilité. L'ancien lecteur ne doit jamais être utilisé pour écrire après migration DB17. Le build commercial doit préserver la reprise DB13–16 et des copies historiques, ainsi que le secours V16 indépendant. La recette physique reste à faire après publication et avant validation finale ; ne jamais injecter une fixture sur la base réelle ni effacer les données du propriétaire. Toute mention historique imposant une preview privée est remplacée par cette règle pour les nouveaux lots.
 ## OS-00 — audit initial, 10/12/2026
 ### Goal, périmètre, preuves
 Goal V1 (D49–D56): transformer l'existant en accueil modulaire, activation et navigation commune, sans reconstruction, sans perte des données et sans déploiement non autorisé. 64 décisions OS + D22 BIS approuvées dans la [roadmap canonique](https://app.notion.com/p/41e77c66336281ad88a4cceade9ded74). Ce dossier ne remplace pas les décisions ni SMART_CALCULATOR.md.

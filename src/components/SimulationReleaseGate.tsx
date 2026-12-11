@@ -12,10 +12,11 @@ import type {SimulationBackupWire} from '../data/simulationBackup.ts';
 import './archive-admission.css';
 import './OsEntry.css';
 const name=SC_RELEASE_DB;
+const handoff=import.meta.env.VITE_FACTEA_SC_HANDOFF_OS17==='1';
 export function SimulationReleaseGate(){
  const [state,setState]=useState<'checking'|'old'|'absent'|'migrate'|'ready'|'blocked'>('checking'),[error,setError]=useState(''),[file,setFile]=useState<File|null>(null),[copy,setCopy]=useState<SimulationBackupWire|null>(null),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false);
  const pass=useRef<HTMLInputElement>(null),lock=useRef(false),repo=useRef<SimulationLabRepository|null>(null);
- const inspect=async()=>{setError('');setState('checking');try{if(!scReleaseTarget(name)||typeof indexedDB.databases!=='function')throw Error('Origine FACTEA non autorisée');const v=(await indexedDB.databases()).find(x=>x.name===name)?.version;if(v===16){await exportSimulationLab(name);repo.current=new SimulationLabRepository(name);setState('ready')}else if(v===15)setState('migrate');else if(v===13||v===14)setState('old');else if(v===undefined)setState('absent');else throw Error('Schéma non reconnu : aucune modification effectuée')}catch(e){setError(String(e));setState('blocked')}};
+ const inspect=async()=>{setError('');setState('checking');try{if(!scReleaseTarget(name)||typeof indexedDB.databases!=='function')throw Error('Origine FACTEA non autorisée');const v=(await indexedDB.databases()).find(x=>x.name===name)?.version;if(v===16){await exportSimulationLab(name);if(handoff){window.location.replace('/');return}repo.current=new SimulationLabRepository(name);setState('ready')}else if(v===15)setState('migrate');else if(v===13||v===14)setState('old');else if(v===undefined)setState('absent');else throw Error('Schéma non reconnu : aucune modification effectuée')}catch(e){setError(String(e));setState('blocked')}};
  useEffect(()=>{void inspect()},[]);
  const run=async(fn:()=>Promise<void>)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{if(!scReleaseTarget(name))throw Error('Origine non autorisée');await fn()}catch(e){setError(String(e))}finally{if(pass.current)pass.current.value='';setBusy(false);lock.current=false}};
  const decode=()=>void run(async()=>{setCopy(null);setConfirmed(false);if(!file||file.size<=0||file.size>MAX_ENCRYPTED_BYTES)throw Error('Copie hors limites');const secret=pass.current?.value??'';if(pass.current)pass.current.value='';setCopy(await decryptSimulationBackup(new Uint8Array(await file.arrayBuffer()),secret))});
@@ -37,7 +38,7 @@ export function SimulationReleaseGate(){
  {state==='absent'&&!copy&&<section className="os-entry-panel"><h2>Ancienne sauvegarde FACTEA</h2><p>Fichier JSON ou ancienne copie chiffrée, y compris les sauvegardes issues de DB13. Les données et compteurs sont vérifiés avant la migration. Les archives et simulations absentes du fichier ne sont pas recréées.</p><button className="os-entry-btn" disabled={busy} onClick={()=>setState('old')}>Importer une ancienne sauvegarde JSON ou chiffrée</button></section>}
  {error&&<p className="os-entry-error" role="alert">{error}</p>}{(state==='checking'||busy)&&<p role="status">Vérification locale…</p>}
  {state!=='absent'&&<button className="os-entry-btn" disabled={busy} onClick={()=>void inspect()}>Réessayer</button>}
- {!copy&&<section className="os-entry-panel"><h2>Vérifier sans restaurer</h2><p>Le secours est en lecture seule. Il ne modifie pas les données du navigateur.</p>{!busy&&<a className="os-entry-btn" href="/secours.html">Ouvrir le mode secours</a>}</section>}
- <p>La facturation reste verrouillée. Ne supprimez pas les données du navigateur.</p>
+ {!copy&&<section className="os-entry-panel"><h2>Vérifier sans restaurer</h2><p>Le secours est en lecture seule. Il ne modifie pas les données du navigateur.</p>{!busy&&<a className="os-entry-btn" href={handoff?"/secours-v15.html":"/secours.html"}>Ouvrir le mode secours</a>}</section>}
+ {handoff&&<a className="os-entry-btn" href="/">Retour à FACTEA OS</a>}<p>La facturation reste verrouillée. Ne supprimez pas les données du navigateur.</p>
  </main>
 }
