@@ -952,3 +952,9 @@ export async function readOsContextReminderLab(name:string,scope:import('../doma
 export function mutateOsContextReminderLab(name:string,expected:number,scope:import('../domain/osReminderRegistry.ts').ReminderTarget,command:import('../domain/osReminderRegistry.ts').ReminderCommand,today:string,now:string){
  return mutateOsReminderLab(name,expected,command,today,now,false,scope);
 }
+
+export async function readOsAgendaLab(name:string,today:string){
+ osLabGuard(name);const raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw).base;
+ const {projectOsAgenda}=await import('../domain/osAgenda.ts');
+ return projectOsAgenda({clients:base.clients,documents:base.documents,projects:base.projects,modules:base.modules,reminders:wire.reminders,revision:wire.reminders.revision},today);
+}

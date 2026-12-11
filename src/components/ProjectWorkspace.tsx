@@ -7,11 +7,11 @@ import {DocRow,labels,statusLabels,norm} from './History.tsx';
 type Form={kind:'create'|'edit';clientId:string;title:string;description:string;revision:number};
 const clientName=(c:Client)=>c.company||c.name;
 const clientLabel=(c:Client)=>clientName(c)+' · '+(c.ice?'ICE '+c.ice:c.address||'ICE non renseigné');
-export function ProjectWorkspace({snapshot,selected,onSelect,onBack,onClients,onOpenDocument,onCommand,onProfitability,reminderName}:{reminderName?:string;snapshot:ProjectWorkspaceSnapshot;selected:string;onSelect:(id:string)=>void;onBack:()=>void;onClients:()=>void;onOpenDocument:(d:CommercialDocument)=>void;onCommand:(expected:number,command:ProjectCommand)=>Promise<void>;onProfitability?:(id:string)=>void}){
+export function ProjectWorkspace({snapshot,selected,selectedCreatedAt,onSelect,onBack,onClients,onOpenDocument,onCommand,onProfitability,reminderName}:{reminderName?:string;snapshot:ProjectWorkspaceSnapshot;selected:string;selectedCreatedAt?:string;onSelect:(id:string)=>void;onBack:()=>void;onClients:()=>void;onOpenDocument:(d:CommercialDocument)=>void;onCommand:(expected:number,command:ProjectCommand)=>Promise<void>;onProfitability?:(id:string)=>void}){
  const {registry,clients,documents}=snapshot,projects=registry.state.projects,links=registry.state.links;
  const [query,setQuery]=useState(''),[filter,setFilter]=useState<'OPEN'|'ARCHIVED'>('OPEN'),[form,setForm]=useState<Form|null>(null),[attach,setAttach]=useState(false),[docQuery,setDocQuery]=useState(''),[chosen,setChosen]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const lock=useRef(false),heading=useRef<HTMLHeadingElement>(null);
- const project=projects.find(p=>p.id===selected),client=clients.find(c=>c.id===project?.clientId);
+ const project=projects.find(p=>p.id===selected&&(!selectedCreatedAt||p.createdAt===selectedCreatedAt)),client=clients.find(c=>c.id===project?.clientId);
  const linked=project?documents.filter(d=>links.some(l=>l.projectId===project.id&&l.documentId===d.id)).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)):[];
  const candidates=project?documents.filter(d=>d.clientId===project.clientId&&!links.some(l=>l.documentId===d.id)&&norm([d.number,d.object,labels[d.type],statusLabels[d.status]].join(' ')).includes(norm(docQuery))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)):[];
  const rows=projects.filter(p=>p.status===filter&&norm([p.title,clients.find(c=>c.id===p.clientId)?clientName(clients.find(c=>c.id===p.clientId)!):''].join(' ')).includes(norm(query))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.title.localeCompare(b.title,'fr'));
