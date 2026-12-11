@@ -1,6 +1,7 @@
 // Independent reader artifact: no App, writer repository or mutation API.
 import {createRoot} from 'react-dom/client';
 import './components/OsEntry.css';
+import {LocalFile} from './components/LocalFile.tsx';
 import {useEffect,useRef,useState} from 'react';
 import {inspectSimulationRescue,exportEncryptedSimulationRescue,verifyEncryptedSimulationRescue} from './data/simulationRescue.ts';
 import {MAX_ENCRYPTED_BYTES} from './data/encryptedBackup.ts';
@@ -19,11 +20,11 @@ function Rescue({name}:{name:string}){
  <header className="os-entry-brand"><img src="/factea-mark.svg" alt=""/><div><b>FACTEA OS</b><small>SECOURS · LECTURE SEULE</small></div></header>
  <h1>Récupérer une copie</h1>
  <p>Vérifiez ou exportez une sauvegarde sans modifier l’historique local.</p>
- {!busy&&<a className="os-entry-btn" href="/">Accéder à FACTEA</a>}
+ {!busy&&!notice.startsWith('Copie V15 authentifiée :')&&<a className="os-entry-btn" href="/">Accéder à FACTEA</a>}
  <p className="os-entry-note"><strong>Lecture seule.</strong> Aucun enregistrement ni transfert de données. Ne supprimez pas la base du navigateur.</p>
  {summary&&<section className="os-entry-panel"><h2>Historique vérifié</h2><div className="os-entry-metrics"><div><b>{summary.archives}</b><small>PDF archivés</small></div><div><b>{summary.simulations}</b><small>Simulations</small></div><div><b>{summary.validatedVersions}</b><small>Versions validées</small></div></div><h2>Exporter une copie chiffrée V15</h2><label>Nouvelle phrase secrète<input ref={secret} type="password" autoComplete="new-password" disabled={busy}/></label><label>Confirmer la phrase secrète<input ref={repeat} type="password" autoComplete="new-password" disabled={busy}/></label><button className="os-entry-btn os-entry-primary" disabled={busy} onClick={exportCopy}>Exporter la copie de secours</button></section>}
- <section className="os-entry-panel"><h2>Vérifier un fichier existant</h2><label>Choisir une copie V15<input type="file" accept=".factea,application/octet-stream" disabled={busy} onChange={e=>{setFile(e.currentTarget.files?.[0]??null);setNotice('');setError('')}}/></label>{file&&<><label>Phrase secrète de la copie<input type="password" ref={unlock} autoComplete="off" disabled={busy}/></label><button className="os-entry-btn os-entry-primary" disabled={busy} onClick={verify}>Vérifier la copie</button></>}</section>
- {notice&&<div className="os-entry-success" role="status"><strong>✓ Vérification réussie</strong><p>{notice}</p>{!busy&&<a className="os-entry-btn os-entry-primary" href="/">Accéder à FACTEA pour restaurer</a>}</div>}
+ <section className="os-entry-panel"><h2>Vérifier un fichier existant</h2><LocalFile label="Choisir une copie V15" accept=".factea,application/octet-stream" disabled={busy} onFile={f=>{setFile(f);setNotice('');setError('')}}/>{file&&<><p className="os-entry-filename">{file.name}</p><label>Phrase secrète de la copie<input type="password" ref={unlock} autoComplete="off" disabled={busy}/></label><button className="os-entry-btn os-entry-primary" disabled={busy} onClick={verify}>Vérifier la copie</button></>}</section>
+ {notice&&<div className="os-entry-success" role="status"><strong>✓ Vérification réussie</strong><p>{notice}</p>{!busy&&notice.startsWith('Copie V15 authentifiée :')&&<a className="os-entry-btn os-entry-primary" href="/">Accéder à FACTEA pour restaurer</a>}</div>}
  {error&&<p className="os-entry-error" role="alert">{error}</p>}{busy&&<p role="status">Vérification locale…</p>}
  <button className="os-entry-btn" disabled={busy} onClick={inspect}>Actualiser le diagnostic</button>
  </main>
