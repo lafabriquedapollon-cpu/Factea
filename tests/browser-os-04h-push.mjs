@@ -83,7 +83,24 @@ try{
  const contact=async()=>{await home();await p.locator('[data-os-module="contacts"]').click();await p.locator('.memory-open').first().click();await heading('Fiche client');return p.getByRole('region',{name:'Rappels contextuels'})};
  const create=async(region,date,reason)=>{await region.getByRole('button',{name:'+ Ajouter un rappel',exact:true}).click();await region.getByLabel('Délai',{exact:true}).selectOption('DATE');await region.getByLabel('Date personnalisée').fill(date);await region.getByLabel('Motif (facultatif)').fill(reason);await region.getByRole('button',{name:'Créer le rappel',exact:true}).click();await region.getByRole('status').filter({hasText:'Rappel créé.'}).waitFor()};
  const download=async(label,filename)=>{const e=p.waitForEvent('download');await button(label).click();const dl=await e;assert.equal(dl.suggestedFilename(),filename);const path=join(dir,filename);await dl.saveAs(path);return readFile(path)};
- const recover=async bytes=>{await p.goto(origin+'/');await p.getByLabel('Choisir une copie V16').setInputFiles({name:'fixture.factea',mimeType:'application/octet-stream',buffer:Buffer.from(bytes)});await p.getByLabel('Phrase secrète de la copie').fill(pass);await button('Vérifier la copie V16').click();await p.getByRole('checkbox').check();await button('Récupérer et ouvrir FACTEA').click();await heading('Mon espace de travail');await p.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')};
+ const recover=async bytes=>{
+  await p.goto(origin+'/');await heading('Récupérer votre historique');
+  await p.getByLabel('Choisir une copie V16').setInputFiles({name:'fixture.factea',mimeType:'application/octet-stream',buffer:Buffer.from(bytes)});
+  const secret=p.getByLabel('Phrase secrète de la copie'),alert=p.locator('.os-admission [role="alert"]');
+  await secret.fill(pass);await button('Vérifier la copie V16').click();
+  const verified=p.getByText(/Copie V16 authentifiée :/);
+  await verified.or(alert).first().waitFor();
+  assert.equal(await alert.count(),0,await alert.allTextContents().then(x=>x.join(' / ')));
+  await p.getByRole('checkbox').check();
+  assert.equal(await secret.inputValue(),'','Verification must clear the secret');
+  await secret.fill(pass);assert.equal(await secret.inputValue(),pass);
+  await button('Récupérer et ouvrir FACTEA').click();
+  const opened=p.getByRole('heading',{name:'Mon espace de travail',exact:true});
+  await opened.or(alert).first().waitFor();
+  assert.equal(await alert.count(),0,await alert.allTextContents().then(x=>x.join(' / ')));
+  await opened.waitFor();await p.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
+  await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
+ };
  report.phase='before-db17';await recover(fixture);
  let region=await contact();await create(region,first,'MOTIF PRIVE SYNTHETIQUE');await agenda();assert.equal(await panel().count(),0);assert.equal(requests,0);
  const before=await raw();assert.equal(before.version,17);assert.equal(before.reminders.revision,1);await cap('BEFORE-agenda');check('exact-production-before-db17');
@@ -93,6 +110,7 @@ try{
  assert.equal(await p.evaluate(()=>window.__labSubscribeCount),0);assert.ok(await panel().getByRole('button',{name:'Activer les notifications'}).isDisabled());await cap('AFTER-agenda-off');check('upgrade-db17-exact-no-consent-no-traffic');
  report.phase='activation';
  await panel().getByLabel('Invitation pilote',{exact:true}).fill(invite);await panel().getByRole('checkbox').check();
+ await p.waitForFunction(()=>!document.querySelector('.os-push-panel button.primary')?.disabled&&!!document.querySelector('.os-push-panel button.primary'));
  await panel().getByRole('button',{name:'Activer les notifications',exact:true}).click();await state('ON');await waitRemote([first]);assert.equal(await p.evaluate(()=>window.__labSubscribeCount),1);
  assert.equal(remote.plan.schedule.days.length,1);assert.deepEqual(await raw(),before);assert.equal(mutations.filter(x=>x==='POST').length,1);await cap('AFTER-agenda-on');check('explicit-opt-in-minimal-wire-unchanged-db17');
  report.phase='reschedule-cancel';region=await contact();let row=region.locator('article').filter({hasText:'MOTIF PRIVE SYNTHETIQUE'});
