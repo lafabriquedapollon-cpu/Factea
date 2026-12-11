@@ -989,3 +989,14 @@ export async function readOsTimelineLab(name:string,scope:import('../domain/osRe
  const {projectOsTimeline}=await import('../domain/osTimeline.ts');
  return projectOsTimeline(base,wire.reminders,wire.core.archive.index,owned);
 }
+
+/** Impact is derived from the same immutable snapshot and merge plan as the reviewed CAS token. */
+export async function reviewOsBackupImpactLab(name:string,bytes:Uint8Array,password:string){
+ osLabGuard(name);const p=await planOsRestore(await osLabRead(name),new Uint8Array(bytes),password);
+ const local=(await parseArchiveBackup(p.local.core.archive)).base,incoming=(await parseArchiveBackup(p.incoming.core.archive)).base;
+ const impact=reviewUnifiedBackupRestore(local,incoming);if(!impact.ok)throw Error(impact.reason);
+ const counts=(w:OsWire)=>({pdf:w.core.archive.archives.length,simulations:w.core.simulations.simulations.length,versions:w.core.simulations.simulations.reduce((n,s)=>n+s.versions.length,0),events:w.reminders.revision});
+ const review=await osReviewFrom(name,p);
+ return {review,impact,local:counts(p.local),next:counts(p.next),changed:review.localToken!==review.nextToken};
+}
+export async function osBackupContentToken(w:OsWire){return osRestoreToken(w)}
