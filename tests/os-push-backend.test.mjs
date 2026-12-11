@@ -88,3 +88,26 @@ test('redirect responses fail closed without following Location or leaking VAPID
   await assert.rejects(()=>sender(endpoint),/PUSH_REDIRECT_REFUSED/);assert.equal(calls,1);
  }
 });
+
+test('reactivate only revoked subscription with same owner and fresh CAS; no same-day duplicate',async()=>{
+ let sends=0;const h=await mk(async()=>{sends++;return 201});await h.enroll();
+ h.setNow('2026-12-11T08:00:00Z');await h.svc.alarm();assert.equal(sends,1);
+ const patch={expected:2,endpoint,schedule:plan(['2026-12-11','2026-12-12'])};
+ assert.equal((await h.req('PATCH',patch)).status,409);
+ assert.equal((await h.req('DELETE',{expected:2})).status,200);
+ assert.equal((await h.req('PATCH',{...patch,expected:3},token())).status,401);
+ assert.equal((await h.req('PATCH',patch)).status,409);
+ assert.equal((await h.req('PATCH',{...patch,expected:3})).status,200);
+ assert.equal(h.state().generation,2);assert.equal(h.state().plan.claimedDay,'2026-12-11');
+ await h.svc.alarm();assert.equal(sends,1);
+ h.setNow('2026-12-12T08:00:00Z');await h.svc.alarm();assert.equal(sends,2);
+});
+test('delayed provider 410 from prior subscription generation cannot revoke reactivated endpoint',async()=>{
+ let release,entered;const gate=new Promise(r=>release=r),started=new Promise(r=>entered=r);
+ const h=await mk(async()=>{entered();return gate});await h.enroll();
+ h.setNow('2026-12-11T08:00:00Z');const alarm=h.svc.alarm();await started;
+ assert.equal((await h.req('DELETE',{expected:2})).status,200);
+ assert.equal((await h.req('PATCH',{expected:3,endpoint,schedule:plan(['2026-12-12'])})).status,200);
+ release(410);await alarm;
+ assert.equal(h.state().endpoint,endpoint);assert.equal(h.state().generation,2);assert.equal(h.state().plan.revision,4);
+});

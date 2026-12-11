@@ -21,7 +21,7 @@ export function morning(day){
  while(lo<hi){const mid=Math.floor((lo+hi)/2),p=civilAt(mid*60000);if(p.day+' '+p.time<key)lo=mid+1;else hi=mid}
  const out=lo*60000,p=civilAt(out);if(p.day!==day||p.time!=='09:00')throw Error('INVALID_DATE');return out;
 }
-export const initial=()=>({plan:emptyPushPlan(),owner:null,endpoint:null,expiresAt:0,lastWrite:0});
+export const initial=()=>({plan:emptyPushPlan(),owner:null,endpoint:null,generation:0,expiresAt:0,lastWrite:0});
 function clear(s){return {...s,endpoint:null,expiresAt:0,plan:replacePushPlan(s.plan,s.plan.revision,null)}}
 function expire(s,now){return s.endpoint&&now>=s.expiresAt?clear(s):s}
 export function nextAlarm(s,now){
@@ -47,8 +47,8 @@ export function service({store,send,inviteHash,clock=Date.now}){
  async function fetch(req){
   if(req.headers.get('Origin')!==ORIGIN)return error(403);
   const u=new URL(req.url);if(u.pathname!=='/v1/pilot'||u.search)return error(404);
-  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Max-Age':'600','Vary':'Origin','Cache-Control':'no-store'}});
-  if(!['GET','POST','PUT','DELETE'].includes(req.method))return error(405);
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Max-Age':'600','Vary':'Origin','Cache-Control':'no-store'}});
+  if(!['GET','POST','PUT','PATCH','DELETE'].includes(req.method))return error(405);
   const token=req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
   if(!validToken(token))return error(401);
   const owner=await digestToken(token);let body=null,inv=null,endpoint=null,schedule=null;
@@ -57,6 +57,9 @@ export function service({store,send,inviteHash,clock=Date.now}){
     body=await boundedJson(req);
     if(!exact(body,'endpoint,invite,schedule')||!validToken(body.invite)||!inviteHash)return error(401);
     inv=await digestToken(body.invite);if(!same(inv,inviteHash)||same(owner,inv))return error(401);
+    endpoint=appleEndpoint(body.endpoint).href;schedule=parsePushSchedule(body.schedule);
+   }else if(req.method==='PATCH'){
+    body=await boundedJson(req);if(!exact(body,'endpoint,expected,schedule')||!Number.isSafeInteger(body.expected)||body.expected<0)return error(400);
     endpoint=appleEndpoint(body.endpoint).href;schedule=parsePushSchedule(body.schedule);
    }else if(req.method==='PUT'){
     body=await boundedJson(req);if(!exact(body,'expected,schedule')||!Number.isSafeInteger(body.expected)||body.expected<0)return error(400);
@@ -71,13 +74,18 @@ export function service({store,send,inviteHash,clock=Date.now}){
    const finish=(status,data)=>({state:s,alarm:nextAlarm(s,now),result:{status,data}});
    if(req.method==='POST'){
     if(s.owner)return finish(409,null); // invitation consumed; no anonymous enrollment or takeover
-    s={...s,owner,endpoint,expiresAt:now+LEASE,lastWrite:now,plan:replacePushPlan(s.plan,0,schedule)};
+    s={...s,owner,endpoint,generation:1,expiresAt:now+LEASE,lastWrite:now,plan:replacePushPlan(s.plan,0,schedule)};
     return finish(201,summary(s));
    }
    if(!same(s.owner,owner))return finish(401,null);
    if(req.method==='GET')return finish(200,summary(s));
    if(s.plan.revision!==body.expected)return finish(409,null);
    if(req.method==='DELETE'){if(s.endpoint)s=clear(s);return finish(200,summary(s))}
+   if(req.method==='PATCH'){
+    if(s.endpoint)return finish(409,null); // active subscriptions must be explicitly revoked first
+    s={...s,endpoint,generation:(s.generation??0)+1,expiresAt:now+LEASE,lastWrite:now,plan:replacePushPlan(s.plan,body.expected,schedule)};
+    return finish(200,summary(s));
+   }
    if(!s.endpoint)return finish(409,null);
    if(now-s.lastWrite<1000)return finish(429,null);
    s={...s,lastWrite:now,expiresAt:now+LEASE,plan:replacePushPlan(s.plan,body.expected,schedule)};
@@ -90,13 +98,13 @@ export function service({store,send,inviteHash,clock=Date.now}){
   const attempt=await store.atomic(old=>{
    let s=expire(old??initial(),now);
    const c=claimPushDay(s.plan,s.plan.revision,new Date(now));s={...s,plan:c.state};
-   return {state:s,alarm:nextAlarm(s,now),result:c.send&&s.endpoint?{endpoint:s.endpoint,revision:s.plan.revision}:null};
+   return {state:s,alarm:nextAlarm(s,now),result:c.send&&s.endpoint?{endpoint:s.endpoint,generation:s.generation}:null};
   });
   if(!attempt)return;
   // Do not retry an ambiguous send. Revoke/replace after claim cannot unsend a provider request.
   let status;try{status=await send(attempt.endpoint)}catch{return}
   if(status===404||status===410){
-   await store.atomic(old=>{let s=old??initial();if(s.endpoint===attempt.endpoint)s=clear(s);return {state:s,alarm:nextAlarm(s,clock()),result:null}});
+   await store.atomic(old=>{let s=old??initial();if(s.endpoint===attempt.endpoint&&s.generation===attempt.generation)s=clear(s);return {state:s,alarm:nextAlarm(s,clock()),result:null}});
   }
  }
  return {fetch,alarm};

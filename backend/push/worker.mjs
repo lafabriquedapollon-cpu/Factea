@@ -6,8 +6,8 @@ const reject=(status)=>new Response(null,{status,headers:{'Access-Control-Allow-
 export default {async fetch(req,env){
  const u=new URL(req.url);
  if(req.headers.get('Origin')!==ORIGIN||u.pathname!=='/v1/pilot'||u.search)return reject(403);
- if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Max-Age':'600','Vary':'Origin','Cache-Control':'no-store'}});
- if(!['GET','POST','PUT','DELETE'].includes(req.method))return reject(405);
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Max-Age':'600','Vary':'Origin','Cache-Control':'no-store'}});
+ if(!['GET','POST','PUT','PATCH','DELETE'].includes(req.method))return reject(405);
  if(!/^Bearer [A-Za-z0-9_-]{43}$/.test(req.headers.get('Authorization')??''))return reject(401);
  // Approximate edge limit, not an exact global quota. Missing binding fails closed.
  if(!env.PUSH_RATE_LIMIT)return reject(503);
