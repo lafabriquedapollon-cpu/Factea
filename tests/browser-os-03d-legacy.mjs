@@ -6,7 +6,7 @@ import {resolve,sep,extname} from 'node:path';
 import {decryptSimulationBackup,encryptDocumentVersionBackup,encryptArchiveBackup} from '../src/data/encryptedBackup.ts';
 import {parseDocumentVersionInitializationBackup} from '../src/data/documentVersionBackup.ts';
 import {archiveBackupWire,archiveWireContent} from '../src/data/archiveBackup.ts';
-import {parseBackup} from '../src/data/backup.ts';
+import {parseBackup,attachInvoiceRevisions,revisionBackupWire} from '../src/data/backup.ts';
 import {recordSnapshot} from '../src/data/reviewedRecord.ts';
 
 const engine=process.argv[2],origin='http://127.0.0.1:4193',root=resolve(process.env.OS_NEW_BUILD),out=resolve(process.env.OS_EVIDENCE,'legacy-recovery'),pass='synthetic-production-release',name='facture-pwa-production-r9';
@@ -23,8 +23,15 @@ const dbVersion=async p=>(await list(p)).find(x=>x.name===name)?.version;
 const raw=page=>page.evaluate(async name=>{const d=await new Promise((ok,bad)=>{const r=indexedDB.open(name);r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});try{const ns=Array.from(d.objectStoreNames).sort();return await new Promise((ok,bad)=>{const t=d.transaction(ns,'readonly'),q=ns.map(n=>[n,t.objectStore(n).getAllKeys(),t.objectStore(n).getAll()]);t.oncomplete=()=>ok({version:d.version,rows:q.map(([n,k,v])=>[n,k.result,v.result])});t.onabort=()=>bad(t.error)})}finally{d.close()}},name);
 const snapshot=(p,n)=>p.screenshot({path:resolve(out,n+'.png'),fullPage:true,animations:'disabled'});
 const fixture=await decryptSimulationBackup(new Uint8Array(await readFile(process.env.OS_V15_MOBILE)),pass);
-const v14=fixture.archive,v13=v14.base,v12=v13.base,v11=v12.base;
-assert.equal(v14.version,14);assert.equal(v13.version,13);assert.equal(v12.version,12);assert.ok(v11&&v11.version<=11);
+const v14=fixture.archive,v13=v14.base;
+// V13 contains a native V11 backup when no revision registry was recorded.
+// Create the missing V12 fixture with the real codec and an explicit empty registry.
+const native=v13.base,v11=native.version===12?native.base:native;
+assert.equal(v14.version,14);assert.equal(v13.version,13);assert.equal(v11.version,11);
+const v12=native.version===12?native:revisionBackupWire(attachInvoiceRevisions(parseBackup(v11),{schema:1,histories:[]}));
+assert.equal(v12.version,12);assert.equal(parseBackup(v12).version,12);
+for(const source of [v11,v12,v13])parseDocumentVersionInitializationBackup(source);
+console.log('LEGACY_FIXTURES '+JSON.stringify({native:native.version,versions:[v11.version,v12.version,v13.version,v14.version],v12Revisions:v12.revisions.histories.length}));
 const expected=async source=>source.version===14?source:archiveBackupWire(parseDocumentVersionInitializationBackup(source),[]);
 const cases=[{id:'JSON-V11',source:v11},{id:'JSON-V12',source:v12},{id:'JSON-V13',source:v13},{id:'JSON-V14',source:v14},{id:'encrypted-V13',source:v13,bytes:await encryptDocumentVersionBackup(v13,pass)},{id:'encrypted-V14',source:v14,bytes:await encryptArchiveBackup(v14,pass)},{id:'local-DB13',source:v12,live:true}];
 try{
