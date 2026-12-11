@@ -16,9 +16,11 @@ export async function createAppleSender({privateJwk,publicKey,subject,fetcher=fe
   const u=appleEndpoint(raw);
   const jwt=json64({typ:'JWT',alg:'ES256'})+'.'+json64({aud:u.origin,exp:Math.floor(clock()/1000)+3600,sub:subject});
   const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,enc.encode(jwt));
-  const result=await fetcher(u.href,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:'vapid t='+jwt+'.'+b64(sig)+', k='+publicKey,TTL:'0',Urgency:'normal'},body:new Uint8Array(0)});
+  const result=await fetcher(u.href,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),headers:{Authorization:'vapid t='+jwt+'.'+b64(sig)+', k='+publicKey,TTL:'0',Urgency:'normal'},body:new Uint8Array(0)});
   // No provider body or credentials returned/logged.
   if(result.body)await result.body.cancel();
+  // Workers supports manual/follow only. Never follow or expose Location.
+  if(result.status>=300&&result.status<400)throw Error('PUSH_REDIRECT_REFUSED');
   return result.status;
  };
 }

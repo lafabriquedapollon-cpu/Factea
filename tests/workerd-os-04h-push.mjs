@@ -19,7 +19,7 @@ const dayAt=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',ye
 const plan=days=>({version:1,timezone:'Africa/Casablanca',localTime:'09:00',days});
 const artifact=await build({entryPoints:['tests/fixtures/os-push-workerd-entry.mjs'],bundle:true,write:false,format:'esm',platform:'browser',external:['cloudflare:workers']});
 const script=artifact.outputFiles[0].text;
-let mf=null,sends=0,sendError=null,notify=()=>{},phase='init';
+let mf=null,sends=0,sendError=null,notify=()=>{},phase='init',providerStatus=201;
 const bindings={PUSH_INVITE_HASH:await digestToken(invite),VAPID_PRIVATE_JWK:JSON.stringify(jwk),VAPID_PUBLIC_KEY:pub,VAPID_SUBJECT:'mailto:lab@example.invalid'};
 const checks=[];
 async function start(label,offset=0){
@@ -33,7 +33,7 @@ async function start(label,offset=0){
    const [a,b,c]=m[1].split('.');assert.equal(JSON.parse(Buffer.from(b,'base64url')).aud,'https://web.push.apple.com');
    assert.ok(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},keys.publicKey,Buffer.from(c,'base64url'),new TextEncoder().encode(a+'.'+b)));
   }catch(e){sendError=e}
-  notify();return new Response(null,{status:sendError?500:201});
+  notify();return new Response(null,{status:sendError?500:providerStatus,headers:providerStatus===307?{Location:'https://evil.invalid/redirect'}:{}});
  }});
  await mf.ready;
 }
@@ -72,6 +72,11 @@ try{
  assert.equal(direct.status,200,JSON.stringify(directBody));assert.equal(directBody.status,201);
  if(sendError)throw sendError;assert.equal(sends,1);
  checks.push('workerd-vapid-transport-intercepted');console.log('OS04H_PHASE '+checks.at(-1));
+ phase='workerd-redirect-refusal';providerStatus=307;
+ const redirect=await labFetch('/__lab/transport',{method:'POST'});assert.equal(redirect.status,500);
+ assert.equal((await redirect.json()).error,'Error: PUSH_REDIRECT_REFUSED');
+ if(sendError)throw sendError;assert.equal(sends,2);providerStatus=201;
+ checks.push('workerd-redirect-refused-no-follow');console.log('OS04H_PHASE '+checks.at(-1));
  // Separate isolated database and explicit translation between logical and wall clocks.
  // Set a real future wall-clock alarm; no past-due alarm trick and no manual alarm invocation.
  phase='native-alarm';const day=dayAt(Date.now()-86400000);
@@ -91,8 +96,8 @@ try{
  let claimed;
  for(let i=0;i<20;i++){claimed=await inspect();if(claimed.alarmFinished===1)break;await new Promise(r=>setTimeout(r,50))}
  assert.equal(claimed.alarmEntered,1);assert.equal(claimed.alarmFinished,1);assert.equal(claimed.sendError,null);
- assert.equal(claimed.claimed,day);assert.equal(claimed.revision,2);assert.equal(sends,2);assert.ok(claimed.alarm>Date.now());
- await start('alarm',offset);assert.deepEqual(await inspect(),claimed);assert.equal(sends,2);
+ assert.equal(claimed.claimed,day);assert.equal(claimed.revision,2);assert.equal(sends,3);assert.ok(claimed.alarm>Date.now());
+ await start('alarm',offset);assert.deepEqual(await inspect(),claimed);assert.equal(sends,3);
  checks.push('native-alarm-real-vapid-no-replay-after-restart');
  console.log('OS04H_WORKERD '+JSON.stringify({status:'PASS',checks,sends,external:0,miniflare:'4.20260730.0',sqlite:true}));
 }catch(e){console.log('OS04H_FAILURE '+JSON.stringify({phase,checks,sends}));throw e}finally{if(mf)await mf.dispose();await rm(dir,{recursive:true,force:true})}

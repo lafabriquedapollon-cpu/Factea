@@ -65,7 +65,7 @@ test('actual WebCrypto ES256 VAPID signature independently verified; no body, re
  const jwk=await crypto.subtle.exportKey('jwk',k.privateKey),publicKey=b64(await crypto.subtle.exportKey('raw',k.publicKey));
  const now=Date.parse('2026-12-11T08:00:00Z');let n=0;
  const sender=await createAppleSender({privateJwk:jwk,publicKey,subject:'mailto:lab@example.invalid',clock:()=>now,fetcher:async(url,opt)=>{
-  n++;assert.equal(url,endpoint);assert.equal(opt.redirect,'error');assert.equal(opt.headers.TTL,'0');assert.equal(opt.body.length,0);
+  n++;assert.equal(url,endpoint);assert.equal(opt.redirect,'manual');assert.equal(opt.headers.TTL,'0');assert.equal(opt.body.length,0);
   const match=opt.headers.Authorization.match(/^vapid t=(.+), k=(.+)$/);assert.equal(match[2],publicKey);
   const [a,b,c]=match[1].split('.');const decode=x=>Buffer.from(x,'base64url');
   assert.deepEqual(JSON.parse(decode(a)),{typ:'JWT',alg:'ES256'});assert.deepEqual(JSON.parse(decode(b)),{aud:'https://web.push.apple.com',exp:Math.floor(now/1000)+3600,sub:'mailto:lab@example.invalid'});
@@ -74,4 +74,17 @@ test('actual WebCrypto ES256 VAPID signature independently verified; no body, re
  }});
  assert.equal(await sender(endpoint),201);await assert.rejects(()=>sender('https://evil.test/x'));assert.equal(n,1);
  await assert.rejects(()=>createAppleSender({privateJwk:jwk,publicKey:'wrong',subject:'mailto:lab@example.invalid'}));
+});
+
+test('redirect responses fail closed without following Location or leaking VAPID',async()=>{
+ const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const privateJwk=await crypto.subtle.exportKey('jwk',k.privateKey),publicKey=b64(await crypto.subtle.exportKey('raw',k.publicKey));
+ for(const status of [301,302,303,304,307,308]){
+  let calls=0;
+  const sender=await createAppleSender({privateJwk,publicKey,subject:'mailto:lab@example.invalid',fetcher:async(url,opt)=>{
+   calls++;assert.equal(url,endpoint);assert.equal(opt.redirect,'manual');
+   return new Response(null,{status,headers:{Location:'https://evil.invalid/redirect'}});
+  }});
+  await assert.rejects(()=>sender(endpoint),/PUSH_REDIRECT_REFUSED/);assert.equal(calls,1);
+ }
 });
