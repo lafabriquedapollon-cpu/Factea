@@ -1,0 +1,77 @@
+name: OS-03D diagnostic divergence (NO DEPLOY)
+on:
+  push:
+    branches: [qa/os-03d-diagnostic]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/os-03d-diagnostic']!==false)process.exit(1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm test
+          node scripts/verify-vendor.mjs
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Guard, build and install browsers
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/os-03d-diagnostic']!==false)process.exit(1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          git worktree add --detach "$RUNNER_TEMP/os-before-src" da0f80404f60d397beb9e5da4098cf39c9e098b5
+          (cd "$RUNNER_TEMP/os-before-src" && npm ci --ignore-scripts --no-audit --no-fund && VITE_FACTEA_SC_RELEASE_ORIGIN=http://127.0.0.1:4193 npm run build:sc-release -- "$RUNNER_TEMP/os-before")
+          VITE_FACTEA_SC_RELEASE_ORIGIN=http://127.0.0.1:4193 npm run build:sc-release -- "$RUNNER_TEMP/os-after"
+          npm install --prefix "$RUNNER_TEMP/os-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/os-playwright/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Retrieve synthetic V15 from proven SC-POLISH run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          gh run download 48645072870 --repo "$GITHUB_REPOSITORY" --name "sc-polish-p2-$ENGINE" --dir "$RUNNER_TEMP/os-fixtures"
+          for view in mobile desktop; do
+            mapfile -t matches < <(find "$RUNNER_TEMP/os-fixtures" -type f -name "$view-full-v15.factea")
+            test "${#matches[@]}" -eq 1
+            case "$view" in mobile) key=OS_V15_MOBILE;; desktop) key=OS_V15_DESKTOP;; esac
+            printf '%s=%s\n' "$key" "${matches[0]}" >> "$GITHUB_ENV"
+          done
+      - name: Legacy upgrade, integrated navigation, imports, offline writes and V15
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os03d-diagnostic-evidence
+          OS_OLD_BUILD: ${{ runner.temp }}/os-before
+          OS_NEW_BUILD: ${{ runner.temp }}/os-after
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+        run: |
+          node --check tests/browser-os-03c-commercial.mjs
+          node tests/browser-os-03c-commercial.mjs ${{ matrix.engine }}
+          node --experimental-strip-types tests/browser-os-03d-legacy.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: os-03d-diagnostic-${{ matrix.engine }}
+          path: ${{ runner.temp }}/os03d-diagnostic-evidence/
+          if-no-files-found: warn

@@ -65,3 +65,15 @@ export function archiveWireContent(w:ArchiveBackupWire){
  const orderedCounters=[...counters].sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
  return recordSnapshot({base:{...rest,counters:orderedCounters},versions:b.versions,index:w.index,archives:w.archives})
 }
+
+// Diagnostic only: compare canonical strings already used by the strict migration guard.
+// Never return identifiers, values, counts, or arbitrary keys from a backup.
+export function archiveContentMismatchSections(incoming:string,reviewed:string):string[]{
+ const a=JSON.parse(incoming),b=JSON.parse(reviewed),same=(x:unknown,y:unknown)=>recordSnapshot(x)===recordSnapshot(y);
+ const sections:string[]=[];
+ const labels:Record<string,string>={documents:'Documents',clients:'Clients',catalog:'Catalogue',company:'Réglages société',counters:'Compteurs',ledger:'Dépenses',business:'Stock et profil métier',modules:'Modules',projects:'Dossiers',costs:'Coûts',contracts:'Contrats',revisions:'Révisions',version:'Format',baseVersion:'Format',proformaBase:'Format'};
+ for(const key of Object.keys(labels))if(!same(a.base?.[key],b.base?.[key]))sections.push(labels[key]);
+ if(!same(a.versions,b.versions))sections.push('Versions documentaires');
+ if(!same(a.index,b.index)||!same(a.archives,b.archives))sections.push('Archives PDF');
+ return sections.length?[...new Set(sections)]:['Autres données historiques'];
+}

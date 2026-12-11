@@ -32,8 +32,9 @@ export function ArchiveMigrationGate({name,children,absent}:{name:string;childre
   if(fresh.version!==review.version||fresh.token!==review.token){reset();setState({kind:'migration',review:fresh});throw Error('Historique modifié : vérifiez la nouvelle revue et exportez une nouvelle copie.')}
   const bytes=await encryptVerifiedArchiveReleaseBackup(review.backup,pass);
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=document.createElement('a');
-  a.href=url;a.download='FACTEA-avant-migration-DB'+review.version+'.factea';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  setNotice('Copie chiffrée vérifiée. Conservez-la séparément, puis sélectionnez le fichier enregistré.');
+  const filename='FACTEA-avant-migration-DB'+review.version+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+crypto.randomUUID().slice(0,8)+'.factea';
+  a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setNotice('Copie chiffrée vérifiée. Conservez-la séparément, puis sélectionnez exactement ce fichier : '+filename);
  });
  const choose=(f:File)=>run(async()=>{setFile(null);setConfirmed(false);if(f.size<=0||f.size>MAX_ENCRYPTED_BYTES)throw Error('Fichier chiffré hors limites.');inspectEncryptedEnvelope(new Uint8Array(await f.arrayBuffer()));setFile(f)});
  const migrate=()=>run(async()=>{

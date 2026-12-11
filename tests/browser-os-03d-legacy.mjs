@@ -40,7 +40,7 @@ try{
   const h=n=>p.getByRole('heading',{name:n,exact:true}).waitFor(),btn=n=>p.getByRole('button',{name:n,exact:true}),click=n=>btn(n).click(),label=n=>p.getByLabel(n,{exact:true});
   const download=async(button,path)=>{const d=p.waitForEvent('download');await click(button);await (await d).saveAs(path);return path};
   const secret=async()=>{await label('Nouvelle phrase secrète').fill(pass);await label('Confirmer la phrase secrète').fill(pass)};
-  const migrate=async(tag,from)=>{await h('Sécuriser votre historique');assert.equal(await dbVersion(p),from);await secret();const file=await download('Exporter la copie chiffrée',resolve(out,item.id+'-'+tag+'.factea'));await p.getByText(/Copie .*chiffrée.*vérifiée/).waitFor();await label('Sélectionner la copie enregistrée').setInputFiles(file);await label('Phrase secrète de la copie').fill(pass);await p.getByRole('checkbox').check();await click('Vérifier et migrer');};
+  const migrate=async(tag,from)=>{await h('Sécuriser votre historique');assert.equal(await dbVersion(p),from);await secret();const file=await download('Exporter la copie chiffrée',resolve(out,item.id+'-'+tag+'.factea'));await p.getByText(/Copie .*chiffrée.*vérifiée/).waitFor();if(from===13)assert.match(await p.getByText(/Copie chiffrée vérifiée/).innerText(),/FACTEA-avant-migration-DB13-[\w-]+\.factea/);await label('Sélectionner la copie enregistrée').setInputFiles(file);await label('Phrase secrète de la copie').fill(pass);await p.getByRole('checkbox').check();await click('Vérifier et migrer');};
   try{
    if(item.live){
     // Construct the exact historical DB13 stores/settings from a real synthetic V12 backup.
@@ -48,7 +48,15 @@ try{
     await p.route(origin+'/seed-db13',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>synthetic DB13 fixture</title>'}));
     await p.goto(origin+'/seed-db13');
     await p.evaluate(async({name,b})=>{const d=await new Promise((ok,bad)=>{const r=indexedDB.open(name,13);r.onupgradeneeded=()=>{for(const [n,k] of Object.entries({documents:'id',settings:null,counters:'key',clients:'id',catalog:'id'}))r.result.createObjectStore(n,k?{keyPath:k}:undefined)};r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});try{await new Promise((ok,bad)=>{const t=d.transaction(['documents','settings','clients','catalog','counters'],'readwrite');for(const n of ['documents','clients','catalog','counters'])for(const x of b[n])t.objectStore(n).add(x);const s=t.objectStore('settings');s.add(1,'release-r9-verified');s.add(b.company,'company');for(const [k,v] of Object.entries({ledger:'r14-expense-ledger-v1',business:'r16-business-state-v1',modules:'r18-module-settings-v1',projects:'r19-projects-v1',costs:'r20-costs-v1',contracts:'r22-contracts-v1',revisions:'invoice-revisions-v1'}))if(b[k]!==undefined)s.add(b[k],v);t.oncomplete=ok;t.onabort=bad})}finally{d.close()}},{name,b});
-    const before=await raw(p);assert.equal(before.version,13);await p.goto(origin+'/');await h('Sécuriser votre historique');await p.getByText(/DB13 → DB15/).waitFor();same(await raw(p),before);await snapshot(p,'local-DB13-before');await migrate('db13',13);
+    const before=await raw(p);assert.equal(before.version,13);await p.goto(origin+'/');await h('Sécuriser votre historique');await p.getByText(/DB13 → DB15/).waitFor();same(await raw(p),before);await snapshot(p,'local-DB13-before');
+    // An authenticated but different copy must remain rejected, with a category-only diagnostic.
+    const altered=structuredClone(b);assert.ok(altered.counters.length);altered.counters[0].last+=1;
+    const {encryptBackup}=await import('../src/data/encryptedBackup.ts');
+    const bytes=await encryptBackup(revisionBackupWire(altered),pass);
+    await label('Sélectionner la copie enregistrée').setInputFiles({name:'different-counter.factea',mimeType:'application/octet-stream',buffer:Buffer.from(bytes)});await label('Phrase secrète de la copie').fill(pass);await p.getByRole('checkbox').check();await click('Vérifier et migrer');
+    await p.getByRole('alert').filter({hasText:'Rubriques différentes : Compteurs'}).waitFor();same(await raw(p),before);assert.equal(await dbVersion(p),13);row.differentCopyRejectedWithoutWrite=true;await snapshot(p,'local-DB13-diagnostic');
+    await click('Actualiser la revue');await h('Sécuriser votre historique');await p.getByText(/DB13 → DB15/).waitFor();
+    await migrate('db13',13);
     await p.getByText(/DB15 → DB16/).waitFor();row.db13Preserved=true;
    }else{
     await p.goto(origin+'/');await h('Récupérer votre historique');assert.equal((await list(p)).length,0);await snapshot(p,item.id+'-admission');await click('Importer une ancienne sauvegarde JSON ou chiffrée');await label('Choisir une sauvegarde JSON').waitFor();

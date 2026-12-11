@@ -126,7 +126,11 @@ export async function executeReviewedArchiveMigrationLab(name:string,review:Migr
  assert((rawBackup as {version?:unknown})?.version===(inspected.backup as {version?:unknown}).version,'Version de sauvegarde incompatible');
  const imported=parseDocumentVersionInitializationBackup(rawBackup);
  const importedWire=await archiveBackupWire(imported,[]);
- assert(archiveWireContent(importedWire)===archiveWireContent(inspected.wire),'Sauvegarde différente de la base revue');
+ const incomingContent=archiveWireContent(importedWire),reviewedContent=archiveWireContent(inspected.wire);
+ if(incomingContent!==reviewedContent){
+  const sections=archiveContentMismatchSections(incomingContent,reviewedContent);
+  throw Error('Sauvegarde différente de la base revue. Rubriques différentes : '+sections.join(', ')+'. Aucune migration effectuée. Actualisez la revue et sélectionnez la nouvelle copie.');
+ }
  if(version===13)await upgradeReviewed13(name,inspected.raw,inspected.normalized);
  // CAS again within the DB15 versionchange, even if another tab changed DB14.
  await migrateArchiveWithBaseline(name,inspected.normalized);
