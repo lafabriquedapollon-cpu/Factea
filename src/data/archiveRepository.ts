@@ -805,3 +805,57 @@ export async function restoreOsRemindersLab(name:string,expectedRevision:number,
  }catch(e){fail(e)}});
  return reminders;
 }
+
+// OS-04B3: authenticated fresh restore and reviewed conservative merge, lab only.
+export async function initializeOsBackupLab(name:string,bytes:Uint8Array,password:string,injectAbort=false){
+ osLabGuard(name);assert(!(await indexedDB.databases()).some(d=>d.name===name),'Base de destination déjà présente');
+ const {decryptOsBackup}=await import('./encryptedBackup.ts'),{parseOsBackup}=await import('./osBackup.ts');
+ const wire=await decryptOsBackup(bytes,password),parsed=await parseArchiveBackup(wire.core.archive);
+ const incoming=await admit(wire.core.archive,true),staged=await stage(incoming.base),archive=await archiveBackupWire(baseOf(staged),parsed.archives);
+ assert(archiveWireContent(archive)===archiveWireContent(wire.core.archive),'Restauration OS différente');
+ const next=await parseOsBackup({...wire,core:{...wire.core,archive}});
+ await new Promise<void>((resolve,reject)=>{
+  const req=indexedDB.open(name,17);let stopped=false,cause:unknown,created=false;
+  req.onblocked=()=>{stopped=true;reject(Error('Initialisation OS bloquée'))};req.onerror=()=>reject(cause??req.error);
+  req.onupgradeneeded=e=>{const tx=req.transaction!;try{
+   assert(!stopped&&e.oldVersion===0,'Base de destination déjà présente');
+   for(const [n,k] of Object.entries(STORE_KEYS))req.result.createObjectStore(n,k?{keyPath:k}:undefined);
+   req.result.createObjectStore(STORE);req.result.createObjectStore(SC_STORE);req.result.createObjectStore(OS_STORE);writeCore(tx,staged,false);
+   for(const row of parsed.archives)tx.objectStore(STORE).add(row,row.id);
+   tx.objectStore('settings').add(archive.index,INDEX);tx.objectStore(SC_STORE).add(next.core.simulations,SC_KEY);tx.objectStore(OS_STORE).add(next.reminders,OS_KEY);
+   if(injectAbort)throw Error('Annulation initialisation OS');created=true
+  }catch(e){cause=e;tx.abort()}};
+  req.onsuccess=()=>{req.result.close();if(!created||stopped)reject(Error('Base de destination déjà présente'));else resolve()}
+ });
+ return exportOsLab(name);
+}
+type OsReview={destination:string;localToken:string;incomingToken:string;nextToken:string};
+type OsWire=Awaited<ReturnType<typeof osLabWire>>;
+const osContent=(wire:OsWire)=>recordSnapshot({core:simulationContent(wire.core),reminders:wire.reminders});
+const osRestoreToken=(wire:OsWire)=>sha256(new TextEncoder().encode(osContent(wire)));
+async function planOsRestore(raw:Raw,bytes:Uint8Array,password:string){
+ const {decryptOsBackup}=await import('./encryptedBackup.ts'),{parseOsBackup}=await import('./osBackup.ts'),{admitReminderRestore}=await import('../domain/osReminderRegistry.ts');
+ const local=await osLabWire(raw),incoming=await decryptOsBackup(bytes,password);
+ const reminders=admitReminderRestore(local.reminders,incoming.reminders);
+ const {next:core,plan}=await planSimulationRestore(raw,incoming.core);
+ const next=await parseOsBackup({version:16,core,reminders});
+ return {local,incoming,next,plan};
+}
+async function osReviewFrom(name:string,p:Awaited<ReturnType<typeof planOsRestore>>):Promise<OsReview>{
+ return {destination:name,localToken:await osRestoreToken(p.local),incomingToken:await osRestoreToken(p.incoming),nextToken:await osRestoreToken(p.next)};
+}
+export async function reviewOsBackupRestoreLab(name:string,bytes:Uint8Array,password:string){
+ osLabGuard(name);const owned=new Uint8Array(bytes);
+ return osReviewFrom(name,await planOsRestore(await osLabRead(name),owned,password));
+}
+export async function restoreOsBackupLab(name:string,bytes:Uint8Array,password:string,review:OsReview,injectAbort=false){
+ osLabGuard(name);const owned=new Uint8Array(bytes),r=structuredClone(review),raw=await osLabRead(name),p=await planOsRestore(raw,owned,password);
+ assert(same(r,await osReviewFrom(name,p)),'Revue restauration OS obsolète');
+ await osLabTransaction<void>(name,'readwrite',(tx,current,set,fail)=>{try{
+  assert(rawSame(raw,current),'Données locales modifiées depuis la revue OS');
+  writeCore(tx,p.plan.staged,true);for(const row of p.plan.added)tx.objectStore(STORE).add(row,row.id);
+  tx.objectStore('settings').add(p.next.core.archive.index,INDEX);tx.objectStore(SC_STORE).put(p.next.core.simulations,SC_KEY);tx.objectStore(OS_STORE).put(p.next.reminders,OS_KEY);
+  if(injectAbort)throw Error('Annulation restauration OS');set(undefined)
+ }catch(e){fail(e)}});
+ return p.next;
+}
