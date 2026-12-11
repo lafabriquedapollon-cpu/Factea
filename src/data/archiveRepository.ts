@@ -786,12 +786,13 @@ export async function migrateOsLab(name:string,review:{version:number;token:stri
  return exportOsLab(name);
 }
 export async function exportOsLab(name:string){return osLabWire(await osLabRead(name))}
-export async function mutateOsReminderLab(name:string,expected:number,command:Parameters<typeof import('../domain/osReminderRegistry.ts').applyReminderCommand>[2],today:string,now:string,injectAbort=false){
- osLabGuard(name);const owned=structuredClone(command),raw=await osLabRead(name),wire=await osLabWire(raw);
- const {buildOsObjectIndex}=await import('../domain/osContext.ts'),{applyReminderCommand}=await import('../domain/osReminderRegistry.ts');
+export async function mutateOsReminderLab(name:string,expected:number,command:Parameters<typeof import('../domain/osReminderRegistry.ts').applyReminderCommand>[2],today:string,now:string,injectAbort=false,scope?:import('../domain/osReminderRegistry.ts').ReminderTarget){
+ osLabGuard(name);const owned=structuredClone(command),reviewed=scope?structuredClone(scope):null,raw=await osLabRead(name),wire=await osLabWire(raw);
+ const {buildOsObjectIndex}=await import('../domain/osContext.ts'),{applyReminderCommand,assertReminderScope}=await import('../domain/osReminderRegistry.ts');
  const base=baseOf(raw).base,projects=base.projects?.state??{version:1,revision:0,projects:[],links:[]};
  const objects=buildOsObjectIndex({clients:base.clients,documents:base.documents,projects});
  const identities=new Map<string,string>([...base.clients.map(c=>[JSON.stringify(['CONTACT',c.id]),c.createdAt] as const),...projects.projects.map(p=>[JSON.stringify(['PROJECT',p.id]),p.createdAt] as const)]);
+ if(reviewed){assertReminderScope(wire.reminders,reviewed,owned,identities);if(reviewed.kind==='PROJECT')assert(base.projects?.enabled===true,'Module dossiers désactivé');}
  const reminders=applyReminderCommand(wire.reminders,expected,owned,objects,identities,today,now);
  const {parseOsBackup}=await import('./osBackup.ts');await parseOsBackup({...wire,reminders});
  await osLabTransaction<void>(name,'readwrite',(tx,current,set,fail)=>{try{
@@ -937,3 +938,17 @@ export function importOsSimulationWorkbookLab(...args:Tail<Parameters<typeof imp
 export function archiveOsSimulationVersionLab(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){osLabGuard(name);return archiveVersionFor(name,17,id,version,reviewedEntry,reviewedSource)}
 export function readOsSimulationArchiveVersionLab(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){osLabGuard(name);return readArchiveVersionFor(name,17,id,version,reviewedEntry,reviewedSource)}
 export function authorizeOsSimulationArchiveDiffusionLab(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){osLabGuard(name);return authorizeArchiveDiffusionFor(name,17,id,reviewed,reviewedSource,sha)}
+
+/** Single-snapshot contextual projection. Old targets are not rebound to reused IDs. */
+export async function readOsContextReminderLab(name:string,scope:import('../domain/osReminderRegistry.ts').ReminderTarget){
+ osLabGuard(name);const target=structuredClone(scope),raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw).base;
+ const projects=base.projects?.state??{version:1,revision:0,projects:[],links:[]};
+ const {buildOsObjectIndex,resolveOsObject}=await import('../domain/osContext.ts'),{scopedReminderRows}=await import('../domain/osReminderRegistry.ts');
+ const object=resolveOsObject(buildOsObjectIndex({clients:base.clients,documents:base.documents,projects}),target);
+ const record=target.kind==='CONTACT'?base.clients.find(c=>c.id===target.id):projects.projects.find(p=>p.id===target.id);
+ assert(object&&record&&record.createdAt===target.createdAt&&(target.kind!=='PROJECT'||base.projects?.enabled===true),'Objet indisponible ou modifié');
+ return {revision:wire.reminders.revision,rows:scopedReminderRows(wire.reminders,target),canSchedule:!object.archived};
+}
+export function mutateOsContextReminderLab(name:string,expected:number,scope:import('../domain/osReminderRegistry.ts').ReminderTarget,command:import('../domain/osReminderRegistry.ts').ReminderCommand,today:string,now:string){
+ return mutateOsReminderLab(name,expected,command,today,now,false,scope);
+}

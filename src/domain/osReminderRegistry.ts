@@ -42,8 +42,8 @@ export const parseReminderRegistry=(raw:unknown)=>replay(raw).registry;
 export function reminderRows(raw:unknown,identities:Identities){
  return [...replay(raw).rows.values()].map(r=>({...r,orphaned:identities.get(targetKey(r.target))!==r.target.createdAt}));
 }
-type Command={kind:'CREATE';id:string;target:OsObjectRef;delay:ReminderDelay;reason:string}|{kind:'RESCHEDULE';id:string;delay:ReminderDelay}|{kind:'DONE'|'CANCEL';id:string};
-export function applyReminderCommand(raw:unknown,expected:number,command:Command,objects:ReadonlyMap<string,OsObject>,identities:Identities,today:string,now:string):ReminderRegistry{
+export type ReminderCommand={kind:'CREATE';id:string;target:OsObjectRef;delay:ReminderDelay;reason:string}|{kind:'RESCHEDULE';id:string;delay:ReminderDelay}|{kind:'DONE'|'CANCEL';id:string};
+export function applyReminderCommand(raw:unknown,expected:number,command:ReminderCommand,objects:ReadonlyMap<string,OsObject>,identities:Identities,today:string,now:string):ReminderRegistry{
  const {registry,rows}=replay(raw);if(expected!==registry.revision||!stamp(now)||!date(today)||!obj(command)||!id(command.id))return bad();
  let event:ReminderEvent;
  if(command.kind==='CREATE'){
@@ -67,4 +67,16 @@ export function admitReminderRestore(current:unknown,incoming:unknown):ReminderR
  const a=parseReminderRegistry(current),b=parseReminderRegistry(incoming);
  if(b.revision<a.revision||a.events.some((event,i)=>JSON.stringify(event)!==JSON.stringify(b.events[i])))return bad();
  return b;
+}
+
+export function scopedReminderRows(raw:unknown,scope:ReminderTarget){
+ const s=target(scope);
+ return [...replay(raw).rows.values()].filter(r=>targetKey(r.target)===targetKey(s)&&r.target.createdAt===s.createdAt);
+}
+export function assertReminderScope(raw:unknown,scope:ReminderTarget,command:ReminderCommand,identities:Identities){
+ const s=target(scope);
+ if(identities.get(targetKey(s))!==s.createdAt)return bad();
+ if(command.kind==='CREATE'){
+  if(targetKey(command.target)!==targetKey(s))return bad();
+ }else if(!scopedReminderRows(raw,s).some(r=>r.id===command.id))return bad();
 }
