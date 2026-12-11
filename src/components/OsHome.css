@@ -132,3 +132,50 @@ main.view-launcher .os-sidebar small{font-weight:450}
 main.view-launcher .os-sidebar .os-current{font-size:14px;font-weight:600}
 @media(min-width:900px){main.view-launcher .os-tile-copy small{font-size:13px}main.view-launcher .os-kpi small{font-size:12px}}
 @media(max-width:360px){main.view-launcher .os-header small{font-size:9px}main.view-launcher .os-tile-copy small{font-size:10.5px}}
+
+/* OS-03C3: composed dashboard and balanced module grid. */
+main.view-launcher .os-home{gap:14px}
+main.view-launcher .os-content{gap:12px}
+main.view-launcher .os-welcome{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 92% -45%,#427e65 0,transparent 62%),linear-gradient(120deg,#153b30 0%,#205241 100%);border-color:#234b3e;box-shadow:0 6px 18px #19362c16}
+main.view-launcher .os-welcome::before{content:"";position:absolute;width:220px;height:220px;right:-80px;top:-138px;border:1px solid #e1edd52b;border-radius:50%;box-shadow:0 0 0 20px #dcebd00c,0 0 0 40px #dcebd008;z-index:-1;pointer-events:none}
+main.view-launcher .os-welcome .os-company{font-size:11px;letter-spacing:.045em;font-weight:600}
+main.view-launcher .os-summary{padding:5px 7px;border:1px solid #d9eae03b;border-radius:10px;background:#ffffff0a}
+main.view-launcher .os-summary strong{font-size:23px}
+main.view-launcher .os-summary span{font-size:10px}
+main.view-launcher .os-quick .os-primary{background:#f5f6ee;color:#173d32;border-color:#f5f6ee;font-weight:650}
+main.view-launcher .os-quick .os-secondary{background:#ffffff0d;border-color:#9cc1ae;color:#f7fcf7}
+main.view-launcher .os-insights{gap:10px}
+main.view-launcher .os-home .os-kpi{position:relative;padding:10px 11px 10px 12px}
+main.view-launcher .os-home .os-kpi:not(.os-drafts){background:linear-gradient(135deg,#f0f6ef,#fff 85%);border-color:#bdd2c4}
+main.view-launcher .os-kpi b{font-size:21px;letter-spacing:-.035em;line-height:1.15}
+main.view-launcher .os-drafts b{font-size:21px}
+main.view-launcher .os-home .os-tile{border-radius:13px;transition:background .15s,border-color .15s}
+main.view-launcher .os-home .os-tile:active{background:#eff5ef;border-color:#9ab9a5}
+main.view-launcher .os-tile .os-icon{border-radius:10px}
+main.view-launcher .os-tile-copy strong{font-weight:630}
+main.view-launcher .os-activity{background:#f9fbf8;border-style:solid;border-color:#dce4de;box-shadow:none}
+main.view-launcher .os-activity button{margin-left:auto}
+main.view-launcher .os-catalogue summary{color:#19362c}
+main.view-launcher .os-sidebar button,main.view-launcher .os-sidebar .os-current{display:flex;align-items:center;gap:10px;padding:10px;min-height:44px;line-height:1.25;text-align:left}
+main.view-launcher .os-sidebar svg{width:18px;height:18px;flex-shrink:0}
+main.view-launcher .os-sidebar button{font-weight:500}
+main.view-launcher .os-sidebar .os-current{font-weight:650;border-color:#d0e1d4}
+main.view-launcher .os-sidebar>small{border-top:1px solid #e4ebe4;margin-top:5px;padding-top:12px}
+@media(max-width:899px){
+ main.view-launcher .os-grid>.os-tile:last-child:nth-child(odd){grid-column:1/-1}
+ main.view-launcher .os-grid>.os-tile:last-child:nth-child(odd) .os-tile-copy{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+ main.view-launcher .os-grid>.os-tile:last-child:nth-child(odd) .os-tile-copy small{text-align:right}
+ main.view-launcher .os-welcome h1{font-size:20px}
+}
+@media(min-width:900px){
+ main.view-launcher .os-welcome{padding:17px 22px}
+ main.view-launcher .os-content{gap:11px}
+ main.view-launcher .os-sidebar{gap:5px}
+ main.view-launcher .os-kpi b{font-size:23px}
+}
+@media(min-width:1200px){
+ main.view-launcher .os-welcome{grid-template-columns:minmax(0,1fr) auto;column-gap:24px;row-gap:12px}
+ main.view-launcher .os-quick{grid-template-columns:180px 180px}
+}
+@media(max-width:360px){main.view-launcher .os-welcome h1{font-size:18px}main.view-launcher .os-summary{padding:4px}main.view-launcher .os-grid>.os-tile:last-child:nth-child(odd) .os-tile-copy{grid-template-columns:1fr}main.view-launcher .os-grid>.os-tile:last-child:nth-child(odd) .os-tile-copy small{text-align:left}}
+@media(prefers-reduced-motion:reduce){main.view-launcher .os-home .os-tile{transition:none}}
