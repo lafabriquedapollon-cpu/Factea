@@ -1,0 +1,10 @@
+# OS-03B — recette physique V1 (NON EXÉCUTÉE)
+Prérequis : OS-03A2 GREEN et SHA runtime final confirmé ; environnement de recette isolé explicitement autorisé, données fictives uniquement. L'allowlist SC commerciale actuelle accepte uniquement https://facture-pwa.vercel.app et http://127.0.0.1:4193 ; une preview arbitraire ne permet pas de qualifier le SC durable. Ne pas élargir la garde de production ou pointer vers la base réelle pour contourner ce fait. Si preview physique, concevoir un mode/origine/base dédiée, qualifier son isolation et obtenir autorisation Vercel explicite AVANT tout déploiement. Pas de transfert de données réelles dans ChatGPT.
+Appareils : iPhone Safari et PWA écran d'accueil ; desktop navigateur réel. Consigner OS/navigateur/version, SHA, URL, date, captures et résultats ; utiliser uniquement sauvegarde V15 synthétique connue. 
+1. Ouvrir et installer, vérifier récupération V15 et lancement après fermeture.
+2. Accueil : tuiles, favoris, masquage et persistance ; sélecteur, retours, absence de débordement ; comparaison à OS-03A.
+3. Modules : activation/désactivation depuis gestionnaire, visibilité cohérente, aucun effacement. Ouvrir les modules existants sans écriture réelle.
+4. SC : Assistant OFF, reprendre brouillon fictif, modifier, retour/flush, mode avion réel, relancer, reprendre valeur ; vérifier garde de sortie. 
+5. PDF textuel importé hors ligne, scan refusé, export V15 chiffré après modification. Restaurer uniquement dans contexte de recette distinct ; vérifier valeurs et documents fictifs. Ne jamais vider stockage du site commercial.
+6. Reconnecter, vérifier mise à jour SW et reprise normale.
+Succès : checklist complète avec preuves par appareil, zéro perte de données, aucun accès prod, aucune régression bloquante ; échec ⇒ correction et rejeu. Limites V1 à accepter explicitement avant livraison : sélecteur sur trois surfaces, SC core sans interrupteur métier, préférences locales hors V15, contacts/agenda partiels, OCR/voix intégrée supprimés. Déploiement/merge main bloqués par gate propriétaire ; pas de mise en prod automatique.

@@ -105,7 +105,39 @@ for(const [view,viewport] of [['mobile',{width:390,height:844}],['desktop',{widt
  // Encrypt the post-mutation state and recover it in a clean browser context.
  await page.locator('.os-header').getByRole('button',{name:"Réglages de l'espace",exact:true}).click();await page.getByText('Sauvegardes et restauration',{exact:true}).click();await heading('Sauvegarde locale');await click('Exporter une copie chiffrée');await page.getByLabel('Nouvelle phrase secrète',{exact:true}).fill('synthetic-production-release');await page.getByLabel('Confirmer la phrase secrète',{exact:true}).fill('synthetic-production-release');const download=page.waitForEvent('download');await click('Créer la sauvegarde chiffrée');const file=await download;await file.saveAs(resolve(base,view+'-new-v15.factea'));await page.getByText('Copie chiffrée V15 créée et déchiffrement vérifié.',{exact:true}).waitFor();assert.equal(await raw(page),JSON.stringify(postWrite));
  const fresh=await browser.newContext({viewport});try{unavailable=false;const fp=await fresh.newPage();fp.on('pageerror',e=>errors.push(String(e)));fresh.on('request',r=>{if(!r.url().startsWith(origin+'/'))external.push(r.url())});await fp.goto(origin+'/');await fp.getByRole('heading',{name:'Récupérer votre historique',exact:true}).waitFor();await fp.getByLabel('Choisir une copie V15').setInputFiles(resolve(base,view+'-new-v15.factea'));await fp.getByLabel('Phrase secrète de la copie').fill('synthetic-production-release');await fp.getByRole('button',{name:'Vérifier la copie V15',exact:true}).click();await fp.getByRole('checkbox').check();await fp.getByRole('button',{name:'Récupérer et ouvrir FACTEA',exact:true}).click();await fp.locator('.os-home[aria-busy=false]').waitFor();assert.equal(await raw(fp),JSON.stringify(postWrite));assert.equal(await fp.locator('[data-os-module="assistant"]').count(),0);await fp.locator('[data-os-module="smart-calculator"]').click();await fp.getByRole('heading',{name:'Choisir un modèle',exact:true}).waitFor();await fp.locator('[data-sc-resume-id="'+id+'"]').click();assert.equal(await fp.getByLabel('Prix central HT / kg',{exact:true}).inputValue(),'241');row.v15Roundtrip=true;}finally{await fresh.close();}
-assert.deepEqual(errors,[]);assert.deepEqual(external,[]);row.status='PASS';row.switcher=true;row.preferences=true;row.moduleToggle=true;row.directCalculator=true;row.offline=true;row.db16=true;row.targets=targets.length;
+
+ // Complement the integrated fixture: exercise each previously inactive module through the real manager.
+ // This uses the same synthetic installation after the V15 roundtrip; only declared registry settings may change.
+ unavailable=false;await page.reload();await launcher();
+ const moduleBefore=JSON.parse(await raw(page));
+ const controls=[['stock','Stock','stock','Gestion des stocks'],['projects','Dossiers','projects','Dossiers et projets'],['profitability','Rentabilité','profitability','Rentabilité HT'],['contracts','Contrats','contracts','Contrats et échéances']];
+ row.supplementalModules=[];
+ for(const [module,label,route,title] of controls){
+   const tile=page.locator('[data-os-module="'+module+'"]');
+   assert.equal(await tile.count(),0,module+' must initially be off');
+   await openManager();
+   const control=page.getByRole('switch',{name:label,exact:true});
+   if(module==='stock'&&await page.getByRole('button',{name:'Configurer le module Stock',exact:true}).count()){
+     await click('Configurer le module Stock');await heading('Personnaliser FACTEA');
+     await page.getByRole('radio',{name:'Activité mixte',exact:true}).check();await click('Continuer');
+     await page.getByRole('radio',{name:/Activer la gestion des stocks/}).check();await click('Enregistrer mon activité');await heading('Mes modules');
+   }else{await control.waitFor();assert.equal(await control.getAttribute('aria-checked'),'false');await control.click();}
+   await page.waitForFunction(label=>[...document.querySelectorAll('[role=switch]')].some(e=>e.getAttribute('aria-label')===label&&e.getAttribute('aria-checked')==='true'&&!e.disabled),label);
+   await click('Retour');await launcher();await tile.waitFor();await page.reload();await launcher();await tile.waitFor();
+   await open(module);await page.locator('main.view-'+route).waitFor();await heading(title);assert.equal(await switcher.count(),0);await shot('module-'+module);
+   await page.reload();await launcher();await openManager();await control.waitFor();assert.equal(await control.getAttribute('aria-checked'),'true');
+   page.once('dialog',d=>d.accept());await control.click();await page.waitForFunction(label=>[...document.querySelectorAll('[role=switch]')].some(e=>e.getAttribute('aria-label')===label&&e.getAttribute('aria-checked')==='false'&&!e.disabled),label);
+   await click('Retour');await launcher();await page.reload();await launcher();assert.equal(await tile.count(),0);
+   await switcher.click();assert.equal(await dialog.locator('[data-os-switch="'+module+'"]').count(),0);await dialog.getByRole('button',{name:'Fermer le sélecteur'}).click();
+   row.supplementalModules.push({module,activation:true,route:true,deactivation:true,reload:true});
+ }
+ const moduleAfter=JSON.parse(await raw(page));assert.equal(moduleAfter.version,16);
+ assert.deepEqual(moduleAfter.rows.filter(r=>r[0]!=='settings'),moduleBefore.rows.filter(r=>r[0]!=='settings'));
+ const allowedSettings=new Set(['r16-business-state-v1','r18-module-settings-v1','r19-projects-v1','r20-costs-v1','r22-contracts-v1']);
+ const otherSettings=r=>{const t=r.rows.find(x=>x[0]==='settings');return t[1].map((k,i)=>[k,t[2][i]]).filter(([k])=>!allowedSettings.has(k));};
+ assert.deepEqual(otherSettings(moduleAfter),otherSettings(moduleBefore));assert.equal(row.supplementalModules.length,4);
+ row.supplementalStoresPreserved=true;
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);row.status='PASS';row.switcher=true;row.preferences=true;row.moduleToggle=true;row.directCalculator=true;row.offline=true;row.db16=true;row.targets=targets.length;
  }catch(e){row.status='FAIL';row.error=String(e);await page.screenshot({path:resolve(base,view+'-failure.png')}).catch(()=>{});}finally{row.errors=errors;row.external=external;await ctx.close();await writeFile(resolve(base,'report.json'),JSON.stringify(report,null,2));}
 }
 }finally{if(browser)await browser.close();await new Promise(ok=>server.close(ok));}
