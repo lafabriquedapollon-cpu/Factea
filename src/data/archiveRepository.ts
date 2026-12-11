@@ -946,7 +946,7 @@ export async function readOsContextReminderLab(name:string,scope:import('../doma
  const {buildOsObjectIndex,resolveOsObject}=await import('../domain/osContext.ts'),{scopedReminderRows}=await import('../domain/osReminderRegistry.ts');
  const object=resolveOsObject(buildOsObjectIndex({clients:base.clients,documents:base.documents,projects}),target);
  const record=target.kind==='CONTACT'?base.clients.find(c=>c.id===target.id):projects.projects.find(p=>p.id===target.id);
- assert(object&&record&&record.createdAt===target.createdAt&&(target.kind!=='PROJECT'||base.projects?.enabled===true),'Objet indisponible ou modifié');
+ if(!object||!record||record.createdAt!==target.createdAt||(target.kind==='PROJECT'&&base.projects?.enabled!==true))throw Error('Objet indisponible ou modifié');
  return {revision:wire.reminders.revision,rows:scopedReminderRows(wire.reminders,target),canSchedule:!object.archived};
 }
 export function mutateOsContextReminderLab(name:string,expected:number,scope:import('../domain/osReminderRegistry.ts').ReminderTarget,command:import('../domain/osReminderRegistry.ts').ReminderCommand,today:string,now:string){
