@@ -969,3 +969,17 @@ export async function resolveOsSearchLab(name:string,reviewed:import('../domain/
  const input=structuredClone(reviewed),snapshot=await osSearchSnapshot(name),{resolveOsSearch}=await import('../domain/osSearch.ts'),row=resolveOsSearch(snapshot.rows,input);
  return {row,document:row.kind==='DOCUMENT'?snapshot.documents.find(d=>d.id===row.id)??null:null};
 }
+
+/** The library indexes only verified, already stored bytes; opening does not generate an archive. */
+async function osLibrarySnapshot(name:string){
+ osLabGuard(name);const raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw);
+ const {projectOsLibrary}=await import('../domain/osLibrary.ts');
+ return {rows:projectOsLibrary(base,wire.core.archive.index),base};
+}
+export async function readOsLibraryLab(name:string){return (await osLibrarySnapshot(name)).rows}
+export async function resolveOsLibraryLab(name:string,reviewed:import('../domain/osLibrary.ts').LibraryRow){
+ const input=structuredClone(reviewed),s=await osLibrarySnapshot(name),{resolveLibraryRow}=await import('../domain/osLibrary.ts'),row=resolveLibraryRow(s.rows,input);
+ const entry=archiveEntries(s.base).find(x=>x.id===row.id)?.entry,current=s.base.base.documents.find(d=>d.id===row.documentId);
+ if(!entry||!current)throw Error('Archive indisponible');
+ return {row,entry,current,company:s.base.base.company};
+}

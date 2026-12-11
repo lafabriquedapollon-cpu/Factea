@@ -5,7 +5,7 @@ import {versionPdfPlan,versionPdfFilename} from '../domain/versionPdf.ts';
 import type {ViewableVersion} from '../domain/versionPdf.ts';
 import {nativePdfShare} from '../domain/share.ts';
 import {PdfCanvas} from './PdfCanvas.tsx';
-export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,archiveSchema=15}:{entry:ViewableVersion;current:CommercialDocument;company:Company;onClose:()=>void;archiveName?:string;archiveSchema?:15|16|17}){
+export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,archiveSchema=15,expectedArchiveSha}:{entry:ViewableVersion;current:CommercialDocument;company:Company;onClose:()=>void;archiveName?:string;archiveSchema?:15|16|17;expectedArchiveSha?:string}){
  const [result,setResult]=useState<{file:File;url:string;plan:ReturnType<typeof versionPdfPlan>;archivedAt:string|null;sha:string|null;reviewed:ViewableVersion;reviewedSource:string}|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const lock=useRef(false);
  useEffect(()=>{let alive=true,url='';setResult(null);setError('');setNotice('');
@@ -18,14 +18,15 @@ export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,arc
     const args=[archiveName,current.id,entry.version,recordSnapshot(entry),recordSnapshot(current)] as const;
     let row=await read(...args);
     if(!alive)return;
-    if(!row&&!plan.unified.cancelled)row=await write(...args);
+    if(expectedArchiveSha&&(!row||row.sha!==expectedArchiveSha))throw Error('Archive attendue absente ou modifiée');
+    if(!row&&!plan.unified.cancelled&&!expectedArchiveSha)row=await write(...args);
     if(row){blob=new Blob([new Uint8Array(row.bytes)],{type:'application/pdf'});archivedAt=row.archivedAt;sha=row.sha}
     else{const {renderPdf}=await import('../pdf/render.ts');blob=renderPdf(plan.doc,plan.issuer,plan.theme,plan.options,undefined,plan.unified).pdf.output('blob')}
    }else{const {renderPdf}=await import('../pdf/render.ts');blob=renderPdf(plan.doc,plan.issuer,plan.theme,plan.options,undefined,plan.unified).pdf.output('blob')}
    if(!alive)return;
    url=URL.createObjectURL(blob);const file=new File([blob],versionPdfFilename(current.number,entry.version,!!archivedAt),{type:'application/pdf'});setResult({file,url,plan,archivedAt,sha,reviewed:structuredClone(entry),reviewedSource:recordSnapshot(current)});
   })().catch(e=>{if(alive)setError(String(e))});return()=>{alive=false;if(url)URL.revokeObjectURL(url)}
- },[entry,current,company,archiveName,archiveSchema]);
+ },[entry,current,company,archiveName,archiveSchema,expectedArchiveSha]);
  const diffuse=async(kind:'open'|'download'|'share')=>{
   if(!result||lock.current||!result.plan.shareAllowed)return;
   lock.current=true;setBusy(true);setNotice('');
