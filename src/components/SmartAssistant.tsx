@@ -1,3 +1,6 @@
+import {OsBusinessLabRepository} from '../data/osBusinessLabRepository.ts';
+import {osCompiledTarget} from '../data/osQualificationScope.ts';
+import {exportOsLab,mutateOsSimulationLab} from '../data/archiveRepository.ts';
 import {scReleaseTarget} from '../data/simulationReleaseScope.ts';
 import {useState,useRef,useEffect,useMemo} from 'react';
 import {SmartCalculatorLab} from './SmartCalculatorLab.tsx';
@@ -29,12 +32,12 @@ type Result={kind:'SEARCH';entity:'CLIENT'|'ARTICLE'|'DOCUMENT';value:SearchResu
 // Shared capability check: exactly the existing release, lab and demo fences.
 export function smartCalculatorCapability(repo:Repository){
  const integratedDemo=scIntegratedDemoAllowed({mode:import.meta.env.MODE,flag:import.meta.env.VITE_FACTEA_SC_INTEGRATED_DEMO,origin:globalThis.location?.origin,pin:import.meta.env.VITE_FACTEA_ARCHIVE_ORIGIN,secure:globalThis.isSecureContext,archiveTarget:archiveReleaseTarget(repo.name)});
- const durableDemo=repo instanceof SimulationLabRepository&&(scReleaseTarget(repo.name)||(import.meta.env.MODE==='sc-qualification'&&import.meta.env.VITE_FACTEA_SC_ASSISTANT_HARNESS==='1'&&scQualificationOrigin()&&repo instanceof SimulationLabRepository&&repo.name==='factea-docu-lab-u3c-sc16-pwa-main'));
+ const durableDemo=(repo instanceof OsBusinessLabRepository&&osCompiledTarget(repo.name))||repo instanceof SimulationLabRepository&&(scReleaseTarget(repo.name)||(import.meta.env.MODE==='sc-qualification'&&import.meta.env.VITE_FACTEA_SC_ASSISTANT_HARNESS==='1'&&scQualificationOrigin()&&repo instanceof SimulationLabRepository&&repo.name==='factea-docu-lab-u3c-sc16-pwa-main'));
  return {integratedDemo,durableDemo,available:import.meta.env.DEV||integratedDemo||durableDemo};
 }
 // The two entry points share exactly the same storage adapter and capability fences.
 function useCalculatorPersistence(repo:Repository,durableDemo:boolean){
- return useMemo(()=>durableDemo?{read:async()=>(await exportSimulationLab(repo.name)).simulations,write:(expected:number,command:unknown)=>mutateSimulationLab(repo.name,expected,command)}:undefined,[durableDemo,repo]);
+ return useMemo(()=>durableDemo?{read:async()=>repo instanceof OsBusinessLabRepository?(await exportOsLab(repo.name)).core.simulations:(await exportSimulationLab(repo.name)).simulations,write:(expected:number,command:unknown)=>repo instanceof OsBusinessLabRepository?mutateOsSimulationLab(repo.name,expected,command):mutateSimulationLab(repo.name,expected,command)}:undefined,[durableDemo,repo]);
 }
 export function StandaloneSmartCalculator({repo,onBack}:{repo:Repository;onBack:()=>void}){
  const {integratedDemo,durableDemo,available}=smartCalculatorCapability(repo);

@@ -5,7 +5,7 @@ import {versionPdfPlan,versionPdfFilename} from '../domain/versionPdf.ts';
 import type {ViewableVersion} from '../domain/versionPdf.ts';
 import {nativePdfShare} from '../domain/share.ts';
 import {PdfCanvas} from './PdfCanvas.tsx';
-export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,archiveSchema=15}:{entry:ViewableVersion;current:CommercialDocument;company:Company;onClose:()=>void;archiveName?:string;archiveSchema?:15|16}){
+export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,archiveSchema=15}:{entry:ViewableVersion;current:CommercialDocument;company:Company;onClose:()=>void;archiveName?:string;archiveSchema?:15|16|17}){
  const [result,setResult]=useState<{file:File;url:string;plan:ReturnType<typeof versionPdfPlan>;archivedAt:string|null;sha:string|null;reviewed:ViewableVersion;reviewedSource:string}|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const lock=useRef(false);
  useEffect(()=>{let alive=true,url='';setResult(null);setError('');setNotice('');
@@ -14,7 +14,7 @@ export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,arc
    let archivedAt:string|null=null,sha:string|null=null,blob:Blob;
    if(archiveName&&!('provenance' in entry)){
     const services=await import('../data/archiveRepository.ts');
-    const read=archiveSchema===16?services.readSimulationArchiveVersion:services.readArchiveLabVersion,write=archiveSchema===16?services.archiveSimulationVersion:services.archiveLabVersion;
+    const read=archiveSchema===17?services.readOsSimulationArchiveVersionLab:archiveSchema===16?services.readSimulationArchiveVersion:services.readArchiveLabVersion,write=archiveSchema===17?services.archiveOsSimulationVersionLab:archiveSchema===16?services.archiveSimulationVersion:services.archiveLabVersion;
     const args=[archiveName,current.id,entry.version,recordSnapshot(entry),recordSnapshot(current)] as const;
     let row=await read(...args);
     if(!alive)return;
@@ -35,7 +35,7 @@ export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,arc
   try{
    if(archiveName){
     const services=await import('../data/archiveRepository.ts');
-    const authorize=archiveSchema===16?services.authorizeSimulationArchiveDiffusion:services.authorizeArchiveDiffusion;
+    const authorize=archiveSchema===17?services.authorizeOsSimulationArchiveDiffusionLab:archiveSchema===16?services.authorizeSimulationArchiveDiffusion:services.authorizeArchiveDiffusion;
     await authorize(archiveName,current.id,result.reviewed,result.reviewedSource,result.sha);
    }
    if(kind==='open'){if(!popup)throw Error('Ouverture bloquée : utilisez le téléchargement.');popup.location.href=result.url}
