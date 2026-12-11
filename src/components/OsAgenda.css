@@ -3,3 +3,5 @@
 
 /* Keep the two filter controls readable on small phones. */
 @media(max-width:480px){.os-agenda-filters{grid-template-columns:minmax(0,1fr)}}
+
+.os-push-panel{display:grid;gap:10px;padding:14px;background:#fff;border:1px solid #d9e2da;border-radius:14px;color:#20372e;min-width:0}.os-push-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.os-push-head h2{font-size:16px;margin:0}.os-push-head span{font-size:12px;font-weight:700;color:#52645a}.os-push-head [data-push-state=ON]{color:#17634f}.os-push-panel p{margin:0;font-size:13px;line-height:1.5}.os-push-note{color:#52645a}.os-push-panel label{display:grid;gap:4px;font-size:13px}.os-push-panel input:not([type=checkbox]){width:100%;min-height:44px;min-width:0;font-size:16px}.os-push-panel .os-push-consent{display:flex;align-items:flex-start;gap:8px;line-height:1.5}.os-push-consent input{flex:none;width:20px;height:20px}.os-push-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}

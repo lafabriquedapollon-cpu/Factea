@@ -5,6 +5,8 @@ import {canOpenAgendaTarget,type AgendaSnapshot,type AgendaItem} from '../domain
 import type {ReminderTarget} from '../domain/osReminderRegistry.ts';
 import {money} from './History.tsx';
 import './OsAgenda.css';
+import {OsPushPanel} from './OsPushPanel.tsx';
+import type {OsPushController} from './useOsPush.ts';
 function useAgenda(name:string){
  const [data,setData]=useState<AgendaSnapshot|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true);
  const epoch=useRef(0);
@@ -18,14 +20,14 @@ export function OsAgendaPreview({name,onOpen}:{name:string;onOpen:()=>void}){
 }
 const status=(r:AgendaItem)=>r.bucket==='OVERDUE'?'En retard':r.bucket==='TODAY'?'Aujourd’hui':r.bucket==='NEXT_7'?'Sous 7 jours':r.bucket==='NEXT_30'?'Sous 30 jours':r.bucket==='LATER'?'À venir':r.bucket==='UNDATED'?'Sans date':r.bucket==='INVALID_DUE'?'Date à vérifier':r.kind==='REMINDER'&&r.status==='DONE'?'Clôturé':'Annulé';
 const dateLabel=(s:string)=>s?s.split('-').reverse().join('/'):'Date non renseignée';
-export function OsAgenda({name,onBack,onTarget,onFinance}:{name:string;onBack:()=>void;onTarget:(scope:ReminderTarget)=>Promise<void>;onFinance:()=>void}){
+export function OsAgenda({name,onBack,onTarget,onFinance,push}:{name:string;onBack:()=>void;onTarget:(scope:ReminderTarget)=>Promise<void>;onFinance:()=>void;push?:OsPushController}){
  const {data,error,loading,refresh}=useAgenda(name),[filter,setFilter]=useState<'OPEN'|'URGENT'|'ALL'|'CLOSED'>('OPEN'),[type,setType]=useState<'ALL'|'REMINDER'|'INVOICE'>('ALL'),[limit,setLimit]=useState(20),[opening,setOpening]=useState(false),[openError,setOpenError]=useState('');
  const lock=useRef(false);
  const open=async(t:ReminderTarget)=>{if(lock.current)return;lock.current=true;setOpening(true);setOpenError('');try{await onTarget(t)}catch(e){setOpenError(String(e));await refresh()}finally{lock.current=false;setOpening(false)}};
  const items=(data?.items??[]).filter(r=>(type==='ALL'||r.kind===type)&&(filter==='ALL'||filter==='OPEN'&&r.bucket!==null||filter==='URGENT'&&(r.bucket==='OVERDUE'||r.bucket==='TODAY')||filter==='CLOSED'&&r.bucket===null));
  return <div className="os-agenda"><header className="page-heading"><button className="back" aria-label="Retour" disabled={opening} onClick={onBack}>‹</button><div><small>FACTEA · ÉCHÉANCES</small><h1>Agenda et rappels</h1><p>Rappels contextuels et échéances financières locales.</p></div></header>
  <section className="os-agenda-summary" aria-label="Synthèse des échéances"><div><strong data-os-agenda-urgent>{data?.urgent??'—'}</strong><span>Aujourd’hui ou en retard</span></div><div><strong data-os-agenda-open>{data?.openReminders??'—'}</strong><span>Rappels ouverts</span></div></section>
- <p className="os-agenda-note">Alertes dans FACTEA uniquement. Aucune notification système ni envoi lorsque l’application est fermée.</p>
+ {push?.enabled?<OsPushPanel push={push}/>:<p className="os-agenda-note">Alertes dans FACTEA uniquement. Aucune notification système ni envoi lorsque l’application est fermée.</p>}
  <div className="os-agenda-filters"><label>Échéances<select aria-label="Filtrer les échéances" value={filter} onChange={e=>{setFilter(e.target.value as typeof filter);setLimit(20)}}><option value="OPEN">À traiter</option><option value="URGENT">Aujourd’hui et retards</option><option value="ALL">Toutes</option><option value="CLOSED">Clôturées ou annulées</option></select></label><label>Type<select aria-label="Filtrer le type" value={type} onChange={e=>{setType(e.target.value as typeof type);setLimit(20)}}><option value="ALL">Tous</option><option value="REMINDER">Rappels</option><option value="INVOICE">Factures</option></select></label><button disabled={loading||opening} onClick={()=>void refresh()}>Actualiser l’agenda</button></div>
  {data?.finance==='INVALID'&&<p role="alert">Échéances financières incohérentes : aucune facture affichée.</p>}{data?.finance==='DISABLED'&&<p className="os-agenda-note">Finance désactivée. Les rappels restent accessibles.</p>}
  {loading&&<p role="status">Actualisation locale…</p>}{error&&<p role="alert">{error}</p>}{openError&&<p role="alert">{openError}</p>}

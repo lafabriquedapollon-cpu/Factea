@@ -19,8 +19,10 @@ jobs:
           node -e "if(require('./vercel.json').git.deploymentEnabled['qa/os-04h-push']!==false)process.exit(1)"
           npm ci --ignore-scripts --no-audit --no-fund
           npm run typecheck
-          node --experimental-strip-types --test tests/os-push-schedule.test.mjs tests/os-push-client.test.mjs tests/os-push-backend.test.mjs
+          node --experimental-strip-types --test tests/os-push-schedule.test.mjs tests/os-push-client.test.mjs tests/os-push-backend.test.mjs tests/os-push-sw.test.mjs
           npm test
+          VITE_FACTEA_OS_QUAL_ORIGIN=https://facture-pwa.vercel.app npm run build:os17-release
+          node -e "if(require('fs').readFileSync('dist/sw.js','utf8').includes(\"addEventListener('push'\"))process.exit(1)"
   runtime:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
