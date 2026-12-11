@@ -144,9 +144,9 @@ export async function exportArchiveLab(name:string){return readWire(await readRa
  * No archive UI or DB15 business writer is enabled in this lot. */
 export function archiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){return archiveVersionFor(name,15,id,version,reviewedEntry,reviewedSource);}
 export function archiveSimulationVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){scGuard(name);return archiveVersionFor(name,16,id,version,reviewedEntry,reviewedSource);}
-async function archiveVersionFor(name:string,schema:15|16,id:string,version:number,reviewedEntry:string,reviewedSource:string){
+async function archiveVersionFor(name:string,schema:15|16|17,id:string,version:number,reviewedEntry:string,reviewedSource:string){
  assertArchiveWriter(name);
- const raw=await readRaw(name,schema),sc=schema===16?await scWire(raw):null,wire=sc?sc.archive:await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
+ const raw=schema===17?await scScopedRead(name,17):await readRaw(name,schema),sc=schema>=16?await scWire(raw):null,wire=sc?sc.archive:await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
  const key=archiveId(id,version),entry=archiveEntries(base).find(x=>x.id===key)?.entry,current=base.base.documents.find(d=>d.id===id);
  if(!entry||!current)throw Error('Snapshot complet absent');
  assert(recordSnapshot(entry)===reviewedEntry&&recordSnapshot(current)===reviewedSource,'Version ou document modifié');
@@ -155,8 +155,8 @@ async function archiveVersionFor(name:string,schema:15|16,id:string,version:numb
  const plan=versionPdfPlan(entry,current,base.base.company),{renderPdf}=await import('../pdf/render.ts');
  const bytes=new Uint8Array(renderPdf(plan.doc,plan.issuer,plan.theme,plan.options,undefined,plan.unified).pdf.output('arraybuffer'));
  const row=await createPdfArchive(entry,bytes),next=await archiveBackupWire(base,[...validated.archives,row]);
- if(sc)assertSimulationBackupBudget({...sc,archive:next});
- await transact<void>(name,schema,'readwrite',(tx,actual,set,fail)=>{try{assert(rawSame(actual,raw),'Base modifiée depuis la revue');tx.objectStore(STORE).add(row,key);tx.objectStore('settings').put(next.index,INDEX);set(undefined)}catch(e){fail(e)}});
+ if(sc){if(schema===17){const {parseOsBackup}=await import('./osBackup.ts');const os=await osLabWire(raw);await parseOsBackup({...os,core:{...sc,archive:next}})}else assertSimulationBackupBudget({...sc,archive:next});}
+ await archiveScopedTransaction<void>(name,schema,'readwrite',(tx,actual,set,fail)=>{try{assert(rawSame(actual,raw),'Base modifiée depuis la revue');tx.objectStore(STORE).add(row,key);tx.objectStore('settings').put(next.index,INDEX);set(undefined)}catch(e){fail(e)}});
  return row
 }
 
@@ -254,7 +254,7 @@ async function guardedBusinessTransaction<T>(name:string,version:15|16|17,mode:I
  const budgetLimit=limit-(os?new TextEncoder().encode(JSON.stringify({version:16,core:null,reminders:os.reminders})).length-4:0);
  if(os)osLabGuard(name);
  assert(Number.isSafeInteger(limit)&&limit>0&&limit<=ARCHIVE_WIRE_LIMIT,'Limite archive invalide');
- if(quote){scGuard(name);assert(version===16&&mode==='readwrite'&&rawSame(raw,quote.baseline),'Revue devis obsolète');}
+ if(quote){if(version===17)osLabGuard(name);else scGuard(name);assert(version>=16&&mode==='readwrite'&&rawSame(raw,quote.baseline),'Revue devis obsolète');}
  const transactGuarded=(callback:(tx:IDBTransaction,current:Raw,set:(v:T)=>void,fail:(e:unknown)=>void)=>void)=>version===17?osLabTransaction<T>(name,mode,callback):transact<T>(name,version,mode,callback);
  return transactGuarded((tx,current,set,fail)=>{
   assert(rawSame(current,raw),'Données locales modifiées depuis la revue');
@@ -311,7 +311,7 @@ async function guardedBusinessTransaction<T>(name:string,version:15|16|17,mode:I
        expected={...raw,settings:raw.settings.map(([key,v])=>[key,key===PROJECTS_KEY?projects:v] as [IDBValidKey,unknown])};
       }
       assert(rawSame(after,expected),'Transfert SC: delta métier inattendu');
-      assertCombinedSimulationBudget(next,rows,quote.next,limit);
+      assertCombinedSimulationBudget(next,rows,quote.next,budgetLimit);
       tx.objectStore(SC_STORE).put(quote.next,SC_KEY);
       if(quote.injectAbort)throw Error('Annulation transfert devis SC');
      }else assertCombinedSimulationBudget(next,rows,sc,budgetLimit);
@@ -326,8 +326,8 @@ export async function openArchiveLab(name:string){assertArchiveWriter(name);retu
 /** Read a reviewed native archive, without creating or regenerating anything. */
 export function readArchiveLabVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){return readArchiveVersionFor(name,15,id,version,reviewedEntry,reviewedSource);}
 export function readSimulationArchiveVersion(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){scGuard(name);return readArchiveVersionFor(name,16,id,version,reviewedEntry,reviewedSource);}
-async function readArchiveVersionFor(name:string,schema:15|16,id:string,version:number,reviewedEntry:string,reviewedSource:string){
- const raw=await readRaw(name,schema),wire=schema===16?(await scWire(raw)).archive:await readWire(raw),validated=await parseArchiveBackup(wire),key=archiveId(id,version);
+async function readArchiveVersionFor(name:string,schema:15|16|17,id:string,version:number,reviewedEntry:string,reviewedSource:string){
+ const raw=schema===17?await scScopedRead(name,17):await readRaw(name,schema),wire=schema>=16?(await scWire(raw)).archive:await readWire(raw),validated=await parseArchiveBackup(wire),key=archiveId(id,version);
  const entry=archiveEntries(validated.base).find(x=>x.id===key)?.entry,current=validated.base.base.documents.find(d=>d.id===id);
  assert(entry&&current&&recordSnapshot(entry)===reviewedEntry&&recordSnapshot(current)===reviewedSource,'Version ou document modifié');
  return validated.archives.find(r=>r.id===key)??null
@@ -354,8 +354,8 @@ export async function previewArchiveInitialization(input:unknown){
  */
 export function authorizeArchiveDiffusion(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){return authorizeArchiveDiffusionFor(name,15,id,reviewed,reviewedSource,sha);}
 export function authorizeSimulationArchiveDiffusion(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){scGuard(name);return authorizeArchiveDiffusionFor(name,16,id,reviewed,reviewedSource,sha);}
-async function authorizeArchiveDiffusionFor(name:string,schema:15|16,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){
- const raw=await readRaw(name,schema),wire=schema===16?(await scWire(raw)).archive:await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
+async function authorizeArchiveDiffusionFor(name:string,schema:15|16|17,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){
+ const raw=schema===17?await scScopedRead(name,17):await readRaw(name,schema),wire=schema>=16?(await scWire(raw)).archive:await readWire(raw),validated=await parseArchiveBackup(wire),base=validated.base;
  const current=base.base.documents.find(d=>d.id===id);
  if(!current||current.status==='CANCELLED'||recordSnapshot(current)!==reviewedSource)throw Error('Document modifié ou annulé : rouvrez les versions');
  const legacy='provenance' in reviewed;
@@ -400,10 +400,10 @@ export async function migrateSimulationLab(name:string,review:{version:number;to
 }
 // Export/rescue are strictly read-only; never initialize a missing DB.
 export async function exportSimulationLab(name:string){scGuard(name);return scWire(await readRaw(name,16));}
-export async function mutateSimulationLab(name:string,expected:number,command:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
- scGuard(name);const owned=structuredClone(command),raw=await readRaw(name,16),wire=await scWire(raw);
- const next=mutateSimulationRegistry(wire.simulations,expected,owned);assertSimulationBackupBudget({...wire,simulations:next},limit);
- await transact<void>(name,16,'readwrite',(tx,current,set,fail)=>{try{
+async function mutateSimulationLabFor(schema:16|17,name:string,expected:number,command:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scScopedGuard(name,schema);const owned=structuredClone(command),raw=await scScopedRead(name,schema),wire=await scWire(raw);
+ const next=mutateSimulationRegistry(wire.simulations,expected,owned);await assertScopedSimulationBudget(raw,wire,next,limit,schema);
+ await scScopedTransaction<void>(name,schema,'readwrite',(tx,current,set,fail)=>{try{
   assert(rawSame(current,raw),'Données locales modifiées depuis la revue SC');tx.objectStore(SC_STORE).put(next,SC_KEY);
   if(injectAbort)throw Error('Annulation SC');set(undefined);
  }catch(e){fail(e);}});
@@ -475,13 +475,13 @@ function quoteReviewFrom(name:string,raw:Raw,registry:SimulationRegistry,id:unkn
  assert(validateDocument(document).length===0,'Devis issu de SC invalide');
  return {destination:name,plan,client,createdAt,document};
 }
-export async function reviewSimulationQuote(name:string,id:unknown,revision:unknown,request:unknown){
- scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+async function reviewSimulationQuoteFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown){
+ scScopedGuard(name,schema);const raw=await scScopedRead(name,schema),wire=await scWire(raw);
  return quoteReviewFrom(name,raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
 }
-export async function createSimulationQuote(name:string,id:unknown,revision:unknown,request:unknown,review:QuoteReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
- scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
- const owned=structuredClone(request),r=structuredClone(review),raw=await readRaw(name,16),wire=await scWire(raw);
+async function createSimulationQuoteFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown,review:QuoteReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scScopedGuard(name,schema);assert(acknowledged===true,'Validation transfert explicite requise');
+ const owned=structuredClone(request),r=structuredClone(review),raw=await scScopedRead(name,schema),wire=await scWire(raw);
  const op=r.plan.operationId,reviewSha256=await sha256(new TextEncoder().encode(recordSnapshot(r))),existing=wire.simulations.quoteReceipts?.find(x=>x.operationId===op);
  if(existing){
   const bound={operationId:r.plan.operationId,...r.plan.target,lines:r.plan.lines.map(l=>({sourceLine:l.sourceLine,designation:l.designation,vatPercent:l.vatPercent}))};
@@ -496,11 +496,11 @@ export async function createSimulationQuote(name:string,id:unknown,revision:unkn
  const transition:QuoteTransition={baseline:raw,next,document:expected.document,injectAbort};
  // This private instance has exactly one intended write path, inherited saveDraft.
  const repo=new class extends DocumentVersionLabRepository{
-  protected override get documentSchemaVersion(){return 16}
-  override open(){return openSimulationLab(this.name)}
+  protected override get documentSchemaVersion(){return schema}
+  override open(){return schema===17?openOsBusinessLab(this.name):openSimulationLab(this.name)}
   override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
    if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isolé incompatible'));
-   return guardedBusinessTransaction<T>(this.name,16,mode,fn,limit,transition);
+   return guardedBusinessTransaction<T>(this.name,schema,mode,fn,limit,transition);
   }
  }(name);
  await repo.saveDraft(expected.document,null);
@@ -517,13 +517,13 @@ function catalogReviewFrom(name:string,raw:Raw,registry:SimulationRegistry,id:un
  const item:CatalogItem={id:catalogItemId(plan.operationId),designation:plan.item.designation,unit:plan.item.unit,lastUnitPriceHT:Number(plan.item.unitPriceHT),vatRate:Number(plan.item.vatPercent),usageCount:0,createdAt,updatedAt:createdAt};
  return {destination:name,plan,item,createdAt};
 }
-export async function reviewSimulationCatalog(name:string,id:unknown,revision:unknown,request:unknown){
- scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+async function reviewSimulationCatalogFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown){
+ scScopedGuard(name,schema);const raw=await scScopedRead(name,schema),wire=await scWire(raw);
  return catalogReviewFrom(name,raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
 }
-export async function createSimulationCatalog(name:string,id:unknown,revision:unknown,request:unknown,review:CatalogReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
- scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
- const owned=structuredClone(request),r=structuredClone(review),raw=await readRaw(name,16),wire=await scWire(raw);
+async function createSimulationCatalogFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown,review:CatalogReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scScopedGuard(name,schema);assert(acknowledged===true,'Validation transfert explicite requise');
+ const owned=structuredClone(request),r=structuredClone(review),raw=await scScopedRead(name,schema),wire=await scWire(raw);
  const op=r.plan.operationId,reviewSha256=await sha256(new TextEncoder().encode(recordSnapshot(r))),existing=wire.simulations.catalogReceipts?.find(x=>x.operationId===op);
  if(existing){
   const bound={operationId:op,sourceLine:r.plan.sourceLine,designation:r.plan.item.designation,vatPercent:r.plan.item.vatPercent};
@@ -538,11 +538,11 @@ export async function createSimulationCatalog(name:string,id:unknown,revision:un
  const next=appendCatalogReceipt(wire.simulations,wire.simulations.revision,receipt);
  const transition:CatalogTransition={baseline:raw,next,item:expected.item,injectAbort};
  const repo=new class extends DocumentVersionLabRepository{
-  protected override get documentSchemaVersion(){return 16}
-  override open(){return openSimulationLab(this.name)}
+  protected override get documentSchemaVersion(){return schema}
+  override open(){return schema===17?openOsBusinessLab(this.name):openSimulationLab(this.name)}
   override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
    if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isole incompatible'));
-   return guardedBusinessTransaction<T>(this.name,16,mode,fn,limit,transition);
+   return guardedBusinessTransaction<T>(this.name,schema,mode,fn,limit,transition);
   }
  }(name);
  await repo.saveItem(expected.item,null);
@@ -566,13 +566,13 @@ function costReviewFrom(name:string,raw:Raw,registry:SimulationRegistry,id:unkno
  applyCostCommand(old,old.revision,{kind:'ADD_RATE',rate:plan.rate},workspace.refs.costRefs,createdAt);
  return {destination:name,plan,item,workspace,createdAt};
 }
-export async function reviewSimulationCost(name:string,id:unknown,revision:unknown,request:unknown){
- scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+async function reviewSimulationCostFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown){
+ scScopedGuard(name,schema);const raw=await scScopedRead(name,schema),wire=await scWire(raw);
  return costReviewFrom(name,raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
 }
-export async function createSimulationCost(name:string,id:unknown,revision:unknown,request:unknown,review:CostReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
- scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
- const owned=structuredClone(request),r=structuredClone(review),raw=await readRaw(name,16),wire=await scWire(raw);
+async function createSimulationCostFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown,review:CostReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scScopedGuard(name,schema);assert(acknowledged===true,'Validation transfert explicite requise');
+ const owned=structuredClone(request),r=structuredClone(review),raw=await scScopedRead(name,schema),wire=await scWire(raw);
  const op=r.plan.operationId,reviewSha256=await sha256(new TextEncoder().encode(recordSnapshot(r))),existing=wire.simulations.costReceipts?.find(x=>x.operationId===op);
  if(existing){
   const bound={operationId:op,articleId:r.plan.rate.articleId,effectiveDate:r.plan.rate.effectiveDate};
@@ -588,11 +588,11 @@ export async function createSimulationCost(name:string,id:unknown,revision:unkno
  const next=appendCostReceipt(wire.simulations,wire.simulations.revision,receipt);
  const transition:CostTransition={baseline:raw,next,rate:expected.plan.rate,workspace:expected.workspace,createdAt:r.createdAt,injectAbort};
  const repo=new class extends DocumentVersionLabRepository{
-  protected override get documentSchemaVersion(){return 16}
-  override open(){return openSimulationLab(this.name)}
+  protected override get documentSchemaVersion(){return schema}
+  override open(){return schema===17?openOsBusinessLab(this.name):openSimulationLab(this.name)}
   override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
    if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isole incompatible'));
-   return guardedBusinessTransaction<T>(this.name,16,mode,fn,limit,transition);
+   return guardedBusinessTransaction<T>(this.name,schema,mode,fn,limit,transition);
   }
  }(name);
  await mutateCosts(repo,expected.workspace,{kind:'HISTORY',command:{kind:'ADD_RATE',rate:expected.plan.rate}});
@@ -604,12 +604,12 @@ function stockWorkspaceFrom(raw:Raw):StockValueWorkspace{
  const catalog=raw.catalog.map(([,v])=>v as CatalogItem),documents=raw.documents.map(([,v])=>v as CommercialDocument);
  return {state:storedBusinessState(Object.fromEntries(raw.settings)[BUSINESS_KEY],catalog),catalog,documents};
 }
-export async function reviewSimulationStockContext(name:string,id:unknown,revision:unknown,request:unknown){
- scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+async function reviewSimulationStockContextFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown){
+ scScopedGuard(name,schema);const raw=await scScopedRead(name,schema),wire=await scWire(raw);
  return {...planStockContext(wire.simulations,id,revision,structuredClone(request),stockWorkspaceFrom(raw)),destination:name};
 }
-export async function confirmSimulationStockContext(name:string,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
- scGuard(name);const owned=structuredClone(request),review=structuredClone(reviewed),raw=await readRaw(name,16),wire=await scWire(raw);
+async function confirmSimulationStockContextFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
+ scScopedGuard(name,schema);const owned=structuredClone(request),review=structuredClone(reviewed),raw=await scScopedRead(name,schema),wire=await scWire(raw);
  assert(review&&typeof review==='object'&&Object.hasOwn(review,'destination'),'Destination stock absente');
  const {destination,...plan}=review as Record<string,unknown>;assert(destination===name,'Destination stock différente');
  return {...confirmStockContext(wire.simulations,id,revision,owned,plan,acknowledged,stockWorkspaceFrom(raw)),destination:name};
@@ -621,13 +621,13 @@ async function reconciliationReviewFrom(name:string,raw:Raw,registry:SimulationR
  const plan=reconciliationPlan(registry,id,revision,request,workspace);
  return {destination:name,workspaceSha256:await sha256(new TextEncoder().encode(recordSnapshot(workspace))),plan};
 }
-export async function reviewSimulationReconciliation(name:string,id:unknown,revision:unknown,request:unknown){
- scGuard(name);const owned=structuredClone(request),raw=await readRaw(name,16),wire=await scWire(raw);
+async function reviewSimulationReconciliationFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown){
+ scScopedGuard(name,schema);const owned=structuredClone(request),raw=await scScopedRead(name,schema),wire=await scWire(raw);
  return reconciliationReviewFrom(name,raw,wire.simulations,id,revision,owned);
 }
-export async function confirmSimulationReconciliation(name:string,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
- scGuard(name);assert(acknowledged===true,'Revue SC explicite requise');
- const owned=structuredClone(request),prior=structuredClone(reviewed),raw=await readRaw(name,16),wire=await scWire(raw);
+async function confirmSimulationReconciliationFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown,reviewed:unknown,acknowledged:unknown){
+ scScopedGuard(name,schema);assert(acknowledged===true,'Revue SC explicite requise');
+ const owned=structuredClone(request),prior=structuredClone(reviewed),raw=await scScopedRead(name,schema),wire=await scWire(raw);
  const expected=await reconciliationReviewFrom(name,raw,wire.simulations,id,revision,owned);
  assert(same(expected,prior),'Rapprochement SC obsolète ou destination différente');
  return expected; // No persistent write, no receipt, no sync.
@@ -650,13 +650,13 @@ function projectReviewFrom(name:string,raw:Raw,registry:SimulationRegistry,id:un
  applyProjectCommand(old.state,old.state.revision,{kind:'CREATE',...plan.project},workspace,createdAt);
  return {destination:name,plan,client,workspace,createdAt};
 }
-export async function reviewSimulationProject(name:string,id:unknown,revision:unknown,request:unknown){
- scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+async function reviewSimulationProjectFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown){
+ scScopedGuard(name,schema);const raw=await scScopedRead(name,schema),wire=await scWire(raw);
  return projectReviewFrom(name,raw,wire.simulations,id,revision,structuredClone(request),new Date().toISOString());
 }
-export async function createSimulationProject(name:string,id:unknown,revision:unknown,request:unknown,review:ProjectReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
- scGuard(name);assert(acknowledged===true,'Validation transfert explicite requise');
- const owned=structuredClone(request),r=structuredClone(review),raw=await readRaw(name,16),wire=await scWire(raw);
+async function createSimulationProjectFor(schema:16|17,name:string,id:unknown,revision:unknown,request:unknown,review:ProjectReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scScopedGuard(name,schema);assert(acknowledged===true,'Validation transfert explicite requise');
+ const owned=structuredClone(request),r=structuredClone(review),raw=await scScopedRead(name,schema),wire=await scWire(raw);
  const op=r.plan.operationId,reviewSha256=await sha256(new TextEncoder().encode(recordSnapshot(r))),existing=wire.simulations.projectReceipts?.find(x=>x.operationId===op);
  if(existing){
   const bound={operationId:op,clientId:r.plan.project.clientId,clientName:r.plan.clientName,title:r.plan.project.title,description:r.plan.project.description};
@@ -672,11 +672,11 @@ export async function createSimulationProject(name:string,id:unknown,revision:un
  const next=appendProjectReceipt(wire.simulations,wire.simulations.revision,receipt),projectCommand={kind:'CREATE' as const,...expected.plan.project};
  const transition:ProjectTransition={baseline:raw,next,projectCommand,workspace:expected.workspace,createdAt:r.createdAt,injectAbort};
  const repo=new class extends DocumentVersionLabRepository{
-  protected override get documentSchemaVersion(){return 16}
-  override open(){return openSimulationLab(this.name)}
+  protected override get documentSchemaVersion(){return schema}
+  override open(){return schema===17?openOsBusinessLab(this.name):openSimulationLab(this.name)}
   override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
    if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isole incompatible'));
-   return guardedBusinessTransaction<T>(this.name,16,mode,fn,limit,transition);
+   return guardedBusinessTransaction<T>(this.name,schema,mode,fn,limit,transition);
   }
  }(name);
  await mutateProjects(repo,expected.workspace.registry.revision,{kind:'PROJECT',command:projectCommand});
@@ -698,41 +698,41 @@ async function portableReviewFrom(name:string,registry:SimulationRegistry,newId:
  mutateSimulationRegistry(registry,registry.revision,command);
  return {destination:name,plan,inputFormat,fileSha256,destinationSha256,command};
 }
-export async function reviewSimulationFile(name:string,newId:unknown,format:unknown,input:unknown){
- scGuard(name);const raw=await readRaw(name,16),wire=await scWire(raw);
+async function reviewSimulationFileFor(schema:16|17,name:string,newId:unknown,format:unknown,input:unknown){
+ scScopedGuard(name,schema);const raw=await scScopedRead(name,schema),wire=await scWire(raw);
  return portableReviewFrom(name,wire.simulations,newId,format,input);
 }
-export async function importSimulationFile(name:string,newId:unknown,format:unknown,input:unknown,review:PortableReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
- scGuard(name);assert(acknowledged===true,'Validation import explicite requise');
- const owned=structuredClone(review),raw=await readRaw(name,16),wire=await scWire(raw);
+async function importSimulationFileFor(schema:16|17,name:string,newId:unknown,format:unknown,input:unknown,review:PortableReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scScopedGuard(name,schema);assert(acknowledged===true,'Validation import explicite requise');
+ const owned=structuredClone(review),raw=await scScopedRead(name,schema),wire=await scWire(raw);
  confirmPortablePreview(wire.simulations,newId,format,input,owned.plan,acknowledged);
  const expected=await portableReviewFrom(name,wire.simulations,newId,format,input);
  assert(same(expected,owned),'Revue import obsolète');
- return commitPortableDraft(name,raw,wire,expected,limit,injectAbort);
+ return commitPortableDraft(schema,name,raw,wire,expected,limit,injectAbort);
 }
-async function commitPortableDraft(name:string,raw:Raw,wire:SimulationBackupWire,expected:PortableReview,limit:number,injectAbort:boolean){
+async function commitPortableDraft(schema:16|17,name:string,raw:Raw,wire:SimulationBackupWire,expected:PortableReview,limit:number,injectAbort:boolean){
  const next=mutateSimulationRegistry(wire.simulations,wire.simulations.revision,expected.command);
- assertSimulationBackupBudget({...wire,simulations:next},limit);
- await transact<void>(name,16,'readwrite',(tx,current,set,fail)=>{try{
+ await assertScopedSimulationBudget(raw,wire,next,limit,schema);
+ await scScopedTransaction<void>(name,schema,'readwrite',(tx,current,set,fail)=>{try{
   assert(rawSame(current,raw),'Données locales modifiées depuis la revue import');
   tx.objectStore(SC_STORE).put(next,SC_KEY);if(injectAbort)throw Error('Annulation import SC');set(undefined);
  }catch(e){fail(e);}});
  return next;
 }
 
-export async function reviewSimulationWorkbook(name:string,newId:unknown,file:Blob){
- scGuard(name);const p=await readSimulationXlsx(file);
+async function reviewSimulationWorkbookFor(schema:16|17,name:string,newId:unknown,file:Blob){
+ scScopedGuard(name,schema);const p=await readSimulationXlsx(file);
  if(p.review.status!=='READY_FOR_REVIEW'||typeof p.csv!=='string')throw Error('Classeur SC refusé');
- const raw=await readRaw(name,16),wire=await scWire(raw);
+ const raw=await scScopedRead(name,schema),wire=await scWire(raw);
  return portableReviewFrom(name,wire.simulations,newId,'CSV',p.csv,p.fileSha256);
 }
-export async function importSimulationWorkbook(name:string,newId:unknown,file:Blob,review:PortableReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
- scGuard(name);assert(acknowledged===true,'Validation import explicite requise');
+async function importSimulationWorkbookFor(schema:16|17,name:string,newId:unknown,file:Blob,review:PortableReview,acknowledged:unknown,limit=ARCHIVE_WIRE_LIMIT,injectAbort=false){
+ scScopedGuard(name,schema);assert(acknowledged===true,'Validation import explicite requise');
  const owned=structuredClone(review),p=await readSimulationXlsx(file);
  if(p.review.status!=='READY_FOR_REVIEW'||typeof p.csv!=='string')throw Error('Classeur SC refusé');
- const raw=await readRaw(name,16),wire=await scWire(raw),expected=await portableReviewFrom(name,wire.simulations,newId,'CSV',p.csv,p.fileSha256);
+ const raw=await scScopedRead(name,schema),wire=await scWire(raw),expected=await portableReviewFrom(name,wire.simulations,newId,'CSV',p.csv,p.fileSha256);
  assert(same(expected,owned),'Revue classeur obsolète');
- return commitPortableDraft(name,raw,wire,expected,limit,injectAbort);
+ return commitPortableDraft(schema,name,raw,wire,expected,limit,injectAbort);
 }
 
 // OS-04B2: development-loopback qualification only, never a commercial writer.
@@ -870,3 +870,68 @@ export async function restoreOsBackupLab(name:string,bytes:Uint8Array,password:s
 // OS-04B4A: explicit lab adapter; the DB16 and commercial call paths stay unchanged.
 export async function openOsBusinessLab(name:string){osLabGuard(name);const db=await open(name,17);try{const tx=db.transaction(Array.from(db.objectStoreNames),'readonly');osLabSchema(tx);return db}catch(e){db.close();throw e}}
 export function osBusinessTransactionLab<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{osLabGuard(name);return guardedBusinessTransaction(name,17,mode,fn,limit)}
+
+type Tail<T extends unknown[]>=T extends [unknown,...infer R]?R:never;
+function scScopedGuard(name:string,schema:16|17){if(schema===17)osLabGuard(name);else scGuard(name)}
+async function scScopedRead(name:string,schema:16|17){scScopedGuard(name,schema);if(schema===16)return readRaw(name,16);const raw=await osLabRead(name);await osLabWire(raw);return raw}
+function archiveScopedTransaction<T>(name:string,schema:15|16|17,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(v:T)=>void,fail:(e:unknown)=>void)=>void){return schema===17?osLabTransaction<T>(name,mode,fn):transact<T>(name,schema,mode,fn)}
+function scScopedTransaction<T>(name:string,schema:16|17,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(v:T)=>void,fail:(e:unknown)=>void)=>void){scScopedGuard(name,schema);return archiveScopedTransaction<T>(name,schema,mode,fn)}
+async function assertScopedSimulationBudget(raw:Raw,wire:SimulationBackupWire,next:SimulationRegistry,limit:number,schema:16|17){
+ if(schema===16){assertSimulationBackupBudget({...wire,simulations:next},limit);return}
+ const {parseOsBackup}=await import('./osBackup.ts');const os=await osLabWire(raw);await parseOsBackup({...os,core:{...wire,simulations:next}},limit)
+}
+
+export function mutateSimulationLab(...args:Tail<Parameters<typeof mutateSimulationLabFor>>){return mutateSimulationLabFor(16,...args)}
+export function mutateOsSimulationLab(...args:Tail<Parameters<typeof mutateSimulationLabFor>>){return mutateSimulationLabFor(17,...args)}
+
+export function reviewSimulationQuote(...args:Tail<Parameters<typeof reviewSimulationQuoteFor>>){return reviewSimulationQuoteFor(16,...args)}
+export function reviewOsSimulationQuoteLab(...args:Tail<Parameters<typeof reviewSimulationQuoteFor>>){return reviewSimulationQuoteFor(17,...args)}
+
+export function createSimulationQuote(...args:Tail<Parameters<typeof createSimulationQuoteFor>>){return createSimulationQuoteFor(16,...args)}
+export function createOsSimulationQuoteLab(...args:Tail<Parameters<typeof createSimulationQuoteFor>>){return createSimulationQuoteFor(17,...args)}
+
+export function reviewSimulationCatalog(...args:Tail<Parameters<typeof reviewSimulationCatalogFor>>){return reviewSimulationCatalogFor(16,...args)}
+export function reviewOsSimulationCatalogLab(...args:Tail<Parameters<typeof reviewSimulationCatalogFor>>){return reviewSimulationCatalogFor(17,...args)}
+
+export function createSimulationCatalog(...args:Tail<Parameters<typeof createSimulationCatalogFor>>){return createSimulationCatalogFor(16,...args)}
+export function createOsSimulationCatalogLab(...args:Tail<Parameters<typeof createSimulationCatalogFor>>){return createSimulationCatalogFor(17,...args)}
+
+export function reviewSimulationCost(...args:Tail<Parameters<typeof reviewSimulationCostFor>>){return reviewSimulationCostFor(16,...args)}
+export function reviewOsSimulationCostLab(...args:Tail<Parameters<typeof reviewSimulationCostFor>>){return reviewSimulationCostFor(17,...args)}
+
+export function createSimulationCost(...args:Tail<Parameters<typeof createSimulationCostFor>>){return createSimulationCostFor(16,...args)}
+export function createOsSimulationCostLab(...args:Tail<Parameters<typeof createSimulationCostFor>>){return createSimulationCostFor(17,...args)}
+
+export function reviewSimulationProject(...args:Tail<Parameters<typeof reviewSimulationProjectFor>>){return reviewSimulationProjectFor(16,...args)}
+export function reviewOsSimulationProjectLab(...args:Tail<Parameters<typeof reviewSimulationProjectFor>>){return reviewSimulationProjectFor(17,...args)}
+
+export function createSimulationProject(...args:Tail<Parameters<typeof createSimulationProjectFor>>){return createSimulationProjectFor(16,...args)}
+export function createOsSimulationProjectLab(...args:Tail<Parameters<typeof createSimulationProjectFor>>){return createSimulationProjectFor(17,...args)}
+
+export function reviewSimulationStockContext(...args:Tail<Parameters<typeof reviewSimulationStockContextFor>>){return reviewSimulationStockContextFor(16,...args)}
+export function reviewOsSimulationStockContextLab(...args:Tail<Parameters<typeof reviewSimulationStockContextFor>>){return reviewSimulationStockContextFor(17,...args)}
+
+export function confirmSimulationStockContext(...args:Tail<Parameters<typeof confirmSimulationStockContextFor>>){return confirmSimulationStockContextFor(16,...args)}
+export function confirmOsSimulationStockContextLab(...args:Tail<Parameters<typeof confirmSimulationStockContextFor>>){return confirmSimulationStockContextFor(17,...args)}
+
+export function reviewSimulationReconciliation(...args:Tail<Parameters<typeof reviewSimulationReconciliationFor>>){return reviewSimulationReconciliationFor(16,...args)}
+export function reviewOsSimulationReconciliationLab(...args:Tail<Parameters<typeof reviewSimulationReconciliationFor>>){return reviewSimulationReconciliationFor(17,...args)}
+
+export function confirmSimulationReconciliation(...args:Tail<Parameters<typeof confirmSimulationReconciliationFor>>){return confirmSimulationReconciliationFor(16,...args)}
+export function confirmOsSimulationReconciliationLab(...args:Tail<Parameters<typeof confirmSimulationReconciliationFor>>){return confirmSimulationReconciliationFor(17,...args)}
+
+export function reviewSimulationFile(...args:Tail<Parameters<typeof reviewSimulationFileFor>>){return reviewSimulationFileFor(16,...args)}
+export function reviewOsSimulationFileLab(...args:Tail<Parameters<typeof reviewSimulationFileFor>>){return reviewSimulationFileFor(17,...args)}
+
+export function importSimulationFile(...args:Tail<Parameters<typeof importSimulationFileFor>>){return importSimulationFileFor(16,...args)}
+export function importOsSimulationFileLab(...args:Tail<Parameters<typeof importSimulationFileFor>>){return importSimulationFileFor(17,...args)}
+
+export function reviewSimulationWorkbook(...args:Tail<Parameters<typeof reviewSimulationWorkbookFor>>){return reviewSimulationWorkbookFor(16,...args)}
+export function reviewOsSimulationWorkbookLab(...args:Tail<Parameters<typeof reviewSimulationWorkbookFor>>){return reviewSimulationWorkbookFor(17,...args)}
+
+export function importSimulationWorkbook(...args:Tail<Parameters<typeof importSimulationWorkbookFor>>){return importSimulationWorkbookFor(16,...args)}
+export function importOsSimulationWorkbookLab(...args:Tail<Parameters<typeof importSimulationWorkbookFor>>){return importSimulationWorkbookFor(17,...args)}
+
+export function archiveOsSimulationVersionLab(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){osLabGuard(name);return archiveVersionFor(name,17,id,version,reviewedEntry,reviewedSource)}
+export function readOsSimulationArchiveVersionLab(name:string,id:string,version:number,reviewedEntry:string,reviewedSource:string){osLabGuard(name);return readArchiveVersionFor(name,17,id,version,reviewedEntry,reviewedSource)}
+export function authorizeOsSimulationArchiveDiffusionLab(name:string,id:string,reviewed:ViewableVersion,reviewedSource:string,sha:string|null){osLabGuard(name);return authorizeArchiveDiffusionFor(name,17,id,reviewed,reviewedSource,sha)}
