@@ -1,0 +1,71 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {service,appleEndpoint,digestToken,b64,initial,morning,ORIGIN} from '../backend/push/service.mjs';
+import {createAppleSender} from '../backend/push/transport.mjs';
+const token=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
+const endpoint='https://web.push.apple.com/TEST_SYNTHETIC_ONLY';
+const plan=days=>({version:1,timezone:'Africa/Casablanca',localTime:'09:00',days});
+const mk=async(send=async()=>201)=>{
+ let state=initial(),alarm=null,now=Date.parse('2026-12-11T07:00:00Z'),tail=Promise.resolve();
+ const store={atomic(fn){const p=tail.then(()=>{const x=fn(structuredClone(state));state=structuredClone(x.state);alarm=x.alarm;return x.result});tail=p.catch(()=>{});return p}};
+ const invite=token(),owner=token();
+ const svc=service({store,send,inviteHash:await digestToken(invite),clock:()=>now});
+ const req=(method,body,auth=owner,origin=ORIGIN)=>svc.fetch(new Request('https://lab.invalid/v1/pilot',{method,headers:{Origin:origin,Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}));
+ const enroll=(days=['2026-12-11','2026-12-12'])=>req('POST',{invite,endpoint,schedule:plan(days)});
+ return {svc,req,enroll,owner,invite,setNow:s=>now=Date.parse(s),state:()=>state,alarm:()=>alarm};
+};
+test('Apple-only SSRF guard rejects credentials, IP, suffix tricks, non-HTTPS, ports, queries, fragments',()=>{
+ assert.equal(appleEndpoint(endpoint).href,endpoint);
+ for(const x of ['http://web.push.apple.com/x','https://127.0.0.1/x','https://web.push.apple.com.evil.test/x','https://evil.test@web.push.apple.com/x','https://web.push.apple.com:444/x','https://web.push.apple.com/x?q=1','https://web.push.apple.com/x#x','https://web.push.apple.com:443/x','https://web.push.apple.com./x','https://web.push.apple.com/'])assert.throws(()=>appleEndpoint(x));
+});
+test('one-time invite, independent owner auth, exact origin, no secret in status',async()=>{
+ const h=await mk();
+ assert.equal((await h.req('POST',{invite:token(),endpoint,schedule:plan([])})).status,401);
+ assert.equal((await h.req('GET',undefined,token())).status,401);
+ assert.equal((await h.req('GET',undefined,h.owner,'https://evil.test')).status,403);
+ const r=await h.enroll();assert.equal(r.status,201);const body=await r.text();assert.ok(!body.includes(endpoint)&&!body.includes(h.owner)&&!body.includes(h.invite));
+ assert.equal((await h.enroll()).status,409);
+ assert.equal((await h.req('GET',undefined,token())).status,401);
+ assert.equal(h.alarm(),Date.parse('2026-12-11T08:00:00Z'));
+});
+test('replace, stale and concurrent CAS, rate limit, revoke cancels alarm and scrubs endpoint',async()=>{
+ const h=await mk();await h.enroll();
+ assert.equal((await h.req('PUT',{expected:1,schedule:plan([])})).status,429);
+ h.setNow('2026-12-11T07:01:00Z');
+ const rs=await Promise.all([h.req('PUT',{expected:1,schedule:plan(['2026-12-12'])}),h.req('PUT',{expected:1,schedule:plan(['2026-12-13'])})]);
+ assert.deepEqual(rs.map(x=>x.status).sort(),[200,409]);
+ assert.equal((await h.req('DELETE',{expected:1})).status,409);
+ assert.equal((await h.req('DELETE',{expected:2})).status,200);
+ assert.equal(h.state().endpoint,null);assert.equal(h.alarm(),null);assert.equal(h.state().plan.schedule,null);
+ assert.equal((await h.enroll()).status,409);
+});
+test('atomic claim survives duplicate/concurrent alarm and ambiguous send; next day remains scheduled',async()=>{
+ let sends=0;const h=await mk(async()=>{sends++;throw Error('ambiguous')});await h.enroll();
+ h.setNow('2026-12-11T08:00:00Z');await Promise.all([h.svc.alarm(),h.svc.alarm()]);assert.equal(sends,1);
+ assert.equal(h.alarm(),Date.parse('2026-12-12T08:00:00Z'));
+ h.setNow('2026-12-12T08:00:00Z');await h.svc.alarm();assert.equal(sends,2);
+});
+test('provider 410 clears endpoint; lease expires; no catch-up next day',async()=>{
+ const h=await mk(async()=>410);await h.enroll();h.setNow('2026-12-11T08:00:00Z');await h.svc.alarm();assert.equal(h.state().endpoint,null);assert.equal(h.alarm(),null);
+ let sent=0;const e=await mk(async()=>{sent++;return 201});await e.enroll(['2026-12-11']);e.setNow('2026-12-12T08:00:00Z');await e.svc.alarm();assert.equal(sent,0);
+ e.setNow('2028-01-01T08:00:00Z');await e.svc.alarm();assert.equal(e.state().endpoint,null);
+});
+test('Casablanca 09:00 DST/Ramadan',()=>{assert.equal(morning('2026-12-11'),Date.parse('2026-12-11T08:00:00Z'));assert.equal(morning('2026-03-01'),Date.parse('2026-03-01T09:00:00Z'))});
+test('strict bounded payload; no business fields',async()=>{
+ const h=await mk();const r=await h.req('POST',{invite:h.invite,endpoint,schedule:{...plan([]),client:'PRIVATE'}});assert.equal(r.status,400);
+ const oversized=await h.req('POST',{invite:h.invite,endpoint,schedule:plan([]),junk:'x'.repeat(140000)});assert.equal(oversized.status,400);assert.equal(h.state().owner,null);
+});
+test('actual WebCrypto ES256 VAPID signature independently verified; no body, redirect forbidden, TTL zero',async()=>{
+ const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const jwk=await crypto.subtle.exportKey('jwk',k.privateKey),publicKey=b64(await crypto.subtle.exportKey('raw',k.publicKey));
+ const now=Date.parse('2026-12-11T08:00:00Z');let n=0;
+ const sender=await createAppleSender({privateJwk:jwk,publicKey,subject:'mailto:lab@example.invalid',clock:()=>now,fetcher:async(url,opt)=>{
+  n++;assert.equal(url,endpoint);assert.equal(opt.redirect,'error');assert.equal(opt.headers.TTL,'0');assert.equal(opt.body.length,0);
+  const match=opt.headers.Authorization.match(/^vapid t=(.+), k=(.+)$/);assert.equal(match[2],publicKey);
+  const [a,b,c]=match[1].split('.');const decode=x=>Buffer.from(x,'base64url');
+  assert.deepEqual(JSON.parse(decode(a)),{typ:'JWT',alg:'ES256'});assert.deepEqual(JSON.parse(decode(b)),{aud:'https://web.push.apple.com',exp:Math.floor(now/1000)+3600,sub:'mailto:lab@example.invalid'});
+  assert.equal(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k.publicKey,decode(c),new TextEncoder().encode(a+'.'+b)),true);
+  return new Response(null,{status:201});
+ }});
+ assert.equal(await sender(endpoint),201);await assert.rejects(()=>sender('https://evil.test/x'));assert.equal(n,1);
+ await assert.rejects(()=>createAppleSender({privateJwk:jwk,publicKey:'wrong',subject:'mailto:lab@example.invalid'}));
+});
