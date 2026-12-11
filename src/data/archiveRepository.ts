@@ -808,7 +808,10 @@ export async function restoreOsRemindersLab(name:string,expectedRevision:number,
 
 // OS-04B3: authenticated fresh restore and reviewed conservative merge, lab only.
 export async function initializeOsBackupLab(name:string,bytes:Uint8Array,password:string,injectAbort=false){
- osLabGuard(name);assert(!(await indexedDB.databases()).some(d=>d.name===name),'Base de destination déjà présente');
+ osLabGuard(name);const existing=(await indexedDB.databases()).find(d=>d.name===name);
+ // An aborted first creation may leave an uncommitted version-0 listing. Never delete it;
+ // only the actual versionchange transaction may prove the destination is virgin.
+ assert(!existing||existing.version===0,'Base de destination déjà présente');
  const {decryptOsBackup}=await import('./encryptedBackup.ts'),{parseOsBackup}=await import('./osBackup.ts');
  const wire=await decryptOsBackup(bytes,password),parsed=await parseArchiveBackup(wire.core.archive);
  const incoming=await admit(wire.core.archive,true),staged=await stage(incoming.base),archive=await archiveBackupWire(baseOf(staged),parsed.archives);
@@ -818,7 +821,7 @@ export async function initializeOsBackupLab(name:string,bytes:Uint8Array,passwor
   const req=indexedDB.open(name,17);let stopped=false,cause:unknown,created=false;
   req.onblocked=()=>{stopped=true;reject(Error('Initialisation OS bloquée'))};req.onerror=()=>reject(cause??req.error);
   req.onupgradeneeded=e=>{const tx=req.transaction!;try{
-   assert(!stopped&&e.oldVersion===0,'Base de destination déjà présente');
+   assert(!stopped&&e.oldVersion===0&&req.result.objectStoreNames.length===0,'Base de destination déjà présente');
    for(const [n,k] of Object.entries(STORE_KEYS))req.result.createObjectStore(n,k?{keyPath:k}:undefined);
    req.result.createObjectStore(STORE);req.result.createObjectStore(SC_STORE);req.result.createObjectStore(OS_STORE);writeCore(tx,staged,false);
    for(const row of parsed.archives)tx.objectStore(STORE).add(row,row.id);
