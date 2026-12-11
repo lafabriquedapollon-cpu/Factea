@@ -29,3 +29,7 @@ Le test historique ferme l'ancien document et ouvre un nouveau client dans le m�
 
 ## F1 — répétition commerciale candidate
 Origine http://127.0.0.1:4193 et nom commercial exact, seulement modes os17-commercial-rehearsal / os17-commercial-rescue-rehearsal ; aucun HTTPS accepté. Même base et origine que le build DB16 de référence dans le profil de test synthétique. Anciennes sessions ouvertes et CAS testés avant/après migration. Pas de modification du build commercial Vercel. Verdict CI à établir.
+
+## F1 GREEN / F2 candidat
+F1 CI 48857430885 ab20be4 : 3/3 SUCCESS, 912/912 tests, 5 scénarios par moteur, zéro JS/externe, 25 ressources cache, DB16→17 sept stores exacts, ancienne écriture refusée, rappel/ secours exacts. ZIP 16562560897/16562710314 SHA256 conformes, ZIP intègres, 6 PNG chacun inspectés ; revue claire, erreur ancienne session affichée dans bandeau vert (réserve UX historique), texte revue obsolète technique. Aucun déploiement.
+F2 : 100 documents/PDF supplémentaires, enveloppe V16 cible 47–<50 Mio, migration et reprise fraîche, projections et export exact, rejet du budget dépassé. Résultats non acquis. Charge physique et véritable origine HTTPS toujours HOLD ; pas de déploiement.
