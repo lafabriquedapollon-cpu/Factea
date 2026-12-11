@@ -958,3 +958,14 @@ export async function readOsAgendaLab(name:string,today:string){
  const {projectOsAgenda}=await import('../domain/osAgenda.ts');
  return projectOsAgenda({clients:base.clients,documents:base.documents,projects:base.projects,modules:base.modules,reminders:wire.reminders,revision:wire.reminders.revision},today);
 }
+
+async function osSearchSnapshot(name:string){
+ osLabGuard(name);const raw=await osLabRead(name),wire=await osLabWire(raw),base=baseOf(raw).base;
+ const {buildOsSearch}=await import('../domain/osSearch.ts');
+ return {rows:buildOsSearch({clients:base.clients,documents:base.documents,projects:base.projects,simulations:wire.core.simulations,reminders:wire.reminders}),documents:base.documents};
+}
+export async function readOsSearchLab(name:string){return (await osSearchSnapshot(name)).rows}
+export async function resolveOsSearchLab(name:string,reviewed:import('../domain/osSearch.ts').SearchRow){
+ const input=structuredClone(reviewed),snapshot=await osSearchSnapshot(name),{resolveOsSearch}=await import('../domain/osSearch.ts'),row=resolveOsSearch(snapshot.rows,input);
+ return {row,document:row.kind==='DOCUMENT'?snapshot.documents.find(d=>d.id===row.id)??null:null};
+}

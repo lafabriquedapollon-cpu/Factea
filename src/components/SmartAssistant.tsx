@@ -39,11 +39,11 @@ export function smartCalculatorCapability(repo:Repository){
 function useCalculatorPersistence(repo:Repository,durableDemo:boolean){
  return useMemo(()=>durableDemo?{read:async()=>repo instanceof OsBusinessLabRepository?(await exportOsLab(repo.name)).core.simulations:(await exportSimulationLab(repo.name)).simulations,write:(expected:number,command:unknown)=>repo instanceof OsBusinessLabRepository?mutateOsSimulationLab(repo.name,expected,command):mutateSimulationLab(repo.name,expected,command)}:undefined,[durableDemo,repo]);
 }
-export function StandaloneSmartCalculator({repo,onBack}:{repo:Repository;onBack:()=>void}){
+export function StandaloneSmartCalculator({repo,onBack,initialSimulation}:{repo:Repository;onBack:()=>void;initialSimulation?:{id:string;revision:number}}){
  const {integratedDemo,durableDemo,available}=smartCalculatorCapability(repo);
  const persistence=useCalculatorPersistence(repo,durableDemo);
  if(!available)return <div role="alert"><p>Smart Calculator indisponible sur cette origine.</p><button onClick={onBack}>Retour</button></div>;
- return <SmartCalculatorLab integratedDemo={integratedDemo} persistence={persistence} onBack={onBack} backLabel="Retour à FACTEA"/>;
+ return <SmartCalculatorLab integratedDemo={integratedDemo} persistence={persistence} onBack={onBack} backLabel="Retour à FACTEA" initialSimulation={initialSimulation}/>;
 }
 export function SmartAssistant({repo,onBack,onOpenDocument,onDraft,initialCalculator=false}:{repo:Repository;onBack:()=>void;onOpenDocument:(d:CommercialDocument)=>void;onDraft:(d:CommercialDocument)=>void;initialCalculator?:boolean}){
  const [command,setCommand]=useState(''),[snapshot,setSnapshot]=useState<AssistantSnapshot|null>(null),[result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);const lock=useRef(false);
