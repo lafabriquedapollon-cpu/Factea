@@ -73,3 +73,5 @@ OS-03 recette physique et décision de livraison séparée ; OS-04 contrats de r
 E2 6893192 CI 48837188368 GREEN (911/911, 440 contrôles). Les lignes OS-04 mises à jour décrivent une qualification isolée, non la couverture commerciale. D27 OCR demeure retiré ; ne pas le réintroduire par défaut. E3 R4 32699c7 CI 48851427831 GREEN : 911/911, 442 contrôles, rollback historique et reprise compatible vérifiés. Closeout laboratoire acquis ; recette physique, charge 50 Mio, sessions concurrentes, migration commerciale et décision de livraison ouvertes. Pas de pourcentage global.
 
 Mise à jour OS-05 : 4/4 lots qualifiés LAB, CI closeout 48917791225 GREEN sur 6acbee0. 937/937 régression, 24/24 ciblés. HOLD production/physique. Aucun % global arbitraire. OS-06 et OS-07 restent à réaliser.
+
+OS-05 : publication 6acbee0 READY et recette physique 8/8 déclarée validée par propriétaire. D25/D29/D32 périmètre OS-05 livré ; D26/D28 partiels selon limites ci-dessus (notifications système non livrées). OS-06A nouvelle demande cloche locale ; extensions et isolation/sync à qualifier séparément. Pas de pourcentage global arbitraire.

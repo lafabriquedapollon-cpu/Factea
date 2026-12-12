@@ -179,3 +179,11 @@ main.view-launcher .os-sidebar>small{border-top:1px solid #e4ebe4;margin-top:5px
 }
 @media(max-width:360px){main.view-launcher .os-welcome h1{font-size:18px}main.view-launcher .os-summary{padding:4px}main.view-launcher .os-grid>.os-tile:last-child:nth-child(odd) .os-tile-copy{grid-template-columns:1fr}main.view-launcher .os-grid>.os-tile:last-child:nth-child(odd) .os-tile-copy small{text-align:left}}
 @media(prefers-reduced-motion:reduce){main.view-launcher .os-home .os-tile{transition:none}}
+
+/* OS-06A: local notification shortcut; preserve the existing brand and module switcher. */
+main.view-launcher .os-header .os-agenda-bell{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;background:#fff;color:#17634f;border:1px solid #dce5df;border-radius:12px}
+main.view-launcher .os-header .os-bell-badge{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border:2px solid #f6f7f4;border-radius:12px;background:#a33c32;color:#fff;font-size:10px;font-weight:750;line-height:1}
+main.view-launcher .os-header .os-brand-copy{min-width:0;flex-shrink:1}
+main.view-launcher .os-header .os-brand-copy strong,main.view-launcher .os-header .os-brand-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main.view-launcher .os-header>img{flex-shrink:0}
+@media(max-width:380px){main.view-launcher .os-header:has(.os-agenda-bell){gap:7px}main.view-launcher .os-header:has(.os-agenda-bell) .os-brand-copy strong{font-size:19px}main.view-launcher .os-header:has(.os-agenda-bell) .os-brand-copy small{font-size:8px}}

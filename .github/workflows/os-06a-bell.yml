@@ -1,0 +1,67 @@
+name: OS-06A bell (NO DEPLOY)
+on:
+  push:
+    branches: [qa/os-06a-bell]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: |
+          node -e "const v=require('./vercel.json');if(v.git.deploymentEnabled['qa/os-06a-bell']!==false)process.exit(1)"
+          test ! -d backend/push
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          node --experimental-strip-types --test tests/os-intelligence.test.mjs tests/os-insight-preferences.test.mjs tests/os-business-summary.test.mjs
+          npm test
+          VITE_FACTEA_OS_QUAL_ORIGIN=https://facture-pwa.vercel.app npm run build:os17-release
+          node -e "if(require('fs').readFileSync('dist/sw.js','utf8').includes(\"addEventListener('push'\"))process.exit(1)"
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Prepare isolated browser and synthetic V15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          node -e "if(require('./vercel.json').git.deploymentEnabled['qa/os-06a-bell']!==false)process.exit(1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/verify-vendor.mjs
+          npm install --prefix "$RUNNER_TEMP/os-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/os-playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+          gh run download 48645072870 --repo "$GITHUB_REPOSITORY" --name "sc-polish-p2-$ENGINE" --dir "$RUNNER_TEMP/os-fixtures"
+          mapfile -t matches < <(find "$RUNNER_TEMP/os-fixtures" -type f -name mobile-full-v15.factea)
+          test "${#matches[@]}" -eq 1
+          printf 'OS_V15_MOBILE=%s\n' "${matches[0]}" >> "$GITHUB_ENV"
+      - name: Qualify bell and replay OS-05 in isolated browser
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os06a-bell
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+        run: node --experimental-strip-types tests/browser-os-06a-bell.mjs "$ENGINE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: os-06a-bell-${{ matrix.engine }}
+          path: ${{ runner.temp }}/os06a-bell/
+          if-no-files-found: warn

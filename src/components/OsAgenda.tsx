@@ -5,16 +5,21 @@ import {canOpenAgendaTarget,type AgendaSnapshot,type AgendaItem} from '../domain
 import type {ReminderTarget} from '../domain/osReminderRegistry.ts';
 import {money} from './History.tsx';
 import './OsAgenda.css';
-function useAgenda(name:string){
+export function useAgenda(name:string){
  const [data,setData]=useState<AgendaSnapshot|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true);
  const epoch=useRef(0);
  const refresh=async()=>{const n=++epoch.current;setLoading(true);try{const s=await readOsAgendaLab(name,localDate());if(n===epoch.current){setData(s);setError('')}}catch(e){if(n===epoch.current){setData(null);setError(String(e))}}finally{if(n===epoch.current)setLoading(false)}};
  useEffect(()=>{void refresh();const update=()=>{if(document.visibilityState==='visible')void refresh()};const timer=window.setInterval(update,60000);window.addEventListener('focus',update);document.addEventListener('visibilitychange',update);const channels=typeof BroadcastChannel==='undefined'?[]:['factea-os17-reminders:'+name,'factea-r18-modules:'+name].map(n=>new BroadcastChannel(n));for(const c of channels)c.onmessage=update;return()=>{epoch.current++;clearInterval(timer);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update);for(const c of channels)c.close()}},[name]);
  return {data,error,loading,refresh};
 }
-export function OsAgendaPreview({name,onOpen}:{name:string;onOpen:()=>void}){
- const {data,error,loading}=useAgenda(name);
+export function OsAgendaPreview({state,onOpen}:{state:ReturnType<typeof useAgenda>;onOpen:()=>void}){
+ const {data,error,loading}=state;
  return <button type="button" className="os-agenda-preview" onClick={onOpen} aria-label="Ouvrir Agenda et rappels"><span><strong>Agenda et rappels</strong><small>{loading?'Actualisation locale…':error?'Échéances à vérifier':data?data.urgent+' échéance(s) aujourd’hui ou en retard · '+data.openReminders+' rappel(s) ouvert(s)':'Indisponible'}</small></span><b aria-hidden="true">›</b></button>
+}
+export function OsAgendaBell({state,onOpen}:{state:ReturnType<typeof useAgenda>;onOpen:()=>void}){
+ const {data,error,loading}=state;const ready=!loading&&!error&&!!data;const partial=ready&&data.finance==='INVALID';const n=ready?data.urgent:null;
+ const label='Notifications et rappels'+(n===null?' · situation '+(loading?'en cours de lecture':'indisponible'):' · '+n+' échéance(s) aujourd’hui ou en retard'+(partial?' · finance à vérifier':''));
+ return <button type="button" className="os-agenda-bell" data-os-bell data-state={ready?(partial?'partial':'ready'):loading?'loading':'unavailable'} aria-label={label} onClick={onOpen}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>{(n!==null&&n>0||partial||!loading&&!ready)&&<span className="os-bell-badge" aria-hidden="true">{partial||n===null?'!':n>99?'99+':n}</span>}{n!==null&&<span hidden data-os-bell-count>{n}</span>}</button>
 }
 const status=(r:AgendaItem)=>r.bucket==='OVERDUE'?'En retard':r.bucket==='TODAY'?'Aujourd’hui':r.bucket==='NEXT_7'?'Sous 7 jours':r.bucket==='NEXT_30'?'Sous 30 jours':r.bucket==='LATER'?'À venir':r.bucket==='UNDATED'?'Sans date':r.bucket==='INVALID_DUE'?'Date à vérifier':r.kind==='REMINDER'&&r.status==='DONE'?'Clôturé':'Annulé';
 const dateLabel=(s:string)=>s?s.split('-').reverse().join('/'):'Date non renseignée';

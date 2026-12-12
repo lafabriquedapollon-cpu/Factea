@@ -190,7 +190,8 @@
       "qa/os-04e3-certification": false,
       "qa/os-04f1-commercial-rehearsal": false,
       "qa/os-04f2-capacity": false,
-      "qa/os-05a-intelligence": false
+      "qa/os-05a-intelligence": false,
+      "qa/os-06a-bell": false
     }
   },
   "buildCommand": "VITE_FACTEA_OS_QUAL_ORIGIN=https://facture-pwa.vercel.app npm run build:os17-release",
