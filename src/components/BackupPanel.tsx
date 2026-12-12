@@ -1,3 +1,5 @@
+import {extensionLabTarget} from '../data/extensionQualificationScope.ts';
+import {Os18BackupPanel} from './Os18BackupPanel.tsx';
 import {OsBusinessLabRepository} from '../data/osBusinessLabRepository.ts';
 import {Os17BackupPanel} from './Os17BackupPanel.tsx';
 import {SimulationLabRepository} from '../data/simulationLabRepository.ts';
@@ -20,7 +22,7 @@ import{encryptBackup,decryptBackup}from'../data/encryptedBackup.ts';
 function downloadFile(blob:Blob,extension:string){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='FACTEA-sauvegarde-'+new Date().toISOString().slice(0,10)+extension;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function download(b:Backup){downloadFile(backupJsonBlob(b),'.json')}
 type BackupPanelProps={repo:Repository;onRestored:()=>Promise<void>;unified?:boolean;archiveName?:string};
-export function BackupPanel(props:BackupPanelProps){return props.repo instanceof OsBusinessLabRepository?<Os17BackupPanel name={props.repo.name} onRestored={props.onRestored}/>:props.repo instanceof SimulationLabRepository?<SimulationBackupPanel name={props.repo.name} onRestored={props.onRestored}/>:<LegacyBackupPanel {...props}/>;}
+export function BackupPanel(props:BackupPanelProps){return props.repo instanceof OsBusinessLabRepository&&extensionLabTarget(props.repo.name)?<Os18BackupPanel name={props.repo.name} onRestored={props.onRestored}/>:props.repo instanceof OsBusinessLabRepository?<Os17BackupPanel name={props.repo.name} onRestored={props.onRestored}/>:props.repo instanceof SimulationLabRepository?<SimulationBackupPanel name={props.repo.name} onRestored={props.onRestored}/>:<LegacyBackupPanel {...props}/>;}
 function LegacyBackupPanel({repo,onRestored,unified=false,archiveName}:BackupPanelProps){const[backup,setBackup]=useState<Backup|null>(null),[review,setReview]=useState<BackupReview|null>(null),[expected,setExpected]=useState<Backup|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[source,setSource]=useState(''),[notice,setNotice]=useState(''),[showEncrypt,setShowEncrypt]=useState(false),[inputEpoch,setInputEpoch]=useState(0);const reviewRef=useRef<HTMLDivElement>(null),secretRef=useRef<HTMLInputElement>(null),repeatRef=useRef<HTMLInputElement>(null),lock=useRef(false);
  useEffect(()=>{if(backup&&reviewRef.current){reviewRef.current.scrollIntoView({block:'start'});reviewRef.current.focus({preventScroll:true})}},[backup]);const run=async(fn:()=>Promise<void>)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');try{await fn()}catch(e){setError(String(e))}finally{lock.current=false;setBusy(false)}};
  const [unifiedReview,setUnifiedReview]=useState<{incoming:ReviewedDocumentBackup;expected:ReviewedDocumentBackup}|null>(null);

@@ -1178,7 +1178,8 @@ export async function reviewExtensionRestoreLab(name:string,bytes:Uint8Array,pas
  extensionLabGuard(name);const p=await planExtensionRestore(await extensionRaw(name,18),new Uint8Array(bytes),password);
  const impact=reviewUnifiedBackupRestore((await parseArchiveBackup(p.local.core.core.archive)).base,(await parseArchiveBackup(p.incoming.core.core.archive)).base);
  if(!impact.ok)throw Error(impact.reason);
- return {review:await extensionReviewRestore(name,p),impact,localRevision:p.local.custom.revision,nextRevision:p.next.custom.revision};
+ const review=await extensionReviewRestore(name,p),counts=(w:ExtensionWire)=>({pdf:w.core.core.archive.archives.length,simulations:w.core.core.simulations.simulations.length,versions:w.core.core.simulations.simulations.reduce((n,s)=>n+s.versions.length,0),events:w.core.reminders.revision});
+ return {review,impact,local:counts(p.local),next:counts(p.next),changed:review.localToken!==review.nextToken,localRevision:p.local.custom.revision,nextRevision:p.next.custom.revision};
 }
 export async function restoreExtensionLab(name:string,bytes:Uint8Array,password:string,review:ExtensionRestoreReview,injectAbort=false){
  extensionLabGuard(name);const owned=structuredClone(review),raw=await extensionRaw(name,18),p=await planExtensionRestore(raw,new Uint8Array(bytes),password);
