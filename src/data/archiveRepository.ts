@@ -1191,3 +1191,18 @@ export async function restoreExtensionLab(name:string,bytes:Uint8Array,password:
  });
  return p.next;
 }
+
+/** Contextual projection from one admitted DB18 snapshot. Never returns another object's values. */
+export async function readExtensionWorkspaceLab(name:string,target?:import('../domain/osReminderRegistry.ts').ReminderTarget){
+ extensionLabGuard(name);const owned=target?structuredClone(target):undefined,raw=await extensionRaw(name,18),wire=await extensionWire(raw),base=(await validateOsSnapshot(raw)).base.base;
+ const activity=base.business?.profile.activity??null,projects=base.projects?.state??{version:1,revision:0,projects:[],links:[]};
+ const configurations=wire.custom.events.flatMap(e=>e.kind==='INSTALL'?[e.configuration]:[]);
+ const {buildOsObjectIndex,resolveOsObject}=await import('../domain/osContext.ts'),{customValuesFor}=await import('../domain/osCustomRegistry.ts');
+ if(!owned)return {revision:wire.custom.revision,activity,configurations,values:[],canWrite:activity!==null};
+ const identities=new Map<string,string>([...base.clients.map(c=>[JSON.stringify(['CONTACT',c.id]),c.createdAt] as const),...projects.projects.map(p=>[JSON.stringify(['PROJECT',p.id]),p.createdAt] as const)]);
+ const object=resolveOsObject(buildOsObjectIndex({clients:base.clients,documents:base.documents,projects}),owned);
+ assert(object&&identities.get(JSON.stringify([owned.kind,owned.id]))===owned.createdAt,'Fiche absente ou identité modifiée');
+ const module=owned.kind==='CONTACT'?'contacts':'projects';
+ const values=customValuesFor(wire.custom,owned,identities);
+ return {revision:wire.custom.revision,activity,configurations:configurations.filter(c=>c.modules.some(m=>m.module===module)&&(c.activity===activity||values.some(v=>v.configurationId===c.id))),values,canWrite:activity!==null&&!object?.archived&&(owned.kind==='CONTACT'||base.projects?.enabled===true)};
+}

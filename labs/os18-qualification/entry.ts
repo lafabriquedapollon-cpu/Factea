@@ -1,3 +1,4 @@
+import {readProjectWorkspace,mutateProjects} from '../../src/data/projectRegistry.ts';
 import {admittedExtensionRepository} from '../../src/data/extensionQualificationGate.ts';
 import {reviewExtensionRestoreLab,restoreExtensionLab,exportOsLab,readOsAgendaLab,mutateOsReminderLab,reviewOsBackupImpactLab} from '../../src/data/archiveRepository.ts';
 import {OsBusinessLabRepository} from '../../src/data/osBusinessLabRepository.ts';
@@ -84,6 +85,11 @@ export async function qualify(input:Uint8Array){
  await rejects(()=>restoreExtensionLab(name,runtimeCopy,pass,reviewed.review,true),'full restore abort');equal(await rawHashes(name),preRestore,'full restore rollback exact');
  await restoreExtensionLab(name,runtimeCopy,pass,reviewed.review);equal(await rawHashes(name),preRestore,'full V17 identical restore exact');
  checks.push('legacy client and reminder commands on DB18, CAS and budget refusal, custom store immutable, V16 paths blocked, full V17 restore and abort');
+ // Explicit synthetic fixtures for contextual B3 UI, after historical runtime assertions.
+ const t=new Date().toISOString(),clientId='os18-ui-client',otherId='os18-ui-other',projectId='os18-ui-project';
+ for(const [id,label] of [[clientId,'Qualification champs client'],[otherId,'Qualification champs autre']])await repo.saveClient({id,name:label,company:'',address:'',ice:'',ifNumber:'',phone:'',email:'',usageCount:0,createdAt:t,updatedAt:t},null);
+ let ps=await readProjectWorkspace(repo);if(!ps.registry.enabled)await mutateProjects(repo,ps.registry.revision,{kind:'ENABLE',enabled:true});ps=await readProjectWorkspace(repo);
+ await mutateProjects(repo,ps.registry.revision,{kind:'PROJECT',command:{kind:'CREATE',id:projectId,clientId,title:'Qualification champs dossier',description:''}});
  return {status:'PASS',checks,version:await version(name),revision:final.custom.revision,historicalStores:Object.keys(before).length};
 }
 declare global {interface Window {qualifyOs18?:typeof qualify;os18Hashes?:typeof rawHashes;os18Export?:typeof exportExtensionLab}}

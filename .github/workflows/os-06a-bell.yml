@@ -1,4 +1,4 @@
-name: OS-06A/B2b2b2 PWA qualification (NO DEPLOY)
+name: OS-06B3a custom fields UI qualification (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
