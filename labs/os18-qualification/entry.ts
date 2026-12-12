@@ -20,20 +20,29 @@ async function rawHashes(n:string){
 const oldOpen=(n:string)=>new Promise<void>((ok,bad)=>{const r=indexedDB.open(n,17);r.onerror=()=>bad(r.error);r.onupgradeneeded=()=>r.transaction?.abort();r.onsuccess=()=>{r.result.close();ok()}});
 export async function qualify(input:Uint8Array){
  const checks:string[]=[];
+ console.log('OS18_PHASE fixture');
  let core=await decryptSimulationBackup(input,pass);
  const parsed=await parseArchiveBackup(core.archive),base=parsed.base.base;
  if(!base.business?.profile.activity){const current=storedBusinessState(base.business,base.catalog),profile=applyBusinessCommand(current.profile,current.profile.revision,{kind:'CONFIGURE',activity:'CRAFT',activityDetail:'',stockEnabled:false},current.stock,base.catalog);
- const archive=await archiveBackupWire({...parsed.base,base:{...base,business:{...current,profile}}},parsed.archives);core={...core,archive}}
+ // The historical nested version must match the newly added business layout.
+ const business={...current,profile},legacy=base.contracts?10:business.valuation!==undefined?9:base.costs?8:base.projects?7:base.modules?6:5;
+ const updated=base.version===11||base.version===12?{...base,baseVersion:legacy as 5|6|7|8|9|10,business}:{...base,version:legacy as 5|6|7|8|9|10,business};
+ const archive=await archiveBackupWire({...parsed.base,base:updated},parsed.archives);const verified=await parseArchiveBackup(archive);
+ equal(verified.base.base.business,business,'fixture business roundtrip');check(verified.base.base.business?.profile.activity==='CRAFT','fixture activity configured');core={...core,archive}}
  const v16={version:16 as const,core,reminders:emptyReminderRegistry()},bytes=await encryptOsBackup(v16,pass);
  await rejects(()=>initializeExtensionFixture17('facture-pwa-production-r9',bytes,pass),'production name refused');check(await version('facture-pwa-production-r9')===0,'production DB absent');
+ console.log('OS18_PHASE initialize-db17');
  await initializeExtensionFixture17(name,bytes,pass);check(await version(name)===17,'DB17 initial');
+ console.log('OS18_PHASE review-migration');
  const before=await rawHashes(name),review=await reviewExtensionMigrationLab(name);
  await rejects(()=>migrateExtensionLab(name,{...review,token:'wrong'},bytes,pass),'stale review refused');
  await rejects(()=>migrateExtensionLab(name,review,bytes,'incorrect passphrase'),'wrong password refused');
  await rejects(()=>migrateExtensionLab(name,review,bytes,pass,true),'injected upgrade abort');check(await version(name)===17,'abort keeps DB17');equal(await rawHashes(name),before,'abort preserves DB17');
+ console.log('OS18_PHASE commit-migration');
  const migrated=await migrateExtensionLab(name,review,bytes,pass);check(await version(name)===18&&migrated.custom.revision===0,'DB18 empty registry');
  const after=await rawHashes(name),{osCustomFields:added,...retained}=after;check(!!added,'custom store added');equal(retained,before,'all historical stores preserved');
  await rejects(()=>oldOpen(name),'native old version rejected');await rejects(()=>initializeExtensionFixture17(name,bytes,pass),'old recovery refuses populated DB18');checks.push('authenticated additive DB17→18, abort and stale review, exact historical stores, native downgrade refusal');
+ console.log('OS18_PHASE write-cas');
  const targets=await readExtensionTargetsLab(name),target=targets.contacts[0];if(!targets.activity||!target)throw Error('fixture requires activity and contact');
  const now=new Date().toISOString(),configuration={version:1 as const,id:'synthetic',label:'Qualification',activity:targets.activity,modules:[{module:'contacts' as const,fields:[{id:'ref',label:'Référence',type:'TEXT' as const}]}]};
  const install={kind:'INSTALL' as const,configuration};await mutateExtensionLab(name,0,install,now);
@@ -43,6 +52,7 @@ export async function qualify(input:Uint8Array){
  const races=await Promise.allSettled([mutateExtensionLab(name,1,value,now),mutateExtensionLab(name,1,{...value,value:'SECOND'},now)]);
  check(races.filter(x=>x.status==='fulfilled').length===1,'exactly one concurrent writer');const final=await exportExtensionLab(name);check(final.custom.revision===2,'revision two');
  const finalHashes=await rawHashes(name),{osCustomFields:_custom,...finalRetained}=finalHashes;equal(finalRetained,before,'custom writer does not mutate historical data');
+ console.log('OS18_PHASE export-recover');
  const backup=await encryptExtensionBackup(final,pass);equal(await decryptExtensionBackup(backup,pass),final,'V17 codec exact');
  await rejects(()=>restoreExtensionRegistryLab(name,2,new Uint8Array(0),pass),'malformed envelope refused');
  const old=await encryptExtensionBackup({...final,custom:{version:1,revision:1,events:final.custom.events.slice(0,1)}},pass);
