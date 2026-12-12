@@ -42,3 +42,9 @@ main.os-entry{box-sizing:border-box;max-width:620px;min-height:100dvh;margin:0 a
 .os-entry .os-entry-filename{font-size:13px;line-height:1.35}
 .os-entry .os-entry-note{font-size:13px}
 .os-entry .os-entry-success p{font-size:13px}
+
+/* Bound native select intrinsic width (UUID options) and wrapping in the standalone rescue. */
+.os-entry select{display:block;width:100%;max-width:100%;min-width:0;min-height:46px;padding:9px 10px;border:1px solid #cbd8cf;border-radius:10px;background:#fff;color:#19362c;font:400 16px system-ui}
+.os-entry .os-entry-panel{grid-template-columns:minmax(0,1fr)}
+.os-entry .os-entry-metrics small{overflow-wrap:anywhere}
+.os-entry select:focus-visible{outline:3px solid #267a65;outline-offset:2px}
