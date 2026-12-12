@@ -30,7 +30,7 @@ Source : [roadmap canonique Notion](https://app.notion.com/p/41e77c66336281ad88a
 | D26 | Partiel | Aide et calculs existants, actions contextualisées à qualifier |
 | D27 | Révisé | OCR/voix intégrée retirés sur décision ultérieure ; imports textuels conservés, OS-01A |
 | D28 | Futur | Rappels et anomalies OS-04/05 |
-| D29 | Partiel | OS-05A contrat de règles candidat, sans UI ni persistance ; qualification en attente |
+| D29 | Partiel | OS-05A règles GREEN (48909390176) ; OS-05B stockage local et lecture validée candidats ; UI restante |
 | D30 | Partiel | Import textuel ; classement/recherche/rapprochement universels à compléter |
 | D31 | Socle | Pas de LLM ni API IA payante introduite ; moteur déterministe |
 | D32 | Futur | Rapports personnalisables et synthèses périodiques OS-05 |
