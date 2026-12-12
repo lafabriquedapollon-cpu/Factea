@@ -1,4 +1,4 @@
-import {existsSync,lstatSync,realpathSync} from 'node:fs';
+import {existsSync,lstatSync,realpathSync,readFileSync,openSync,closeSync,writeFileSync,fsyncSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename,dirname,join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
@@ -18,6 +18,11 @@ const digest=v=>createHash('sha256').update(v).digest('hex');
 const tokenOk=v=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
 const member=(p,id)=>p.ownerId===id||p.events.filter(e=>e.subject===id).at(-1)?.kind==='SET_GRANTS';
 const APP_ID=1178681681;
+const MAX_CHECKPOINT_BYTES=16*1024*1024;
+function snapshotBytes(file){const size=lstatSync(file).size;if(size<512||size>MAX_CHECKPOINT_BYTES)fail();const bytes=readFileSync(file);if(bytes.length!==size)fail();return bytes}
+function snapshotAnchor(bytes){return {version:1,bytes:bytes.length,sha256:digest(bytes)}}
+function matchAnchor(bytes,anchor){if(!anchor||typeof anchor!=='object'||Object.keys(anchor).sort().join(',')!=='bytes,sha256,version'||anchor.version!==1||anchor.bytes!==bytes.length||!tokenOk(anchor.sha256)||anchor.sha256!==digest(bytes))fail()}
+
 function fixturePath(directory,create){
  if(typeof directory!=='string'||!/^factea-authority-qual-[A-Za-z0-9]{6}$/.test(basename(directory))||dirname(realpathSync(directory))!==realpathSync(tmpdir())||lstatSync(directory).isSymbolicLink())fail();
  const file=join(realpathSync(directory),'authority.sqlite');
@@ -120,5 +125,53 @@ export class LabContactAuthority{
   if(!isCompanyId(company))fail();
   return {contacts:this.#rows(company),receipts:this.#db.prepare('SELECT actor,request,contact FROM receipts WHERE company=? ORDER BY actor,request').all(company).map(x=>({...x})),journal:this.#db.prepare('SELECT seq,company,actor,request,command,contact,revision,at FROM journal WHERE company=? ORDER BY seq').all(company).map(x=>({...x}))};
  }
+
+ /** Offline synthetic checkpoint admission; never an RPC or an authority-wide live rollback fence. */
+ verifyRecoveryFromHarness(){
+  return this.#tx(()=>{
+   const checks=this.inspectStorageFromHarness();if(checks.integrity!=='ok'||checks.foreignKeys!==0)fail();
+   const policies=this.#db.prepare('SELECT company FROM policies ORDER BY company').all();
+   for(const {company} of policies){
+    const p=this.#policy(company);
+    planContactCommand(company,{companyId:company,revision:p.revision,requestId:company,command:'contacts.list',payload:{offset:0,limit:1}},this.#rows(company),{});
+    for(const j of this.#db.prepare('SELECT * FROM journal WHERE company=?').all(company)){
+     if(!isCompanyId(j.actor)||!isCompanyId(j.request)||!isCompanyId(j.contact)||!['contacts.create','contacts.update'].includes(j.command)||!Number.isSafeInteger(j.revision)||j.revision<0||j.revision>p.revision||!Number.isFinite(Date.parse(j.at))||new Date(j.at).toISOString()!==j.at)fail();
+    }
+   }
+   const orphan=this.#db.prepare('SELECT count(*) n FROM receipts r LEFT JOIN journal j ON j.company=r.company AND j.actor=r.actor AND j.request=r.request WHERE j.seq IS NULL OR j.contact<>r.contact').get().n;
+   const missing=this.#db.prepare('SELECT count(*) n FROM contacts c WHERE NOT EXISTS (SELECT 1 FROM receipts r WHERE r.company=c.company AND r.contact=c.id)').get().n;
+   if(orphan||missing||this.#db.prepare('SELECT count(*) n FROM receipts').get().n>10000||this.#db.prepare('SELECT count(*) n FROM denials').get().n>10000)fail();
+   for(const r of this.#db.prepare('SELECT fingerprint FROM receipts').all())if(!tokenOk(r.fingerprint))fail();
+   return {policies:policies.length,contacts:this.#db.prepare('SELECT count(*) n FROM contacts').get().n,receipts:this.#db.prepare('SELECT count(*) n FROM receipts').get().n,journal:this.#db.prepare('SELECT count(*) n FROM journal').get().n};
+  });
+ }
+ checkpointFromHarness(directory){
+  const file=fixturePath(directory,true);
+  try{
+   this.#db.prepare('VACUUM INTO ?').run(file);
+   validateCheckpoint(directory);
+   return Object.freeze(snapshotAnchor(snapshotBytes(file)));
+  }catch(e){rmSync(file,{force:true});throw e}
+ }
  close(){this.#db.close()}
+}
+
+function validateCheckpoint(directory){
+ const h=new LabContactAuthority({fixtureDirectory:directory});
+ try{return h.verifyRecoveryFromHarness()}finally{h.close()}
+}
+/** Latest trusted anchor MUST be supplied separately by the harness. Never derive it
+ * from the backup under restoration. Restore into a new fixture, never replace source
+ * or active DB. The operator must quiesce the authoritative writer before cutover. */
+export function restoreAuthorityFromHarness({snapshotDirectory,destinationDirectory,anchor}){
+ const source=fixturePath(snapshotDirectory,false),destination=fixturePath(destinationDirectory,true);
+ const bytes=snapshotBytes(source);matchAnchor(bytes,anchor);
+ let fd,created=false;
+ try{
+  fd=openSync(destination,'wx',0o600);created=true;
+  try{writeFileSync(fd,bytes);fsyncSync(fd)}finally{closeSync(fd);fd=undefined}
+  const result=validateCheckpoint(destinationDirectory);
+  matchAnchor(snapshotBytes(destination),anchor);
+  return result;
+ }catch(e){if(created)rmSync(destination,{force:true});throw e}
 }
