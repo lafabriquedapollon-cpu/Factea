@@ -79,3 +79,7 @@ export async function decryptOsBackup(bytes:Uint8Array,password:string){const {p
 // OS-06B2a candidate only; never used by the DB17 writer or rescue.
 export async function encryptExtensionBackup(input:unknown,password:string){const {parseExtensionBackup}=await import('./extensionBackup.ts');return encryptWire(await parseExtensionBackup(input),password);}
 export async function decryptExtensionBackup(bytes:Uint8Array,password:string){const {parseExtensionBackup}=await import('./extensionBackup.ts');return decryptWire(bytes,password,parseExtensionBackup);}
+
+// OS-06C1 candidate: company identity inside authenticated V18 payload; older readers unchanged.
+export async function encryptCompanyBackup(input:unknown,password:string){const {parseCompanyBackup}=await import('./companyBackup.ts');return encryptWire(await parseCompanyBackup(input),password);}
+export async function decryptCompanyBackup(bytes:Uint8Array,password:string){const {parseCompanyBackup}=await import('./companyBackup.ts');return decryptWire(bytes,password,parseCompanyBackup);}

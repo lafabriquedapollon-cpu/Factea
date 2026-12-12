@@ -1,3 +1,6 @@
+import {encryptCompanyBackup,decryptCompanyBackup} from '../src/data/encryptedBackup.ts';
+import {admitCompanyBackup,bindLegacyCompanyBackup} from '../src/data/companyBackup.ts';
+import {emptyCompanyCatalog,applyCompanyCommand} from '../src/domain/osCompanyCatalog.ts';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -26,6 +29,10 @@ try{
  const configuration={version:1,id:'synthetic',label:'Test',activity:'CRAFT',modules:[{module:'contacts',fields:[{id:'reference',label:'Référence',type:'TEXT'}]}]};
  const custom=parseCustomRegistry({version:1,revision:2,events:[{kind:'INSTALL',configuration,at},{kind:'VALUE',configurationId:'synthetic',fieldId:'reference',target,value:'SYNTHETIC',at}]});
  const v17={...upgraded,custom},encrypted=await encryptExtensionBackup(v17,pass);assert.deepEqual(await decryptExtensionBackup(encrypted,pass),v17);await assert.rejects(decryptOsBackup(encrypted,pass));await assert.rejects(decryptExtensionBackup(fixture,pass));report.checks.push('V16 exact upgrade, encrypted V17 nonempty roundtrip, reciprocal reader rejection');
+ const companyA='11111111-1111-4111-8111-111111111111',companyB='22222222-2222-4222-8222-222222222222';
+ const catalog=applyCompanyCommand(emptyCompanyCatalog(),0,{kind:'RESERVE',id:companyA,label:'Société fictive',origin:'LEGACY_DEVICE'},true,at);
+ const bound=await bindLegacyCompanyBackup(v17,catalog,companyA,true),protectedCopy=await encryptCompanyBackup(bound,pass),authenticated=await decryptCompanyBackup(protectedCopy,pass);
+ assert.deepEqual(authenticated,bound);assert.deepEqual((await admitCompanyBackup(authenticated,companyA)).core,v17);await assert.rejects(admitCompanyBackup(authenticated,companyB));await assert.rejects(decryptExtensionBackup(protectedCopy,pass));await assert.rejects(decryptCompanyBackup(encrypted,pass));await assert.rejects(bindLegacyCompanyBackup(authenticated,catalog,companyA,true));const tampered=new Uint8Array(protectedCopy);tampered[tampered.length-1]^=1;await assert.rejects(decryptCompanyBackup(tampered,pass));report.checks.push('V18 authenticated company binding, exact legacy adoption, wrong partition/format/tamper refused');
 
  execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin}});
  assert.ok(!(await readFile(join(root,'sw.js'),'utf8')).includes("addEventListener('push'"));
