@@ -11,3 +11,6 @@ main.os-company-gate{max-width:660px}
 .os-company-hero code{font:11px/1.5 system-ui}
 .os-company-gate input:not([type=checkbox]):not([type=file]){width:100%;min-width:0;min-height:46px;border:1px solid #cbd8cf;border-radius:10px;background:white;padding:10px;font-size:16px}
 @media(max-width:360px){.os-company-gate .os-company-row{flex-wrap:wrap}.os-company-description{min-width:150px}.os-company-gate .os-company-row button{width:100%}}
+
+.os-bound-company{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#e5f0e9;color:#19362c;border:1px solid #d1e5d9;border-radius:12px;margin:0 0 12px;min-width:0}
+.os-bound-company div{min-width:0;display:grid;gap:3px}.os-bound-company small{font-size:10px;letter-spacing:.08em;color:#456d5d}.os-bound-company strong{font-size:14px;overflow-wrap:anywhere}.os-bound-company button{background:white;border:1px solid #cbd8cf;color:#17634f;border-radius:10px;min-height:44px;padding:8px;font-size:12px;font-weight:650;max-width:50%;white-space:normal}.os-bound-company button:disabled{opacity:.5}

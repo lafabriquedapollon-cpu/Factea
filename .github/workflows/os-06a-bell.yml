@@ -1,4 +1,4 @@
-name: OS-06C3a company selector and preview (NO DEPLOY)
+name: OS-06C3b1 bound business workspace (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
