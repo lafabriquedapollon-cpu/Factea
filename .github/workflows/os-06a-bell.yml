@@ -1,4 +1,4 @@
-name: OS-06C1 company partition contract (NO DEPLOY)
+name: OS-06C2a real company DB qualification (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]

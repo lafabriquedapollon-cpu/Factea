@@ -1,7 +1,8 @@
+import {COMPANY_DB_PREFIX} from '../domain/osCompanyCatalog.ts';
 import {OsBusinessLabRepository} from './osBusinessLabRepository.ts';
 import {extensionAdmissionState,extensionLabTarget} from './extensionQualificationScope.ts';
 import {exportExtensionLab,reviewExtensionMigrationLab,migrateExtensionLab,recoverExtensionLab,recoverV16AsExtensionLab} from './archiveRepository.ts';
-const guard=(name:string)=>{if(!extensionLabTarget(name)||typeof indexedDB.databases!=='function')throw Error('Admission DB18 non autorisée');};
+const guard=(name:string)=>{if(name.startsWith(COMPANY_DB_PREFIX)||!extensionLabTarget(name)||typeof indexedDB.databases!=='function')throw Error('Admission DB18 non autorisée');};
 export async function inspectExtensionQualification(name:string){
  guard(name);const v=(await indexedDB.databases()).find(d=>d.name===name)?.version,s=extensionAdmissionState(v);
  try{if(s==='READY')await exportExtensionLab(name);else if(s==='MIGRATE')await reviewExtensionMigrationLab(name);return s}catch{return 'BLOCKED' as const}

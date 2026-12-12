@@ -1,3 +1,6 @@
+import {companyDatabase,COMPANY_DB_PREFIX,assertCompanyBinding,assertCompanySelection,selectLocalCompany,type CompanySelection} from '../domain/osCompanyCatalog.ts';
+import {readLocalCompanyCatalogLab,mutateCompanyCatalogLab} from './companyCatalogLab.ts';
+import {parseCompanyBackup,bindLegacyCompanyBackup,admitCompanyBackup} from './companyBackup.ts';
 import {parseReminderRegistry} from '../domain/osReminderRegistry.ts';
 import {parseCustomRegistry,admitCustomRestore} from '../domain/osCustomRegistry.ts';
 import {extensionLabTarget} from './extensionQualificationScope.ts';
@@ -892,7 +895,7 @@ export async function restoreOsBackupLab(name:string,bytes:Uint8Array,password:s
 }
 
 // OS-04B4A: explicit lab adapter; the DB16 and commercial call paths stay unchanged.
-export async function openOsBusinessLab(name:string){osLabGuard(name);if(extensionLabTarget(name))return extensionOpen(name,18);const db=await open(name,17);try{const tx=db.transaction(Array.from(db.objectStoreNames),'readonly');osLabSchema(tx);return db}catch(e){db.close();throw e}}
+export async function openOsBusinessLab(name:string){osLabGuard(name);if(extensionLabTarget(name)){if(companyIdFor(name))await extensionRaw(name,18);return extensionOpen(name,18);}const db=await open(name,17);try{const tx=db.transaction(Array.from(db.objectStoreNames),'readonly');osLabSchema(tx);return db}catch(e){db.close();throw e}}
 export function osBusinessTransactionLab<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{osLabGuard(name);return guardedBusinessTransaction(name,17,mode,fn,limit)}
 
 type Tail<T extends unknown[]>=T extends [unknown,...infer R]?R:never;
@@ -1035,12 +1038,17 @@ export async function osBackupContentToken(w:OsWire){return osRestoreToken(w)}
 const CUSTOM_STORE='osCustomFields',CUSTOM_KEY='registry-v1';
 type ExtensionWire=import('./extensionBackup.ts').ExtensionBackupWire;
 type ExtensionCommand=import('../domain/osCustomRegistry.ts').CustomCommand;
+const COMPANY_BINDING_STORE='osCompanyBinding',COMPANY_BINDING_KEY='identity-v1';
+const companyIdFor=(name:string)=>name.startsWith(COMPANY_DB_PREFIX)?assertCompanyBinding(name.slice(COMPANY_DB_PREFIX.length),name.slice(COMPANY_DB_PREFIX.length)):null;
+function assertBoundRaw(name:string,raw:Raw){const id=companyIdFor(name);if(id){assert(raw[COMPANY_BINDING_STORE]?.length===1&&raw[COMPANY_BINDING_STORE][0][0]===COMPANY_BINDING_KEY,'Marqueur société absent');assertCompanyBinding(id,raw[COMPANY_BINDING_STORE][0][1])}else assert(!Object.hasOwn(raw,COMPANY_BINDING_STORE),'Marqueur société inattendu');}
+const unboundOnly=(name:string)=>assert(!companyIdFor(name),'Une copie V18 liée à la société est requise');
 function extensionOverhead(raw:Raw){
  if(!Object.hasOwn(raw,CUSTOM_STORE))return 0;
  assert(raw[CUSTOM_STORE].length===1&&raw[CUSTOM_STORE][0][0]===CUSTOM_KEY,'Registre personnalisé absent ou inconnu');
  const original=raw[CUSTOM_STORE][0][1],custom=parseCustomRegistry(original);
  const enc=new TextEncoder(),size=(v:unknown)=>enc.encode(JSON.stringify({version:17,core:null,custom:v})).length-4;
- return Math.max(size(original),size(custom));
+ const binding=raw[COMPANY_BINDING_STORE]?.[0]?.[1],company=binding===undefined?0:enc.encode(JSON.stringify({version:18,companyId:assertCompanyBinding(binding,binding),core:null})).length-4;
+ return Math.max(size(original),size(custom))+company;
 }
 function assertExtensionRawBudget(raw:Raw){
  assert(Object.hasOwn(raw,CUSTOM_STORE),'Registre personnalisé absent');
@@ -1052,29 +1060,30 @@ function extensionLabGuard(name:string){
  assert(extensionLabTarget(name),'DB18 laboratoire isolé requis');
 }
 function extensionSchema(tx:IDBTransaction,version:17|18){
- const keys:Record<string,string|null>={...STORE_KEYS,[STORE]:null,[SC_STORE]:null,[OS_STORE]:null,...(version===18?{[CUSTOM_STORE]:null}:{})};
+ const keys:Record<string,string|null>={...STORE_KEYS,[STORE]:null,[SC_STORE]:null,[OS_STORE]:null,...(version===18?{[CUSTOM_STORE]:null,...(companyIdFor(tx.db.name)?{[COMPANY_BINDING_STORE]:null}:{})}:{})};
  assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k&&!tx.objectStore(n).autoIncrement&&tx.objectStore(n).indexNames.length===0),'Schéma DB18 incompatible');
 }
-async function extensionOpen(name:string,version:17|18){
+async function extensionOpen(name:string,version:17|18,allowPending=false){
  extensionLabGuard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');
+ const id=companyIdFor(name);if(id){const catalog=await readLocalCompanyCatalogLab();assert(version===18&&catalog.companies.some(c=>c.id===id&&(c.state==='READY'||allowPending&&c.state==='PENDING')),'Société non admise')}
  assert((await indexedDB.databases()).some(d=>d.name===name&&d.version===version),'Version DB incompatible');
  return new Promise<IDBDatabase>((resolve,reject)=>{const req=indexedDB.open(name);let stopped=false;req.onblocked=()=>{stopped=true;reject(Error('Base bloquée'))};req.onerror=()=>reject(req.error);req.onupgradeneeded=()=>req.transaction?.abort();req.onsuccess=()=>{const db=req.result;if(stopped||db.version!==version){db.close();reject(Error('Version modifiée'));return}db.onversionchange=()=>db.close();resolve(db)}});
 }
-async function extensionTransaction<T>(name:string,version:17|18,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(value:T)=>void,fail:(e:unknown)=>void)=>void){
- const db=await extensionOpen(name,version);
+async function extensionTransaction<T>(name:string,version:17|18,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,allowPending=false){
+ const db=await extensionOpen(name,version,allowPending);
  try{return await new Promise<T>((resolve,reject)=>{const tx=db.transaction(Array.from(db.objectStoreNames),mode);let value:T,cause:unknown;const fail=(e:unknown)=>{cause=e;try{tx.abort()}catch{}};
  tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(cause??tx.error??Error('Transaction DB18 annulée'));
- try{extensionSchema(tx,version);collect(tx,raw=>fn(tx,raw,v=>value=v,fail),fail)}catch(e){fail(e)}})}finally{db.close()}
+ try{extensionSchema(tx,version);collect(tx,raw=>{assertBoundRaw(name,raw);let submitted=false;fn(tx,raw,v=>{if(submitted){fail(Error('Transaction terminée plusieurs fois'));return}submitted=true;if(mode==='readwrite'&&companyIdFor(name)){collect(tx,after=>{assertBoundRaw(name,after);assert(same(raw[COMPANY_BINDING_STORE],after[COMPANY_BINDING_STORE]),'Identité société immuable');assertExtensionRawBudget(after);value=v},fail)}else value=v},fail)},fail)}catch(e){fail(e)}})}finally{db.close()}
 }
-const extensionRaw=(name:string,version:17|18)=>extensionTransaction<Raw>(name,version,'readonly',(_tx,raw,set)=>set(raw));
+const extensionRaw=(name:string,version:17|18,allowPending=false)=>extensionTransaction<Raw>(name,version,'readonly',(_tx,raw,set)=>set(raw),allowPending);
 async function extensionWire(raw:Raw):Promise<ExtensionWire>{
  const {parseExtensionBackup}=await import('./extensionBackup.ts');
  assert(raw[CUSTOM_STORE]?.length===1&&raw[CUSTOM_STORE][0][0]===CUSTOM_KEY,'Registre personnalisé absent ou inconnu');
  await validateOsSnapshot(raw);
  return parseExtensionBackup({version:17,core:await osLabWire(raw),custom:raw[CUSTOM_STORE][0][1]});
 }
-async function extensionCreate(name:string,core:OsWire,custom?:ExtensionWire['custom'],injectAbort=false){
- extensionLabGuard(name);assert(!(await indexedDB.databases()).some(d=>d.name===name&&d.version!==0),'Destination déjà présente');
+async function extensionCreate(name:string,core:OsWire,custom?:ExtensionWire['custom'],injectAbort=false,binding?:string){
+ extensionLabGuard(name);const id=companyIdFor(name);if(id){assertCompanyBinding(id,binding);assert(custom!==undefined,'Registre société requis');const catalog=await readLocalCompanyCatalogLab();assert(catalog.companies.some(c=>c.id===id&&c.state==='PENDING'),'Réservation requise');await parseCompanyBackup({version:18,companyId:id,core:{version:17,core,custom}})}else assert(binding===undefined,'Identité société inattendue');assert(!(await indexedDB.databases()).some(d=>d.name===name&&d.version!==0),'Destination déjà présente');
  const parsed=await parseArchiveBackup(core.core.archive),incoming=await admit(core.core.archive,true),staged=await stage(incoming.base),archive=await archiveBackupWire(baseOf(staged),parsed.archives);
  assert(archiveWireContent(archive)===archiveWireContent(core.core.archive),'Restauration historique différente');
  const {parseOsBackup}=await import('./osBackup.ts');const next=await parseOsBackup({...core,core:{...core.core,archive}});
@@ -1089,11 +1098,12 @@ async function extensionCreate(name:string,core:OsWire,custom?:ExtensionWire['cu
  for(const row of parsed.archives)tx.objectStore(STORE).add(row,row.id);
  tx.objectStore('settings').add(archive.index,INDEX);tx.objectStore(SC_STORE).add(next.core.simulations,SC_KEY);tx.objectStore(OS_STORE).add(next.reminders,OS_KEY);
  if(custom!==undefined)req.result.createObjectStore(CUSTOM_STORE).add(custom,CUSTOM_KEY);
+ if(id)req.result.createObjectStore(COMPANY_BINDING_STORE).add(id,COMPANY_BINDING_KEY);
  if(injectAbort)throw Error('Annulation initialisation DB18');created=true
  }catch(err){cause=err;tx.abort()}};
  req.onsuccess=()=>{req.result.close();if(!created||stopped)reject(Error('Destination déjà présente'));else resolve()}
  });
- const raw=await extensionRaw(name,version);await validateOsSnapshot(raw);
+ const raw=await extensionRaw(name,version,!!id);await validateOsSnapshot(raw);
  if(custom!==undefined){const actual=await extensionWire(raw);assert(osContent(actual.core)===osContent(core)&&same(actual.custom,custom),'Reprise V17 différente')}
  else assert(osContent(await osLabWire(raw))===osContent(core),'Reprise V16 différente');
 }
@@ -1111,10 +1121,10 @@ async function extensionReview(name:string,raw:Raw){
  return {core,token};
 }
 export async function reviewExtensionMigrationLab(name:string){
- const {core,token}=await extensionReview(name,await extensionRaw(name,17));return {version:17 as const,name,token,core};
+ unboundOnly(name); const {core,token}=await extensionReview(name,await extensionRaw(name,17));return {version:17 as const,name,token,core};
 }
 export async function migrateExtensionLab(name:string,review:{version:number;name:string;token:string},bytes:Uint8Array,password:string,injectAbort=false){
- extensionLabGuard(name);const owned=structuredClone(review),raw=await extensionRaw(name,17),actual=await extensionReview(name,raw);
+ extensionLabGuard(name);unboundOnly(name);const owned=structuredClone(review),raw=await extensionRaw(name,17),actual=await extensionReview(name,raw);
  assert(owned.version===17&&owned.name===name&&owned.token===actual.token,'Revue DB18 obsolète');
  const {decryptOsBackup}=await import('./encryptedBackup.ts'),{upgradeV16ExtensionBackup}=await import('./extensionBackup.ts');
  const incoming=await decryptOsBackup(bytes,password);assert(osContent(incoming)===osContent(actual.core),'Copie V16 différente');
@@ -1133,7 +1143,7 @@ export async function migrateExtensionLab(name:string,review:{version:number;nam
  const after=await extensionRaw(name,18),{[CUSTOM_STORE]:_,...retained}=after;assert(rawSame(raw,retained),'Historique DB17 modifié');
  return extensionWire(after);
 }
-export async function exportExtensionLab(name:string){return extensionWire(await extensionRaw(name,18))}
+export async function exportExtensionLab(name:string){unboundOnly(name);return extensionWire(await extensionRaw(name,18))}
 export async function readExtensionTargetsLab(name:string){
  const raw=await extensionRaw(name,18),wire=await validateOsSnapshot(raw);await extensionWire(raw);
  const base=wire.base.base;
@@ -1150,7 +1160,7 @@ export async function mutateExtensionLab(name:string,expected:number,command:Ext
  return custom;
 }
 export async function restoreExtensionRegistryLab(name:string,expected:number,bytes:Uint8Array,password:string,injectAbort=false){
- extensionLabGuard(name);const raw=await extensionRaw(name,18),local=await extensionWire(raw),{decryptExtensionBackup}=await import('./encryptedBackup.ts'),{admitCustomRestore}=await import('../domain/osCustomRegistry.ts'),{parseExtensionBackup}=await import('./extensionBackup.ts');
+ extensionLabGuard(name);unboundOnly(name);const raw=await extensionRaw(name,18),local=await extensionWire(raw),{decryptExtensionBackup}=await import('./encryptedBackup.ts'),{admitCustomRestore}=await import('../domain/osCustomRegistry.ts'),{parseExtensionBackup}=await import('./extensionBackup.ts');
  const incoming=await decryptExtensionBackup(bytes,password);
  assert(expected===local.custom.revision&&osContent(local.core)===osContent(incoming.core),'Restauration DB18 différente ou obsolète');
  const custom=admitCustomRestore(local.custom,incoming.custom);await parseExtensionBackup({...local,custom});
@@ -1164,25 +1174,27 @@ export async function recoverV16AsExtensionLab(name:string,bytes:Uint8Array,pass
 
 type ExtensionRestoreReview={destination:string;localToken:string;incomingToken:string;nextToken:string};
 export async function extensionContentToken(w:ExtensionWire){return sha256(new TextEncoder().encode(recordSnapshot([osContent(w.core),w.custom])))}
-async function planExtensionRestore(raw:Raw,bytes:Uint8Array,password:string){
- const {decryptExtensionBackup}=await import('./encryptedBackup.ts'),{parseExtensionBackup}=await import('./extensionBackup.ts'),{admitReminderRestore}=await import('../domain/osReminderRegistry.ts');
- const local=await extensionWire(raw),incoming=await decryptExtensionBackup(bytes,password),custom=admitCustomRestore(local.custom,incoming.custom),reminders=admitReminderRestore(local.core.reminders,incoming.core.reminders);
+async function planExtensionRestore(raw:Raw,bytes:Uint8Array,password:string,binding?:string){
+ const {decryptExtensionBackup,decryptCompanyBackup}=await import('./encryptedBackup.ts'),{parseExtensionBackup}=await import('./extensionBackup.ts'),{admitReminderRestore}=await import('../domain/osReminderRegistry.ts');
+ const local=await extensionWire(raw),incoming=binding?(await admitCompanyBackup(await decryptCompanyBackup(bytes,password),binding)).core:await decryptExtensionBackup(bytes,password),custom=admitCustomRestore(local.custom,incoming.custom),reminders=admitReminderRestore(local.core.reminders,incoming.core.reminders);
  const {next:core,plan}=await planSimulationRestore(raw,incoming.core.core);
  const next=await parseExtensionBackup({version:17,core:{version:16,core,reminders},custom});
- return {local,incoming,next,plan};
+ if(binding)await parseCompanyBackup({version:18,companyId:binding,core:next});return {local,incoming,next,plan};
 }
 async function extensionReviewRestore(name:string,p:Awaited<ReturnType<typeof planExtensionRestore>>):Promise<ExtensionRestoreReview>{
  return {destination:name,localToken:await extensionContentToken(p.local),incomingToken:await extensionContentToken(p.incoming),nextToken:await extensionContentToken(p.next)};
 }
-export async function reviewExtensionRestoreLab(name:string,bytes:Uint8Array,password:string){
- extensionLabGuard(name);const p=await planExtensionRestore(await extensionRaw(name,18),new Uint8Array(bytes),password);
+export async function reviewExtensionRestoreLab(name:string,bytes:Uint8Array,password:string){unboundOnly(name);return reviewBoundExtensionRestore(name,bytes,password)}
+async function reviewBoundExtensionRestore(name:string,bytes:Uint8Array,password:string,binding?:string){
+ extensionLabGuard(name);const p=await planExtensionRestore(await extensionRaw(name,18),new Uint8Array(bytes),password,binding);
  const impact=reviewUnifiedBackupRestore((await parseArchiveBackup(p.local.core.core.archive)).base,(await parseArchiveBackup(p.incoming.core.core.archive)).base);
  if(!impact.ok)throw Error(impact.reason);
  const review=await extensionReviewRestore(name,p),counts=(w:ExtensionWire)=>({pdf:w.core.core.archive.archives.length,simulations:w.core.core.simulations.simulations.length,versions:w.core.core.simulations.simulations.reduce((n,s)=>n+s.versions.length,0),events:w.core.reminders.revision});
  return {review,impact,local:counts(p.local),next:counts(p.next),changed:review.localToken!==review.nextToken,localRevision:p.local.custom.revision,nextRevision:p.next.custom.revision};
 }
-export async function restoreExtensionLab(name:string,bytes:Uint8Array,password:string,review:ExtensionRestoreReview,injectAbort=false){
- extensionLabGuard(name);const owned=structuredClone(review),raw=await extensionRaw(name,18),p=await planExtensionRestore(raw,new Uint8Array(bytes),password);
+export async function restoreExtensionLab(name:string,bytes:Uint8Array,password:string,review:ExtensionRestoreReview,injectAbort=false){unboundOnly(name);return restoreBoundExtension(name,bytes,password,review,injectAbort)}
+async function restoreBoundExtension(name:string,bytes:Uint8Array,password:string,review:ExtensionRestoreReview,injectAbort=false,binding?:string){
+ extensionLabGuard(name);const owned=structuredClone(review),raw=await extensionRaw(name,18),p=await planExtensionRestore(raw,new Uint8Array(bytes),password,binding);
  assert(same(owned,await extensionReviewRestore(name,p)),'Revue restauration V17 obsolète');
  await extensionTransaction<void>(name,18,'readwrite',(tx,current,set)=>{assert(rawSame(current,raw),'Données locales modifiées depuis la revue V17');
  writeCore(tx,p.plan.staged,true);for(const row of p.plan.added)tx.objectStore(STORE).add(row,row.id);
@@ -1205,4 +1217,36 @@ export async function readExtensionWorkspaceLab(name:string,target?:import('../d
  const module=owned.kind==='CONTACT'?'contacts':'projects';
  const values=customValuesFor(wire.custom,owned,identities);
  return {revision:wire.custom.revision,activity,configurations:configurations.filter(c=>c.modules.some(m=>m.module===module)&&(c.activity===activity||values.some(v=>v.configurationId===c.id))),values,canWrite:activity!==null&&!object?.archived&&(owned.kind==='CONTACT'||base.projects?.enabled===true)};
+}
+
+/** C2 laboratory provisioning. Crash after DB creation leaves PENDING; exact authenticated retry can complete admission. */
+export async function provisionCompanyLab(id:string,expected:number,format:16|17|18,bytes:Uint8Array,password:string,ack:unknown,at:string,injectAbort=false){
+ const name=companyDatabase(id);extensionLabGuard(name);const catalog=await readLocalCompanyCatalogLab(),row=catalog.companies.find(c=>c.id===id);
+ assert(ack===true&&catalog.revision===expected&&row?.state==='PENDING','Réservation société obsolète');
+ const {decryptCompanyBackup,decryptExtensionBackup,decryptOsBackup}=await import('./encryptedBackup.ts'),{upgradeV16ExtensionBackup}=await import('./extensionBackup.ts');
+ let bound;
+ if(format===18){assert(row?.origin==='BOUND_BACKUP','Origine sauvegarde liée requise');bound=await admitCompanyBackup(await decryptCompanyBackup(bytes,password),id)}
+ else {assert(row?.origin==='LEGACY_DEVICE'&&(format===16||format===17),'Adoption historique explicite requise');const core=format===16?await upgradeV16ExtensionBackup(await decryptOsBackup(bytes,password)):await decryptExtensionBackup(bytes,password);bound=await bindLegacyCompanyBackup(core,catalog,id,true)}
+ const exists=(await indexedDB.databases()).some(d=>d.name===name&&d.version!==0);
+ if(!exists)await extensionCreate(name,bound.core.core,bound.core.custom,injectAbort,id);
+ const actual=await extensionWire(await extensionRaw(name,18,true));
+ assert(await extensionContentToken(actual)===await extensionContentToken(bound.core),'Reprise société différente : aucun écrasement');
+ return mutateCompanyCatalogLab(expected,{kind:'MARK_READY',id,database:name},true,at);
+}
+export async function admitCompanySelectionLab(id:string,session:string,epoch:number,ack:unknown){
+ const selection=selectLocalCompany(await readLocalCompanyCatalogLab(),id,session,epoch,ack);
+ await extensionWire(await extensionRaw(selection.database,18));return selection;
+}
+async function verifyCompanySelectionLab(reviewed:CompanySelection,live:CompanySelection){return assertCompanySelection(await readLocalCompanyCatalogLab(),reviewed,live)}
+export async function exportCompanyLab(reviewed:CompanySelection,live:CompanySelection){
+ const s=await verifyCompanySelectionLab(reviewed,live),core=await extensionWire(await extensionRaw(s.database,18));
+ await verifyCompanySelectionLab(s,live);return parseCompanyBackup({version:18,companyId:s.companyId,core});
+}
+export async function reviewCompanyRestoreLab(reviewed:CompanySelection,live:CompanySelection,bytes:Uint8Array,password:string){
+ const s=await verifyCompanySelectionLab(reviewed,live);const result=await reviewBoundExtensionRestore(s.database,bytes,password,s.companyId);
+ await verifyCompanySelectionLab(s,live);return {selection:s,result};
+}
+export async function restoreCompanyLab(reviewed:Awaited<ReturnType<typeof reviewCompanyRestoreLab>>,live:CompanySelection,bytes:Uint8Array,password:string,ack:unknown,injectAbort=false){
+ assert(ack===true,'Confirmation de restauration requise');const owned=structuredClone(reviewed),s=await verifyCompanySelectionLab(owned.selection,live);
+ return restoreBoundExtension(s.database,bytes,password,owned.result.review,injectAbort,s.companyId);
 }

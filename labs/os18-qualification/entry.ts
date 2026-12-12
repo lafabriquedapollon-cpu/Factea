@@ -1,3 +1,7 @@
+import {readLocalCompanyCatalogLab,mutateCompanyCatalogLab} from '../../src/data/companyCatalogLab.ts';
+import {companyDatabase} from '../../src/domain/osCompanyCatalog.ts';
+import {provisionCompanyLab,admitCompanySelectionLab,exportCompanyLab,reviewCompanyRestoreLab,restoreCompanyLab} from '../../src/data/archiveRepository.ts';
+import {encryptCompanyBackup} from '../../src/data/encryptedBackup.ts';
 import {readProjectWorkspace,mutateProjects} from '../../src/data/projectRegistry.ts';
 import {admittedExtensionRepository} from '../../src/data/extensionQualificationGate.ts';
 import {reviewExtensionRestoreLab,restoreExtensionLab,exportOsLab,readOsAgendaLab,mutateOsReminderLab,reviewOsBackupImpactLab} from '../../src/data/archiveRepository.ts';
@@ -90,6 +94,28 @@ export async function qualify(input:Uint8Array){
  for(const [id,label] of [[clientId,'Qualification champs client'],[otherId,'Qualification champs autre']])await repo.saveClient({id,name:label,company:'',address:'',ice:'',ifNumber:'',phone:'',email:'',usageCount:0,createdAt:t,updatedAt:t},null);
  let ps=await readProjectWorkspace(repo);if(!ps.registry.enabled)await mutateProjects(repo,ps.registry.revision,{kind:'ENABLE',enabled:true});ps=await readProjectWorkspace(repo);
  await mutateProjects(repo,ps.registry.revision,{kind:'PROJECT',command:{kind:'CREATE',id:projectId,clientId,title:'Qualification champs dossier',description:''}});
+
+ console.log('OS18_PHASE company-partition');
+ const ca='11111111-1111-4111-8111-111111111111',cb='22222222-2222-4222-8222-222222222222',session='33333333-3333-4333-8333-333333333333',na=companyDatabase(ca),nb=companyDatabase(cb),source=await exportExtensionLab(name),sourceHash=await rawHashes(name),secret=await encryptExtensionBackup(source,pass),bCopy=await encryptCompanyBackup({version:18,companyId:cb,core:source},pass);
+ const empty=await readLocalCompanyCatalogLab();check(empty.revision===0,'empty catalog');check(!(await indexedDB.databases()).some(d=>d.name==='factea-local-company-catalog-v1'),'read absent catalog no creation');
+ let cat=await mutateCompanyCatalogLab(0,{kind:'RESERVE',id:ca,label:'Qualification société',origin:'LEGACY_DEVICE'},true,t);
+ await rejects(()=>admitCompanySelectionLab(ca,session,1,true),'pending refused');await rejects(()=>provisionCompanyLab(ca,cat.revision,17,secret,pass,false,t),'no consent');await rejects(()=>recoverExtensionLab(na,secret,pass),'unbound creation denied');
+ await rejects(()=>provisionCompanyLab(ca,cat.revision,17,secret,pass,true,t,true),'injected provision abort');check(await version(na)===0,'abort no company DB');equal(await readLocalCompanyCatalogLab(),cat,'pending catalog preserved');
+ cat=await provisionCompanyLab(ca,cat.revision,17,secret,pass,true,t);check(cat.companies[0].state==='READY','A ready');
+ cat=await mutateCompanyCatalogLab(cat.revision,{kind:'RESERVE',id:cb,label:'Qualification société',origin:'BOUND_BACKUP'},true,t);
+ await rejects(()=>provisionCompanyLab(cb,cat.revision,18,new Uint8Array(0),pass,true,t),'invalid copy refused');
+ cat=await provisionCompanyLab(cb,cat.revision,18,bCopy,pass,true,t);check(cat.companies.every(c=>c.state==='READY'),'two ready companies');
+ const sa=await admitCompanySelectionLab(ca,session,1,true),sb=await admitCompanySelectionLab(cb,session,2,true),wa=await exportCompanyLab(sa,sa),wb=await exportCompanyLab(sb,sb);check(wa.companyId===ca&&wb.companyId===cb,'bound export identities');
+ const ha=await rawHashes(na),hb=await rawHashes(nb),{osCompanyBinding:ma,...ac}=ha,{osCompanyBinding:mb,...bc}=hb;check(ma!==mb,'different physical markers');equal(ac,bc,'identical historical records/IDs/counters across separate DBs');
+ const ra=new OsBusinessLabRepository(na),rb=new OsBusinessLabRepository(nb),clientA=await ra.get<import('../../src/domain/types.ts').Client>('clients',clientId),clientB=await rb.get<import('../../src/domain/types.ts').Client>('clients',clientId);check(!!clientA&&!!clientB,'same client id present');
+ await ra.saveClient({...clientA!,phone:'0600999999'},clientA!);check((await ra.get<import('../../src/domain/types.ts').Client>('clients',clientId))?.phone==='0600999999','A changed');equal(await rawHashes(nb),hb,'B byte exact after A write');
+ await rejects(()=>exportCompanyLab(sa,sb),'stale company selection rejected');await rejects(()=>exportExtensionLab(na),'unbound export denied');await rejects(()=>reviewExtensionRestoreLab(na,secret,pass),'unbound restore denied');
+ const changed=await exportCompanyLab(sa,sa),aCopy=await encryptCompanyBackup(changed,pass),preA=await rawHashes(na);
+ await rejects(()=>reviewCompanyRestoreLab(sb,sb,aCopy,pass),'cross company authenticated restore denied');equal(await rawHashes(nb),hb,'B unchanged after cross restore');
+ const reviewedA=await reviewCompanyRestoreLab(sa,sa,aCopy,pass);await rejects(()=>restoreCompanyLab(reviewedA,sb,aCopy,pass,true),'selection mismatch restore denied');await rejects(()=>restoreCompanyLab(reviewedA,sa,aCopy,pass,true,true),'restore abort');equal(await rawHashes(na),preA,'A restore rollback exact');
+ await restoreCompanyLab(reviewedA,sa,aCopy,pass,true);equal(await rawHashes(na),preA,'same partition restore exact incl marker');equal(await rawHashes(nb),hb,'B still exact');equal(await rawHashes(name),sourceHash,'legacy source intact');
+ const outcomes=await Promise.allSettled([mutateCompanyCatalogLab(cat.revision,{kind:'RENAME',id:ca,label:'A'},true,t),mutateCompanyCatalogLab(cat.revision,{kind:'RENAME',id:cb,label:'B'},true,t)]);check(outcomes.filter(x=>x.status==='fulfilled').length===1,'catalog concurrent single winner');await rejects(()=>exportCompanyLab(sa,sa),'old catalog revision refused');
+ checks.push('real separate company DBs, identical IDs/counters, immutable markers, pending abort, authenticated V18 cross refusal, isolated write and restore, catalog CAS, source untouched');
  return {status:'PASS',checks,version:await version(name),revision:final.custom.revision,historicalStores:Object.keys(before).length};
 }
 declare global {interface Window {qualifyOs18?:typeof qualify;os18Hashes?:typeof rawHashes;os18Export?:typeof exportExtensionLab}}
