@@ -2,7 +2,7 @@ import {OsIntelligencePanel} from './OsIntelligencePanel.tsx';
 import {parseOsSummaryCommand,type SummaryPeriod} from '../domain/osBusinessSummary.ts';
 import {OsBusinessLabRepository} from '../data/osBusinessLabRepository.ts';
 import {osCompiledTarget} from '../data/osQualificationScope.ts';
-import {exportOsLab,mutateOsSimulationLab} from '../data/archiveRepository.ts';
+import {readOsSimulationRegistryLab,mutateOsSimulationLab} from '../data/archiveRepository.ts';
 import {scReleaseTarget} from '../data/simulationReleaseScope.ts';
 import {useState,useRef,useEffect,useMemo} from 'react';
 import {SmartCalculatorLab} from './SmartCalculatorLab.tsx';
@@ -39,7 +39,7 @@ export function smartCalculatorCapability(repo:Repository){
 }
 // The two entry points share exactly the same storage adapter and capability fences.
 function useCalculatorPersistence(repo:Repository,durableDemo:boolean){
- return useMemo(()=>durableDemo?{read:async()=>repo instanceof OsBusinessLabRepository?(await exportOsLab(repo.name)).core.simulations:(await exportSimulationLab(repo.name)).simulations,write:(expected:number,command:unknown)=>repo instanceof OsBusinessLabRepository?mutateOsSimulationLab(repo.name,expected,command):mutateSimulationLab(repo.name,expected,command)}:undefined,[durableDemo,repo]);
+ return useMemo(()=>durableDemo?{read:async()=>repo instanceof OsBusinessLabRepository?await readOsSimulationRegistryLab(repo.name):(await exportSimulationLab(repo.name)).simulations,write:(expected:number,command:unknown)=>repo instanceof OsBusinessLabRepository?mutateOsSimulationLab(repo.name,expected,command):mutateSimulationLab(repo.name,expected,command)}:undefined,[durableDemo,repo]);
 }
 export function StandaloneSmartCalculator({repo,onBack,initialSimulation}:{repo:Repository;onBack:()=>void;initialSimulation?:{id:string;revision:number}}){
  const {integratedDemo,durableDemo,available}=smartCalculatorCapability(repo);

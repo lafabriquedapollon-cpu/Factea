@@ -39,7 +39,7 @@ export function applyCompanyCommand(raw:unknown,expected:number,command:CompanyC
  if(acknowledged!==true||expected!==current.revision||current.revision===Number.MAX_SAFE_INTEGER||!stamp(at)||!obj(command))return fail();
  let companies=[...current.companies];
  if(command.kind==='RESERVE'){
-  if(!exact(command,'id,kind,label,origin')||!isCompanyId(command.id)||!label(command.label)||!origin(command.origin)||companies.some(c=>c.id===command.id)||companies.length>=MAX_LOCAL_COMPANIES||command.origin==='LEGACY_DEVICE'&&companies.some(c=>c.origin==='LEGACY_DEVICE'))return fail();
+  if(!exact(command,'id,kind,label,origin')||!isCompanyId(command.id)||!label(command.label)||!origin(command.origin)||companies.some(c=>c.id===command.id)||companies.length>=MAX_LOCAL_COMPANIES||(command.origin==='LEGACY_DEVICE'&&companies.length>0)||companies.some(c=>c.origin==='LEGACY_DEVICE'&&c.state==='PENDING'))return fail();
   companies.push({id:command.id,label:command.label,createdAt:at,origin:command.origin,state:'PENDING'});
  }else if(command.kind==='MARK_READY'||command.kind==='RENAME'){
   const old=companies.find(c=>c.id===command.id);
@@ -76,4 +76,11 @@ export function assertLegacyCompanyAdoption(raw:unknown,id:unknown,acknowledged:
  const catalog=parseCompanyCatalog(raw);
  if(acknowledged!==true||!isCompanyId(id)||!catalog.companies.some(c=>c.id===id&&c.state==='PENDING'&&c.origin==='LEGACY_DEVICE'))return fail();
  return id;
+}
+
+/** Scope downloaded files without changing their contents or the historical commercial number. */
+export function companyScopedFilename(repositoryName:string|undefined,filename:string):string{
+ if(!repositoryName?.startsWith(COMPANY_DB_PREFIX))return filename;
+ const id=repositoryName.slice(COMPANY_DB_PREFIX.length);if(!isCompanyId(id))return fail();
+ return id+'-'+filename;
 }

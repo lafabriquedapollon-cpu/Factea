@@ -809,6 +809,8 @@ export async function migrateOsLab(name:string,review:{version:number;token:stri
  return exportOsLab(name);
 }
 export async function exportOsLab(name:string){assert(!extensionLabTarget(name),'DB18 : export V17 obligatoire');return osLabWire(await osLabRead(name))}
+/** Read only the simulation registry, including DB18 partitions; never expose a legacy backup envelope. */
+export async function readOsSimulationRegistryLab(name:string){const raw=await osLabRead(name);await validateOsSnapshot(raw);return (await scWire(raw)).simulations}
 export async function verifyOsLab(name:string){await validateOsSnapshot(await osLabRead(name))}
 export async function mutateOsReminderLab(name:string,expected:number,command:Parameters<typeof import('../domain/osReminderRegistry.ts').applyReminderCommand>[2],today:string,now:string,injectAbort=false,scope?:import('../domain/osReminderRegistry.ts').ReminderTarget){
  osLabGuard(name);const owned=structuredClone(command),reviewed=scope?structuredClone(scope):null,raw=await osLabRead(name),wire=await validateOsSnapshot(raw);
@@ -1226,7 +1228,7 @@ export async function provisionCompanyLab(id:string,expected:number,format:16|17
  const {decryptCompanyBackup,decryptExtensionBackup,decryptOsBackup}=await import('./encryptedBackup.ts'),{upgradeV16ExtensionBackup}=await import('./extensionBackup.ts');
  let bound;
  if(format===18){assert(row?.origin==='BOUND_BACKUP','Origine sauvegarde liée requise');bound=await admitCompanyBackup(await decryptCompanyBackup(bytes,password),id)}
- else {assert(row?.origin==='LEGACY_DEVICE'&&(format===16||format===17),'Adoption historique explicite requise');const core=format===16?await upgradeV16ExtensionBackup(await decryptOsBackup(bytes,password)):await decryptExtensionBackup(bytes,password);bound=await bindLegacyCompanyBackup(core,catalog,id,true)}
+ else {assert(row?.origin==='LEGACY_DEVICE'&&(format===16||format===17)&&catalog.companies.length===1,'Adoption historique explicite requise avant les autres sociétés');assert(!(await indexedDB.databases()).some(d=>d.name?.startsWith(COMPANY_DB_PREFIX)&&d.name!==name),'Partitions existantes : récupération V18 obligatoire');const core=format===16?await upgradeV16ExtensionBackup(await decryptOsBackup(bytes,password)):await decryptExtensionBackup(bytes,password);bound=await bindLegacyCompanyBackup(core,catalog,id,true)}
  const exists=(await indexedDB.databases()).some(d=>d.name===name&&d.version!==0);
  if(!exists)await extensionCreate(name,bound.core.core,bound.core.custom,injectAbort,id);
  const actual=await extensionWire(await extensionRaw(name,18,true));

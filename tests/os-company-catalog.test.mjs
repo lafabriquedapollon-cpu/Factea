@@ -1,3 +1,4 @@
+import {companyScopedFilename} from '../src/domain/osCompanyCatalog.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {companyDatabase,COMPANY_CATALOG_DB,emptyCompanyCatalog,parseCompanyCatalog,applyCompanyCommand,selectLocalCompany,assertCompanySelection,assertCompanyBinding,assertLegacyCompanyAdoption,MAX_LOCAL_COMPANIES} from '../src/domain/osCompanyCatalog.ts';
 import {parseCompanyBackup,admitCompanyBackup,bindLegacyCompanyBackup} from '../src/data/companyBackup.ts';
@@ -12,3 +13,19 @@ test('selection binds current partition, catalog version, tab and epoch',()=>{co
 test('legacy device adoption explicit once, never ready or another company',()=>{const s=reserve(emptyCompanyCatalog(),a,'LEGACY_DEVICE');assert.equal(assertLegacyCompanyAdoption(s,a,true),a);assert.throws(()=>assertLegacyCompanyAdoption(s,a,false));assert.throws(()=>assertLegacyCompanyAdoption(s,b,true));assert.throws(()=>reserve(s,b,'LEGACY_DEVICE'));assert.throws(()=>assertLegacyCompanyAdoption(ready(s,a),a,true));assert.throws(()=>assertLegacyCompanyAdoption(reserve(emptyCompanyCatalog(),b),b,true));});
 test('strict catalog shape, lifecycle revision, limits and no injected database or active company',()=>{const s=both();for(const x of [{...s,activeCompany:a},{...s,revision:1},{...s,companies:[s.companies[0],s.companies[0]]},{...s,companies:[{...s.companies[0],database:'other'}]},{...s,companies:[{...s.companies[0],label:'a\nb'}]},{...s,companies:[{...s.companies[0],state:'DELETED'}]},{...s,companies:Array(MAX_LOCAL_COMPANIES+1).fill(s.companies[0])}])assert.throws(()=>parseCompanyCatalog(x));assert.throws(()=>apply(s,{kind:'DELETE',id:a}));assert.throws(()=>apply(s,{kind:'RENAME',id:a,label:'Même entreprise'}));});
 test('identity binding and strict V18 shape, unbound formats never auto-adopt',async()=>{assert.equal(assertCompanyBinding(a,a),a);assert.throws(()=>assertCompanyBinding(a,b));assert.throws(()=>assertCompanyBinding(a,undefined));await assert.rejects(parseCompanyBackup({version:17,core:{},custom:{}}));await assert.rejects(parseCompanyBackup({version:18,companyId:'company',core:{}}));await assert.rejects(parseCompanyBackup({version:18,companyId:a,core:{},extra:true}));await assert.rejects(parseCompanyBackup({version:18,companyId:a,core:{}},1));await assert.rejects(admitCompanyBackup({version:18,companyId:b,core:{}},a));await assert.rejects(bindLegacyCompanyBackup({version:17},emptyCompanyCatalog(),a,true));});
+
+test('legacy adoption must precede other partitions and finish before another reservation',()=>{
+ const pending=reserve(emptyCompanyCatalog(),a,'LEGACY_DEVICE');
+ assert.throws(()=>reserve(pending,b));
+ assert.throws(()=>reserve(ready(reserve(emptyCompanyCatalog(),b),b),a,'LEGACY_DEVICE'));
+ assert.equal(reserve(ready(pending,a),b).companies.length,2);
+});
+
+test('company export filenames disambiguate identical commercial numbers without changing legacy names',()=>{
+ const f='FACTEA-F2026-001.pdf';
+ assert.equal(companyScopedFilename(companyDatabase(a),f),a+'-'+f);
+ assert.notEqual(companyScopedFilename(companyDatabase(a),f),companyScopedFilename(companyDatabase(b),f));
+ assert.equal(companyScopedFilename('facture-pwa-production-r9',f),f);
+ assert.equal(companyScopedFilename(undefined,f),f);
+ assert.throws(()=>companyScopedFilename('factea-docu-lab-os18-company-invalid',f));
+});

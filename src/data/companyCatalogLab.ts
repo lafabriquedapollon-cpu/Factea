@@ -1,4 +1,4 @@
-import {COMPANY_CATALOG_DB,emptyCompanyCatalog,parseCompanyCatalog,applyCompanyCommand,type CompanyCatalog,type CompanyCommand} from '../domain/osCompanyCatalog.ts';
+import {COMPANY_CATALOG_DB,COMPANY_DB_PREFIX,emptyCompanyCatalog,parseCompanyCatalog,applyCompanyCommand,type CompanyCatalog,type CompanyCommand} from '../domain/osCompanyCatalog.ts';
 import {extensionLabTarget} from './extensionQualificationScope.ts';
 const STORE='catalog',KEY='registry-v1';
 const guard=()=>{if(!extensionLabTarget('factea-docu-lab-os18-source')||typeof indexedDB.databases!=='function')throw Error('Catalogue société laboratoire uniquement')};
@@ -16,4 +16,4 @@ async function transact(command?:CompanyCommand,expected?:number,ack?:unknown,at
 }
 export const readLocalCompanyCatalogLab=()=>transact();
 /** Internal catalog writer. Callers must verify destination binding/content before MARK_READY. */
-export function mutateCompanyCatalogLab(expected:number,command:CompanyCommand,ack:unknown,at:string){guard();if(ack!==true)throw Error('Confirmation requise');return transact(structuredClone(command),expected,ack,at)}
+export async function mutateCompanyCatalogLab(expected:number,command:CompanyCommand,ack:unknown,at:string){guard();if(ack!==true)throw Error('Confirmation requise');const owned=structuredClone(command);if(owned.kind==='RESERVE'&&owned.origin==='LEGACY_DEVICE'&&(await indexedDB.databases()).some(d=>d.name?.startsWith(COMPANY_DB_PREFIX)))throw Error('Partitions existantes : récupérer les copies V18 avant toute adoption historique');return transact(owned,expected,ack,at)}

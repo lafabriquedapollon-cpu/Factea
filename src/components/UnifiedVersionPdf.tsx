@@ -1,3 +1,4 @@
+import {companyScopedFilename} from '../domain/osCompanyCatalog.ts';
 import {recordSnapshot} from '../data/reviewedRecord.ts';
 import {useEffect,useRef,useState} from 'react';
 import type {CommercialDocument,Company} from '../domain/types.ts';
@@ -24,7 +25,7 @@ export function UnifiedVersionPdf({entry,current,company,onClose,archiveName,arc
     else{const {renderPdf}=await import('../pdf/render.ts');blob=renderPdf(plan.doc,plan.issuer,plan.theme,plan.options,undefined,plan.unified).pdf.output('blob')}
    }else{const {renderPdf}=await import('../pdf/render.ts');blob=renderPdf(plan.doc,plan.issuer,plan.theme,plan.options,undefined,plan.unified).pdf.output('blob')}
    if(!alive)return;
-   url=URL.createObjectURL(blob);const file=new File([blob],versionPdfFilename(current.number,entry.version,!!archivedAt),{type:'application/pdf'});setResult({file,url,plan,archivedAt,sha,reviewed:structuredClone(entry),reviewedSource:recordSnapshot(current)});
+   url=URL.createObjectURL(blob);const file=new File([blob],companyScopedFilename(archiveName,versionPdfFilename(current.number,entry.version,!!archivedAt)),{type:'application/pdf'});setResult({file,url,plan,archivedAt,sha,reviewed:structuredClone(entry),reviewedSource:recordSnapshot(current)});
   })().catch(e=>{if(alive)setError(String(e))});return()=>{alive=false;if(url)URL.revokeObjectURL(url)}
  },[entry,current,company,archiveName,archiveSchema,expectedArchiveSha]);
  const diffuse=async(kind:'open'|'download'|'share')=>{

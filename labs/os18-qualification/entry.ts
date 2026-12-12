@@ -145,7 +145,7 @@ async function qualifyCatalogLoss(input:Uint8Array){
  const cat=await readLocalCompanyCatalogLab();check(cat.companies.length===3,'synthetic catalog expected');
  const hashes=await Promise.all([id,other,blank].map(x=>rawHashes(companyDatabase(x))));
  await new Promise<void>((ok,bad)=>{const r=indexedDB.deleteDatabase('factea-local-company-catalog-v1');r.onsuccess=()=>ok();r.onerror=()=>bad(r.error);r.onblocked=()=>bad(Error('Synthetic catalog blocked'))});
- check((await readLocalCompanyCatalogLab()).revision===0,'catalog absent');await rejects(()=>admitCompanySelectionLab(id,session,1,true),'orphan cannot enter app');
+ check((await readLocalCompanyCatalogLab()).revision===0,'catalog absent');await rejects(()=>mutateCompanyCatalogLab(0,{kind:'RESERVE',id:'88888888-8888-4888-8888-888888888888',label:'Double adoption',origin:'LEGACY_DEVICE'},true,at),'legacy adoption blocked by orphan DBs');check((await readLocalCompanyCatalogLab()).revision===0,'orphan guard no catalog write');await rejects(()=>admitCompanySelectionLab(id,session,1,true),'orphan cannot enter app');
  await rejects(()=>recoverCompanyCatalogEntryLab(other,'Wrong',0,input,pass,true,at),'wrong UUID before catalog write');await rejects(()=>recoverCompanyCatalogEntryLab(id,'A',0,input,pass,false,at),'recovery consent');
  check((await readLocalCompanyCatalogLab()).revision===0,'no reservation on wrong identity/consent');
  const restored=await recoverCompanyCatalogEntryLab(id,'Société récupérée',0,input,pass,true,at);check(restored.companies.length===1&&restored.companies[0].state==='READY','recovered one catalog entry');
@@ -158,7 +158,7 @@ async function qualifyCatalogLoss(input:Uint8Array){
  const inFlight=coordinator.run(readLocalCompanyCatalogLab,async s=>{start();await wait;return exportCompanyLab(s,s)});await started;await rejects(()=>coordinator.switchTo(other,true,admitCompanySelectionLab),'switch in-flight denied');release();await inFlight;coordinator.close();
  await rejects(()=>recoverCompanyCatalogEntryLab(id,'Société récupérée',restored.revision,input,pass,true,at),'ready duplicate refused');
  for(let i=0;i<3;i++)equal(await rawHashes(companyDatabase([id,other,blank][i])),hashes[i],'catalog recovery leaves company bytes exact');
- return {status:'PASS',checks:['catalog loss simulated only on synthetic registry, V18 rescue copy restores exact existing A, wrong UUID/consent refused, orphan B/C remain untouched','bound budget exact envelope and low-budget command refusal','session switch blocked while operation in flight'],id,hash:hashes[0]};
+ return {status:'PASS',checks:['catalog loss simulated only on synthetic registry, V18 rescue copy restores exact existing A, wrong UUID/consent refused, orphan B/C remain untouched','bound budget exact envelope and low-budget command refusal','unbound legacy adoption refused after catalog loss while partitions exist','session switch blocked while operation in flight'],id,hash:hashes[0]};
 }
 async function setSyntheticMarker(id:string,value:string){
  const db=await new Promise<IDBDatabase>((ok,bad)=>{const r=indexedDB.open(companyDatabase(id));r.onupgradeneeded=()=>r.transaction?.abort();r.onerror=()=>bad(r.error);r.onsuccess=()=>ok(r.result)});

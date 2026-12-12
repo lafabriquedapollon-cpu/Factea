@@ -1,3 +1,4 @@
+import {companyScopedFilename} from '../domain/osCompanyCatalog.ts';
 import {useState,useRef,useEffect} from 'react';
 import type {Repository} from '../data/repository.ts';
 import {readAccountingSnapshot} from '../data/accountingSnapshot.ts';
@@ -14,7 +15,7 @@ export function AccountingExportPanel({repo}:{repo:Repository}){
  const clear=()=>{setPrepared(null);setAck(false);setError('');setNotice('')};
  const valid=validDate(from)&&validDate(to)&&from<=to&&to<=today;
  const prepare=async()=>{if(lock.current||!valid)return;lock.current=true;clear();setBusy(true);try{const snapshot=await readAccountingSnapshot(repo,today,from,to);setPrepared(await accountingBundle(snapshot))}catch(e){setError(e instanceof Error?e.message:'Dossier indisponible.')}finally{lock.current=false;setBusy(false)}};
- const download=()=>{if(!prepared||!ack||busy||!valid||prepared.manifest.from!==from||prepared.manifest.to!==to)return;try{const url=URL.createObjectURL(new Blob([prepared.bytes],{type:'application/zip'})),a=document.createElement('a');a.href=url;a.download=prepared.filename;document.body.appendChild(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}setNotice('Téléchargement demandé. Vérifiez le fichier dans vos téléchargements.');setAck(false)}catch(e){setError(e instanceof Error?e.message:'Téléchargement indisponible.')}};
+ const download=()=>{if(!prepared||!ack||busy||!valid||prepared.manifest.from!==from||prepared.manifest.to!==to)return;try{const url=URL.createObjectURL(new Blob([prepared.bytes],{type:'application/zip'})),a=document.createElement('a');a.href=url;a.download=companyScopedFilename(repo.name,prepared.filename);document.body.appendChild(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}setNotice('Téléchargement demandé. Vérifiez le fichier dans vos téléchargements.');setAck(false)}catch(e){setError(e instanceof Error?e.message:'Téléchargement indisponible.')}};
  const m=prepared?.manifest,t=m?.totalsCents;
  return <section className="r23-export" aria-label="Dossier comptable">
  <h2>Dossier de transmission</h2><p className="muted">Préparez les factures, dépenses et règlements enregistrés pour votre comptable. Aucune donnée n’est envoyée.</p>
