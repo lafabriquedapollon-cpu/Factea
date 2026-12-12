@@ -4,7 +4,8 @@ export type InsightPreferences=Readonly<{version:1;revision:number;rules:Insight
 export type PreferenceRead={status:'READY';value:InsightPreferences}|{status:'INVALID'|'UNAVAILABLE'};
 export type PreferenceWrite=PreferenceRead|{status:'CONFLICT'|'INVALID_RULES'|'LOCK_UNAVAILABLE'|'WRITE_FAILED'};
 export type PreferenceStorage=Pick<Storage,'getItem'|'setItem'>;
-export type PreferenceLock=<T>(key:string,task:()=>T|Promise<T>)=>Promise<T>;
+// The reviewed storage transaction is synchronous while the browser acquires the lock asynchronously.
+export type PreferenceLock=<T>(key:string,task:()=>T)=>Promise<T>;
 const defaults=():InsightPreferences=>({version:1,revision:0,rules:defaultInsightRules()});
 const same=(a:InsightPreferences,b:InsightPreferences)=>JSON.stringify(a)===JSON.stringify(b);
 export function insightPreferencesKey(name:string){
