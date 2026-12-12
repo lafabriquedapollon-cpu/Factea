@@ -1,3 +1,4 @@
+import {inspectExtensionQualification,reviewExtensionQualification,confirmExtensionMigration,confirmExtensionRecovery} from '../../src/data/extensionQualificationGate.ts';
 import {initializeExtensionFixture17,reviewExtensionMigrationLab,migrateExtensionLab,exportExtensionLab,readExtensionTargetsLab,mutateExtensionLab,recoverExtensionLab,restoreExtensionRegistryLab} from '../../src/data/archiveRepository.ts';
 import {decryptSimulationBackup,encryptOsBackup,encryptExtensionBackup,decryptExtensionBackup} from '../../src/data/encryptedBackup.ts';
 import {parseArchiveBackup,archiveBackupWire} from '../../src/data/archiveBackup.ts';
@@ -32,14 +33,15 @@ export async function qualify(input:Uint8Array){
  const v16={version:16 as const,core,reminders:emptyReminderRegistry()},bytes=await encryptOsBackup(v16,pass);
  await rejects(()=>initializeExtensionFixture17('facture-pwa-production-r9',bytes,pass),'production name refused');check(await version('facture-pwa-production-r9')===0,'production DB absent');
  console.log('OS18_PHASE initialize-db17');
- await initializeExtensionFixture17(name,bytes,pass);check(await version(name)===17,'DB17 initial');
+ check(await inspectExtensionQualification(name)==='ABSENT','absent admission');await rejects(()=>confirmExtensionRecovery(name,16,bytes,pass,false),'explicit recovery consent');check(await version(name)===0,'no creation without consent');
+ await initializeExtensionFixture17(name,bytes,pass);check(await version(name)===17&&await inspectExtensionQualification(name)==='MIGRATE','DB17 migration admission');
  console.log('OS18_PHASE review-migration');
- const before=await rawHashes(name),review=await reviewExtensionMigrationLab(name);
+ const before=await rawHashes(name),review=await reviewExtensionQualification(name);await rejects(()=>confirmExtensionMigration(name,review,bytes,pass,false),'explicit migration consent');
  await rejects(()=>migrateExtensionLab(name,{...review,token:'wrong'},bytes,pass),'stale review refused');
  await rejects(()=>migrateExtensionLab(name,review,bytes,'incorrect passphrase'),'wrong password refused');
  await rejects(()=>migrateExtensionLab(name,review,bytes,pass,true),'injected upgrade abort');check(await version(name)===17,'abort keeps DB17');equal(await rawHashes(name),before,'abort preserves DB17');
  console.log('OS18_PHASE commit-migration');
- const migrated=await migrateExtensionLab(name,review,bytes,pass);check(await version(name)===18&&migrated.custom.revision===0,'DB18 empty registry');
+ const migrated=await confirmExtensionMigration(name,review,bytes,pass,true);check(await inspectExtensionQualification(name)==='READY','DB18 admitted');check(await version(name)===18&&migrated.custom.revision===0,'DB18 empty registry');
  const after=await rawHashes(name),{osCustomFields:added,...retained}=after;check(!!added,'custom store added');equal(retained,before,'all historical stores preserved');
  await rejects(()=>oldOpen(name),'native old version rejected');await rejects(()=>initializeExtensionFixture17(name,bytes,pass),'old recovery refuses populated DB18');checks.push('authenticated additive DB17→18, abort and stale review, exact historical stores, native downgrade refusal');
  console.log('OS18_PHASE write-cas');
@@ -58,10 +60,13 @@ export async function qualify(input:Uint8Array){
  const old=await encryptExtensionBackup({...final,custom:{version:1,revision:1,events:final.custom.events.slice(0,1)}},pass);
  await rejects(()=>restoreExtensionRegistryLab(name,2,old,pass),'authenticated old registry refused');
  await rejects(()=>recoverExtensionLab(failed,backup,pass,true),'fresh restore abort');check(await version(failed)===0,'fresh abort no database');
- await recoverExtensionLab(fresh,backup,pass);const recovered=await exportExtensionLab(fresh);equal(recovered.custom,final.custom,'fresh registry exact');equal((await rawHashes(fresh)).osCustomFields,finalHashes.osCustomFields,'fresh store exact');
+ await confirmExtensionRecovery(fresh,17,backup,pass,true);const recovered=await exportExtensionLab(fresh);equal(recovered.custom,final.custom,'fresh registry exact');equal((await rawHashes(fresh)).osCustomFields,finalHashes.osCustomFields,'fresh store exact');
  await rejects(()=>recoverExtensionLab(fresh,backup,pass),'overwrite refused');
  checks.push('custom write CAS, concurrent single winner, abort exact, V17 authenticated older history refused, fresh V17 restore');
+ const from16='factea-docu-lab-os18-from16';await rejects(()=>confirmExtensionRecovery(from16,17,bytes,pass,true),'wrong format refused');check(await version(from16)===0,'wrong format no DB');
+ await confirmExtensionRecovery(from16,16,bytes,pass,true);check((await exportExtensionLab(from16)).custom.revision===0,'V16 recovery creates empty registry');
+ checks.push('admission states and explicit consent, V16 and V17 fresh recovery');
  return {status:'PASS',checks,version:await version(name),revision:final.custom.revision,historicalStores:Object.keys(before).length};
 }
-declare global {interface Window {qualifyOs18?:typeof qualify}}
-if(import.meta.env.MODE==='os18-qualification'&&location.origin==='http://127.0.0.1:4196')window.qualifyOs18=qualify;
+declare global {interface Window {qualifyOs18?:typeof qualify;os18Hashes?:typeof rawHashes;os18Export?:typeof exportExtensionLab}}
+if(import.meta.env.MODE==='os18-qualification'&&location.origin==='http://127.0.0.1:4196'){window.qualifyOs18=qualify;window.os18Hashes=rawHashes;window.os18Export=exportExtensionLab;}

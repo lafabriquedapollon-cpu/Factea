@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {extensionScope,extensionAdmissionState} from '../src/data/extensionQualificationScope.ts';
+const x={mode:'os18-qualification',origin:'http://127.0.0.1:4196',secure:true,dev:false},name='factea-docu-lab-os18-source';
+test('DB18 mode and origin strictly separated, commercial name denied',()=>{assert.ok(extensionScope(x,name));assert.ok(extensionScope({...x,mode:'os18-rescue-qualification'},name,true));for(const y of [{...x,origin:'https://facture-pwa.vercel.app'},{...x,dev:true},{...x,secure:false},{...x,mode:'os17-commercial-release'}])assert.equal(extensionScope(y,name),false);assert.equal(extensionScope(x,'facture-pwa-production-r9'),false);assert.equal(extensionScope(x,name,true),false);assert.equal(extensionScope({...x,mode:'os18-rescue-qualification'},name),false)});
+test('DB18 admission refuses all unexpected versions',()=>{for(const [v,s] of [[undefined,'ABSENT'],[0,'ABSENT'],[17,'MIGRATE'],[18,'READY'],[16,'BLOCKED'],[19,'BLOCKED'],['18','BLOCKED']])assert.equal(extensionAdmissionState(v),s)});

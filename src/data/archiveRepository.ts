@@ -1,3 +1,4 @@
+import {extensionLabTarget} from './extensionQualificationScope.ts';
 import {validateOsSnapshotParts,assertOsSnapshotBudget} from './osValidatedSnapshot.ts';
 import {OS_QUAL_MODE,OS_RESCUE_QUAL_MODE,osCompiledTarget} from './osQualificationScope.ts';
 import {SC_RELEASE_MODE,scReleaseTarget} from './simulationReleaseScope.ts';
@@ -1023,7 +1024,7 @@ const CUSTOM_STORE='osCustomFields',CUSTOM_KEY='registry-v1';
 type ExtensionWire=import('./extensionBackup.ts').ExtensionBackupWire;
 type ExtensionCommand=import('../domain/osCustomRegistry.ts').CustomCommand;
 function extensionLabGuard(name:string){
- assert(import.meta.env.MODE==='os18-qualification'&&!import.meta.env.DEV&&globalThis.isSecureContext&&location.origin==='http://127.0.0.1:4196'&&/^factea-docu-lab-os18-[a-z0-9-]{1,48}$/.test(name),'DB18 laboratoire isolé requis');
+ assert(extensionLabTarget(name),'DB18 laboratoire isolé requis');
 }
 function extensionSchema(tx:IDBTransaction,version:17|18){
  const keys:Record<string,string|null>={...STORE_KEYS,[STORE]:null,[SC_STORE]:null,[OS_STORE]:null,...(version===18?{[CUSTOM_STORE]:null}:{})};
@@ -1130,4 +1131,8 @@ export async function restoreExtensionRegistryLab(name:string,expected:number,by
  const custom=admitCustomRestore(local.custom,incoming.custom);await parseExtensionBackup({...local,custom});
  await extensionTransaction<void>(name,18,'readwrite',(tx,current,set)=>{assert(rawSame(raw,current),'Données modifiées depuis la revue DB18');tx.objectStore(CUSTOM_STORE).put(custom,CUSTOM_KEY);if(injectAbort)throw Error('Annulation restauration DB18');set(undefined)});
  return custom;
+}
+
+export async function recoverV16AsExtensionLab(name:string,bytes:Uint8Array,password:string){
+ extensionLabGuard(name);const {decryptOsBackup}=await import('./encryptedBackup.ts'),{upgradeV16ExtensionBackup}=await import('./extensionBackup.ts');const next=await upgradeV16ExtensionBackup(await decryptOsBackup(bytes,password));await extensionCreate(name,next.core,next.custom);
 }
