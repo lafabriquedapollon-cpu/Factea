@@ -48,3 +48,17 @@ main.os-entry{box-sizing:border-box;max-width:620px;min-height:100dvh;margin:0 a
 .os-entry .os-entry-panel{grid-template-columns:minmax(0,1fr)}
 .os-entry .os-entry-metrics small{overflow-wrap:anywhere}
 .os-entry select:focus-visible{outline:3px solid #267a65;outline-offset:2px}
+
+/* Company rescue: avoid intrinsic native-select UUID width in WebKit.
+   Full IDs stay visible and keyboard selectable, even at narrow widths. */
+main.os-company-rescue{width:100%;max-width:620px;min-width:0;overflow-wrap:anywhere}
+.os-company-rescue>*{min-width:0;max-width:100%}
+.os-company-rescue h1{font-size:clamp(22px,6vw,26px);overflow-wrap:anywhere}
+.os-company-rescue .os-rescue-choices{min-inline-size:0;max-width:100%;margin:0;padding:0;border:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.os-company-rescue .os-rescue-choices legend{font-size:13px;font-weight:550;margin-bottom:8px}
+.os-company-rescue .os-rescue-choice{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px;min-height:44px;border:1px solid #d2ded5;border-radius:10px;padding:8px 10px;cursor:pointer}
+.os-company-rescue .os-rescue-choice:has(input:checked){border-color:#17634f;background:#eaf4ed}
+.os-company-rescue .os-rescue-choice input{width:18px;height:18px;margin:0;accent-color:#17634f}
+.os-company-rescue .os-rescue-choice span{min-width:0;overflow-wrap:anywhere;font:12px/1.4 system-ui}
+.os-company-rescue .os-entry-metrics>div{min-width:0;padding:8px}
+.os-company-rescue input[type=password]{min-width:0;max-width:100%}
