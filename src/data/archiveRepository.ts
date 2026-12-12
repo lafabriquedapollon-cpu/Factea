@@ -1283,3 +1283,15 @@ export async function recoverCompanyCatalogEntryLab(id:string,label:string,expec
  else catalog=await mutateCompanyCatalogLab(expected,{kind:'RESERVE',id,label,origin:'BOUND_BACKUP'},true,at);
  return provisionCompanyLab(id,catalog.revision,18,owned,password,true,at);
 }
+
+/** First historical adoption: authenticate before reserving, allow explicit retry of the same pending entry only. */
+export async function adoptLegacyCompanyFromCopyLab(id:string,label:string,expected:number,format:16|17,bytes:Uint8Array,password:string,ack:unknown,at:string){
+ const name=companyDatabase(id);extensionLabGuard(name);assert(ack===true&&(format===16||format===17),'Adoption historique non confirmée');
+ const owned=new Uint8Array(bytes),{decryptOsBackup,decryptExtensionBackup}=await import('./encryptedBackup.ts');
+ if(format===16)await decryptOsBackup(owned,password);else await decryptExtensionBackup(owned,password);
+ let catalog=await readLocalCompanyCatalogLab();assert(catalog.revision===expected,'Catalogue obsolète');
+ const pending=catalog.companies.find(c=>c.id===id);
+ if(pending)assert(catalog.companies.length===1&&pending.origin==='LEGACY_DEVICE'&&pending.state==='PENDING'&&pending.label===label,'Réservation historique différente');
+ else{assert(catalog.companies.length===0,'Adoption historique déjà indisponible');catalog=await mutateCompanyCatalogLab(expected,{kind:'RESERVE',id,label,origin:'LEGACY_DEVICE'},true,at)}
+ return provisionCompanyLab(id,catalog.revision,format,owned,password,true,at);
+}

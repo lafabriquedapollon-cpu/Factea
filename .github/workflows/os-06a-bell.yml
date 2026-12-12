@@ -1,4 +1,4 @@
-name: OS-06C3b2a scoped exports and calculator read (NO DEPLOY)
+name: OS-06C3b2b1 company rescue and legacy adoption UI (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]

@@ -1,6 +1,6 @@
 import {build} from 'vite';import {rename} from 'node:fs/promises';import {resolve,basename} from 'node:path';import {execFileSync} from 'node:child_process';
 const root=resolve(process.argv[2]??'');if(!basename(root).startsWith('factea-os18-qualification-'))throw Error('Isolated DB18 build only');
 await build({mode:'os18-qualification',build:{outDir:root,emptyOutDir:false,rollupOptions:{input:resolve('os18-app.html')}}});await rename(resolve(root,'os18-app.html'),resolve(root,'index.html'));
-const deny=new Set(['archiveRepository.ts','companyCatalogLab.ts','extensionQualificationGate.ts','osBusinessLabRepository.ts','App.tsx','Os18EntryGate.tsx','Os18BackupPanel.tsx']);
+const deny=new Set(['archiveRepository.ts','companyCatalogLab.ts','extensionQualificationGate.ts','osBusinessLabRepository.ts','App.tsx','Os18EntryGate.tsx','Os18BackupPanel.tsx','OsCompanyGate.tsx','OsCompanyBackupPanel.tsx']);
 await build({mode:'os18-rescue-qualification',publicDir:false,plugins:[{name:'os18-ui-rescue-no-writer',generateBundle(_o,b){const ids=Object.values(b).filter(c=>c.type==='chunk').flatMap(c=>Object.keys(c.modules));if(!ids.length||ids.some(id=>deny.has(basename(id))))throw Error('Writer in DB18 rescue');console.log('OS18_UI_RESCUE_GRAPH_OK '+ids.length)}}],build:{outDir:root,emptyOutDir:false,rollupOptions:{input:resolve('os18-secours.html'),output:{manualChunks:undefined}}}});await rename(resolve(root,'os18-secours.html'),resolve(root,'secours.html'));
 execFileSync(process.execPath,['scripts/build-sw.mjs',root],{stdio:'inherit'});
