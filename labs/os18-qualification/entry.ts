@@ -1,3 +1,4 @@
+import {createBlankCompanyLab} from '../../src/data/archiveRepository.ts';
 import {readLocalCompanyCatalogLab,mutateCompanyCatalogLab} from '../../src/data/companyCatalogLab.ts';
 import {companyDatabase} from '../../src/domain/osCompanyCatalog.ts';
 import {provisionCompanyLab,admitCompanySelectionLab,exportCompanyLab,reviewCompanyRestoreLab,restoreCompanyLab} from '../../src/data/archiveRepository.ts';
@@ -116,6 +117,20 @@ export async function qualify(input:Uint8Array){
  await restoreCompanyLab(reviewedA,sa,aCopy,pass,true);equal(await rawHashes(na),preA,'same partition restore exact incl marker');equal(await rawHashes(nb),hb,'B still exact');equal(await rawHashes(name),sourceHash,'legacy source intact');
  const outcomes=await Promise.allSettled([mutateCompanyCatalogLab(cat.revision,{kind:'RENAME',id:ca,label:'A'},true,t),mutateCompanyCatalogLab(cat.revision,{kind:'RENAME',id:cb,label:'B'},true,t)]);check(outcomes.filter(x=>x.status==='fulfilled').length===1,'catalog concurrent single winner');await rejects(()=>exportCompanyLab(sa,sa),'old catalog revision refused');
  checks.push('real separate company DBs, identical IDs/counters, immutable markers, pending abort, authenticated V18 cross refusal, isolated write and restore, catalog CAS, source untouched');
+ console.log('OS18_PHASE company-blank');
+ const cc='44444444-4444-4444-8444-444444444444',nc=companyDatabase(cc);
+ cat=await readLocalCompanyCatalogLab();cat=await mutateCompanyCatalogLab(cat.revision,{kind:'RESERVE',id:cc,label:'Société vierge',origin:'NEW'},true,t);
+ await rejects(()=>createBlankCompanyLab(cc,cat.revision,false,t),'blank consent refused');await rejects(()=>createBlankCompanyLab(cc,cat.revision,true,t,'DB_ABORT'),'blank transaction abort');check(await version(nc)===0,'blank abort no database');
+ await rejects(()=>createBlankCompanyLab(cc,cat.revision,true,t,'AFTER_DB'),'interruption after DB commit');check(await version(nc)===18,'blank DB exists');equal(await readLocalCompanyCatalogLab(),cat,'catalog remains pending');await rejects(()=>admitCompanySelectionLab(cc,session,3,true),'pending blank inaccessible');
+ const interrupted=await rawHashes(nc);cat=await createBlankCompanyLab(cc,cat.revision,true,t);equal(await rawHashes(nc),interrupted,'resume exact without overwrite');
+ const sc=await admitCompanySelectionLab(cc,session,3,true),blank=await exportCompanyLab(sc,sc),bp=(await parseArchiveBackup(blank.core.core.core.archive)).base.base;
+ check(!bp.documents.length&&!bp.clients.length&&!bp.catalog.length&&!bp.company.name&&!bp.company.onboardingCompleted&&bp.counters.every(c=>c.last===0)&&blank.core.custom.revision===0&&blank.core.core.reminders.revision===0&&blank.core.core.core.simulations.revision===0,'blank contains no source data');
+ const rescueA=await admitCompanySelectionLab(ca,session,4,true),rescueWire=await exportCompanyLab(rescueA,rescueA);
+ equal(await rawHashes(nb),hb,'B unaffected by blank');equal(await rawHashes(name),sourceHash,'legacy unaffected by blank');
+ checks.push('blank company explicit creation, abort, interrupted PENDING exact resume, empty identity/records/registries and zero counters');
+ // Return only synthetic company data to browser harness, for independent rescue checks.
+ Object.assign(window,{osCompanyRecoveryFixture:{id:ca,wire:rescueWire,hash:await rawHashes(na),blankId:cc,blankHash:await rawHashes(nc)}});
+
  return {status:'PASS',checks,version:await version(name),revision:final.custom.revision,historicalStores:Object.keys(before).length};
 }
 declare global {interface Window {qualifyOs18?:typeof qualify;os18Hashes?:typeof rawHashes;os18Export?:typeof exportExtensionLab}}

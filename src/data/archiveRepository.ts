@@ -1250,3 +1250,20 @@ export async function restoreCompanyLab(reviewed:Awaited<ReturnType<typeof revie
  assert(ack===true,'Confirmation de restauration requise');const owned=structuredClone(reviewed),s=await verifyCompanySelectionLab(owned.selection,live);
  return restoreBoundExtension(s.database,bytes,password,owned.result.review,injectAbort,s.companyId);
 }
+
+/** Blank creation is deterministic from the reserved date, never copies another company's identity or records.
+ * After an interrupted catalog commit, only an exact matching empty partition can complete. */
+export async function createBlankCompanyLab(id:string,expected:number,ack:unknown,at:string,interrupt:'NONE'|'DB_ABORT'|'AFTER_DB'='NONE'){
+ const name=companyDatabase(id);extensionLabGuard(name);const catalog=await readLocalCompanyCatalogLab(),row=catalog.companies.find(c=>c.id===id);
+ assert(ack===true&&catalog.revision===expected&&row?.state==='PENDING'&&row.origin==='NEW'&&Number.isFinite(Date.parse(at))&&new Date(at).toISOString()===at&&at>=row.createdAt,'Création société non confirmée ou obsolète');
+ if(!row)throw Error('Réservation absente');
+ assert(['NONE','DB_ABORT','AFTER_DB'].includes(interrupt),'Interruption inconnue');
+ const {defaultCompany}=await import('../domain/documents.ts'),{databaseBackup,parseBackup}=await import('./backup.ts'),{readUnifiedVersionRegistry}=await import('../domain/documentVersionRegistry.ts'),{emptySimulationRegistry}=await import('../domain/smartCalculator/registry.ts'),{emptyReminderRegistry}=await import('../domain/osReminderRegistry.ts'),{emptyCustomRegistry}=await import('../domain/osCustomRegistry.ts');
+ const base=parseBackup(databaseBackup({version:3,exportedAt:row.createdAt,company:defaultCompany(new Date(row.createdAt).getUTCFullYear()),documents:[],clients:[],catalog:[],counters:[]},18));
+ const archive=await archiveBackupWire({base,versions:readUnifiedVersionRegistry(undefined,[],undefined)},[]);
+ const bound=await parseCompanyBackup({version:18,companyId:id,core:{version:17,core:{version:16,core:{version:15,archive,simulations:emptySimulationRegistry()},reminders:emptyReminderRegistry()},custom:emptyCustomRegistry()}});
+ if(!(await indexedDB.databases()).some(d=>d.name===name&&d.version!==0))await extensionCreate(name,bound.core.core,bound.core.custom,interrupt==='DB_ABORT',id);
+ const actual=await extensionWire(await extensionRaw(name,18,true));assert(await extensionContentToken(actual)===await extensionContentToken(bound.core),'Partition non vierge ou différente : aucun écrasement');
+ if(interrupt==='AFTER_DB')throw Error('Interruption après création DB, catalogue PENDING');
+ return mutateCompanyCatalogLab(expected,{kind:'MARK_READY',id,database:name},true,at);
+}

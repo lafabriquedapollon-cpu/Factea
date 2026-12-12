@@ -1,4 +1,4 @@
-name: OS-06C2a real company DB qualification (NO DEPLOY)
+name: OS-06C2b1 blank company and V18 rescue (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]

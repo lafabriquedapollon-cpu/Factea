@@ -18,6 +18,17 @@ try{
  },{name,expected});
  assert.deepEqual(checked,{exact:true,missing:true,commercial:true,created:false,version:17});assert.deepEqual(await p.evaluate(n=>window.os18Hashes(n),name),before);
  report.checks.push('independent rescue V17 export, missing/commercial refusal, DB18 exact after rescue');
+ report.phase='company-rescue';
+ const co=await p.evaluate(()=>window.osCompanyRecoveryFixture);
+ const cr=await rescue.evaluate(async ({id,wire,blankId})=>{const r=window.os18Rescue,ids=await r.listCompanies(),w=await r.readCompany(id,true),bytes=await r.exportCompany(id,'synthetic-production-release',true),verified=await r.verifyCompany(bytes,'synthetic-production-release'),blank=await r.readCompany(blankId,true);
+ let unbound=false,unconfirmed=false,missing=false;try{await r.read('factea-docu-lab-os18-company-'+id)}catch{unbound=true}try{await r.readCompany(id,false)}catch{unconfirmed=true}const absent='55555555-5555-4555-8555-555555555555';try{await r.readCompany(absent,true)}catch{missing=true}
+ const same=(a,b)=>a.companyId===b.companyId&&r.sameCore(a.core.core,b.core.core)&&JSON.stringify(a.core.custom)===JSON.stringify(b.core.custom);
+ return {ids,exact:same(w,wire)&&same(verified,wire),blank:blank.companyId===blankId,unbound,unconfirmed,missing,created:(await indexedDB.databases()).some(d=>d.name==='factea-docu-lab-os18-company-'+absent),copy:Array.from(bytes)};
+ },co);
+ assert.equal(cr.ids.length,3);assert.ok(cr.ids.includes(co.id)&&cr.ids.includes(co.blankId));assert.equal(cr.exact,true);assert.equal(cr.blank,true);assert.equal(cr.unbound,true);assert.equal(cr.unconfirmed,true);assert.equal(cr.missing,true);assert.equal(cr.created,false);
+ assert.deepEqual(await p.evaluate(n=>window.os18Hashes('factea-docu-lab-os18-company-'+n),co.id),co.hash);assert.deepEqual(await p.evaluate(n=>window.os18Hashes('factea-docu-lab-os18-company-'+n),co.blankId),co.blankHash);
+ report.checks.push('independent V18 rescue discovery, explicit identity, exact encrypted export, missing/unbound refusal, company stores unchanged');
+
  report.phase='application-db18';app=await ctx.newPage();app.on('pageerror',e=>report.errors.push(String(e)));await app.setViewportSize({width:390,height:844});await app.goto(origin+'/');await app.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor({timeout:60000});await app.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
  const capture=async(label)=>{for(const [view,width,height] of [['mobile',390,844],['desktop',1440,900]]){await app.setViewportSize({width,height});await app.screenshot({path:join(out,'DB18-'+label+'-'+view+'.png'),fullPage:true,animations:'disabled'});assert.ok(await app.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+label)}await app.setViewportSize({width:390,height:844})};
  await capture('home');await ctx.setOffline(true);await app.locator('[data-os-bell][data-state="ready"]').click();await app.getByRole('heading',{name:'Agenda et rappels',exact:true}).waitFor();await app.getByRole('button',{name:'Retour',exact:true}).click();await app.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor();
