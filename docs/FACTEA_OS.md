@@ -1,5 +1,8 @@
 # FACTEA OS — dossier technique canonique
 
+## Décision notifications et OS-05 — 12 décembre 2026
+PWA mobile : agenda et rappels internes seulement, Cloudflare et Web Push exclus. Desktop : alertes en session navigateur, notifications autonomes à qualifier pour version installée ; futures apps iOS/Android notifications locales natives. OS-04H H1–H3 archivés, H4 annulé PWA. OS-05 repart du SHA commercial OS-04G exact et non de la branche Push. Voir docs/OS-05.md. Rappel physique OS-04G encore à confirmer.
+
 ## Politique de livraison actualisée — 11 décembre 2026
 Décision propriétaire : aucune preview privée obligatoire. Qualification GitHub/laboratoire GREEN du build réellement destiné à la production, publication directe sur https://facture-pwa.vercel.app après autorisation explicite, puis recette physique sur l'appareil du propriétaire. Autorisation explicite accordée pour OS-04 dans ce lot ; elle ne s'étend pas aux futurs déploiements. Aucun déploiement automatique ni assouplissement des gardes d'origine, de sauvegarde, d'admission, de CAS ou de compatibilité. L'ancien lecteur ne doit jamais être utilisé pour écrire après migration DB17. Le build commercial doit préserver la reprise DB13–16 et des copies historiques, ainsi que le secours V16 indépendant. La recette physique reste à faire après publication et avant validation finale ; ne jamais injecter une fixture sur la base réelle ni effacer les données du propriétaire. Toute mention historique imposant une preview privée est remplacée par cette règle pour les nouveaux lots.
 ## OS-00 — audit initial, 10/12/2026

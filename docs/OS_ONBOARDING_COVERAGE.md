@@ -30,7 +30,7 @@ Source : [roadmap canonique Notion](https://app.notion.com/p/41e77c66336281ad88a
 | D26 | Partiel | Aide et calculs existants, actions contextualisées à qualifier |
 | D27 | Révisé | OCR/voix intégrée retirés sur décision ultérieure ; imports textuels conservés, OS-01A |
 | D28 | Futur | Rappels et anomalies OS-04/05 |
-| D29 | Futur | Règles configurables OS-05 |
+| D29 | Partiel | OS-05A contrat de règles candidat, sans UI ni persistance ; qualification en attente |
 | D30 | Partiel | Import textuel ; classement/recherche/rapprochement universels à compléter |
 | D31 | Socle | Pas de LLM ni API IA payante introduite ; moteur déterministe |
 | D32 | Futur | Rapports personnalisables et synthèses périodiques OS-05 |
@@ -41,7 +41,7 @@ Source : [roadmap canonique Notion](https://app.notion.com/p/41e77c66336281ad88a
 | D37 | Partiel | V15 chiffrée/restauration vérifiées ; rappels de sauvegarde à compléter |
 | D38 | Partiel | Cache et poids qualifiés ; chargement à la demande global non démontré |
 | D39 | Futur | Isolation entreprises, accès et journal transversal OS-06 |
-| D40 | Partiel | Rappels locaux C1-C3 ; push facultatif non implémenté (qualification laboratoire DB17, non déployée) |
+| D40 | Partiel | Rappels locaux OS-04G commerciaux ; Web Push PWA exclu (décision 12/12), notifications desktop/apps natives reportées |
 | D41 | Futur | Freemium OS-07 |
 | D42 | Futur | Abonnement mensuel/annuel OS-07 |
 | D43 | Futur | Packs métiers OS-07 |
