@@ -9,7 +9,7 @@ import {decryptSimulationBackup,encryptOsBackup} from '../src/data/encryptedBack
 import {emptyReminderRegistry} from '../src/domain/osReminderRegistry.ts';
 const engine=process.argv[2],pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright'),out=resolve(process.env.OS_EVIDENCE);
 const origin='http://127.0.0.1:4193',name='facture-pwa-production-r9',pass='synthetic-production-release';
-const dir=await mkdtemp(join(tmpdir(),'factea-os05-before-')),root=join(dir,'app');
+const dir=await mkdtemp(join(tmpdir(),'factea-os05-before-')),root=join(dir,'factea-os17-app-before');
 await mkdir(out,{recursive:true});let browser,server,p;
 const report={status:'FAIL',engine,phase:'build',checks:[],errors:[],external:[],visual:[]};
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.wasm':'application/wasm'};
