@@ -14,3 +14,8 @@ import {encryptExtensionBackup,decryptExtensionBackup} from './encryptedBackup.t
 import type {ExtensionBackupWire} from './extensionBackup.ts';
 export const sameV17=(a:ExtensionBackupWire,b:ExtensionBackupWire)=>sameV16(a.core,b.core)&&recordSnapshot(a.custom)===recordSnapshot(b.custom);
 export async function verifiedV17(w:ExtensionBackupWire,pass:string){const bytes=await encryptExtensionBackup(w,pass);if(!sameV17(w,await decryptExtensionBackup(bytes,pass)))throw Error('Copie V17 différente');return bytes}
+
+import {encryptCompanyBackup,decryptCompanyBackup} from './encryptedBackup.ts';
+import type {CompanyBackupWire} from './companyBackup.ts';
+export const sameV18=(a:CompanyBackupWire,b:CompanyBackupWire)=>a.companyId===b.companyId&&sameV17(a.core,b.core);
+export async function verifiedV18(w:CompanyBackupWire,pass:string){const bytes=await encryptCompanyBackup(w,pass);if(!sameV18(w,await decryptCompanyBackup(bytes,pass)))throw Error('Copie V18 différente');return bytes}

@@ -1,4 +1,4 @@
-name: OS-06C2b2 company catalog recovery and switch guard (NO DEPLOY)
+name: OS-06C3a company selector and preview (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
