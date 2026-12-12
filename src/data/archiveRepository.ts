@@ -1,3 +1,5 @@
+import {parseReminderRegistry} from '../domain/osReminderRegistry.ts';
+import {parseCustomRegistry,admitCustomRestore} from '../domain/osCustomRegistry.ts';
 import {extensionLabTarget} from './extensionQualificationScope.ts';
 import {validateOsSnapshotParts,assertOsSnapshotBudget} from './osValidatedSnapshot.ts';
 import {OS_QUAL_MODE,OS_RESCUE_QUAL_MODE,osCompiledTarget} from './osQualificationScope.ts';
@@ -254,7 +256,7 @@ type TransferTransition=QuoteTransition|CatalogTransition|CostTransition|Project
 async function guardedBusinessTransaction<T>(name:string,version:15|16|17,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit:number,quote?:TransferTransition):Promise<T>{
  assertArchiveWriter(name);
  const raw=version===17?await osLabRead(name):await readRaw(name,version),os=version===17?await validateOsSnapshot(raw):null,wire=os?{index:os.index}:await readWire(raw),before=os?.base??baseOf(raw),sc=os?os.simulations:version>=16?(await scWire(raw)).simulations:null;
- const budgetLimit=limit-(os?new TextEncoder().encode(JSON.stringify({version:16,core:null,reminders:os.reminders})).length-4:0);
+ const budgetLimit=limit-extensionOverhead(raw)-(os?new TextEncoder().encode(JSON.stringify({version:16,core:null,reminders:os.reminders})).length-4:0);
  if(os)osLabGuard(name);
  assert(Number.isSafeInteger(limit)&&limit>0&&limit<=ARCHIVE_WIRE_LIMIT,'Limite archive invalide');
  if(quote){if(version===17)osLabGuard(name);else scGuard(name);assert(version>=16&&mode==='readwrite'&&rawSame(raw,quote.baseline),'Revue devis obsolète');}
@@ -500,7 +502,7 @@ async function createSimulationQuoteFor(schema:16|17,name:string,id:unknown,revi
  const transition:QuoteTransition={baseline:raw,next,document:expected.document,injectAbort};
  // This private instance has exactly one intended write path, inherited saveDraft.
  const repo=new class extends DocumentVersionLabRepository{
-  protected override get documentSchemaVersion(){return schema}
+  protected override get documentSchemaVersion(){return schema===17&&extensionLabTarget(this.name)?18:schema}
   override open(){return schema===17?openOsBusinessLab(this.name):openSimulationLab(this.name)}
   override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
    if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isolé incompatible'));
@@ -542,7 +544,7 @@ async function createSimulationCatalogFor(schema:16|17,name:string,id:unknown,re
  const next=appendCatalogReceipt(wire.simulations,wire.simulations.revision,receipt);
  const transition:CatalogTransition={baseline:raw,next,item:expected.item,injectAbort};
  const repo=new class extends DocumentVersionLabRepository{
-  protected override get documentSchemaVersion(){return schema}
+  protected override get documentSchemaVersion(){return schema===17&&extensionLabTarget(this.name)?18:schema}
   override open(){return schema===17?openOsBusinessLab(this.name):openSimulationLab(this.name)}
   override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
    if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isole incompatible'));
@@ -592,7 +594,7 @@ async function createSimulationCostFor(schema:16|17,name:string,id:unknown,revis
  const next=appendCostReceipt(wire.simulations,wire.simulations.revision,receipt);
  const transition:CostTransition={baseline:raw,next,rate:expected.plan.rate,workspace:expected.workspace,createdAt:r.createdAt,injectAbort};
  const repo=new class extends DocumentVersionLabRepository{
-  protected override get documentSchemaVersion(){return schema}
+  protected override get documentSchemaVersion(){return schema===17&&extensionLabTarget(this.name)?18:schema}
   override open(){return schema===17?openOsBusinessLab(this.name):openSimulationLab(this.name)}
   override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
    if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isole incompatible'));
@@ -676,7 +678,7 @@ async function createSimulationProjectFor(schema:16|17,name:string,id:unknown,re
  const next=appendProjectReceipt(wire.simulations,wire.simulations.revision,receipt),projectCommand={kind:'CREATE' as const,...expected.plan.project};
  const transition:ProjectTransition={baseline:raw,next,projectCommand,workspace:expected.workspace,createdAt:r.createdAt,injectAbort};
  const repo=new class extends DocumentVersionLabRepository{
-  protected override get documentSchemaVersion(){return schema}
+  protected override get documentSchemaVersion(){return schema===17&&extensionLabTarget(this.name)?18:schema}
   override open(){return schema===17?openOsBusinessLab(this.name):openSimulationLab(this.name)}
   override transaction<T>(names:(keyof typeof STORE_KEYS)[],mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void):Promise<T>{
    if(mode!=='readwrite'||names.some(n=>!Object.hasOwn(STORE_KEYS,n)))return Promise.reject(Error('Transfert isole incompatible'));
@@ -749,7 +751,17 @@ function osLabSchema(tx:IDBTransaction){
  assert(tx.db.version===17&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma OS17 invalide');
 }
 async function osLabTransaction<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(v:T)=>void,fail:(e:unknown)=>void)=>void){
- osLabGuard(name);const db=await open(name,17);
+ osLabGuard(name);
+ if(extensionLabTarget(name))return extensionTransaction<T>(name,18,mode,(tx,raw,set,fail)=>{
+  // Every legacy writer passes this gate; new registry is immutable on that path.
+  let submitted=false;
+  fn(tx,raw,value=>{
+   if(submitted){fail(Error('Transaction DB18 terminée plusieurs fois'));return}submitted=true;
+   if(mode==='readonly'){set(value);return}
+   collect(tx,after=>{try{assert(same(after[CUSTOM_STORE],raw[CUSTOM_STORE]),'Registre personnalisé immuable via commande historique');assertExtensionRawBudget(after);set(value)}catch(e){fail(e)}},fail);
+  },fail);
+ });
+ const db=await open(name,17);
  try{return await new Promise<T>((resolve,reject)=>{
   const tx=db.transaction(Array.from(db.objectStoreNames),mode);let value:T,cause:unknown;
   const fail=(e:unknown)=>{cause=e;try{tx.abort()}catch{}};
@@ -761,7 +773,7 @@ const osLabRead=(name:string)=>osLabTransaction<Raw>(name,'readonly',(_tx,raw,se
 async function validateOsSnapshot(raw:Raw){
  assert(raw.smartCalculations?.length===1&&raw.smartCalculations[0][0]==='registry-v1','Registre SC absent ou inconnu');
  assert(raw.osReminders?.length===1&&raw.osReminders[0][0]==='registry-v1','Registre OS absent ou inconnu');
- return validateOsSnapshotParts(baseOf(raw),rowsOf(raw),Object.fromEntries(raw.settings)['pdf-archive-index-v1'],raw.smartCalculations[0][1],raw.osReminders[0][1]);
+ return validateOsSnapshotParts(baseOf(raw),rowsOf(raw),Object.fromEntries(raw.settings)['pdf-archive-index-v1'],raw.smartCalculations[0][1],raw.osReminders[0][1],ARCHIVE_WIRE_LIMIT-extensionOverhead(raw));
 }
 
 async function osLabWire(raw:Raw){
@@ -771,11 +783,11 @@ async function osLabWire(raw:Raw){
 }
 const osCoreToken=(name:string,w:SimulationBackupWire)=>sha256(new TextEncoder().encode(recordSnapshot([name,simulationContent(w)])));
 export async function reviewOsMigrationLab(name:string){
- osLabGuard(name);const core=await scWire(await readRaw(name,16));
+ assert(!extensionLabTarget(name),'Ancien chemin V16 interdit en DB18');osLabGuard(name);const core=await scWire(await readRaw(name,16));
  return {version:16 as const,token:await osCoreToken(name,core),core};
 }
 export async function migrateOsLab(name:string,review:{version:number;token:string},bytes:Uint8Array,password:string,injectAbort=false){
- osLabGuard(name);const r=structuredClone(review),raw=await readRaw(name,16),core=await scWire(raw);
+ assert(!extensionLabTarget(name),'Ancien chemin V16 interdit en DB18');osLabGuard(name);const r=structuredClone(review),raw=await readRaw(name,16),core=await scWire(raw);
  assert(r.version===16&&r.token===await osCoreToken(name,core),'Revue OS obsolète');
  const {decryptSimulationBackup}=await import('./encryptedBackup.ts');
  const incoming=await decryptSimulationBackup(bytes,password);
@@ -793,7 +805,7 @@ export async function migrateOsLab(name:string,review:{version:number;token:stri
  });
  return exportOsLab(name);
 }
-export async function exportOsLab(name:string){return osLabWire(await osLabRead(name))}
+export async function exportOsLab(name:string){assert(!extensionLabTarget(name),'DB18 : export V17 obligatoire');return osLabWire(await osLabRead(name))}
 export async function verifyOsLab(name:string){await validateOsSnapshot(await osLabRead(name))}
 export async function mutateOsReminderLab(name:string,expected:number,command:Parameters<typeof import('../domain/osReminderRegistry.ts').applyReminderCommand>[2],today:string,now:string,injectAbort=false,scope?:import('../domain/osReminderRegistry.ts').ReminderTarget){
  osLabGuard(name);const owned=structuredClone(command),reviewed=scope?structuredClone(scope):null,raw=await osLabRead(name),wire=await validateOsSnapshot(raw);
@@ -811,7 +823,7 @@ export async function mutateOsReminderLab(name:string,expected:number,command:Pa
 }
 /** Limited restore: same commercial core only; authenticated append-only reminder history. */
 export async function restoreOsRemindersLab(name:string,expectedRevision:number,bytes:Uint8Array,password:string,injectAbort=false){
- osLabGuard(name);const raw=await osLabRead(name),local=await osLabWire(raw);
+ assert(!extensionLabTarget(name),'Ancien chemin V16 interdit en DB18');osLabGuard(name);const raw=await osLabRead(name),local=await osLabWire(raw);
  const {decryptOsBackup}=await import('./encryptedBackup.ts'),incoming=await decryptOsBackup(bytes,password);
  assert(expectedRevision===local.reminders.revision&&simulationContent(local.core)===simulationContent(incoming.core),'Restauration OS différente ou obsolète');
  const {admitReminderRestore}=await import('../domain/osReminderRegistry.ts'),reminders=admitReminderRestore(local.reminders,incoming.reminders);
@@ -824,7 +836,7 @@ export async function restoreOsRemindersLab(name:string,expectedRevision:number,
 
 // OS-04B3: authenticated fresh restore and reviewed conservative merge, lab only.
 export async function initializeOsBackupLab(name:string,bytes:Uint8Array,password:string,injectAbort=false){
- osLabGuard(name);const existing=(await indexedDB.databases()).find(d=>d.name===name);
+ assert(!extensionLabTarget(name),'Ancien chemin V16 interdit en DB18');osLabGuard(name);const existing=(await indexedDB.databases()).find(d=>d.name===name);
  // An aborted first creation may leave an uncommitted version-0 listing. Never delete it;
  // only the actual versionchange transaction may prove the destination is virgin.
  assert(!existing||existing.version===0,'Base de destination déjà présente');
@@ -864,11 +876,11 @@ async function osReviewFrom(name:string,p:Awaited<ReturnType<typeof planOsRestor
  return {destination:name,localToken:await osRestoreToken(p.local),incomingToken:await osRestoreToken(p.incoming),nextToken:await osRestoreToken(p.next)};
 }
 export async function reviewOsBackupRestoreLab(name:string,bytes:Uint8Array,password:string){
- osLabGuard(name);const owned=new Uint8Array(bytes);
+ assert(!extensionLabTarget(name),'Ancien chemin V16 interdit en DB18');osLabGuard(name);const owned=new Uint8Array(bytes);
  return osReviewFrom(name,await planOsRestore(await osLabRead(name),owned,password));
 }
 export async function restoreOsBackupLab(name:string,bytes:Uint8Array,password:string,review:OsReview,injectAbort=false){
- osLabGuard(name);const owned=new Uint8Array(bytes),r=structuredClone(review),raw=await osLabRead(name),p=await planOsRestore(raw,owned,password);
+ assert(!extensionLabTarget(name),'Ancien chemin V16 interdit en DB18');osLabGuard(name);const owned=new Uint8Array(bytes),r=structuredClone(review),raw=await osLabRead(name),p=await planOsRestore(raw,owned,password);
  assert(same(r,await osReviewFrom(name,p)),'Revue restauration OS obsolète');
  await osLabTransaction<void>(name,'readwrite',(tx,current,set,fail)=>{try{
   assert(rawSame(raw,current),'Données locales modifiées depuis la revue OS');
@@ -880,7 +892,7 @@ export async function restoreOsBackupLab(name:string,bytes:Uint8Array,password:s
 }
 
 // OS-04B4A: explicit lab adapter; the DB16 and commercial call paths stay unchanged.
-export async function openOsBusinessLab(name:string){osLabGuard(name);const db=await open(name,17);try{const tx=db.transaction(Array.from(db.objectStoreNames),'readonly');osLabSchema(tx);return db}catch(e){db.close();throw e}}
+export async function openOsBusinessLab(name:string){osLabGuard(name);if(extensionLabTarget(name))return extensionOpen(name,18);const db=await open(name,17);try{const tx=db.transaction(Array.from(db.objectStoreNames),'readonly');osLabSchema(tx);return db}catch(e){db.close();throw e}}
 export function osBusinessTransactionLab<T>(name:string,mode:IDBTransactionMode,fn:(tx:IDBTransaction,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,limit=ARCHIVE_WIRE_LIMIT):Promise<T>{osLabGuard(name);return guardedBusinessTransaction(name,17,mode,fn,limit)}
 
 type Tail<T extends unknown[]>=T extends [unknown,...infer R]?R:never;
@@ -1010,7 +1022,7 @@ export async function readOsTimelineLab(name:string,scope:import('../domain/osRe
 
 /** Impact is derived from the same immutable snapshot and merge plan as the reviewed CAS token. */
 export async function reviewOsBackupImpactLab(name:string,bytes:Uint8Array,password:string){
- osLabGuard(name);const p=await planOsRestore(await osLabRead(name),new Uint8Array(bytes),password);
+ assert(!extensionLabTarget(name),'Ancien chemin V16 interdit en DB18');osLabGuard(name);const p=await planOsRestore(await osLabRead(name),new Uint8Array(bytes),password);
  const local=(await parseArchiveBackup(p.local.core.archive)).base,incoming=(await parseArchiveBackup(p.incoming.core.archive)).base;
  const impact=reviewUnifiedBackupRestore(local,incoming);if(!impact.ok)throw Error(impact.reason);
  const counts=(w:OsWire)=>({pdf:w.core.archive.archives.length,simulations:w.core.simulations.simulations.length,versions:w.core.simulations.simulations.reduce((n,s)=>n+s.versions.length,0),events:w.reminders.revision});
@@ -1023,6 +1035,19 @@ export async function osBackupContentToken(w:OsWire){return osRestoreToken(w)}
 const CUSTOM_STORE='osCustomFields',CUSTOM_KEY='registry-v1';
 type ExtensionWire=import('./extensionBackup.ts').ExtensionBackupWire;
 type ExtensionCommand=import('../domain/osCustomRegistry.ts').CustomCommand;
+function extensionOverhead(raw:Raw){
+ if(!Object.hasOwn(raw,CUSTOM_STORE))return 0;
+ assert(raw[CUSTOM_STORE].length===1&&raw[CUSTOM_STORE][0][0]===CUSTOM_KEY,'Registre personnalisé absent ou inconnu');
+ const original=raw[CUSTOM_STORE][0][1],custom=parseCustomRegistry(original);
+ const enc=new TextEncoder(),size=(v:unknown)=>enc.encode(JSON.stringify({version:17,core:null,custom:v})).length-4;
+ return Math.max(size(original),size(custom));
+}
+function assertExtensionRawBudget(raw:Raw){
+ assert(Object.hasOwn(raw,CUSTOM_STORE),'Registre personnalisé absent');
+ assert(raw[SC_STORE]?.length===1&&raw[SC_STORE][0][0]===SC_KEY&&raw[OS_STORE]?.length===1&&raw[OS_STORE][0][0]===OS_KEY,'Registre historique invalide');
+ const sc=parseSimulationRegistry(raw[SC_STORE][0][1]),reminders=parseReminderRegistry(raw[OS_STORE][0][1]);
+ assertOsSnapshotBudget(baseOf(raw),rowsOf(raw),sc,reminders,ARCHIVE_WIRE_LIMIT-extensionOverhead(raw));
+}
 function extensionLabGuard(name:string){
  assert(extensionLabTarget(name),'DB18 laboratoire isolé requis');
 }
@@ -1035,11 +1060,11 @@ async function extensionOpen(name:string,version:17|18){
  assert((await indexedDB.databases()).some(d=>d.name===name&&d.version===version),'Version DB incompatible');
  return new Promise<IDBDatabase>((resolve,reject)=>{const req=indexedDB.open(name);let stopped=false;req.onblocked=()=>{stopped=true;reject(Error('Base bloquée'))};req.onerror=()=>reject(req.error);req.onupgradeneeded=()=>req.transaction?.abort();req.onsuccess=()=>{const db=req.result;if(stopped||db.version!==version){db.close();reject(Error('Version modifiée'));return}db.onversionchange=()=>db.close();resolve(db)}});
 }
-async function extensionTransaction<T>(name:string,version:17|18,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(value:T)=>void)=>void){
+async function extensionTransaction<T>(name:string,version:17|18,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(value:T)=>void,fail:(e:unknown)=>void)=>void){
  const db=await extensionOpen(name,version);
  try{return await new Promise<T>((resolve,reject)=>{const tx=db.transaction(Array.from(db.objectStoreNames),mode);let value:T,cause:unknown;const fail=(e:unknown)=>{cause=e;try{tx.abort()}catch{}};
  tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(cause??tx.error??Error('Transaction DB18 annulée'));
- try{extensionSchema(tx,version);collect(tx,raw=>fn(tx,raw,v=>value=v),fail)}catch(e){fail(e)}})}finally{db.close()}
+ try{extensionSchema(tx,version);collect(tx,raw=>fn(tx,raw,v=>value=v,fail),fail)}catch(e){fail(e)}})}finally{db.close()}
 }
 const extensionRaw=(name:string,version:17|18)=>extensionTransaction<Raw>(name,version,'readonly',(_tx,raw,set)=>set(raw));
 async function extensionWire(raw:Raw):Promise<ExtensionWire>{
@@ -1135,4 +1160,33 @@ export async function restoreExtensionRegistryLab(name:string,expected:number,by
 
 export async function recoverV16AsExtensionLab(name:string,bytes:Uint8Array,password:string){
  extensionLabGuard(name);const {decryptOsBackup}=await import('./encryptedBackup.ts'),{upgradeV16ExtensionBackup}=await import('./extensionBackup.ts');const next=await upgradeV16ExtensionBackup(await decryptOsBackup(bytes,password));await extensionCreate(name,next.core,next.custom);
+}
+
+type ExtensionRestoreReview={destination:string;localToken:string;incomingToken:string;nextToken:string};
+export async function extensionContentToken(w:ExtensionWire){return sha256(new TextEncoder().encode(recordSnapshot([osContent(w.core),w.custom])))}
+async function planExtensionRestore(raw:Raw,bytes:Uint8Array,password:string){
+ const {decryptExtensionBackup}=await import('./encryptedBackup.ts'),{parseExtensionBackup}=await import('./extensionBackup.ts'),{admitReminderRestore}=await import('../domain/osReminderRegistry.ts');
+ const local=await extensionWire(raw),incoming=await decryptExtensionBackup(bytes,password),custom=admitCustomRestore(local.custom,incoming.custom),reminders=admitReminderRestore(local.core.reminders,incoming.core.reminders);
+ const {next:core,plan}=await planSimulationRestore(raw,incoming.core.core);
+ const next=await parseExtensionBackup({version:17,core:{version:16,core,reminders},custom});
+ return {local,incoming,next,plan};
+}
+async function extensionReviewRestore(name:string,p:Awaited<ReturnType<typeof planExtensionRestore>>):Promise<ExtensionRestoreReview>{
+ return {destination:name,localToken:await extensionContentToken(p.local),incomingToken:await extensionContentToken(p.incoming),nextToken:await extensionContentToken(p.next)};
+}
+export async function reviewExtensionRestoreLab(name:string,bytes:Uint8Array,password:string){
+ extensionLabGuard(name);const p=await planExtensionRestore(await extensionRaw(name,18),new Uint8Array(bytes),password);
+ const impact=reviewUnifiedBackupRestore((await parseArchiveBackup(p.local.core.core.archive)).base,(await parseArchiveBackup(p.incoming.core.core.archive)).base);
+ if(!impact.ok)throw Error(impact.reason);
+ return {review:await extensionReviewRestore(name,p),impact,localRevision:p.local.custom.revision,nextRevision:p.next.custom.revision};
+}
+export async function restoreExtensionLab(name:string,bytes:Uint8Array,password:string,review:ExtensionRestoreReview,injectAbort=false){
+ extensionLabGuard(name);const owned=structuredClone(review),raw=await extensionRaw(name,18),p=await planExtensionRestore(raw,new Uint8Array(bytes),password);
+ assert(same(owned,await extensionReviewRestore(name,p)),'Revue restauration V17 obsolète');
+ await extensionTransaction<void>(name,18,'readwrite',(tx,current,set)=>{assert(rawSame(current,raw),'Données locales modifiées depuis la revue V17');
+ writeCore(tx,p.plan.staged,true);for(const row of p.plan.added)tx.objectStore(STORE).add(row,row.id);
+ tx.objectStore('settings').add(p.next.core.core.archive.index,INDEX);tx.objectStore(SC_STORE).put(p.next.core.core.simulations,SC_KEY);tx.objectStore(OS_STORE).put(p.next.core.reminders,OS_KEY);tx.objectStore(CUSTOM_STORE).put(p.next.custom,CUSTOM_KEY);
+ if(injectAbort)throw Error('Annulation restauration V17');set(undefined)
+ });
+ return p.next;
 }

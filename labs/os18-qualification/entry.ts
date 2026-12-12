@@ -1,3 +1,7 @@
+import {admittedExtensionRepository} from '../../src/data/extensionQualificationGate.ts';
+import {reviewExtensionRestoreLab,restoreExtensionLab,exportOsLab,readOsAgendaLab,mutateOsReminderLab,reviewOsBackupImpactLab} from '../../src/data/archiveRepository.ts';
+import {OsBusinessLabRepository} from '../../src/data/osBusinessLabRepository.ts';
+import {localDate} from '../../src/domain/documents.ts';
 import {inspectExtensionQualification,reviewExtensionQualification,confirmExtensionMigration,confirmExtensionRecovery} from '../../src/data/extensionQualificationGate.ts';
 import {initializeExtensionFixture17,reviewExtensionMigrationLab,migrateExtensionLab,exportExtensionLab,readExtensionTargetsLab,mutateExtensionLab,recoverExtensionLab,restoreExtensionRegistryLab} from '../../src/data/archiveRepository.ts';
 import {decryptSimulationBackup,encryptOsBackup,encryptExtensionBackup,decryptExtensionBackup} from '../../src/data/encryptedBackup.ts';
@@ -66,6 +70,20 @@ export async function qualify(input:Uint8Array){
  const from16='factea-docu-lab-os18-from16';await rejects(()=>confirmExtensionRecovery(from16,17,bytes,pass,true),'wrong format refused');check(await version(from16)===0,'wrong format no DB');
  await confirmExtensionRecovery(from16,16,bytes,pass,true);check((await exportExtensionLab(from16)).custom.revision===0,'V16 recovery creates empty registry');
  checks.push('admission states and explicit consent, V16 and V17 fresh recovery');
+ console.log('OS18_PHASE runtime-core');
+ const repo=await admittedExtensionRepository(name),client=await repo.get<import('../../src/domain/types.ts').Client>('clients',target.id);if(!client)throw Error('Client fixture missing');
+ const originalCustom=(await rawHashes(name)).osCustomFields;
+ await repo.saveClient({...client,phone:'0600000001'},client);
+ const saved=await repo.get<import('../../src/domain/types.ts').Client>('clients',target.id);check(saved?.phone==='0600000001','legacy client write DB18');
+ const beforeReject=await rawHashes(name);await rejects(()=>repo.saveClient({...client,phone:'0600000002'},client),'stale client rejected');equal(await rawHashes(name),beforeReject,'stale client exact');
+ const limited=new OsBusinessLabRepository(name,128);await rejects(()=>limited.saveClient({...saved!,phone:'0600000003'},saved!),'low budget refused');equal(await rawHashes(name),beforeReject,'budget refusal exact');
+ const agenda=await readOsAgendaLab(name,localDate());await mutateOsReminderLab(name,agenda.revision,{kind:'CREATE',id:'runtime-reminder',target:{kind:'CONTACT',id:target.id},delay:{kind:'DATE',date:localDate()},reason:'Qualification DB18'},localDate(),new Date().toISOString(),false,target);
+ check((await readOsAgendaLab(name,localDate())).urgent>agenda.urgent,'legacy agenda read/write DB18');equal((await rawHashes(name)).osCustomFields,originalCustom,'legacy commands preserve custom history');
+ await rejects(()=>exportOsLab(name),'old V16 export denied');await rejects(()=>reviewOsBackupImpactLab(name,bytes,pass),'old V16 restore denied');
+ const runtime=await exportExtensionLab(name),runtimeCopy=await encryptExtensionBackup(runtime,pass),reviewed=await reviewExtensionRestoreLab(name,runtimeCopy,pass),preRestore=await rawHashes(name);
+ await rejects(()=>restoreExtensionLab(name,runtimeCopy,pass,reviewed.review,true),'full restore abort');equal(await rawHashes(name),preRestore,'full restore rollback exact');
+ await restoreExtensionLab(name,runtimeCopy,pass,reviewed.review);equal(await rawHashes(name),preRestore,'full V17 identical restore exact');
+ checks.push('legacy client and reminder commands on DB18, CAS and budget refusal, custom store immutable, V16 paths blocked, full V17 restore and abort');
  return {status:'PASS',checks,version:await version(name),revision:final.custom.revision,historicalStores:Object.keys(before).length};
 }
 declare global {interface Window {qualifyOs18?:typeof qualify;os18Hashes?:typeof rawHashes;os18Export?:typeof exportExtensionLab}}

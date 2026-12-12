@@ -1,3 +1,4 @@
+import {OsBusinessLabRepository} from './osBusinessLabRepository.ts';
 import {extensionAdmissionState,extensionLabTarget} from './extensionQualificationScope.ts';
 import {exportExtensionLab,reviewExtensionMigrationLab,migrateExtensionLab,recoverExtensionLab,recoverV16AsExtensionLab} from './archiveRepository.ts';
 const guard=(name:string)=>{if(!extensionLabTarget(name)||typeof indexedDB.databases!=='function')throw Error('Admission DB18 non autorisée');};
@@ -16,3 +17,5 @@ export async function confirmExtensionRecovery(name:string,format:unknown,bytes:
  if(format===16)await recoverV16AsExtensionLab(name,bytes,password);else if(format===17)await recoverExtensionLab(name,bytes,password);else throw Error('Format explicite V16 ou V17 requis');
  if(await inspectExtensionQualification(name)!=='READY')throw Error('Reprise DB18 non admise');
 }
+
+export async function admittedExtensionRepository(name:string){guard(name);if(await inspectExtensionQualification(name)!=='READY')throw Error('Écritures DB18 verrouillées');return new OsBusinessLabRepository(name)}
