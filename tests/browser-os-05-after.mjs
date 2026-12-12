@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve,sep,extname} from 'node:path';
+import {createServer} from 'node:http';
+import {decryptSimulationBackup,encryptOsBackup} from '../src/data/encryptedBackup.ts';
+import {emptyReminderRegistry} from '../src/domain/osReminderRegistry.ts';
+const engine=process.argv[2],pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright'),out=resolve(process.env.OS_EVIDENCE);
+const origin='http://127.0.0.1:4193',name='facture-pwa-production-r9',pass='synthetic-production-release';
+const dir=await mkdtemp(join(tmpdir(),'factea-os05-before-')),root=join(dir,'factea-os17-app-before');
+await mkdir(out,{recursive:true});let browser,server,p;
+const report={status:'FAIL',engine,phase:'build',checks:[],errors:[],external:[],visual:[]};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.wasm':'application/wasm'};
+try{
+ const core=await decryptSimulationBackup(await readFile(process.env.OS_V15_MOBILE),pass);
+ const fixture=await encryptOsBackup({version:16,core,reminders:emptyReminderRegistry()},pass);
+ execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin}});
+ assert.ok(!(await readFile(join(root,'sw.js'),'utf8')).includes("addEventListener('push'"));
+ const csp=JSON.parse(await readFile('vercel.json','utf8')).headers[0].headers.find(x=>x.key==='Content-Security-Policy').value;
+ server=createServer(async(req,res)=>{try{const u=new URL(req.url,origin),path=resolve(root,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));if(!path.startsWith(root+sep))throw Error('path');const b=await readFile(path);res.writeHead(200,{'Content-Type':mime[extname(path)]??'application/octet-stream','Cache-Control':'no-store','Content-Security-Policy':csp});res.end(b)}catch{res.writeHead(404);res.end()}});
+ await new Promise(ok=>server.listen(4193,'127.0.0.1',ok));browser=await pw[engine].launch();
+ const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+ ctx.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))report.external.push('unexpected request')});
+ await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+ p=await ctx.newPage();p.setDefaultTimeout(60000);p.on('pageerror',e=>report.errors.push(String(e)));p.on('crash',()=>report.errors.push('crash'));
+ const heading=n=>p.getByRole('heading',{name:n,exact:true}).waitFor(),button=n=>p.getByRole('button',{name:n,exact:true});
+ const raw=async()=>p.evaluate(async name=>{const db=await new Promise((ok,bad)=>{const r=indexedDB.open(name);r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});try{const snap=await new Promise((ok,bad)=>{const stores=Array.from(db.objectStoreNames).sort(),tx=db.transaction(stores,'readonly'),rows={};tx.onabort=()=>bad(tx.error);tx.oncomplete=()=>ok({version:db.version,rows});for(const n of stores){const s=tx.objectStore(n),k=s.getAllKeys(),v=s.getAll();let pending=2;const finish=()=>{if(--pending===0)rows[n]=k.result.map((key,i)=>[key,v.result[i]])};k.onsuccess=finish;v.onsuccess=finish}});const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');const hashes={};for(const [n,rows] of Object.entries(snap.rows)){const clean=[];for(const [key,value] of rows){if(n==='pdfArchives'){const {bytes,...meta}=value;clean.push([key,{...meta,bytesSha:await sha(bytes)}])}else clean.push([key,value])}hashes[n]=await sha(new TextEncoder().encode(JSON.stringify(clean,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)))}return {version:snap.version,hashes,reminders:snap.rows.osReminders?.[0]?.[1]??null}}finally{db.close()}},name);
+
+ const recover=async bytes=>{
+  await p.goto(origin+'/');await heading('Récupérer votre historique');
+  await p.getByLabel('Choisir une copie V16').setInputFiles({name:'fixture.factea',mimeType:'application/octet-stream',buffer:Buffer.from(bytes)});
+  const secret=p.getByLabel('Phrase secrète de la copie'),alert=p.locator('.os-admission [role="alert"]');
+  await secret.fill(pass);await button('Vérifier la copie V16').click();
+  const verified=p.getByText(/Copie V16 authentifiée :/);
+  await verified.or(alert).first().waitFor();
+  assert.equal(await alert.count(),0,await alert.allTextContents().then(x=>x.join(' / ')));
+  await p.getByRole('checkbox').check();
+  assert.equal(await secret.inputValue(),'','Verification must clear the secret');
+  await secret.fill(pass);assert.equal(await secret.inputValue(),pass);
+  await button('Récupérer et ouvrir FACTEA').click();
+  const opened=p.getByRole('heading',{name:'Mon espace de travail',exact:true});
+  await opened.or(alert).first().waitFor();
+  assert.equal(await alert.count(),0,await alert.allTextContents().then(x=>x.join(' / ')));
+  await opened.waitFor();await p.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
+  await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
+ };
+
+ const cap=async label=>{for(const [view,width,height] of [['mobile',390,844],['desktop',1280,900]]){await p.setViewportSize({width,height});await p.screenshot({path:join(out,label+'-'+view+'.png'),fullPage:true,animations:'disabled'});const layout=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(layout.scroll<=layout.width+1,'Horizontal overflow '+label+' '+view);report.visual.push({label,view,...layout})}await p.setViewportSize({width:390,height:844})};
+ report.phase='before-db17';await recover(fixture);const before=await raw();assert.equal(before.version,17);
+ report.phase='before-assistant';await p.locator('[data-os-module="assistant"]').click();await heading('Assistant FACTEA');await cap('AFTER-assistant');
+ await button('Encaissements ce mois').click();await p.locator('[data-assistant-finance]').waitFor();await cap('AFTER-finance');
+ const oldAmount=await p.locator('[data-assistant-finance]').innerText();
+ const cmd=p.getByLabel('Que souhaitez-vous faire ?');await cmd.fill('Synthèse ce mois');await button('Exécuter').click();await p.locator('[data-os-summary-period]').waitFor();assert.equal(await p.locator('[data-os-metric]').count(),6);assert.equal(await p.locator('[data-os-metric="RECEIPTS"] strong').innerText(),oldAmount);await cap('AFTER-summary');
+ for(const period of ['Jour','Année','Mois']){await button(period).click();await p.locator('[data-os-summary-period]').waitFor();assert.equal(await p.locator('[data-os-metric]').count(),6)}
+ await p.getByText('Préférences des alertes',{exact:true}).click();await p.getByLabel('Horizon des alertes').selectOption('30');await button('Enregistrer les préférences').click();await p.getByText('Préférences locales enregistrées.',{exact:true}).waitFor();await p.locator('[data-os-summary-period]').waitFor();await cap('AFTER-preferences');
+ await ctx.setOffline(true);await button('Actualiser la synthèse').click();await p.locator('[data-os-summary-period]').waitFor();assert.equal(await p.locator('[data-os-metric]').count(),6);await ctx.setOffline(false);
+ await p.reload();await heading('Mon espace de travail');await p.locator('[data-os-module="assistant"]').click();await heading('Assistant FACTEA');await p.getByText('Préférences des alertes',{exact:true}).click();assert.equal(await p.getByLabel('Horizon des alertes').inputValue(),'30');
+ report.checks.push('six metrics, three periods, legacy finance equivalence, local preferences persistence, offline refresh');
+ assert.deepEqual(await raw(),before);assert.deepEqual(report.errors,[]);assert.deepEqual(report.external,[]);
+ report.checks.push('DB17 exact','assistant and existing finance shortcut','both viewport layouts','no external requests or page errors');report.phase='complete';report.status='PASS';await ctx.close();
+}catch(e){report.error=String(e);if(p)try{report.diagnostic=await p.evaluate(()=>({headings:[...document.querySelectorAll('h1,h2')].map(e=>e.textContent),alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.textContent)}));await p.screenshot({path:join(out,'failure.png'),fullPage:true})}catch{}throw e}
+finally{await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));console.log('OS05_AFTER '+JSON.stringify(report));await browser?.close();if(server)await new Promise(ok=>server.close(ok));await rm(dir,{recursive:true,force:true})}
