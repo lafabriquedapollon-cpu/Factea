@@ -25,7 +25,8 @@ function parseGrants(v:unknown):ModuleGrant[]{
  const seen=new Set<OsModuleId>();const result:ModuleGrant[]=[];
  for(const g of v){
   if(!obj(g)||!exact(g,'actions,module')||!moduleId(g.module)||seen.has(g.module)||!Array.isArray(g.actions)||!g.actions.length||g.actions.length>PERMISSION_ACTIONS.length||!g.actions.every(actionId)||new Set(g.actions).size!==g.actions.length||!g.actions.includes('READ'))return fail();
-  seen.add(g.module);result.push({module:g.module,actions:PERMISSION_ACTIONS.filter(a=>g.actions.includes(a))});
+  const actions=g.actions;
+  seen.add(g.module);result.push({module:g.module,actions:PERMISSION_ACTIONS.filter(a=>actions.includes(a))});
  }
  return result.sort((a,b)=>OS_MODULE_IDS.indexOf(a.module)-OS_MODULE_IDS.indexOf(b.module));
 }
