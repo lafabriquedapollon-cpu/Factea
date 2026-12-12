@@ -51,3 +51,8 @@ test('deterministic bounded output, stable tie break, source remains unchanged',
  assert.deepEqual(r,project([...rows].reverse()));assert.equal(JSON.stringify(rows),before);
  assert.ok(r.items.every(x=>x.basis&&!('reason'in x)&&!('label'in x)));
 });
+
+test('charge: 5000 échéances synthétiques, comptage intégral et limite stable',()=>{
+ const rows=Array.from({length:5000},(_,i)=>invoice('i'+String(i).padStart(5,'0'),today));
+ const before=JSON.stringify(rows),r=project(rows);assert.equal(r.status,'READY');assert.equal(r.total,5000);assert.equal(r.counts.TODAY,5000);assert.equal(r.items.length,MAX_INSIGHTS);assert.equal(r.truncated,true);assert.deepEqual(r,project([...rows].reverse()));assert.equal(JSON.stringify(rows),before);
+});

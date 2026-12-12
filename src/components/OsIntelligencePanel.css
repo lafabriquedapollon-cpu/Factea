@@ -1,0 +1,11 @@
+[data-os-intelligence] .os05-periods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+[data-os-intelligence] .os05-periods button{text-align:center;min-height:44px}
+[data-os-intelligence] .os05-periods button[aria-pressed="true"]{background:#79501e;color:#fff;border-color:#79501e}
+[data-os-intelligence] .os05-metrics{margin:14px 0;padding:12px 14px;border:1px solid #e6ddcf;border-radius:14px;background:#fff}
+[data-os-intelligence] .os05-metrics h3{margin:0 0 4px;font-size:1rem}
+[data-os-intelligence] [data-os-metric] strong{font-size:1.2rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[data-os-intelligence] [data-os-metric] small:last-child{font-weight:400;line-height:1.4}
+[data-os-intelligence] .os05-preferences{margin:12px 0;padding:0;border:0;min-width:0;display:grid;gap:10px}
+[data-os-intelligence] label.smart-confirm{display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left;min-height:44px}
+[data-os-intelligence] label.smart-confirm input[type="checkbox"]{width:20px;height:20px;min-width:20px;flex:0 0 20px;margin:0;padding:0}
+[data-os-intelligence] details>summary{cursor:pointer;padding:8px 0}
