@@ -1,3 +1,6 @@
+import {existsSync,lstatSync,realpathSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {basename,dirname,join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {isCompanyId} from '../../src/domain/osCompanyCatalog.ts';
@@ -7,23 +10,49 @@ import {recordSnapshot} from '../../src/data/reviewedRecord.ts';
 import {parseContactCommand,contactAuthorizationRequest,planContactCommand} from './contacts.mjs';
 import {SESSION_IDLE_MS,SESSION_ABSOLUTE_MS} from './session.mjs';
 
-/** Synthetic, in-memory SQLite qualification only. No file, HTTP, credentials or real data.
+/** Synthetic SQLite qualification only. Memory or dedicated temporary fixture file; no HTTP, real credentials or real data.
  * The synchronous transaction is the sole dispatcher boundary. Harness methods are not RPCs.
  */
 const fail=()=>{throw Error('Opération refusée')};
 const digest=v=>createHash('sha256').update(v).digest('hex');
 const tokenOk=v=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
 const member=(p,id)=>p.ownerId===id||p.events.filter(e=>e.subject===id).at(-1)?.kind==='SET_GRANTS';
-export class LabContactAuthority{
- #db=new DatabaseSync(':memory:');#clock;#last=-1;#fault;
- constructor({clock=()=>Date.now(),fault=()=>{}}={}){
-  this.#clock=clock;this.#fault=fault;
-  this.#db.exec(`PRAGMA foreign_keys=ON;
-   CREATE TABLE policies(company TEXT PRIMARY KEY, body TEXT NOT NULL) STRICT;
-   CREATE TABLE sessions(digest TEXT PRIMARY KEY, company TEXT NOT NULL REFERENCES policies(company), actor TEXT NOT NULL, revision INTEGER NOT NULL, idle INTEGER NOT NULL, absolute INTEGER NOT NULL) STRICT;
+const APP_ID=1178681681;
+function fixturePath(directory,create){
+ if(typeof directory!=='string'||!/^factea-authority-qual-[A-Za-z0-9]{6}$/.test(basename(directory))||dirname(realpathSync(directory))!==realpathSync(tmpdir())||lstatSync(directory).isSymbolicLink())fail();
+ const file=join(realpathSync(directory),'authority.sqlite');
+ if(create?existsSync(file):(!existsSync(file)||!lstatSync(file).isFile()||lstatSync(file).isSymbolicLink()))fail();
+ return file;
+}
+const schema=`CREATE TABLE policies(company TEXT PRIMARY KEY, body TEXT NOT NULL) STRICT;
    CREATE TABLE contacts(company TEXT NOT NULL REFERENCES policies(company), id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(company,id)) STRICT;
    CREATE TABLE receipts(company TEXT NOT NULL, actor TEXT NOT NULL, request TEXT NOT NULL, fingerprint TEXT NOT NULL, contact TEXT NOT NULL, PRIMARY KEY(company,actor,request), FOREIGN KEY(company,contact) REFERENCES contacts(company,id)) STRICT;
-   CREATE TABLE journal(seq INTEGER PRIMARY KEY, company TEXT NOT NULL, actor TEXT NOT NULL, request TEXT NOT NULL, command TEXT NOT NULL, contact TEXT NOT NULL, revision INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE(company,actor,request), FOREIGN KEY(company,actor,request) REFERENCES receipts(company,actor,request)) STRICT;`);
+   CREATE TABLE journal(seq INTEGER PRIMARY KEY, company TEXT NOT NULL, actor TEXT NOT NULL, request TEXT NOT NULL, command TEXT NOT NULL, contact TEXT NOT NULL, revision INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE(company,actor,request), FOREIGN KEY(company,actor,request) REFERENCES receipts(company,actor,request)) STRICT;
+   CREATE TABLE denials(seq INTEGER PRIMARY KEY, at TEXT NOT NULL, reason TEXT NOT NULL CHECK(reason='REFUSED')) STRICT;
+   CREATE TRIGGER journal_no_update BEFORE UPDATE ON journal BEGIN SELECT RAISE(ABORT,'append only'); END;
+   CREATE TRIGGER journal_no_delete BEFORE DELETE ON journal BEGIN SELECT RAISE(ABORT,'append only'); END;
+   CREATE TRIGGER receipts_no_update BEFORE UPDATE ON receipts BEGIN SELECT RAISE(ABORT,'append only'); END;
+   CREATE TRIGGER receipts_no_delete BEFORE DELETE ON receipts BEGIN SELECT RAISE(ABORT,'append only'); END;
+   CREATE TRIGGER denials_no_update BEFORE UPDATE ON denials BEGIN SELECT RAISE(ABORT,'append only'); END;
+   CREATE TRIGGER denials_no_delete BEFORE DELETE ON denials BEGIN SELECT RAISE(ABORT,'append only'); END;`;
+function schemaRows(db){return db.prepare("SELECT type,name,tbl_name,sql FROM main.sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all().map(x=>({...x}))}
+export class LabContactAuthority{
+ #db;#clock;#last=-1;#fault;
+ constructor({clock=()=>Date.now(),fault=()=>{},fixtureDirectory,create=false}={}){
+  this.#clock=clock;this.#fault=fault;
+  const memory=fixtureDirectory===undefined;
+  this.#db=new DatabaseSync(memory?':memory:':fixturePath(fixtureDirectory,create));
+  try{
+   this.#db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF;');
+   if(!memory){const mode=this.#db.prepare('PRAGMA journal_mode=DELETE').get();if(mode.journal_mode!=='delete')fail()}
+   if(memory||create)this.#tx(()=>this.#db.exec(schema+'PRAGMA application_id='+APP_ID+';PRAGMA user_version=1;'));
+   if(this.#db.prepare('PRAGMA application_id').get().application_id!==APP_ID||this.#db.prepare('PRAGMA user_version').get().user_version!==1)fail();
+   const reference=new DatabaseSync(':memory:');try{reference.exec(schema);if(recordSnapshot(schemaRows(reference))!==recordSnapshot(schemaRows(this.#db)))fail()}finally{reference.close()}
+   if(this.#db.prepare('PRAGMA quick_check').get().quick_check!=='ok'||this.#db.prepare('PRAGMA foreign_key_check').all().length)fail();
+   // Session table private to this connection. Restart/other connection cannot revive a bearer.
+   this.#db.exec('CREATE TEMP TABLE sessions(digest TEXT PRIMARY KEY, company TEXT NOT NULL, actor TEXT NOT NULL, revision INTEGER NOT NULL, idle INTEGER NOT NULL, absolute INTEGER NOT NULL) STRICT;');
+   for(const r of this.#db.prepare('SELECT company FROM policies').all())this.#policy(r.company);
+  }catch(e){this.#db.close();throw e}
  }
  #tx(fn){this.#db.exec('BEGIN IMMEDIATE');try{const v=fn();this.#db.exec('COMMIT');return v}catch(e){this.#db.exec('ROLLBACK');throw e}}
  #now(){const n=this.#clock();if(!Number.isSafeInteger(n)||n<0||n>253402300799999-SESSION_ABSOLUTE_MS||n<this.#last){this.#db.exec('DELETE FROM sessions');fail()}this.#last=n;return n}
@@ -49,7 +78,9 @@ export class LabContactAuthority{
  }
  logout(token){if(!tokenOk(token))fail();this.#tx(()=>this.#db.prepare('DELETE FROM sessions WHERE digest=?').run(digest(token)))}
  dispatch(token,raw){
-  if(!tokenOk(token))fail();const q=parseContactCommand(raw),now=this.#now(),key=digest(token);
+  let now;
+  try{
+  if(!tokenOk(token))fail();const q=parseContactCommand(raw);now=this.#now();const key=digest(token);
   return this.#tx(()=>{
    const s=this.#db.prepare('SELECT * FROM sessions WHERE digest=?').get(key);
    if(!s||s.idle<=now||s.absolute<=now||q.companyId!==s.company||q.revision!==s.revision)fail();
@@ -74,7 +105,16 @@ export class LabContactAuthority{
    this.#fault('AFTER_JOURNAL');
    renew();return {requestId:q.requestId,id:plan.next.id};
   });
+  }catch(e){
+   // Separate transaction after rollback. No client payload/actor/tenant/secret in refusal log.
+   // At capacity or storage failure, fail closed; preserve business state and surface audit failure.
+   try{this.#tx(()=>{if(this.#db.prepare('SELECT count(*) n FROM denials').get().n>=10000)throw Error('Journal refus saturé');this.#db.prepare("INSERT INTO denials(at,reason) VALUES (?,'REFUSED')").run(new Date(now??this.#now()).toISOString())})}catch{throw Error('Opération refusée : journal indisponible')}
+   throw e;
+  }
  }
+ inspectDenialsFromHarness(){return this.#db.prepare('SELECT seq,at,reason FROM denials ORDER BY seq').all().map(x=>({...x}))}
+ inspectStorageFromHarness(){return {synchronous:this.#db.prepare('PRAGMA synchronous').get().synchronous,integrity:this.#db.prepare('PRAGMA integrity_check').get().integrity_check,foreignKeys:this.#db.prepare('PRAGMA foreign_key_check').all().length}}
+ 
  /** Fixture-only inspection: no sessions or credentials returned, never a dispatcher command. */
  inspectFromHarness(company){
   if(!isCompanyId(company))fail();
