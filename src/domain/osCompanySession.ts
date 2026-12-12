@@ -5,7 +5,8 @@ export class CompanySession {
  private active:CompanySelection|null=null;
  private busy=false;
  private epoch=0;
- constructor(private readonly sessionId:string){if(!isCompanyId(sessionId))throw Error('Session invalide')}
+ private readonly sessionId:string;
+ constructor(sessionId:string){if(!isCompanyId(sessionId))throw Error('Session invalide');this.sessionId=sessionId}
  get selection(){return this.active?structuredClone(this.active):null}
  get locked(){return this.busy}
  private begin(){if(this.busy)throw Error('Opération société en cours');this.busy=true}
