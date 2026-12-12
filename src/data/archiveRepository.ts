@@ -1017,3 +1017,117 @@ export async function reviewOsBackupImpactLab(name:string,bytes:Uint8Array,passw
  return {review,impact,local:counts(p.local),next:counts(p.next),changed:review.localToken!==review.nextToken};
 }
 export async function osBackupContentToken(w:OsWire){return osRestoreToken(w)}
+
+// OS-06B2b1: isolated DB18 qualification. Never a commercial writer, no production entrypoint.
+const CUSTOM_STORE='osCustomFields',CUSTOM_KEY='registry-v1';
+type ExtensionWire=import('./extensionBackup.ts').ExtensionBackupWire;
+type ExtensionCommand=import('../domain/osCustomRegistry.ts').CustomCommand;
+function extensionLabGuard(name:string){
+ assert(import.meta.env.MODE==='os18-qualification'&&!import.meta.env.DEV&&globalThis.isSecureContext&&location.origin==='http://127.0.0.1:4196'&&/^factea-docu-lab-os18-[a-z0-9-]{1,48}$/.test(name),'DB18 laboratoire isolé requis');
+}
+function extensionSchema(tx:IDBTransaction,version:17|18){
+ const keys:Record<string,string|null>={...STORE_KEYS,[STORE]:null,[SC_STORE]:null,[OS_STORE]:null,...(version===18?{[CUSTOM_STORE]:null}:{})};
+ assert(tx.db.version===version&&tx.db.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.db.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k&&!tx.objectStore(n).autoIncrement&&tx.objectStore(n).indexNames.length===0),'Schéma DB18 incompatible');
+}
+async function extensionOpen(name:string,version:17|18){
+ extensionLabGuard(name);assert(typeof indexedDB.databases==='function','Présence base non vérifiable');
+ assert((await indexedDB.databases()).some(d=>d.name===name&&d.version===version),'Version DB incompatible');
+ return new Promise<IDBDatabase>((resolve,reject)=>{const req=indexedDB.open(name);let stopped=false;req.onblocked=()=>{stopped=true;reject(Error('Base bloquée'))};req.onerror=()=>reject(req.error);req.onupgradeneeded=()=>req.transaction?.abort();req.onsuccess=()=>{const db=req.result;if(stopped||db.version!==version){db.close();reject(Error('Version modifiée'));return}db.onversionchange=()=>db.close();resolve(db)}});
+}
+async function extensionTransaction<T>(name:string,version:17|18,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(value:T)=>void)=>void){
+ const db=await extensionOpen(name,version);
+ try{return await new Promise<T>((resolve,reject)=>{const tx=db.transaction(Array.from(db.objectStoreNames),mode);let value:T,cause:unknown;const fail=(e:unknown)=>{cause=e;try{tx.abort()}catch{}};
+ tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(cause??tx.error??Error('Transaction DB18 annulée'));
+ try{extensionSchema(tx,version);collect(tx,raw=>fn(tx,raw,v=>value=v),fail)}catch(e){fail(e)}})}finally{db.close()}
+}
+const extensionRaw=(name:string,version:17|18)=>extensionTransaction<Raw>(name,version,'readonly',(_tx,raw,set)=>set(raw));
+async function extensionWire(raw:Raw):Promise<ExtensionWire>{
+ const {parseExtensionBackup}=await import('./extensionBackup.ts');
+ assert(raw[CUSTOM_STORE]?.length===1&&raw[CUSTOM_STORE][0][0]===CUSTOM_KEY,'Registre personnalisé absent ou inconnu');
+ await validateOsSnapshot(raw);
+ return parseExtensionBackup({version:17,core:await osLabWire(raw),custom:raw[CUSTOM_STORE][0][1]});
+}
+async function extensionCreate(name:string,core:OsWire,custom?:ExtensionWire['custom'],injectAbort=false){
+ extensionLabGuard(name);assert(!(await indexedDB.databases()).some(d=>d.name===name&&d.version!==0),'Destination déjà présente');
+ const parsed=await parseArchiveBackup(core.core.archive),incoming=await admit(core.core.archive,true),staged=await stage(incoming.base),archive=await archiveBackupWire(baseOf(staged),parsed.archives);
+ assert(archiveWireContent(archive)===archiveWireContent(core.core.archive),'Restauration historique différente');
+ const {parseOsBackup}=await import('./osBackup.ts');const next=await parseOsBackup({...core,core:{...core.core,archive}});
+ if(custom!==undefined){const {parseExtensionBackup}=await import('./extensionBackup.ts');await parseExtensionBackup({version:17,core:next,custom})}
+ const version=custom===undefined?17:18;
+ await new Promise<void>((resolve,reject)=>{const req=indexedDB.open(name,version);let stopped=false,created=false,cause:unknown;
+ req.onblocked=()=>{stopped=true;reject(Error('Initialisation bloquée'))};req.onerror=()=>reject(cause??req.error);
+ req.onupgradeneeded=e=>{const tx=req.transaction!;try{
+ assert(!stopped&&e.oldVersion===0&&req.result.objectStoreNames.length===0,'Destination déjà présente');
+ for(const [n,k] of Object.entries(STORE_KEYS))req.result.createObjectStore(n,k?{keyPath:k}:undefined);
+ req.result.createObjectStore(STORE);req.result.createObjectStore(SC_STORE);req.result.createObjectStore(OS_STORE);writeCore(tx,staged,false);
+ for(const row of parsed.archives)tx.objectStore(STORE).add(row,row.id);
+ tx.objectStore('settings').add(archive.index,INDEX);tx.objectStore(SC_STORE).add(next.core.simulations,SC_KEY);tx.objectStore(OS_STORE).add(next.reminders,OS_KEY);
+ if(custom!==undefined)req.result.createObjectStore(CUSTOM_STORE).add(custom,CUSTOM_KEY);
+ if(injectAbort)throw Error('Annulation initialisation DB18');created=true
+ }catch(err){cause=err;tx.abort()}};
+ req.onsuccess=()=>{req.result.close();if(!created||stopped)reject(Error('Destination déjà présente'));else resolve()}
+ });
+ const raw=await extensionRaw(name,version);await validateOsSnapshot(raw);
+ if(custom!==undefined){const actual=await extensionWire(raw);assert(osContent(actual.core)===osContent(core)&&same(actual.custom,custom),'Reprise V17 différente')}
+ else assert(osContent(await osLabWire(raw))===osContent(core),'Reprise V16 différente');
+}
+export async function initializeExtensionFixture17(name:string,bytes:Uint8Array,password:string){
+ extensionLabGuard(name);const {decryptOsBackup}=await import('./encryptedBackup.ts');await extensionCreate(name,await decryptOsBackup(bytes,password));
+}
+export async function recoverExtensionLab(name:string,bytes:Uint8Array,password:string,injectAbort=false){
+ extensionLabGuard(name);const {decryptExtensionBackup}=await import('./encryptedBackup.ts');const next=await decryptExtensionBackup(bytes,password);await extensionCreate(name,next.core,next.custom,injectAbort);
+}
+async function extensionReview(name:string,raw:Raw){
+ await validateOsSnapshot(raw);const core=await osLabWire(raw);
+ const {[STORE]:pdf,...other}=raw;
+ // Validated PDF SHA and metadata bind bytes; every other raw row is included.
+ const token=await sha256(new TextEncoder().encode(recordSnapshot([name,other,pdf.map(([k,v])=>[k,archiveMeta(v as PdfArchive)])])));
+ return {core,token};
+}
+export async function reviewExtensionMigrationLab(name:string){
+ const {core,token}=await extensionReview(name,await extensionRaw(name,17));return {version:17 as const,name,token,core};
+}
+export async function migrateExtensionLab(name:string,review:{version:number;name:string;token:string},bytes:Uint8Array,password:string,injectAbort=false){
+ extensionLabGuard(name);const owned=structuredClone(review),raw=await extensionRaw(name,17),actual=await extensionReview(name,raw);
+ assert(owned.version===17&&owned.name===name&&owned.token===actual.token,'Revue DB18 obsolète');
+ const {decryptOsBackup}=await import('./encryptedBackup.ts'),{upgradeV16ExtensionBackup}=await import('./extensionBackup.ts');
+ const incoming=await decryptOsBackup(bytes,password);assert(osContent(incoming)===osContent(actual.core),'Copie V16 différente');
+ const next=await upgradeV16ExtensionBackup(actual.core);
+ await new Promise<void>((resolve,reject)=>{const req=indexedDB.open(name,18);let stopped=false,changed=false,cause:unknown;
+ req.onblocked=()=>{stopped=true;reject(Error('Migration DB18 bloquée'))};req.onerror=()=>reject(cause??req.error);
+ req.onupgradeneeded=e=>{const tx=req.transaction!,fail=(err:unknown)=>{cause=err;tx.abort()};try{
+ assert(!stopped&&e.oldVersion===17&&!req.result.objectStoreNames.contains(CUSTOM_STORE),'Migration DB18 incompatible');
+ // db.version is already 18 in versionchange, so validate the old store set explicitly.
+ const keys:Record<string,string|null>={...STORE_KEYS,[STORE]:null,[SC_STORE]:null,[OS_STORE]:null};
+ assert(tx.objectStoreNames.length===Object.keys(keys).length&&Object.entries(keys).every(([n,k])=>tx.objectStoreNames.contains(n)&&tx.objectStore(n).keyPath===k),'Schéma source invalide');
+ collect(tx,current=>{assert(rawSame(current,raw),'Base modifiée depuis la revue DB18');req.result.createObjectStore(CUSTOM_STORE).add(next.custom,CUSTOM_KEY);if(injectAbort)throw Error('Annulation DB18');changed=true},fail)
+ }catch(err){fail(err)}};
+ req.onsuccess=()=>{req.result.close();if(stopped||!changed)reject(Error('Migration DB18 concurrente'));else resolve()}
+ });
+ const after=await extensionRaw(name,18),{[CUSTOM_STORE]:_,...retained}=after;assert(rawSame(raw,retained),'Historique DB17 modifié');
+ return extensionWire(after);
+}
+export async function exportExtensionLab(name:string){return extensionWire(await extensionRaw(name,18))}
+export async function readExtensionTargetsLab(name:string){
+ const raw=await extensionRaw(name,18),wire=await validateOsSnapshot(raw);await extensionWire(raw);
+ const base=wire.base.base;
+ return {activity:base.business?.profile.activity??null,contacts:base.clients.map(c=>({kind:'CONTACT' as const,id:c.id,createdAt:c.createdAt})),projectsEnabled:base.projects?.enabled===true};
+}
+export async function mutateExtensionLab(name:string,expected:number,command:ExtensionCommand,now:string,injectAbort=false){
+ extensionLabGuard(name);const owned=structuredClone(command),raw=await extensionRaw(name,18),local=await extensionWire(raw),validated=await validateOsSnapshot(raw),base=validated.base.base;
+ const projects=base.projects?.state??{version:1,revision:0,projects:[],links:[]};
+ const {buildOsObjectIndex}=await import('../domain/osContext.ts'),{applyCustomCommand}=await import('../domain/osCustomRegistry.ts'),{parseExtensionBackup}=await import('./extensionBackup.ts');
+ const objects=buildOsObjectIndex({clients:base.clients,documents:base.documents,projects}),identities=new Map<string,string>([...base.clients.map(c=>[JSON.stringify(['CONTACT',c.id]),c.createdAt] as const),...projects.projects.map(p=>[JSON.stringify(['PROJECT',p.id]),p.createdAt] as const)]);
+ const custom=applyCustomCommand(local.custom,expected,owned,base.business?.profile.activity??null,base.projects?.enabled===true,objects,identities,now);
+ await parseExtensionBackup({...local,custom});
+ await extensionTransaction<void>(name,18,'readwrite',(tx,current,set)=>{assert(rawSame(raw,current),'Données modifiées depuis la revue DB18');tx.objectStore(CUSTOM_STORE).put(custom,CUSTOM_KEY);if(injectAbort)throw Error('Annulation écriture DB18');set(undefined)});
+ return custom;
+}
+export async function restoreExtensionRegistryLab(name:string,expected:number,bytes:Uint8Array,password:string,injectAbort=false){
+ extensionLabGuard(name);const raw=await extensionRaw(name,18),local=await extensionWire(raw),{decryptExtensionBackup}=await import('./encryptedBackup.ts'),{admitCustomRestore}=await import('../domain/osCustomRegistry.ts'),{parseExtensionBackup}=await import('./extensionBackup.ts');
+ const incoming=await decryptExtensionBackup(bytes,password);
+ assert(expected===local.custom.revision&&osContent(local.core)===osContent(incoming.core),'Restauration DB18 différente ou obsolète');
+ const custom=admitCustomRestore(local.custom,incoming.custom);await parseExtensionBackup({...local,custom});
+ await extensionTransaction<void>(name,18,'readwrite',(tx,current,set)=>{assert(rawSame(raw,current),'Données modifiées depuis la revue DB18');tx.objectStore(CUSTOM_STORE).put(custom,CUSTOM_KEY);if(injectAbort)throw Error('Annulation restauration DB18');set(undefined)});
+ return custom;
+}

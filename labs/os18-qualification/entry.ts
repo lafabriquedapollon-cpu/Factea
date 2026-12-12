@@ -1,0 +1,57 @@
+import {initializeExtensionFixture17,reviewExtensionMigrationLab,migrateExtensionLab,exportExtensionLab,readExtensionTargetsLab,mutateExtensionLab,recoverExtensionLab,restoreExtensionRegistryLab} from '../../src/data/archiveRepository.ts';
+import {decryptSimulationBackup,encryptOsBackup,encryptExtensionBackup,decryptExtensionBackup} from '../../src/data/encryptedBackup.ts';
+import {parseArchiveBackup,archiveBackupWire} from '../../src/data/archiveBackup.ts';
+import {emptyReminderRegistry} from '../../src/domain/osReminderRegistry.ts';
+import {storedBusinessState} from '../../src/data/businessState.ts';
+import {applyBusinessCommand} from '../../src/domain/businessProfile.ts';
+import {recordSnapshot} from '../../src/data/reviewedRecord.ts';
+const pass='synthetic-production-release',name='factea-docu-lab-os18-source',fresh='factea-docu-lab-os18-fresh',failed='factea-docu-lab-os18-aborted';
+const check=(v:unknown,msg:string)=>{if(!v)throw Error(msg)};
+const equal=(a:unknown,b:unknown,msg:string)=>check(recordSnapshot(a)===recordSnapshot(b),msg);
+async function rejects(fn:()=>Promise<unknown>,msg:string){let refused=false;try{await fn()}catch{refused=true}check(refused,msg)}
+const version=async(n:string)=>(await indexedDB.databases()).find(d=>d.name===n)?.version??0;
+async function rawHashes(n:string){
+ const db=await new Promise<IDBDatabase>((ok,bad)=>{const r=indexedDB.open(n);r.onupgradeneeded=()=>r.transaction?.abort();r.onerror=()=>bad(r.error);r.onsuccess=()=>ok(r.result)});
+ try{const snap=await new Promise<Record<string,unknown[]>>((ok,bad)=>{const names=Array.from(db.objectStoreNames),tx=db.transaction(names,'readonly'),rows:Record<string,unknown[]>={};tx.onabort=()=>bad(tx.error);tx.oncomplete=()=>ok(rows);
+ for(const name of names){const s=tx.objectStore(name),k=s.getAllKeys(),v=s.getAll();let left=2;const done=()=>{if(--left===0)rows[name]=k.result.map((key,i)=>[key,v.result[i]])};k.onsuccess=done;v.onsuccess=done}});
+ const result:Record<string,string>={};for(const [k,rows] of Object.entries(snap)){const canonical=recordSnapshot(rows);result[k]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical))),x=>x.toString(16).padStart(2,'0')).join('')}return result
+ }finally{db.close()}
+}
+const oldOpen=(n:string)=>new Promise<void>((ok,bad)=>{const r=indexedDB.open(n,17);r.onerror=()=>bad(r.error);r.onupgradeneeded=()=>r.transaction?.abort();r.onsuccess=()=>{r.result.close();ok()}});
+export async function qualify(input:Uint8Array){
+ const checks:string[]=[];
+ let core=await decryptSimulationBackup(input,pass);
+ const parsed=await parseArchiveBackup(core.archive),base=parsed.base.base;
+ if(!base.business?.profile.activity){const current=storedBusinessState(base.business,base.catalog),profile=applyBusinessCommand(current.profile,current.profile.revision,{kind:'CONFIGURE',activity:'CRAFT',activityDetail:'',stockEnabled:false},current.stock,base.catalog);
+ const archive=await archiveBackupWire({...parsed.base,base:{...base,business:{...current,profile}}},parsed.archives);core={...core,archive}}
+ const v16={version:16 as const,core,reminders:emptyReminderRegistry()},bytes=await encryptOsBackup(v16,pass);
+ await rejects(()=>initializeExtensionFixture17('facture-pwa-production-r9',bytes,pass),'production name refused');check(await version('facture-pwa-production-r9')===0,'production DB absent');
+ await initializeExtensionFixture17(name,bytes,pass);check(await version(name)===17,'DB17 initial');
+ const before=await rawHashes(name),review=await reviewExtensionMigrationLab(name);
+ await rejects(()=>migrateExtensionLab(name,{...review,token:'wrong'},bytes,pass),'stale review refused');
+ await rejects(()=>migrateExtensionLab(name,review,bytes,'incorrect passphrase'),'wrong password refused');
+ await rejects(()=>migrateExtensionLab(name,review,bytes,pass,true),'injected upgrade abort');check(await version(name)===17,'abort keeps DB17');equal(await rawHashes(name),before,'abort preserves DB17');
+ const migrated=await migrateExtensionLab(name,review,bytes,pass);check(await version(name)===18&&migrated.custom.revision===0,'DB18 empty registry');
+ const after=await rawHashes(name),{osCustomFields:added,...retained}=after;check(!!added,'custom store added');equal(retained,before,'all historical stores preserved');
+ await rejects(()=>oldOpen(name),'native old version rejected');await rejects(()=>initializeExtensionFixture17(name,bytes,pass),'old recovery refuses populated DB18');checks.push('authenticated additive DB17→18, abort and stale review, exact historical stores, native downgrade refusal');
+ const targets=await readExtensionTargetsLab(name),target=targets.contacts[0];if(!targets.activity||!target)throw Error('fixture requires activity and contact');
+ const now=new Date().toISOString(),configuration={version:1 as const,id:'synthetic',label:'Qualification',activity:targets.activity,modules:[{module:'contacts' as const,fields:[{id:'ref',label:'Référence',type:'TEXT' as const}]}]};
+ const install={kind:'INSTALL' as const,configuration};await mutateExtensionLab(name,0,install,now);
+ const value={kind:'VALUE' as const,configurationId:'synthetic',fieldId:'ref',target,value:'SYNTHETIC'};
+ await rejects(()=>mutateExtensionLab(name,0,value,now),'stale revision refused');
+ const preWrite=await rawHashes(name);await rejects(()=>mutateExtensionLab(name,1,value,now,true),'injected write abort');equal(await rawHashes(name),preWrite,'write abort exact');
+ const races=await Promise.allSettled([mutateExtensionLab(name,1,value,now),mutateExtensionLab(name,1,{...value,value:'SECOND'},now)]);
+ check(races.filter(x=>x.status==='fulfilled').length===1,'exactly one concurrent writer');const final=await exportExtensionLab(name);check(final.custom.revision===2,'revision two');
+ const finalHashes=await rawHashes(name),{osCustomFields:_custom,...finalRetained}=finalHashes;equal(finalRetained,before,'custom writer does not mutate historical data');
+ const backup=await encryptExtensionBackup(final,pass);equal(await decryptExtensionBackup(backup,pass),final,'V17 codec exact');
+ await rejects(()=>restoreExtensionRegistryLab(name,2,new Uint8Array(0),pass),'malformed envelope refused');
+ const old=await encryptExtensionBackup({...final,custom:{version:1,revision:1,events:final.custom.events.slice(0,1)}},pass);
+ await rejects(()=>restoreExtensionRegistryLab(name,2,old,pass),'authenticated old registry refused');
+ await rejects(()=>recoverExtensionLab(failed,backup,pass,true),'fresh restore abort');check(await version(failed)===0,'fresh abort no database');
+ await recoverExtensionLab(fresh,backup,pass);const recovered=await exportExtensionLab(fresh);equal(recovered.custom,final.custom,'fresh registry exact');equal((await rawHashes(fresh)).osCustomFields,finalHashes.osCustomFields,'fresh store exact');
+ await rejects(()=>recoverExtensionLab(fresh,backup,pass),'overwrite refused');
+ checks.push('custom write CAS, concurrent single winner, abort exact, V17 authenticated older history refused, fresh V17 restore');
+ return {status:'PASS',checks,version:await version(name),revision:final.custom.revision,historicalStores:Object.keys(before).length};
+}
+declare global {interface Window {qualifyOs18?:typeof qualify}}
+if(import.meta.env.MODE==='os18-qualification'&&location.origin==='http://127.0.0.1:4196')window.qualifyOs18=qualify;

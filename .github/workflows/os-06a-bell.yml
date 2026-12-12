@@ -1,4 +1,4 @@
-name: OS-06A/B2a qualification (NO DEPLOY)
+name: OS-06A/B2b1 qualification (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
@@ -59,6 +59,12 @@ jobs:
           SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
           ENGINE: ${{ matrix.engine }}
         run: node --experimental-strip-types tests/browser-os-06a-bell.mjs "$ENGINE"
+      - name: Qualify isolated real DB18 transactions
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os06a-bell
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+        run: node --experimental-strip-types tests/browser-os-18-transactions.mjs "$ENGINE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
