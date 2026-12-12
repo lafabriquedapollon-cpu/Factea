@@ -1,4 +1,4 @@
-name: OS-06D3c loopback TLS and identity boundary (NO DEPLOY)
+name: OS-06D3c R2 loopback TLS and identity boundary (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]

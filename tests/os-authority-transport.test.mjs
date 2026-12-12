@@ -1,6 +1,7 @@
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer,request} from 'node:https';
+import {checkServerIdentity} from 'node:tls';
 import {once} from 'node:events';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -33,11 +34,11 @@ async function setup(t,actions=['READ','WRITE']){
  const port=server.address().port,origin='https://127.0.0.1:'+port;
  handle=createLabTransport({authority,origin,consumeVerifiedIdentity:id=>{const x=proofs.get(id);proofs.delete(id);return x},clock:()=>tick});
  t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));authority.close()});
- const send=(path,value,{headers={},method='POST',trusted=true,raw}={})=>new Promise((resolve,reject)=>{
+ const send=(path,value,{headers={},method='POST',trusted=true,certificateHost='127.0.0.1',raw}={})=>new Promise((resolve,reject)=>{
   const data=raw??Buffer.from(JSON.stringify(value));
   const h={Origin:origin,'Content-Type':'application/json','Content-Length':data.length,...headers};
   for(const k of Object.keys(h))if(h[k]===null)delete h[k];
-  const q=request({hostname:'127.0.0.1',port,path,method,headers:h,agent:false,ca:trusted?cert:undefined,timeout:5000},r=>{
+  const q=request({hostname:'127.0.0.1',port,path,method,headers:h,agent:false,ca:trusted?cert:undefined,checkServerIdentity:(_name,peer)=>checkServerIdentity(certificateHost,peer),timeout:5000},r=>{
    const chunks=[];r.on('data',c=>chunks.push(c));r.on('end',()=>resolve({status:r.statusCode,headers:r.headers,body:JSON.parse(Buffer.concat(chunks).toString())}));r.on('error',reject);
   });q.on('error',reject);q.on('timeout',()=>q.destroy(Error('timeout')));q.end(data);
  });
@@ -53,6 +54,7 @@ test('real loopback TLS verified, secure host-only cookie, no bearer body, minim
  assert.equal(r.status,200);assert.deepEqual(Object.keys(r.body).sort(),['id','requestId']);assert.deepEqual((await s.send('/command',q,{headers:h})).body,r.body);
  assert.equal(s.authority.inspectFromHarness(a).journal.length,1);
  await assert.rejects(s.send('/command',q,{headers:h,trusted:false}));
+ await assert.rejects(s.send('/command',q,{headers:h,certificateHost:'evil.invalid'}),{code:'ERR_TLS_CERT_ALTNAME_INVALID'});
 });
 test('identity is one-use server-bound, unknown proof and client actor injection rejected',async t=>{
  const s=await setup(t),proof=s.proof(),x=await s.login(proof);
