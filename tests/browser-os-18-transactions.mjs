@@ -3,7 +3,7 @@ const engine=process.argv[2],pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)
 await mkdir(out,{recursive:true});let browser,server;const report={status:'FAIL',engine,errors:[],external:[]};
 try{
  execFileSync(process.execPath,['node_modules/vite/bin/vite.js','build','--mode','os18-qualification','--outDir',root,'--emptyOutDir','--config','labs/os18-qualification/vite.config.ts'],{stdio:'inherit'});
- execFileSync(process.execPath,['node_modules/vite/bin/vite.js','build','--mode','os18-rescue-qualification','--outDir',root,'--config','labs/os18-qualification/vite.config.ts'],{stdio:'inherit'});
+ execFileSync(process.execPath,['node_modules/vite/bin/vite.js','build','--mode','os18-rescue-qualification','--outDir',root,'--emptyOutDir=false','--config','labs/os18-qualification/vite.config.ts'],{stdio:'inherit'});
  server=createServer(async(req,res)=>{try{const path=resolve(root,'.'+(req.url==='/'?'/labs/os18-qualification/index.html':new URL(req.url,origin).pathname));if(!path.startsWith(root+sep))throw Error('path');const data=await readFile(path);res.writeHead(200,{'Content-Type':extname(path)==='.js'?'text/javascript':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(data)}catch{res.writeHead(404);res.end()}});
  await new Promise(ok=>server.listen(4196,'127.0.0.1',ok));browser=await pw[engine].launch();const ctx=await browser.newContext();ctx.on('request',r=>{if(!r.url().startsWith(origin+'/'))report.external.push('external request')});await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
  const p=await ctx.newPage();p.on('pageerror',e=>report.errors.push(String(e)));p.on('console',m=>{if(m.text().startsWith('OS18_PHASE ')){report.phase=m.text().slice(11);console.log(m.text())}});await p.goto(origin+'/');await p.waitForFunction(()=>typeof window.qualifyOs18==='function');
@@ -11,11 +11,11 @@ try{
  const name='factea-docu-lab-os18-source',before=await p.evaluate(n=>window.os18Hashes(n),name),expected=await p.evaluate(n=>window.os18Export(n),name);
  const rescue=await ctx.newPage();rescue.on('pageerror',e=>report.errors.push(String(e)));await rescue.goto(origin+'/labs/os18-qualification/rescue.html');await rescue.waitForFunction(()=>!!window.os18Rescue);
  const checked=await rescue.evaluate(async ({name,expected})=>{const r=window.os18Rescue,wire=await r.read(name),copy=await r.export(name,'synthetic-production-release'),verified=await r.verify(copy,'synthetic-production-release');
- const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const exact=equal(wire.custom,expected.custom)&&equal(verified.custom,expected.custom)&&equal(wire.core.reminders,expected.core.reminders)&&equal(verified.core.reminders,wire.core.reminders)&&equal(verified.core.core.archive,wire.core.core.archive)&&equal(verified.core.core.simulations,wire.core.core.simulations);
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const exact=equal(wire.custom,expected.custom)&&equal(verified.custom,expected.custom)&&r.sameCore(wire.core,expected.core)&&r.sameCore(verified.core,wire.core);
  let missing=false,commercial=false;try{await r.read('factea-docu-lab-os18-missing')}catch{missing=true}try{await r.read('facture-pwa-production-r9')}catch{commercial=true}
  return {exact,missing,commercial,created:(await indexedDB.databases()).some(d=>d.name==='factea-docu-lab-os18-missing'),version:wire.version}
  },{name,expected});
  assert.deepEqual(checked,{exact:true,missing:true,commercial:true,created:false,version:17});assert.deepEqual(await p.evaluate(n=>window.os18Hashes(n),name),before);
  report.checks.push('independent rescue V17 export, missing/commercial refusal, DB18 exact after rescue');
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.external,[]);await ctx.close();
-}catch(e){report.error=String(e);throw e}finally{console.log('OS18_TRANSACTION '+JSON.stringify(report));await writeFile(join(out,'os18-report.json'),JSON.stringify(report,null,2));await browser?.close();if(server)await new Promise(ok=>server.close(ok));await rm(root,{recursive:true,force:true})}
+}catch(e){report.status='FAIL';report.error=String(e);throw e}finally{console.log('OS18_TRANSACTION '+JSON.stringify(report));await writeFile(join(out,'os18-report.json'),JSON.stringify(report,null,2));await browser?.close();if(server)await new Promise(ok=>server.close(ok));await rm(root,{recursive:true,force:true})}
