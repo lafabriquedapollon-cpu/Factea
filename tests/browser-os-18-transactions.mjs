@@ -28,6 +28,12 @@ try{
  assert.equal(cr.ids.length,3);assert.ok(cr.ids.includes(co.id)&&cr.ids.includes(co.blankId));assert.equal(cr.exact,true);assert.equal(cr.blank,true);assert.equal(cr.unbound,true);assert.equal(cr.unconfirmed,true);assert.equal(cr.missing,true);assert.equal(cr.created,false);
  assert.deepEqual(await p.evaluate(n=>window.os18Hashes('factea-docu-lab-os18-company-'+n),co.id),co.hash);assert.deepEqual(await p.evaluate(n=>window.os18Hashes('factea-docu-lab-os18-company-'+n),co.blankId),co.blankHash);
  report.checks.push('independent V18 rescue discovery, explicit identity, exact encrypted export, missing/unbound refusal, company stores unchanged');
+ report.phase='company-catalog-recovery';
+ const loss=await p.evaluate(data=>window.qualifyCatalogLoss(new Uint8Array(data)),cr.copy);assert.equal(loss.status,'PASS');report.checks.push(...loss.checks);
+ const otherId='22222222-2222-4222-8222-222222222222';
+ await p.evaluate(({id,otherId})=>window.setSyntheticMarker(id,otherId),{id:co.id,otherId});
+ try{await p.evaluate(id=>window.rejectCorruptMarker(id),co.id);assert.equal(await rescue.evaluate(async id=>{try{await window.os18Rescue.readCompany(id,true);return false}catch{return true}},co.id),true)}finally{await p.evaluate(id=>window.setSyntheticMarker(id,id),co.id)}
+ assert.deepEqual(await p.evaluate(n=>window.os18Hashes('factea-docu-lab-os18-company-'+n),co.id),loss.hash);report.checks.push('corrupt company marker fails admission, business read and independent rescue; fixture restored exactly');
 
  report.phase='application-db18';app=await ctx.newPage();app.on('pageerror',e=>report.errors.push(String(e)));await app.setViewportSize({width:390,height:844});await app.goto(origin+'/');await app.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor({timeout:60000});await app.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
  const capture=async(label)=>{for(const [view,width,height] of [['mobile',390,844],['desktop',1440,900]]){await app.setViewportSize({width,height});await app.screenshot({path:join(out,'DB18-'+label+'-'+view+'.png'),fullPage:true,animations:'disabled'});assert.ok(await app.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+label)}await app.setViewportSize({width:390,height:844})};

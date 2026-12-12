@@ -1,3 +1,6 @@
+import {recoverCompanyCatalogEntryLab} from '../../src/data/archiveRepository.ts';
+import {parseCompanyBackup} from '../../src/data/companyBackup.ts';
+import {CompanySession} from '../../src/domain/osCompanySession.ts';
 import {createBlankCompanyLab} from '../../src/data/archiveRepository.ts';
 import {readLocalCompanyCatalogLab,mutateCompanyCatalogLab} from '../../src/data/companyCatalogLab.ts';
 import {companyDatabase} from '../../src/domain/osCompanyCatalog.ts';
@@ -135,3 +138,35 @@ export async function qualify(input:Uint8Array){
 }
 declare global {interface Window {qualifyOs18?:typeof qualify;os18Hashes?:typeof rawHashes;os18Export?:typeof exportExtensionLab}}
 if(import.meta.env.MODE==='os18-qualification'&&location.origin==='http://127.0.0.1:4196'){window.qualifyOs18=qualify;window.os18Hashes=rawHashes;window.os18Export=exportExtensionLab;}
+
+/** Synthetic bench only: simulate loss of the dedicated catalog, never business DB deletion. */
+async function qualifyCatalogLoss(input:Uint8Array){
+ const id='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',blank='44444444-4444-4444-8444-444444444444',session='66666666-6666-4666-8666-666666666666',name=companyDatabase(id),at=new Date().toISOString();
+ const cat=await readLocalCompanyCatalogLab();check(cat.companies.length===3,'synthetic catalog expected');
+ const hashes=await Promise.all([id,other,blank].map(x=>rawHashes(companyDatabase(x))));
+ await new Promise<void>((ok,bad)=>{const r=indexedDB.deleteDatabase('factea-local-company-catalog-v1');r.onsuccess=()=>ok();r.onerror=()=>bad(r.error);r.onblocked=()=>bad(Error('Synthetic catalog blocked'))});
+ check((await readLocalCompanyCatalogLab()).revision===0,'catalog absent');await rejects(()=>admitCompanySelectionLab(id,session,1,true),'orphan cannot enter app');
+ await rejects(()=>recoverCompanyCatalogEntryLab(other,'Wrong',0,input,pass,true,at),'wrong UUID before catalog write');await rejects(()=>recoverCompanyCatalogEntryLab(id,'A',0,input,pass,false,at),'recovery consent');
+ check((await readLocalCompanyCatalogLab()).revision===0,'no reservation on wrong identity/consent');
+ const restored=await recoverCompanyCatalogEntryLab(id,'Société récupérée',0,input,pass,true,at);check(restored.companies.length===1&&restored.companies[0].state==='READY','recovered one catalog entry');
+ const coordinator=new CompanySession(session),selection=await coordinator.switchTo(id,true,admitCompanySelectionLab),actual=await coordinator.run(readLocalCompanyCatalogLab,s=>exportCompanyLab(s,s)),original=await import('../../src/data/encryptedBackup.ts').then(m=>m.decryptCompanyBackup(input,pass));
+ check(actual.companyId===original.companyId,'recovered authenticated identity');const size=new TextEncoder().encode(JSON.stringify(actual)).length;
+ await parseCompanyBackup(actual,size);await rejects(()=>parseCompanyBackup(actual,size-1),'V18 envelope budget boundary');
+ const repo=new OsBusinessLabRepository(selection.database,128),client=await repo.get<import('../../src/domain/types.ts').Client>('clients','os18-ui-client');if(!client)throw Error('fixture client absent');
+ await rejects(()=>repo.saveClient({...client,phone:'0600000099'},client),'bound budget refusal');
+ let release!:()=>void,start!:()=>void;const wait=new Promise<void>(r=>release=r),started=new Promise<void>(r=>start=r);
+ const inFlight=coordinator.run(readLocalCompanyCatalogLab,async s=>{start();await wait;return exportCompanyLab(s,s)});await started;await rejects(()=>coordinator.switchTo(other,true,admitCompanySelectionLab),'switch in-flight denied');release();await inFlight;coordinator.close();
+ await rejects(()=>recoverCompanyCatalogEntryLab(id,'Société récupérée',restored.revision,input,pass,true,at),'ready duplicate refused');
+ for(let i=0;i<3;i++)equal(await rawHashes(companyDatabase([id,other,blank][i])),hashes[i],'catalog recovery leaves company bytes exact');
+ return {status:'PASS',checks:['catalog loss simulated only on synthetic registry, V18 rescue copy restores exact existing A, wrong UUID/consent refused, orphan B/C remain untouched','bound budget exact envelope and low-budget command refusal','session switch blocked while operation in flight'],id,hash:hashes[0]};
+}
+async function setSyntheticMarker(id:string,value:string){
+ const db=await new Promise<IDBDatabase>((ok,bad)=>{const r=indexedDB.open(companyDatabase(id));r.onupgradeneeded=()=>r.transaction?.abort();r.onerror=()=>bad(r.error);r.onsuccess=()=>ok(r.result)});
+ try{await new Promise<void>((ok,bad)=>{const tx=db.transaction('osCompanyBinding','readwrite');tx.objectStore('osCompanyBinding').put(value,'identity-v1');tx.oncomplete=()=>ok();tx.onabort=()=>bad(tx.error)})}finally{db.close()}
+}
+async function rejectCorruptMarker(id:string){
+ const s='77777777-7777-4777-8777-777777777777';
+ await rejects(()=>admitCompanySelectionLab(id,s,1,true),'corrupt marker admission refused');
+ const r=new OsBusinessLabRepository(companyDatabase(id));await rejects(()=>r.get('clients','os18-ui-client'),'corrupt marker business read refused');
+}
+if(import.meta.env.MODE==='os18-qualification'&&location.origin==='http://127.0.0.1:4196')Object.assign(window,{qualifyCatalogLoss,setSyntheticMarker,rejectCorruptMarker});

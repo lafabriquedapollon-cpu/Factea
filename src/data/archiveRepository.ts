@@ -1267,3 +1267,17 @@ export async function createBlankCompanyLab(id:string,expected:number,ack:unknow
  if(interrupt==='AFTER_DB')throw Error('Interruption après création DB, catalogue PENDING');
  return mutateCompanyCatalogLab(expected,{kind:'MARK_READY',id,database:name},true,at);
 }
+
+/** Explicit catalog recovery from an authenticated V18. Existing DB must match exactly.
+ * No deletion, no re-labeling of the authenticated UUID, no implicit merge.
+ * A failed or interrupted verification leaves PENDING, never READY. */
+export async function recoverCompanyCatalogEntryLab(id:string,label:string,expected:number,bytes:Uint8Array,password:string,ack:unknown,at:string){
+ const name=companyDatabase(id);extensionLabGuard(name);assert(ack===true,'Confirmation société requise');
+ const owned=new Uint8Array(bytes),{decryptCompanyBackup}=await import('./encryptedBackup.ts');
+ await admitCompanyBackup(await decryptCompanyBackup(owned,password),id);
+ let catalog=await readLocalCompanyCatalogLab();assert(catalog.revision===expected,'Catalogue obsolète');
+ const existing=catalog.companies.find(c=>c.id===id);
+ if(existing){assert(existing.state==='PENDING'&&existing.origin==='BOUND_BACKUP'&&existing.label===label,'Société déjà enregistrée ou réservation différente')}
+ else catalog=await mutateCompanyCatalogLab(expected,{kind:'RESERVE',id,label,origin:'BOUND_BACKUP'},true,at);
+ return provisionCompanyLab(id,catalog.revision,18,owned,password,true,at);
+}
