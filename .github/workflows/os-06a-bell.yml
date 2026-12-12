@@ -1,4 +1,4 @@
-name: OS-06C3b2b1 company rescue and legacy adoption UI (NO DEPLOY)
+name: OS-06C3b2b2 multi-tab company qualification (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
@@ -21,7 +21,7 @@ jobs:
           test ! -d backend/push
           npm ci --ignore-scripts --no-audit --no-fund
           npm run typecheck
-          node --experimental-strip-types --test tests/os-intelligence.test.mjs tests/os-insight-preferences.test.mjs tests/os-business-summary.test.mjs tests/os-business-configuration.test.mjs tests/os-custom-registry.test.mjs tests/os-extension-scope.test.mjs tests/os-company-catalog.test.mjs tests/os-company-session.test.mjs
+          node --experimental-strip-types --test tests/os-intelligence.test.mjs tests/os-insight-preferences.test.mjs tests/os-business-summary.test.mjs tests/os-business-configuration.test.mjs tests/os-custom-registry.test.mjs tests/os-extension-scope.test.mjs tests/os-company-catalog.test.mjs tests/os-company-session.test.mjs tests/os-company-workspace-fence.test.mjs
           npm test
           VITE_FACTEA_OS_QUAL_ORIGIN=https://facture-pwa.vercel.app npm run build:os17-release
           node -e "if(require('fs').readFileSync('dist/sw.js','utf8').includes(\"addEventListener('push'\"))process.exit(1)"

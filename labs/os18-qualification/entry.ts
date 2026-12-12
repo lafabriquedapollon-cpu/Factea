@@ -170,3 +170,8 @@ async function rejectCorruptMarker(id:string){
  const r=new OsBusinessLabRepository(companyDatabase(id));await rejects(()=>r.get('clients','os18-ui-client'),'corrupt marker business read refused');
 }
 if(import.meta.env.MODE==='os18-qualification'&&location.origin==='http://127.0.0.1:4196')Object.assign(window,{qualifyCatalogLoss,setSyntheticMarker,rejectCorruptMarker});
+
+if(import.meta.env.MODE==='os18-qualification'&&location.origin==='http://127.0.0.1:4196')Object.assign(window,{
+ os18LegacyV16:async(n:string)=>encryptOsBackup((await exportExtensionLab(n)).core,pass),
+ os18RenameCompany:async(id:string)=>{const cat=await readLocalCompanyCatalogLab();return mutateCompanyCatalogLab(cat.revision,{kind:'RENAME',id,label:'Renommée qualification'},true,new Date().toISOString())}
+});

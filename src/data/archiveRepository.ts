@@ -1,3 +1,4 @@
+import {companyWorkspaceFence} from './companyWorkspaceFence.ts';
 import {companyDatabase,COMPANY_DB_PREFIX,assertCompanyBinding,assertCompanySelection,selectLocalCompany,type CompanySelection} from '../domain/osCompanyCatalog.ts';
 import {readLocalCompanyCatalogLab,mutateCompanyCatalogLab} from './companyCatalogLab.ts';
 import {parseCompanyBackup,bindLegacyCompanyBackup,admitCompanyBackup} from './companyBackup.ts';
@@ -1072,10 +1073,11 @@ async function extensionOpen(name:string,version:17|18,allowPending=false){
  return new Promise<IDBDatabase>((resolve,reject)=>{const req=indexedDB.open(name);let stopped=false;req.onblocked=()=>{stopped=true;reject(Error('Base bloquée'))};req.onerror=()=>reject(req.error);req.onupgradeneeded=()=>req.transaction?.abort();req.onsuccess=()=>{const db=req.result;if(stopped||db.version!==version){db.close();reject(Error('Version modifiée'));return}db.onversionchange=()=>db.close();resolve(db)}});
 }
 async function extensionTransaction<T>(name:string,version:17|18,mode:IDBTransactionMode,fn:(tx:IDBTransaction,raw:Raw,set:(value:T)=>void,fail:(e:unknown)=>void)=>void,allowPending=false){
- const db=await extensionOpen(name,version,allowPending);
+ const release=await companyWorkspaceFence.enter(name,readLocalCompanyCatalogLab);
+ try{const db=await extensionOpen(name,version,allowPending);
  try{return await new Promise<T>((resolve,reject)=>{const tx=db.transaction(Array.from(db.objectStoreNames),mode);let value:T,cause:unknown;const fail=(e:unknown)=>{cause=e;try{tx.abort()}catch{}};
  tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(cause??tx.error??Error('Transaction DB18 annulée'));
- try{extensionSchema(tx,version);collect(tx,raw=>{assertBoundRaw(name,raw);let submitted=false;fn(tx,raw,v=>{if(submitted){fail(Error('Transaction terminée plusieurs fois'));return}submitted=true;if(mode==='readwrite'&&companyIdFor(name)){collect(tx,after=>{assertBoundRaw(name,after);assert(same(raw[COMPANY_BINDING_STORE],after[COMPANY_BINDING_STORE]),'Identité société immuable');assertExtensionRawBudget(after);value=v},fail)}else value=v},fail)},fail)}catch(e){fail(e)}})}finally{db.close()}
+ try{extensionSchema(tx,version);collect(tx,raw=>{assertBoundRaw(name,raw);let submitted=false;fn(tx,raw,v=>{if(submitted){fail(Error('Transaction terminée plusieurs fois'));return}submitted=true;if(mode==='readwrite'&&companyIdFor(name)){collect(tx,after=>{assertBoundRaw(name,after);assert(same(raw[COMPANY_BINDING_STORE],after[COMPANY_BINDING_STORE]),'Identité société immuable');assertExtensionRawBudget(after);value=v},fail)}else value=v},fail)},fail)}catch(e){fail(e)}})}finally{db.close()}}finally{release()}
 }
 const extensionRaw=(name:string,version:17|18,allowPending=false)=>extensionTransaction<Raw>(name,version,'readonly',(_tx,raw,set)=>set(raw),allowPending);
 async function extensionWire(raw:Raw):Promise<ExtensionWire>{
