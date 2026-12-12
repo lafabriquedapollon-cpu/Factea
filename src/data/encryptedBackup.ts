@@ -75,3 +75,7 @@ export async function decryptSimulationBackup(bytes:Uint8Array,password:string){
 // OS-04B2 isolated candidate; older readers stay strict.
 export async function encryptOsBackup(input:unknown,password:string){const {parseOsBackup}=await import('./osBackup.ts');return encryptWire(await parseOsBackup(input),password);}
 export async function decryptOsBackup(bytes:Uint8Array,password:string){const {parseOsBackup}=await import('./osBackup.ts');return decryptWire(bytes,password,parseOsBackup);}
+
+// OS-06B2a candidate only; never used by the DB17 writer or rescue.
+export async function encryptExtensionBackup(input:unknown,password:string){const {parseExtensionBackup}=await import('./extensionBackup.ts');return encryptWire(await parseExtensionBackup(input),password);}
+export async function decryptExtensionBackup(bytes:Uint8Array,password:string){const {parseExtensionBackup}=await import('./extensionBackup.ts');return decryptWire(bytes,password,parseExtensionBackup);}

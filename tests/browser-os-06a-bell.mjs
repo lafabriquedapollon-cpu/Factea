@@ -5,8 +5,11 @@ import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
-import {decryptSimulationBackup,encryptOsBackup} from '../src/data/encryptedBackup.ts';
-import {emptyReminderRegistry} from '../src/domain/osReminderRegistry.ts';
+import {decryptSimulationBackup,encryptOsBackup,decryptOsBackup,encryptExtensionBackup,decryptExtensionBackup} from '../src/data/encryptedBackup.ts';
+import {parseReminderRegistry} from '../src/domain/osReminderRegistry.ts';
+import {parseArchiveBackup} from '../src/data/archiveBackup.ts';
+import {upgradeV16ExtensionBackup} from '../src/data/extensionBackup.ts';
+import {parseCustomRegistry} from '../src/domain/osCustomRegistry.ts';
 const engine=process.argv[2],pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright'),out=resolve(process.env.OS_EVIDENCE);
 const origin='http://127.0.0.1:4193',name='facture-pwa-production-r9',pass='synthetic-production-release';
 const dir=await mkdtemp(join(tmpdir(),'factea-os05-before-')),root=join(dir,'factea-os17-app-before');
@@ -15,7 +18,15 @@ const report={status:'FAIL',engine,phase:'build',checks:[],errors:[],external:[]
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.wasm':'application/wasm'};
 try{
  const core=await decryptSimulationBackup(await readFile(process.env.OS_V15_MOBILE),pass);
- const fixture=await encryptOsBackup({version:16,core,reminders:emptyReminderRegistry()},pass);
+ const archive=await parseArchiveBackup(core.archive),contact=archive.base.base.clients[0];assert.ok(contact&&contact.createdAt);
+ const at=new Date().toISOString(),dueDate=at.slice(0,10),target={kind:'CONTACT',id:contact.id,createdAt:contact.createdAt};
+ const reminders=parseReminderRegistry({version:1,revision:1,events:[{kind:'CREATE',id:'os06-bell-positive',target,dueDate,reason:'Rappel fictif de qualification',at}]});
+ const v16={version:16,core,reminders},fixture=await encryptOsBackup(v16,pass);
+ const upgraded=await upgradeV16ExtensionBackup(await decryptOsBackup(fixture,pass));assert.deepEqual(upgraded.core,await decryptOsBackup(fixture,pass));assert.equal(upgraded.custom.revision,0);
+ const configuration={version:1,id:'synthetic',label:'Test',activity:'CRAFT',modules:[{module:'contacts',fields:[{id:'reference',label:'Référence',type:'TEXT'}]}]};
+ const custom=parseCustomRegistry({version:1,revision:2,events:[{kind:'INSTALL',configuration,at},{kind:'VALUE',configurationId:'synthetic',fieldId:'reference',target,value:'SYNTHETIC',at}]});
+ const v17={...upgraded,custom},encrypted=await encryptExtensionBackup(v17,pass);assert.deepEqual(await decryptExtensionBackup(encrypted,pass),v17);await assert.rejects(decryptOsBackup(encrypted,pass));await assert.rejects(decryptExtensionBackup(fixture,pass));report.checks.push('V16 exact upgrade, encrypted V17 nonempty roundtrip, reciprocal reader rejection');
+
  execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin}});
  assert.ok(!(await readFile(join(root,'sw.js'),'utf8')).includes("addEventListener('push'"));
  const csp=JSON.parse(await readFile('vercel.json','utf8')).headers[0].headers.find(x=>x.key==='Content-Security-Policy').value;
@@ -49,7 +60,7 @@ try{
 
  const cap=async label=>{for(const [view,width,height] of [['mobile',390,844],['desktop',1440,900]]){await p.setViewportSize({width,height});await p.screenshot({path:join(out,label+'-'+view+'.png'),fullPage:true,animations:'disabled'});const layout=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(layout.scroll<=layout.width+1,'Horizontal overflow '+label+' '+view);report.visual.push({label,view,...layout})}await p.setViewportSize({width:390,height:844})};
  report.phase='before-db17';await recover(fixture);const before=await raw();assert.equal(before.version,17);
- report.phase='bell';const bell=p.locator('[data-os-bell][data-state="ready"]');await bell.waitFor();const n=Number(await bell.locator('[data-os-bell-count]').textContent());assert.ok(Number.isSafeInteger(n)&&n>=0);for(const [width,height] of [[320,844],[390,844],[1440,900]]){await p.setViewportSize({width,height});const g=await p.locator('.os-header').evaluate(e=>{const a=e.querySelector('[data-os-bell]').getBoundingClientRect(),b=e.querySelector('img').getBoundingClientRect(),c=e.querySelector('.os-switch-trigger').getBoundingClientRect();return {w:a.width,h:a.height,left:a.left,right:a.right,logo:b.left,switchRight:c.right,screen:innerWidth,scroll:document.documentElement.scrollWidth}});assert.ok(g.w>=44&&g.h>=44&&g.left>=0&&g.right<=g.logo&&g.switchRight<=g.screen&&g.scroll<=g.screen+1,JSON.stringify(g))}await p.setViewportSize({width:390,height:844});await cap('AFTER-bell-home');await ctx.setOffline(true);await bell.click();await heading('Agenda et rappels');await p.waitForFunction(()=>/^[0-9]+$/.test(document.querySelector('[data-os-agenda-urgent]')?.textContent??''));assert.equal(Number(await p.locator('[data-os-agenda-urgent]').innerText()),n);await cap('AFTER-bell-agenda');await button('Retour').click();await heading('Mon espace de travail');await bell.waitFor();assert.equal(Number(await bell.locator('[data-os-bell-count]').textContent()),n);await ctx.setOffline(false);assert.deepEqual(await raw(),before);report.checks.push('top-left 44px bell 320/390/1440, exact agenda urgent count, offline navigation and DB17 readonly');
+ report.phase='bell';const bell=p.locator('[data-os-bell][data-state="ready"]');await bell.waitFor();const n=Number(await bell.locator('[data-os-bell-count]').textContent());assert.ok(Number.isSafeInteger(n)&&n>=1);assert.equal(await bell.locator('.os-bell-badge').innerText(),n>99?'99+':String(n));report.checks.push('positive bell badge with synthetic due reminder');for(const [width,height] of [[320,844],[390,844],[1440,900]]){await p.setViewportSize({width,height});const g=await p.locator('.os-header').evaluate(e=>{const a=e.querySelector('[data-os-bell]').getBoundingClientRect(),b=e.querySelector('img').getBoundingClientRect(),c=e.querySelector('.os-switch-trigger').getBoundingClientRect();return {w:a.width,h:a.height,left:a.left,right:a.right,logo:b.left,switchRight:c.right,screen:innerWidth,scroll:document.documentElement.scrollWidth}});assert.ok(g.w>=44&&g.h>=44&&g.left>=0&&g.right<=g.logo&&g.switchRight<=g.screen&&g.scroll<=g.screen+1,JSON.stringify(g))}await p.setViewportSize({width:390,height:844});await cap('AFTER-bell-home');await ctx.setOffline(true);await bell.click();await heading('Agenda et rappels');await p.waitForFunction(()=>/^[0-9]+$/.test(document.querySelector('[data-os-agenda-urgent]')?.textContent??''));assert.equal(Number(await p.locator('[data-os-agenda-urgent]').innerText()),n);await cap('AFTER-bell-agenda');await button('Retour').click();await heading('Mon espace de travail');await bell.waitFor();assert.equal(Number(await bell.locator('[data-os-bell-count]').textContent()),n);await ctx.setOffline(false);assert.deepEqual(await raw(),before);report.checks.push('top-left 44px bell 320/390/1440, exact agenda urgent count, offline navigation and DB17 readonly');
  report.phase='before-assistant';await p.locator('[data-os-module="assistant"]').click();await heading('Assistant FACTEA');await cap('AFTER-assistant');
  await button('Encaissements ce mois').click();await p.locator('[data-assistant-finance]').waitFor();await cap('AFTER-finance');
  const oldAmount=await p.locator('[data-assistant-finance]').innerText();
