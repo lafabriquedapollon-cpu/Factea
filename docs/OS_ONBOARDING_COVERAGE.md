@@ -26,14 +26,14 @@ Source : [roadmap canonique Notion](https://app.notion.com/p/41e77c66336281ad88a
 | D22 BIS | Partiel | Contact/dossier, délais, motif, multiples, récurrence explicite, report/clôture C1-C3 ; permissions avancées et app fermée non démontrées (qualification laboratoire DB17, non déployée) |
 | D23 | Partiel | Accueil/secours/restauration harmonisés ; autres modules pas tous refondus |
 | D24 | Futur | Clair/sombre auto, FR/AR/EN, pas de qualification complète |
-| D25 | Partiel | Assistant existant ; contextualisation centrale à étendre OS-05 |
-| D26 | Partiel | Aide et calculs existants, actions contextualisées à qualifier |
+| D25 | Qualifié LAB | OS-05A–D : assistant existant, synthèse locale et alertes contextualisées ; recette physique et publication restantes |
+| D26 | Partiel | OS-05 navigation guidée financière readonly qualifiée ; agenda et autres actions selon périmètre existant, pas d’écriture automatique |
 | D27 | Révisé | OCR/voix intégrée retirés sur décision ultérieure ; imports textuels conservés, OS-01A |
-| D28 | Futur | Rappels et anomalies OS-04/05 |
-| D29 | Partiel | OS-05A/B GREEN (48910488016) ; règles locales et stockage qualifiés en tests ; UI restante |
+| D28 | Partiel | OS-04/05 rappels et anomalies internes qualifiés LAB ; notifications autonomes desktop/natives futures, pas Push mobile PWA |
+| D29 | Qualifié LAB | OS-05D4 règles revues et préférences locales persistantes sous Web Locks, UI Chromium/WebKit PASS ; physique restant |
 | D30 | Partiel | Import textuel ; classement/recherche/rapprochement universels à compléter |
 | D31 | Socle | Pas de LLM ni API IA payante introduite ; moteur déterministe |
-| D32 | Partiel | OS-05C synthèse périodique déterministe candidate ; UI et qualification restantes |
+| D32 | Qualifié LAB | OS-05D4 trois périodes, six indicateurs sourcés, UI/offline PASS ; physique et publication restantes |
 | D33 | Socle | IndexedDB local-first ; sync facultative reste future |
 | D34 | Partiel | Parcours offline CI ; recette physique mode avion restante |
 | D35 | Futur | Sync chiffrée OS-06 |
@@ -71,3 +71,5 @@ OS-03 recette physique et décision de livraison séparée ; OS-04 contrats de r
 
 ## Actualisation OS-04 — preuves laboratoire au 11/12/2026
 E2 6893192 CI 48837188368 GREEN (911/911, 440 contrôles). Les lignes OS-04 mises à jour décrivent une qualification isolée, non la couverture commerciale. D27 OCR demeure retiré ; ne pas le réintroduire par défaut. E3 R4 32699c7 CI 48851427831 GREEN : 911/911, 442 contrôles, rollback historique et reprise compatible vérifiés. Closeout laboratoire acquis ; recette physique, charge 50 Mio, sessions concurrentes, migration commerciale et décision de livraison ouvertes. Pas de pourcentage global.
+
+Mise à jour OS-05 : 4/4 lots qualifiés LAB, CI closeout 48917791225 GREEN sur 6acbee0. 937/937 régression, 24/24 ciblés. HOLD production/physique. Aucun % global arbitraire. OS-06 et OS-07 restent à réaliser.
