@@ -967,6 +967,15 @@ export async function readOsAgendaLab(name:string,today:string){
  return projectOsAgenda({clients:base.clients,documents:base.documents,projects:base.projects,modules:base.modules,reminders:wire.reminders,revision:wire.reminders.revision},today);
 }
 
+/** One admitted DB17 readonly snapshot for the agenda and selected period, no second DB query. */
+export async function readOsBusinessAgendaLab(name:string,today:string,period:import('../domain/osBusinessSummary.ts').SummaryPeriod){
+ osLabGuard(name);const raw=await osLabRead(name),wire=await validateOsSnapshot(raw),base=wire.base.base;
+ const [{projectOsAgenda},{summarizeOsBusiness}]=await Promise.all([import('../domain/osAgenda.ts'),import('../domain/osBusinessSummary.ts')]);
+ const agenda=projectOsAgenda({clients:base.clients,documents:base.documents,projects:base.projects,modules:base.modules,reminders:wire.reminders,revision:wire.reminders.revision},today);
+ const summary=summarizeOsBusiness({documents:base.documents,expenses:storedLedger(base.ledger).expenses,modules:base.modules},today,period);
+ return {...agenda,summary};
+}
+
 async function osSearchSnapshot(name:string){
  osLabGuard(name);const raw=await osLabRead(name),wire=await validateOsSnapshot(raw),base=wire.base.base;
  const {buildOsSearch}=await import('../domain/osSearch.ts');

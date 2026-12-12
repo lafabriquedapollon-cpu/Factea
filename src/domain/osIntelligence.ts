@@ -13,7 +13,7 @@ export type Insight=Readonly<{
  basis:string;
  remainingCents?:number;
 }>;
-export type InsightResult={status:'INVALID';reason:'RULES'|'SNAPSHOT'}|{status:'READY';today:string;revision:number;finance:AgendaSnapshot['finance'];total:number;truncated:boolean;items:Insight[]};
+export type InsightResult={status:'INVALID';reason:'RULES'|'SNAPSHOT'}|{status:'READY';today:string;revision:number;finance:AgendaSnapshot['finance'];total:number;counts:Record<Insight['priority'],number>;truncated:boolean;items:Insight[]};
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x:Record<string,unknown>,keys:string)=>Object.keys(x).sort().join(',')===keys;
 export const defaultInsightRules=():InsightRules=>({version:1,reminders:true,receivables:true,missingDue:true,horizon:7});
@@ -57,5 +57,6 @@ export function projectIntelligence(snapshot:AgendaSnapshot,rawRules:unknown):In
   }
  }
  items.sort((a,b)=>rank[a.priority]-rank[b.priority]||cmp(a.dueDate??'',b.dueDate??'')||cmp(a.code,b.code)||cmp(a.target.id,b.target.id));
- return{status:'READY',today:snapshot.today,revision:snapshot.revision,finance:snapshot.finance,total:items.length,truncated:items.length>MAX_INSIGHTS,items:items.slice(0,MAX_INSIGHTS)};
+ const counts={OVERDUE:0,TODAY:0,UPCOMING:0,REVIEW:0};for(const item of items)counts[item.priority]++;
+ return{status:'READY',today:snapshot.today,revision:snapshot.revision,finance:snapshot.finance,total:items.length,counts,truncated:items.length>MAX_INSIGHTS,items:items.slice(0,MAX_INSIGHTS)};
 }

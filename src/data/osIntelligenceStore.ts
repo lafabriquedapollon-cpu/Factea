@@ -1,4 +1,4 @@
-import {readOsAgendaLab} from './archiveRepository.ts';
+import {readOsAgendaLab,readOsBusinessAgendaLab} from './archiveRepository.ts';
 import {osCompiledTarget} from './osQualificationScope.ts';
 import {localDate} from '../domain/documents.ts';
 import {readLocalIntelligence,readInsightPreferences,saveInsightPreferences,repairInsightPreferences,type LocalIntelligence,type PreferenceRead,type PreferenceWrite,type PreferenceLock} from '../domain/osInsightPreferences.ts';
@@ -19,4 +19,10 @@ export async function resetCorruptOsInsightPreferences(name:string,confirmed:boo
 export async function readOsIntelligence(name:string,today=localDate()):Promise<LocalIntelligence>{
  if(!allowed(name))return{status:'UNAVAILABLE',reason:'SOURCE'};
  try{return await readLocalIntelligence(window.localStorage,name,()=>readOsAgendaLab(name,today))}catch{return{status:'UNAVAILABLE',reason:'STORAGE'}}
+}
+
+import type {BusinessAgenda,SummaryPeriod} from '../domain/osBusinessSummary.ts';
+export async function readOsBusinessIntelligence(name:string,period:SummaryPeriod,today=localDate()):Promise<LocalIntelligence<BusinessAgenda>>{
+ if(!allowed(name))return{status:'UNAVAILABLE',reason:'SOURCE'};
+ try{return await readLocalIntelligence(window.localStorage,name,()=>readOsBusinessAgendaLab(name,today,period))}catch{return{status:'UNAVAILABLE',reason:'STORAGE'}}
 }

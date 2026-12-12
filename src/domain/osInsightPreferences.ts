@@ -53,12 +53,12 @@ export async function repairInsightPreferences(storage:PreferenceStorage,name:st
   return write(storage,name,{...defaults(),revision:1});
  })}catch{return{status:'WRITE_FAILED'}}
 }
-export type LocalIntelligence={status:'READY';preferences:InsightPreferences;result:Extract<InsightResult,{status:'READY'}>;agenda:AgendaSnapshot}|{status:'UNAVAILABLE';reason:'PREFERENCES'|'STORAGE'|'SOURCE'|'STALE_PREFERENCES'};
+export type LocalIntelligence<T extends AgendaSnapshot=AgendaSnapshot>={status:'READY';preferences:InsightPreferences;result:Extract<InsightResult,{status:'READY'}>;agenda:T}|{status:'UNAVAILABLE';reason:'PREFERENCES'|'STORAGE'|'SOURCE'|'STALE_PREFERENCES'};
 /** One coherent source snapshot. Recheck preferences after the async business read. */
-export async function readLocalIntelligence(storage:PreferenceStorage,name:string,readAgenda:()=>Promise<AgendaSnapshot>):Promise<LocalIntelligence>{
+export async function readLocalIntelligence<T extends AgendaSnapshot>(storage:PreferenceStorage,name:string,readAgenda:()=>Promise<T>):Promise<LocalIntelligence<T>>{
  const first=readInsightPreferences(storage,name);
  if(first.status!=='READY')return{status:'UNAVAILABLE',reason:first.status==='INVALID'?'PREFERENCES':'STORAGE'};
- let agenda:AgendaSnapshot;
+ let agenda:T;
  try{agenda=await readAgenda()}catch{return{status:'UNAVAILABLE',reason:'SOURCE'}}
  const last=readInsightPreferences(storage,name);
  if(last.status!=='READY'||!same(first.value,last.value))return{status:'UNAVAILABLE',reason:'STALE_PREFERENCES'};
