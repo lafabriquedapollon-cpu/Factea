@@ -42,8 +42,10 @@ const schema=`CREATE TABLE policies(company TEXT PRIMARY KEY, body TEXT NOT NULL
    CREATE TRIGGER denials_no_delete BEFORE DELETE ON denials BEGIN SELECT RAISE(ABORT,'append only'); END;`;
 function schemaRows(db){return db.prepare("SELECT type,name,tbl_name,sql FROM main.sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all().map(x=>({...x}))}
 export class LabContactAuthority{
- #db;#clock;#last=-1;#fault;
- constructor({clock=()=>Date.now(),fault=()=>{},fixtureDirectory,create=false}={}){
+ #db;#clock;#last=-1;#fault;#usageGate;
+ constructor({clock=()=>Date.now(),fault=()=>{},fixtureDirectory,create=false,usageGateFromHarness}={}){
+  if(usageGateFromHarness!==undefined&&typeof usageGateFromHarness!=='function')fail();
+  this.#usageGate=usageGateFromHarness;
   this.#clock=clock;this.#fault=fault;
   const memory=fixtureDirectory===undefined;
   this.#db=new DatabaseSync(memory?':memory:':fixturePath(fixtureDirectory,create));
@@ -92,6 +94,9 @@ export class LabContactAuthority{
    const p=this.#policy(s.company),ctx={companyId:s.company,actorId:s.actor,revision:s.revision};
    if(p.revision!==s.revision||!member(p,s.actor)||!rehearseCommandAuthorization(p,ctx,contactAuthorizationRequest(q).command))fail();
    const mutation=q.command==='contacts.create'||q.command==='contacts.update';
+   // Optional OS-07D2 isolated harness gate, after session and full company policy;
+   // before receipt replay or any write. Never accepts client licence assertions.
+   if(mutation&&this.#usageGate&&this.#usageGate({companyId:s.company,actorId:s.actor,command:'contacts.write',now})!==true)fail();
    const renew=()=>this.#db.prepare('UPDATE sessions SET idle=? WHERE digest=?').run(Math.min(now+SESSION_IDLE_MS,s.absolute),key);
    const fingerprint=digest(recordSnapshot(q));
    if(mutation){
