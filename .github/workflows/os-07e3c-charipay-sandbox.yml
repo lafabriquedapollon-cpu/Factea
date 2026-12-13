@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - name: Sandbox payment observation GET only
+      - name: Sandbox transaction discovery GET only
         env:
           CHARIPAY_TEST_API_KEY: ${{ secrets.CHARIPAY_TEST_API_KEY }}
-        run: node labs/os-license-qualification/charipay-sandbox-read.mjs
+        run: node labs/os-license-qualification/charipay-sandbox-transaction.mjs
