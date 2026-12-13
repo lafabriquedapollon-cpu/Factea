@@ -1,4 +1,4 @@
-name: OS-07C2 bounded offline lease authority (NO DEPLOY)
+name: OS-07C3 durable browser offline license (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
@@ -83,6 +83,12 @@ jobs:
           SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
           ENGINE: ${{ matrix.engine }}
         run: node --experimental-strip-types tests/browser-os-07b2-license.mjs "$ENGINE"
+      - name: Qualify durable browser license and cached cold page
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os06a-bell
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+        run: node --experimental-strip-types tests/browser-os-07c3-license.mjs "$ENGINE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

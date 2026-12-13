@@ -3,13 +3,14 @@ import {createHash,sign,verify,KeyObject} from 'node:crypto';
 import {existsSync,lstatSync,realpathSync} from 'node:fs';
 import {basename,dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {uuid,hash,fail,parseWire} from './wire.mjs';
+import {uuid,fail,parseWire} from './wire.mjs';
+import {LAB_LEASE_MS,leaseClaims,leaseMessage as message,projectLabLeaseTime,parseLeaseWire} from './lease-wire.mjs';
+export {LAB_LEASE_MS,projectLabLeaseTime} from './lease-wire.mjs';
 import {verifyLabLicense,labLicenseKeyId,evaluateSignedLabUsage} from './license.mjs';
 
 // Lab-only account authority, not an activation endpoint. Account identity, key rings,
 // owner decisions, server clock and independent checkpoint are trusted harness inputs.
-export const LAB_LEASE_MS=24*60*60*1000; // candidate test policy, not a commercial promise
-const APP_ID=1178681686,DOMAIN=Buffer.from('FACTEA/license-lease-lab/v1\0','ascii');
+const APP_ID=1178681686;
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const exact=(x,k)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===k;
 const time=x=>Number.isSafeInteger(x)&&x>=0;
@@ -22,11 +23,6 @@ function pathFor(directory,create){
  if(create?existsSync(p):(!existsSync(p)||!lstatSync(p).isFile()||lstatSync(p).isSymbolicLink()))fail();
  return p;
 }
-function leaseClaims(x){
- if(!exact(x,'counter,installationId,licenseDigest,serverTime,status,subjectId,validUntil,version')||x.version!==1||!uuid(x.subjectId)||!uuid(x.installationId)||!hash(x.licenseDigest)||!Number.isSafeInteger(x.counter)||x.counter<1||!time(x.serverTime)||!time(x.validUntil)||!['ACTIVE','REVOKED'].includes(x.status)||(x.status==='ACTIVE'?(x.validUntil<=x.serverTime||x.validUntil-x.serverTime>LAB_LEASE_MS):x.validUntil!==x.serverTime))fail();
- return {version:1,subjectId:x.subjectId,installationId:x.installationId,licenseDigest:x.licenseDigest,counter:x.counter,serverTime:x.serverTime,validUntil:x.validUntil,status:x.status};
-}
-const message=(id,claims)=>Buffer.concat([DOMAIN,Buffer.from(id,'hex'),Buffer.from(JSON.stringify(claims))]);
 function issueLease(privateKey,publicKey,raw){
  if(!(privateKey instanceof KeyObject)||privateKey.type!=='private'||privateKey.asymmetricKeyType!=='ed25519')fail();
  const keyId=labLicenseKeyId(publicKey),claims=leaseClaims(raw),m=message(keyId,claims),signature=sign(null,m,privateKey);
@@ -36,7 +32,7 @@ function issueLease(privateKey,publicKey,raw){
 export function verifyLabLease(raw,{publicKey,subjectId,installationId,licenseDigest}={}){
  try{
   if(!(raw instanceof Uint8Array)||raw.byteLength<1||raw.byteLength>2048)fail();
-  const bytes=Buffer.from(raw),x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),keyId=labLicenseKeyId(publicKey);
+  const bytes=Buffer.from(raw),x=parseLeaseWire(bytes),keyId=labLicenseKeyId(publicKey);
   if(!exact(x,'claims,keyId,signature')||x.keyId!==keyId||typeof x.signature!=='string'||!/^[0-9a-f]{128}$/.test(x.signature))fail();
   const claims=leaseClaims(x.claims);
   if(claims.subjectId!==subjectId||claims.installationId!==installationId||claims.licenseDigest!==licenseDigest||!bytes.equals(Buffer.from(JSON.stringify({keyId,claims,signature:x.signature})))||!verify(null,message(keyId,claims),publicKey,Buffer.from(x.signature,'hex')))fail();
@@ -107,12 +103,6 @@ export class LabLicenseAuthority{
 }
 // Pure clock projection. Persist the last observed effective time separately (C3).
 // A local wall clock or monotonic source is not trustworthy against a modified client.
-export function projectLabLeaseTime(claims,{wallNow,highWater,elapsedSinceReceipt}={}){
- const c=leaseClaims(claims);
- if(!time(wallNow)||!time(highWater)||!time(elapsedSinceReceipt)||wallNow<c.serverTime||wallNow<highWater||!time(c.serverTime+elapsedSinceReceipt))fail();
- const effective=Math.max(wallNow,highWater,c.serverTime+elapsedSinceReceipt);
- return Object.freeze({effective,highWater:effective,active:c.status==='ACTIVE'&&effective<c.validUntil});
-}
 export function evaluateLeasedLabUsage({request,licenseWire,approvedKeyRing,leaseWire,leasePublicKey,subjectId,installationId,approvedReceipt,clock}){
  let trustedNow;
  try{

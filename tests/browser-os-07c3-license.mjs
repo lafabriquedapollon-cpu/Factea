@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {createRequire} from 'node:module';
+import {mkdirSync,writeFileSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {generateKeyPairSync} from 'node:crypto';
+import {build} from 'vite';
+import {issueLabLicense,labLicenseKeyId} from '../labs/os-license-qualification/license.mjs';
+import {LabLicenseAuthority,LAB_LEASE_MS} from '../labs/os-license-qualification/lease.mjs';
+import {OS_MODULE_IDS} from '../src/domain/osModuleRegistry.ts';
+const engine=process.argv[2];assert.ok(['chromium','webkit'].includes(engine));
+const pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright'),out=resolve(process.env.OS_EVIDENCE);mkdirSync(out,{recursive:true});
+const report={engine,status:'FAIL',checks:[],phase:'setup',external:[],errors:[]};
+const dir=mkdtempSync(join(tmpdir(),'factea-license-authority-'));
+let browser,server,authority,cut=false,requests=0,blocked=0;
+const a='11111111-1111-4111-8111-111111111111',subject='22222222-2222-4222-8222-222222222222',lic='33333333-3333-4333-8333-333333333333',start=Date.parse('2026-12-13T00:00:00Z'),end=start+30*LAB_LEASE_MS;
+let now=start;const issuer=generateKeyPairSync('ed25519'),lease=generateKeyPairSync('ed25519'),ring=new Map([[labLicenseKeyId(issuer.publicKey),issuer.publicKey]]);
+const claim={version:1,licenseId:lic,installationId:a,revision:1,kind:'TRIAL',issuedAt:start,startsAt:start,expiresAt:end,modules:['stock']};
+const wire=issueLabLicense(issuer.privateKey,issuer.publicKey,claim);
+const trust={subjectId:subject,installationId:a,ring:[[labLicenseKeyId(issuer.publicKey),Array.from(issuer.publicKey.export({format:'der',type:'spki'}))]],leasePublicKey:Array.from(lease.publicKey.export({format:'der',type:'spki'}))};
+const request={module:'stock',action:'USE_MODULE',approvedCatalogue:Object.fromEntries(OS_MODULE_IDS.map(m=>[m,m==='stock'?'PREMIUM':'FREE'])),trustedNow:start};
+try{
+ authority=new LabLicenseAuthority({directory:dir,subjectId:subject,installationId:a,leasePrivateKey:lease.privateKey,leasePublicKey:lease.publicKey,clock:()=>now,create:true});
+ const initial=authority.admitFromHarness(authority.checkpointFromHarness(),wire,ring),receipt=authority.leaseFromHarness(initial,ring);
+ const built=await build({configFile:false,publicDir:false,logLevel:'error',build:{write:false,minify:false,sourcemap:false,lib:{entry:resolve('labs/os-license-qualification/browser-state-entry.mjs'),formats:['es'],fileName:'verifier'},rollupOptions:{output:{inlineDynamicImports:true}}}});
+ const output=(Array.isArray(built)?built[0]:built).output,chunk=output.find(x=>x.type==='chunk');
+ assert.ok(chunk);assert.equal(output.length,1);assert.deepEqual(chunk.imports,[]);assert.deepEqual(chunk.dynamicImports,[]);
+ const modules=Object.keys(chunk.modules).map(p=>p.replaceAll('\\','/'));
+ assert.ok(modules.some(p=>p.endsWith('/browser-state.mjs')));assert.ok(!modules.some(p=>/\/(license|lease|state)\.mjs$/.test(p)||p.includes('__vite-browser-external')||p.startsWith('node:')));
+ assert.ok(!/issueLabLicense|generateKeyPairSync|PRIVATE KEY|node:crypto|node:sqlite/.test(chunk.code));
+ report.checks.push('public-only bundle');report.phase='serve';
+ const shell='<!doctype html><html><meta charset="utf-8"><title>Licence C3 LAB</title><script type="module" src="/verifier.js"></script><script type="module" src="/bootstrap.js"></script></html>';
+ const files={'/':shell,'/verifier.js':chunk.code,'/bootstrap.js':"navigator.serviceWorker.register('/sw.js').catch(e=>{globalThis.swError=String(e)});",'/sw.js':readFileSync(resolve('labs/os-license-qualification/sw.js'),'utf8')};
+ server=createServer((req,res)=>{requests++;if(cut){if(['/','/verifier.js','/bootstrap.js'].includes(req.url))blocked++;res.writeHead(503);res.end();return}
+  if(req.method!=='GET'||!Object.hasOwn(files,req.url)){res.writeHead(404);res.end();return}
+  res.writeHead(200,{'Content-Type':req.url==='/'?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; frame-ancestors 'none'"});res.end(files[req.url])
+ });
+ server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
+ browser=await pw[engine].launch();const ctx=await browser.newContext();
+ ctx.on('request',r=>{if(!r.url().startsWith(origin+'/'))report.external.push('external request')});
+ const page=async()=>{const p=await ctx.newPage();p.on('pageerror',e=>report.errors.push(String(e)));await p.goto(origin+'/');await p.waitForFunction(()=>typeof window.evaluateStoredBrowserLicenseLab==='function');return p};
+ let p=await page();await p.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:20000});
+ assert.equal(await p.evaluate(()=>isSecureContext),true);
+ const call=async(p,method,args)=>p.evaluate(async ({method,args,trust})=>{
+  const t={subjectId:trust.subjectId,installationId:trust.installationId,approvedKeyRing:new Map(trust.ring.map(([k,v])=>[k,new Uint8Array(v)])),leasePublicKey:new Uint8Array(trust.leasePublicKey)};
+  try{return {ok:true,value:await globalThis[method]({...args,trust:t,...(args.licenseWire?{licenseWire:new Uint8Array(args.licenseWire)}:{}),...(args.leaseWire?{leaseWire:new Uint8Array(args.leaseWire)}:{})})}}catch(e){return {ok:false,error:String(e)}}
+ },{method,args,trust});
+ const admit=(p,approved,raw,wallNow=start)=>call(p,'admitBrowserLicenseLab',{approved,licenseWire:Array.from(wire),leaseWire:Array.from(raw),wallNow});
+ const evaluate=(p,approved,wallNow=start,patch={})=>call(p,'evaluateStoredBrowserLicenseLab',{approved,request:{...request,...patch},wallNow,elapsedSinceReceipt:0});
+ const val=r=>{assert.equal(r.ok,true,JSON.stringify(r));return r.value};
+ const allowed=(r,want)=>assert.equal(val(r).decision.allowed,want);
+ report.phase='admission';
+ allowed(await evaluate(p,null),false);assert.equal((await p.evaluate(()=>indexedDB.databases())).some(d=>d.name==='factea-license-lab-c3-v1'),false);
+ assert.equal(val(await call(p,'initializeBrowserLicenseLab',{})),null);
+ const cp=val(await admit(p,null,receipt.wire));assert.equal(cp.counter,receipt.checkpoint.counter);
+ const at1=start+100,used=val(await evaluate(p,cp,at1));assert.equal(used.decision.allowed,true);assert.equal(used.checkpoint.highWater,at1);
+ allowed(await evaluate(p,cp,at1),false);allowed(await evaluate(p,used.checkpoint,start),false);
+ report.checks.push('IDB admission CAS and clock high-water');report.phase='cold page offline';
+ await p.close();cut=true;const blockedBefore=blocked;p=await page();assert.equal(await p.evaluate(()=>!!navigator.serviceWorker.controller),true);
+ const resumed=val(await evaluate(p,used.checkpoint,at1));assert.equal(resumed.decision.allowed,true);assert.deepEqual(resumed.checkpoint,used.checkpoint);
+ assert.equal(blocked,blockedBefore);
+ await ctx.setOffline(true);const expired=val(await evaluate(p,resumed.checkpoint,start+LAB_LEASE_MS));assert.equal(expired.decision.allowed,false);assert.equal(expired.checkpoint.highWater,start+LAB_LEASE_MS);
+ allowed(await evaluate(p,expired.checkpoint,at1),false);
+ for(const action of ['CONSULT_EXISTING','EXPORT_EXISTING','RECOVER_EXISTING'])allowed(await evaluate(p,null,start,{action}),true);
+ report.checks.push('cold page cached with server cut, offline expiry and protected rights');
+ report.phase='renewal and revocation';
+ now=start+LAB_LEASE_MS;const next=authority.leaseFromHarness(receipt.checkpoint,ring);
+ const renewed=val(await admit(p,expired.checkpoint,next.wire,now));allowed(await evaluate(p,renewed,now),true);
+ assert.equal((await admit(p,renewed,receipt.wire,now)).ok,false);
+ now+=100;const revoked=authority.revokeFromHarness(next.checkpoint),notice=authority.leaseFromHarness(revoked,ring);
+ const denied=val(await admit(p,renewed,notice.wire,now));allowed(await evaluate(p,denied,now),false);
+ assert.equal((await admit(p,denied,next.wire,now)).ok,false);allowed(await evaluate(p,renewed,now),false);
+ report.checks.push('signed refresh and revocation, stale receipts denied');report.phase='tamper';
+ await p.evaluate(()=>new Promise((resolve,reject)=>{const q=indexedDB.open('factea-license-lab-c3-v1',1);q.onerror=reject;q.onsuccess=()=>{const db=q.result,tx=db.transaction('state','readwrite'),s=tx.objectStore('state'),r=s.get('current');r.onsuccess=()=>{const x=r.result;x.leaseWire[0]^=1;s.put(x,'current')};tx.oncomplete=()=>{db.close();resolve()};tx.onerror=reject}}));
+ allowed(await evaluate(p,denied,now),false);allowed(await evaluate(p,denied,now,{action:'EXPORT_EXISTING'}),true);
+ report.checks.push('tampered local record cannot grant premium');assert.deepEqual(report.external,[]);assert.deepEqual(report.errors,[]);
+ report.status='PASS';report.requests=requests;console.log('OS07C3_BROWSER PASS',engine,report.checks.length);
+}catch(e){report.error=String(e);throw e}finally{writeFileSync(resolve(out,'os07c3-license-'+engine+'.json'),JSON.stringify(report,null,2));await browser?.close();if(server)await new Promise(r=>server.close(r));authority?.close();rmSync(dir,{recursive:true,force:true})}
