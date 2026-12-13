@@ -136,3 +136,17 @@ test('E3g HTTP refuses duplicate signature headers and does not ACK unavailable 
   const url=await broken.start(),r=await fetch(url,{method:'POST',headers:httpHeaders(body),body});assert.equal(r.status,503);assert.deepEqual(await r.json(),{accepted:false});
  }finally{await broken.close();}
 });
+
+import {startLocalWebhookLab} from '../labs/os-license-qualification/charipay-webhook-runner.mjs';
+test('E3h local runner rejects missing sandbox mode and API keys',async()=>{
+ for(const config of [{},{mode:'SANDBOX_LAB_ONLY',secret:'chari_sk_test_fixture'},{mode:'SANDBOX_LAB_ONLY',secret:'chari_sk_live_fixture'},{mode:'SANDBOX_LAB_ONLY',secret:'short'},{mode:'LIVE',secret:'synthetic-webhook-secret'}])await assert.rejects(startLocalWebhookLab(config),{message:'INVALID_SANDBOX_WEBHOOK_CONFIG'});
+});
+test('E3h runner starts loopback only and accepts signed synthetic observation',async()=>{
+ const key='synthetic-webhook-secret',lab=await startLocalWebhookLab({mode:'SANDBOX_LAB_ONLY',secret:key});
+ try{
+  assert.match(lab.url,/^http:\/\/127\.0\.0\.1:\d+\/lab\/charipay\/webhook$/);
+  const body=Buffer.from('{"operationId":42}'),timestamp=String(Date.now());
+  const r=await fetch(lab.url,{method:'POST',headers:{'content-type':'application/json','X-CHARI-SIGNATURE':sign(body,timestamp,key),'X-CHARI-TIMESTAMP':timestamp,'Chari-Event-Id':'runner-fixture','Chari-Event-Type':'payment.succeeded'},body});
+  assert.equal(r.status,200);await r.text();assert.equal(lab.count(),1);
+ }finally{await lab.close();rmSync(lab.dir,{recursive:true,force:true});}
+});
