@@ -16,8 +16,15 @@ const sameCheckpoint=(a,b)=>a===null?b===null:exact(b,'counter,highWater,install
 function scope(){
  if(!globalThis.isSecureContext||location.protocol!=='http:'||location.hostname!=='127.0.0.1'||location.pathname!=='/')fail();
 }
-function open(create=false){
- scope();return new Promise((resolve,reject)=>{
+async function open(create=false){
+ scope();
+ // WebKit may retain an empty catalogue entry after aborting creation. Never probe
+ // an absent DB with indexedDB.open(); inspect the catalogue before any open.
+ if(typeof indexedDB.databases!=='function')fail();
+ const databases=await indexedDB.databases(),matches=databases.filter(d=>d.name===LAB_LICENSE_DB);
+ if(create?matches.length!==0:(matches.length!==1||matches[0].version!==1))fail();
+ // Keep the upgrade abort as a second fence if the catalogue changes concurrently.
+ return new Promise((resolve,reject)=>{
   let failed=false,created=false;const req=indexedDB.open(LAB_LICENSE_DB,1);
   const deny=()=>{failed=true;reject(Error('Licence refusée'))};
   req.onblocked=deny;req.onerror=deny;

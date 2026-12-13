@@ -1,4 +1,4 @@
-name: OS-07C3 durable browser offline license (NO DEPLOY)
+name: OS-07C3 R2 no implicit database creation (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]

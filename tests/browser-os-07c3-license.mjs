@@ -52,8 +52,15 @@ try{
  const val=r=>{assert.equal(r.ok,true,JSON.stringify(r));return r.value};
  const allowed=(r,want)=>assert.equal(val(r).decision.allowed,want);
  report.phase='admission';
- allowed(await evaluate(p,null),false);assert.equal((await p.evaluate(()=>indexedDB.databases())).some(d=>d.name==='factea-license-lab-c3-v1'),false);
+ const names=()=>p.evaluate(async()=> (await indexedDB.databases()).map(d=>({name:d.name,version:d.version})).filter(d=>d.name==='factea-license-lab-c3-v1'));
+ const absentBefore=await names();assert.deepEqual(absentBefore,[],'fresh fixture must have no licence DB');
+ allowed(await evaluate(p,null),false);
+ assert.deepEqual(await names(),absentBefore,'read absent licence DB must not create catalogue entry');
+ assert.equal((await admit(p,null,receipt.wire)).ok,false,'admission requires explicit initialization');
+ assert.deepEqual(await names(),absentBefore,'admission absent DB must not create catalogue entry');
  assert.equal(val(await call(p,'initializeBrowserLicenseLab',{})),null);
+ assert.deepEqual(await names(),[{name:'factea-license-lab-c3-v1',version:1}]);
+ assert.equal((await call(p,'initializeBrowserLicenseLab',{})).ok,false,'duplicate initialization must be refused');
  const cp=val(await admit(p,null,receipt.wire));assert.equal(cp.counter,receipt.checkpoint.counter);
  const at1=start+100,used=val(await evaluate(p,cp,at1));assert.equal(used.decision.allowed,true);assert.equal(used.checkpoint.highWater,at1);
  allowed(await evaluate(p,cp,at1),false);allowed(await evaluate(p,used.checkpoint,start),false);
