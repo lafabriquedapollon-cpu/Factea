@@ -1,0 +1,29 @@
+name: OS-07E3c ChariPay sandbox smoke (NO DEPLOY)
+on:
+  push:
+    branches: [qa/os-06a-bell]
+    paths:
+      - 'labs/os-license-qualification/charipay-sandbox.trigger'
+permissions:
+  contents: read
+concurrency:
+  group: factea-charipay-sandbox
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/qa/os-06a-bell' && github.repository == 'lafabriquedapollon-cpu/Factea'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment:
+      name: charipay-sandbox
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Sandbox create replay and read only
+        env:
+          CHARIPAY_TEST_API_KEY: ${{ secrets.CHARIPAY_TEST_API_KEY }}
+        run: node labs/os-license-qualification/charipay-sandbox-smoke.mjs

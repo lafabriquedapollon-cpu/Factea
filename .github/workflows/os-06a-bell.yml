@@ -2,6 +2,8 @@ name: OS-07E3b ChariPay link client LAB (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
+    paths-ignore:
+      - 'labs/os-license-qualification/charipay-sandbox.trigger'
 permissions:
   contents: read
   actions: read
