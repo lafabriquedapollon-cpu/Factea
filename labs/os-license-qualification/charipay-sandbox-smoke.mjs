@@ -11,7 +11,7 @@ function shape(value,depth=0){
  for(const field of ['reference','id','currency','status','amount','externalId','payUrl','paymentLinkReference','linkReference','data','result','paymentLink','link','payload','content']){
   if(!Object.hasOwn(value,field))continue;
   const x=value[field];result[field]={type:x===null?'null':Array.isArray(x)?'array':typeof x};
-  if(field==='reference'||field==='id'||field.endsWith('Reference'))Object.assign(result[field],{documentedPrefix:typeof x==='string'&&x.startsWith('pl_'),acceptedFormat:typeof x==='string'&&/^pl_[A-Za-z0-9_-]{1,128}$/.test(x)});
+  if(field==='reference'||field==='id'||field.endsWith('Reference'))Object.assign(result[field],{documentedPrefix:typeof x==='string'&&x.startsWith('pl_'),acceptedFormat:typeof x==='string'&&x.length>=1&&x.length<=131&&!/[^A-Za-z0-9_-]/.test(x)});
   if(field==='currency')result[field].isMAD=x==='MAD';
   if(field==='status')result[field].isACTIVE=x==='ACTIVE';
   if(depth<2&&x&&typeof x==='object'&&!Array.isArray(x))result[field].shape=shape(x,depth+1);
@@ -41,7 +41,7 @@ async function main(){
  }});
  try{
   const order={orderId,amountMinor:14990};
-  const a=await client.create(order),b=await client.create(order),c=await client.read(a.reference);
+  const a=await client.create(order),b=await client.create(order),c=await client.read(a.reference,order);
   assert.equal(a.reference,b.reference);
   assert.equal(c.reference,a.reference);
   assert.equal(c.status,'ACTIVE');

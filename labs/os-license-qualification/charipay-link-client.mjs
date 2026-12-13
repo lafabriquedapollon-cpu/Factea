@@ -4,7 +4,12 @@ import {createHash} from 'node:crypto';
 import {sandboxKeyAllowed,CHARI_SANDBOX_ORIGIN} from './charipay-webhook.mjs';
 const MAX_RESPONSE=256*1024;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const REF=/^pl_[A-Za-z0-9_-]{1,128}$/;
+// Real sandbox returned an opaque reference without the documented pl_ prefix.
+// Permit only a bounded ASCII path segment, never slash, percent, dot or control bytes.
+function validReference(x){return typeof x==='string'&&x.length>=1&&x.length<=131&&!/[^A-Za-z0-9_-]/.test(x);}
+function boundResponse(data,req){
+ return data.currency==='MAD'&&data.externalId===req.externalId&&data.amount===req.body.amount;
+}
 function exactMinor(value){
  if(typeof value!=='number'||!Number.isSafeInteger(value)||value<1||value>100000000)throw new Error('INVALID_LAB_AMOUNT');
  // Upper bound is a local safety restriction, not a provider limit.
@@ -45,14 +50,15 @@ export class ChariSandboxLinkClient {
  async create(order){
   const req=labPaymentLinkRequest(order);
   const data=await this.#request('/v1/payment-links','POST',req.body,req.idempotencyKey);
-  if(typeof data.reference!=='string'||!REF.test(data.reference)||data.currency!=='MAD')throw new Error('INVALID_LINK_RESPONSE');
+  if(!validReference(data.reference)||!boundResponse(data,req))throw new Error('INVALID_LINK_RESPONSE');
   // No buyer redirect exposed until the provider response schema is confirmed.
   return Object.freeze({kind:'LINK_OBSERVATION_LAB_ONLY',reference:data.reference,externalId:req.externalId});
  }
- async read(reference){
-  if(typeof reference!=='string'||!REF.test(reference))throw new Error('INVALID_LINK_REFERENCE');
+ async read(reference,order){
+  const req=labPaymentLinkRequest(order);
+  if(!validReference(reference))throw new Error('INVALID_LINK_REFERENCE');
   const data=await this.#request('/v1/payment-links/'+reference,'GET');
-  if(data.reference!==reference||data.currency!=='MAD'||typeof data.status!=='string'||! /^[A-Z_]{1,40}$/.test(data.status))throw new Error('INVALID_LINK_RESPONSE');
+  if(data.reference!==reference||!boundResponse(data,req)||typeof data.status!=='string'||! /^[A-Z_]{1,40}$/.test(data.status))throw new Error('INVALID_LINK_RESPONSE');
   // Status is observational; even PAID is not sufficient to grant rights.
   return Object.freeze({kind:'LINK_OBSERVATION_LAB_ONLY',reference,status:data.status});
  }
