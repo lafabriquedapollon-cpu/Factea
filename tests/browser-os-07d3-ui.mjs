@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {createRequire} from 'node:module';
+import {mkdirSync,mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {generateKeyPairSync} from 'node:crypto';
+import {build} from 'vite';
+import {issueLabLicense,labLicenseKeyId} from '../labs/os-license-qualification/license.mjs';
+import {LabLicenseAuthority,verifyLabLease,LAB_LEASE_MS} from '../labs/os-license-qualification/lease.mjs';
+const engine=process.argv[2];assert.ok(['chromium','webkit'].includes(engine));
+const pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright'),out=resolve(process.env.OS_EVIDENCE);mkdirSync(out,{recursive:true});
+const report={engine,status:'FAIL',checks:[],visual:[],errors:[],external:[]},dir=mkdtempSync(join(tmpdir(),'factea-license-authority-'));
+let server,browser,authority;
+const a='11111111-1111-4111-8111-111111111111',subject='22222222-2222-4222-8222-222222222222',lic='33333333-3333-4333-8333-333333333333',start=Date.parse('2026-12-13T12:00:00Z'),end=start+30*LAB_LEASE_MS;
+let now=start;
+try{
+ const issuer=generateKeyPairSync('ed25519'),key=generateKeyPairSync('ed25519'),ring=new Map([[labLicenseKeyId(issuer.publicKey),issuer.publicKey]]);
+ const wire=issueLabLicense(issuer.privateKey,issuer.publicKey,{version:1,licenseId:lic,installationId:a,revision:1,kind:'TRIAL',issuedAt:start,startsAt:start,expiresAt:end,modules:['contacts']});
+ authority=new LabLicenseAuthority({directory:dir,subjectId:subject,installationId:a,leasePrivateKey:key.privateKey,leasePublicKey:key.publicKey,clock:()=>now,create:true});
+ let cp=authority.admitFromHarness(authority.checkpointFromHarness(),wire,ring);
+ const issue=()=>{const r=authority.leaseFromHarness(cp,ring);cp=r.checkpoint;const v=verifyLabLease(r.wire,{publicKey:key.publicKey,subjectId:subject,installationId:a,licenseDigest:cp.digest});return {leaseWire:Array.from(r.wire),approvedReceipt:{counter:v.claims.counter,digest:v.digest}}};
+ const active=issue();now+=1000;cp=authority.revokeFromHarness(cp);const revoked=issue();
+ const trust={subjectId:subject,installationId:a,ring:[[labLicenseKeyId(issuer.publicKey),Array.from(issuer.publicKey.export({format:'der',type:'spki'}))]],leasePublicKey:Array.from(key.publicKey.export({format:'der',type:'spki'}))};
+ const built=await build({configFile:false,publicDir:false,logLevel:'error',esbuild:{jsx:'automatic'},build:{write:false,minify:false,sourcemap:false,lib:{entry:resolve('labs/os-license-qualification/license-ui.tsx'),formats:['es'],fileName:'ui'},rollupOptions:{output:{inlineDynamicImports:true}}}});
+ const output=(Array.isArray(built)?built[0]:built).output,chunk=output.find(x=>x.type==='chunk'),styles=output.filter(x=>x.type==='asset'&&x.fileName.endsWith('.css'));
+ assert.ok(chunk);assert.ok(styles.length);assert.deepEqual(chunk.imports,[]);assert.deepEqual(chunk.dynamicImports,[]);
+ assert.ok(!Object.keys(chunk.modules).some(p=>/\/(lease|license|state)\.mjs$/.test(p)||p.includes('__vite-browser-external')||p.startsWith('node:')));
+ const files={'/':'<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FACTEA · Licence LAB</title><link rel="stylesheet" href="/ui.css"><div id="root"></div><script type="module" src="/ui.js"></script></html>','/ui.js':chunk.code,'/ui.css':styles.map(s=>String(s.source)).join('\n'),'/factea-mark.svg':readFileSync('public/factea-mark.svg')};
+ server=createServer((req,res)=>{if(req.method!=='GET'||!Object.hasOwn(files,req.url)){res.writeHead(404);res.end();return}res.writeHead(200,{'Content-Type':req.url==='/'?'text/html; charset=utf-8':req.url.endsWith('.css')?'text/css':req.url.endsWith('.svg')?'image/svg+xml':'text/javascript','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'"});res.end(files[req.url])});
+ server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
+ browser=await pw[engine].launch();const ctx=await browser.newContext({serviceWorkers:'block'});ctx.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('data:'))report.external.push(r.url())});await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+ const p=await ctx.newPage();p.on('pageerror',e=>report.errors.push(String(e)));await p.goto(origin+'/');await p.waitForFunction(()=>typeof renderLicenceFixture==='function');
+ const render=(enabled,home,receipt=active,wallNow=start)=>p.evaluate(async ({enabled,home,receipt,wallNow,wire,trust,start})=>renderLicenceFixture({enabled,home,licenseWire:new Uint8Array(wire),leaseWire:new Uint8Array(receipt.leaseWire),approvedReceipt:receipt.approvedReceipt,trust:{subjectId:trust.subjectId,installationId:trust.installationId,approvedKeyRing:new Map(trust.ring.map(([id,v])=>[id,new Uint8Array(v)])),leasePublicKey:new Uint8Array(trust.leasePublicKey)},clock:{wallNow,highWater:start,elapsedSinceReceipt:0}}),{enabled,home,receipt,wallNow,wire:Array.from(wire),trust,start});
+ const capture=async(label,width,height)=>{await p.screenshot({path:join(out,'os07d3-'+label+'-'+width+'.png'),fullPage:true,animations:'disabled'});const m=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,dialog:document.querySelector('.lab-license-dialog[open]')?.getBoundingClientRect().toJSON()??null}));assert.ok(m.scroll<=width+1);if(m.dialog)assert.ok(m.dialog.left>=0&&m.dialog.right<=width+1&&m.dialog.top>=0&&m.dialog.bottom<=height+1);report.visual.push({label,width,height,...m})};
+ const status=()=>p.getByRole('button',{name:/^Licence :/});
+ const geometry=()=>p.locator('.r18-module-list').evaluate(e=>e.getBoundingClientRect().top);
+ for(const [width,height] of [[390,844],[1440,900]]){
+  await p.setViewportSize({width,height});
+  await render(false,true);await p.getByRole('heading',{name:'Mon espace de travail'}).waitFor();assert.equal(await status().count(),0);await capture('before-home',width,height);
+  await p.getByRole('button',{name:'Gérer mes modules',exact:true}).last().click();await p.getByRole('heading',{name:'Mes modules'}).waitFor();const before=await geometry();await capture('before-manager',width,height);
+  const activeState=await render(true,false);assert.equal(activeState.state,'active');await status().waitFor();assert.equal(await status().count(),1);
+  const after=await geometry(),delta=after-before;assert.ok(delta>=44&&delta<=68,'row height shift '+delta);report.checks.push('manager shift '+width+': '+delta);await capture('after-active',width,height);
+  assert.equal(await p.getByRole('switch').count(),7);
+  await status().click();await p.getByRole('dialog',{name:'Votre licence'}).waitFor();assert.ok(await p.getByText('Vos données restent accessibles').isVisible());await capture('after-details',width,height);
+  await p.keyboard.press('Escape');await p.getByRole('dialog',{name:'Votre licence'}).waitFor({state:'hidden'});await p.waitForFunction(()=>document.activeElement===document.querySelector('.lab-license-row'));
+  assert.equal((await render(true,false,active,start+LAB_LEASE_MS)).state,'refresh');await p.getByRole('button',{name:/Licence : À actualiser/}).waitFor();await capture('after-refresh',width,height);
+  assert.equal((await render(true,false,active,end)).state,'expired');await p.getByRole('button',{name:/Licence : Expirée/}).waitFor();await status().click();await capture('after-expired',width,height);await p.getByRole('button',{name:'Fermer',exact:true}).click();
+  assert.equal((await render(true,false,revoked,start+1000)).state,'revoked');await p.getByRole('button',{name:/Licence : Révoquée/}).waitFor();await capture('after-revoked',width,height);
+  const tampered={...active,leaseWire:[...active.leaseWire]};tampered.leaseWire[0]^=1;assert.equal((await render(true,false,tampered,start)).state,'unverified');await p.getByRole('button',{name:/Licence : À vérifier/}).waitFor();await capture('after-unverified',width,height);
+  await render(true,true);await p.getByRole('heading',{name:'Mon espace de travail'}).waitFor();assert.equal(await status().count(),0);await capture('after-home',width,height);
+  assert.deepEqual(readFileSync(join(out,'os07d3-after-home-'+width+'.png')),readFileSync(join(out,'os07d3-before-home-'+width+'.png')),'launcher must remain visually identical');
+ }
+ assert.deepEqual(report.errors,[]);assert.deepEqual(report.external,[]);
+ report.checks.push('five signed states, no licence UI on home, existing seven switches, keyboard close and restored focus, pixel-identical launcher, no overflow or external network');
+ report.status='PASS';console.log('OS07D3_UI PASS',engine,report.visual.length,report.checks.length);
+}catch(e){report.error=String(e);throw e}finally{writeFileSync(join(out,'os07d3-ui-'+engine+'.json'),JSON.stringify(report,null,2));await browser?.close();if(server){server.closeAllConnections();await new Promise(r=>server.close(r))}authority?.close();rmSync(dir,{recursive:true,force:true})}
