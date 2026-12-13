@@ -146,3 +146,6 @@ OS-05 production READY 6acbee0 / dpl_Aoh37PotgEGajKhe26aHKzfU2WCj ; alias vérif
 
 
 OS-06 CLOSEOUT GO LAB / HOLD commercial : 5/5 lots qualifiés laboratoire, CI 49118094017 sur 28e7356, 1054/1054 +141/141, Chromium/WebKit PASS. Voir OS-06.md et OS-06E.md, limites et gates explicites ; pas d'activation collaboration/sync, ni migration commerciale, ni Vercel. OS-07A lancé sur contrat de droits d'usage synthétique, décisions D41–D48, voir OS-07.md. Aucun prix/paiement/licence réelle ni modification du runtime commercial. Ne pas confondre qualification laboratoire et couverture des 65 décisions en production.
+
+
+OS-07 A–D CLOSEOUT GO LAB / HOLD commercial : 4/5 lots (80% LAB), CI 49136356342 sur faa799c, 1097/1097 +184/184, D3 36 captures inspectées et score visuel indicatif 9/10. Accueil identique pixel par pixel 4/4, +51px gestionnaire, 7 switches, aucun overflow. Voir OS-07.md, OS-07D2.md et OS-07E.md. E0 décisions préparées, E HOLD choix propriétaire (catalogue, prix, packs, fournisseur, identité, offline, continuité) ; pas de grille ou paiement activés, ni raccordement produit, ni déploiement. Six familles composites en revue, autorité/temps/checkpoints simulés, qualification physique et sécurité réelle non acquises.
