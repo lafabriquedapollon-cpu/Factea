@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {createRequire} from 'node:module';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {generateKeyPairSync} from 'node:crypto';
+import {build} from 'vite';
+import {issueLabLicense,verifyLabLicense,labLicenseKeyId} from '../labs/os-license-qualification/license.mjs';
+import {OS_MODULE_IDS} from '../src/domain/osModuleRegistry.ts';
+const engine=process.argv[2];assert.ok(['chromium','webkit'].includes(engine));
+const pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright'),out=resolve(process.env.OS_EVIDENCE);mkdirSync(out,{recursive:true});
+const report={engine,status:'FAIL',checks:[],phase:'build',external:[],errors:[]};
+let browser,server;
+const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',lic='33333333-3333-4333-8333-333333333333',start=Date.parse('2026-12-13T00:00:00.000Z'),end=start+30*86400000;
+const claim={version:1,licenseId:lic,installationId:a,revision:1,kind:'TRIAL',issuedAt:start,startsAt:start,expiresAt:end,modules:['stock']};
+const pair=()=>generateKeyPairSync('ed25519'),k=pair(),other=pair();
+const wire=issueLabLicense(k.privateKey,k.publicKey,claim),expected=verifyLabLicense(wire,{approvedKeyRing:new Map([[labLicenseKeyId(k.publicKey),k.publicKey]]),installationId:a});
+const keyEntry=p=>[labLicenseKeyId(p.publicKey),Array.from(p.publicKey.export({format:'der',type:'spki'}))];
+const ring=[keyEntry(k)],ringOther=[keyEntry(other)];
+const request={module:'stock',action:'USE_MODULE',approvedCatalogue:Object.fromEntries(OS_MODULE_IDS.map(m=>[m,m==='stock'?'PREMIUM':'FREE'])),installationId:a,trustedNow:start};
+try{
+ const built=await build({configFile:false,publicDir:false,logLevel:'error',build:{write:false,minify:false,sourcemap:false,lib:{entry:resolve('labs/os-license-qualification/browser-entry.mjs'),formats:['es'],fileName:'verifier'},rollupOptions:{output:{inlineDynamicImports:true}}}});
+ const output=(Array.isArray(built)?built[0]:built).output,chunk=output.find(x=>x.type==='chunk');
+ assert.ok(chunk);assert.equal(output.length,1);
+ const modules=Object.keys(chunk.modules).map(p=>p.replaceAll('\\','/'));
+ assert.ok(modules.some(p=>p.endsWith('/browser-verifier.mjs')));assert.ok(modules.some(p=>p.endsWith('/wire.mjs')));
+ assert.ok(!modules.some(p=>p.endsWith('/license.mjs')||p.includes('__vite-browser-external')||p.startsWith('node:')));
+ assert.deepEqual(chunk.imports,[]);assert.deepEqual(chunk.dynamicImports,[]);
+ assert.ok(!/issueLabLicense|generateKeyPairSync|PRIVATE KEY|node:crypto/.test(chunk.code));
+ report.checks.push('public-only browser build graph');report.phase='load';
+ server=createServer((req,res)=>{
+  const path=req.url;if(req.method!=='GET'||!['/','/verifier.js'].includes(path)){res.writeHead(404);res.end();return}
+  res.writeHead(200,{'Content-Type':path==='/'?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'none'; frame-ancestors 'none'"});
+  res.end(path==='/'?'<!doctype html><html><meta charset="utf-8"><title>Licence LAB</title><script type="module" src="/verifier.js"></script></html>':chunk.code);
+ });
+ server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
+ browser=await pw[engine].launch();const ctx=await browser.newContext({serviceWorkers:'block'});let count=0;
+ ctx.on('request',r=>{count++;if(!r.url().startsWith(origin+'/'))report.external.push('external request')});
+ await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+ const p=await ctx.newPage();p.on('pageerror',e=>report.errors.push(String(e)));
+ await p.goto(origin+'/');await p.waitForFunction(()=>typeof window.verifyBrowserLabLicense==='function');
+ assert.equal(await p.evaluate(()=>isSecureContext),true);
+ const before=count;await ctx.setOffline(true);report.phase='offline verification';
+ const invalid=JSON.parse(wire);invalid.claims.modules=['finance'];
+ const duplicate=Buffer.from(wire.toString().replace('"magic":','"magic":"other","magic":'));
+ const result=await p.evaluate(async ({wire,ring,ringOther,request,b,invalid,duplicate,end})=>{
+  const bytes=x=>new Uint8Array(x),keys=x=>new Map(x.map(([id,raw])=>[id,bytes(raw)]));
+  const verify=(raw=wire,r=ring,installationId=request.installationId)=>window.verifyBrowserLabLicense(bytes(raw),{approvedKeyRing:keys(r),installationId});
+  const denied=async fn=>{try{await fn();return false}catch(e){return e.message==='Licence refusée'}};
+  const v=await verify(),tampered=bytes(wire);tampered[tampered.length-3]^=1;
+  const denies=await Promise.all([denied(()=>verify(wire,ring,b)),denied(()=>verify(wire,ringOther)),denied(()=>verify(tampered)),denied(()=>verify(invalid)),denied(()=>verify(duplicate)),denied(()=>verify(Array(4097).fill(0))),denied(()=>verify(wire,[[ring[0][0],ringOther[0][1]]]))]);
+  const usage=(patch={},raw=wire)=>window.evaluateBrowserLabUsage({...request,...patch},raw===null?null:bytes(raw),keys(ring));
+  return {v,immutable:Object.isFrozen(v)&&Object.isFrozen(v.claims)&&Object.isFrozen(v.claims.modules),denies,valid:await usage(),expired:await usage({trustedNow:end}),clock:await usage({trustedNow:null}),free:await usage({module:'commercial'},null),read:await usage({action:'CONSULT_EXISTING'},null),exported:await usage({action:'EXPORT_EXISTING'},null),recover:await usage({action:'RECOVER_EXISTING'},null),injected:await usage({verifiedClaims:{...v.claims}},invalid)};
+ },{wire:Array.from(wire),ring,ringOther,request,b,invalid:Array.from(Buffer.from(JSON.stringify(invalid))),duplicate:Array.from(duplicate),end});
+ assert.deepEqual(result.v,expected);assert.equal(result.immutable,true);assert.deepEqual(result.denies,Array(7).fill(true));
+ assert.deepEqual(result.valid,{allowed:true,reason:'ENTITLED'});assert.deepEqual(result.expired,{allowed:false,reason:'EXPIRED'});assert.deepEqual(result.clock,{allowed:false,reason:'TIME_UNTRUSTED'});assert.deepEqual(result.free,{allowed:true,reason:'FREE'});
+ for(const action of ['read','exported','recover'])assert.deepEqual(result[action],{allowed:true,reason:'EXISTING_DATA_PROTECTED'});
+ assert.equal(result.injected.allowed,false);assert.equal(count,before);assert.deepEqual(report.external,[]);assert.deepEqual(report.errors,[]);
+ report.checks.push('Node issuer and WebCrypto exact parity','seven malformed or wrong trust inputs denied','offline premium expiry and existing data rights','zero network after load');report.status='PASS';console.log('OS07B2_BROWSER PASS',engine,report.checks.length);
+}catch(e){report.error=String(e);throw e}finally{writeFileSync(resolve(out,'os07b2-license-'+engine+'.json'),JSON.stringify(report,null,2));await browser?.close();if(server)await new Promise(r=>server.close(r))}

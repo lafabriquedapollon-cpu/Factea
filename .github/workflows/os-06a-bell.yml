@@ -1,4 +1,4 @@
-name: OS-07B1 signed offline license (NO DEPLOY)
+name: OS-07B2 browser public verifier (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
@@ -77,6 +77,12 @@ jobs:
           SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
           ENGINE: ${{ matrix.engine }}
         run: node --experimental-strip-types tests/browser-os-06d4-ui.mjs "$ENGINE"
+      - name: Qualify public-only offline license verifier
+        env:
+          OS_EVIDENCE: ${{ runner.temp }}/os06a-bell
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/os-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+        run: node --experimental-strip-types tests/browser-os-07b2-license.mjs "$ENGINE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
