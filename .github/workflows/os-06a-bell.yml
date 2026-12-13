@@ -1,4 +1,4 @@
-name: OS-07D3 restrained license UX (NO DEPLOY)
+name: OS-07D3 R2 React browser bootstrap (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
