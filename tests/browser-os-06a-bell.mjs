@@ -75,7 +75,19 @@ try{
  for(const period of ['Jour','Année','Mois']){await button(period).click();await p.locator('[data-os-summary-period]').waitFor();await p.waitForFunction(()=>document.querySelectorAll('[data-os-metric]').length===6);assert.equal(await p.locator('[data-os-metric]').count(),6)}
  await p.getByText('Préférences des alertes',{exact:true}).click();await p.getByLabel('Horizon des alertes').selectOption('30');await button('Enregistrer les préférences').click();await p.getByText('Préférences locales enregistrées.',{exact:true}).waitFor();await p.locator('[data-os-summary-period]').waitFor();await cap('AFTER-preferences');
  for(const [width,height] of [[390,844],[1280,900]]){await p.setViewportSize({width,height});const geometry=await p.locator('.os05-preferences label.os05-confirm').evaluateAll(labels=>labels.map(l=>{const a=l.querySelector('input').getBoundingClientRect(),b=l.querySelector('span').getBoundingClientRect();return {display:getComputedStyle(l).display,gap:b.left-a.right,dy:Math.abs((a.top+a.bottom-b.top-b.bottom)/2),height:b.height}}));assert.equal(geometry.length,3);assert.ok(geometry.every(g=>g.display==='grid'&&g.gap>=4&&g.dy<=Math.max(3,g.height/2)),JSON.stringify(geometry))}await p.setViewportSize({width:390,height:844});report.checks.push('checkbox alignment measured in both viewports');
- await ctx.setOffline(true);await button('Actualiser la synthèse').click();await p.locator('[data-os-summary-period]').waitFor();await p.waitForFunction(()=>document.querySelectorAll('[data-os-metric]').length===6);assert.equal(await p.locator('[data-os-metric]').count(),6);await ctx.setOffline(false);
+ report.phase='offline-summary-refresh';
+ // The old six metrics may still be present immediately after click: require a
+ // fresh committed render, not a transient count from the previous snapshot.
+ await ctx.setOffline(true);
+ const oldMetrics=await p.locator('[data-os-metric]').elementHandles();
+ assert.equal(oldMetrics.length,6);
+ const oldValues=await p.locator('[data-os-metric]').evaluateAll(rows=>rows.map(e=>({id:e.dataset.osMetric,text:e.textContent})));
+ await button('Actualiser la synthèse').click();
+ await p.waitForFunction(previous=>previous.every(e=>!e.isConnected)&&document.querySelectorAll('[data-os-metric]').length===6,oldMetrics);
+ const refreshed=await p.locator('[data-os-metric]').evaluateAll(rows=>rows.map(e=>({id:e.dataset.osMetric,text:e.textContent})));
+ assert.equal(refreshed.length,6);assert.deepEqual(refreshed,oldValues,'Offline refresh must preserve exact metric values');
+ for(const handle of oldMetrics)await handle.dispose();
+ await ctx.setOffline(false);report.phase='before-assistant';
  await p.reload();await heading('Mon espace de travail');await p.locator('[data-os-module="assistant"]').click();await heading('Assistant FACTEA');await p.getByText('Préférences des alertes',{exact:true}).click();assert.equal(await p.getByLabel('Horizon des alertes').inputValue(),'30');
  await button('Mois').click();await p.locator('[data-os-summary-period]').waitFor();await button('Ouvrir les échéances').first().click();await heading('Agenda financier');assert.deepEqual(await raw(),before);report.checks.push('guided finance navigation read-only');
  report.checks.push('six metrics, three periods, legacy finance equivalence, local preferences persistence, offline refresh');

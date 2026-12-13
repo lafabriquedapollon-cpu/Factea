@@ -1,4 +1,4 @@
-name: OS-07E1a strict synthetic billing catalogue (NO DEPLOY)
+name: OS-07E1a R2 offline summary synchronization (NO DEPLOY)
 on:
   push:
     branches: [qa/os-06a-bell]
