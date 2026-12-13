@@ -42,3 +42,45 @@ test('E3a invalid bodies, no parsing and no grant from untrusted headers',()=>{
  const body=Buffer.from('not JSON'),r=verifyChariWebhook(input({raw:body,signature:sign(body,String(now),secret),eventType:'payment.succeeded',eventId:'forged'}));
  assert.equal(r.kind,'AUTHENTICATED_TRANSPORT_LAB_ONLY');assert.equal('eventType' in r,false);assert.equal('paid' in r,false);
 });
+
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {LabChariInbox,boundedWebhookBytes} from '../labs/os-license-qualification/charipay-webhook-inbox.mjs';
+function inboxRequest(body,id='event-1',type='payment.succeeded',timestamp=String(now)){
+ return {raw:body,rawHeaders:['X-CHARI-SIGNATURE',sign(body,timestamp,secret),'X-CHARI-TIMESTAMP',timestamp,'Chari-Event-Id',id,'Chari-Event-Type',type],secret,now};
+}
+test('E3f durable inbox deduplicates authenticated bytes across reopen and renamed unsigned id',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'factea-chari-'));const path=join(dir,'inbox.sqlite');
+ let inbox;
+ try{
+  const body=Buffer.from('{"operationId":42}');
+  inbox=new LabChariInbox(path);
+  assert.deepEqual(inbox.admit(inboxRequest(body)),{status:200,kind:'OBSERVED_LAB_ONLY'});
+  inbox.close();inbox=new LabChariInbox(path);
+  assert.deepEqual(inbox.admit(inboxRequest(body)),{status:200,kind:'DUPLICATE_LAB_ONLY'});
+  assert.deepEqual(inbox.admit(inboxRequest(body,'other-event')),{status:200,kind:'DUPLICATE_LAB_ONLY'});
+  assert.equal(inbox.count(),1);
+ }finally{inbox?.close();rmSync(dir,{recursive:true,force:true});}
+});
+test('E3f rejects tamper, duplicate headers, stale signatures and divergent replay',()=>{
+ const inbox=new LabChariInbox(':memory:');
+ try{
+  const body=Buffer.from('{"operationId":42}'),req=inboxRequest(body);
+  assert.equal(inbox.admit({...req,raw:Buffer.from('changed')}).status,401);
+  assert.equal(inbox.admit({...req,rawHeaders:[...req.rawHeaders,'x-chari-signature',req.rawHeaders[1]]}).status,400);
+  assert.equal(inbox.admit(inboxRequest(body,'event-1','payment.succeeded',String(now-300001))).status,401);
+  assert.equal(inbox.count(),0);
+  assert.equal(inbox.admit(req).status,200);
+  assert.equal(inbox.admit(inboxRequest(Buffer.from('different'))).status,409);
+  assert.equal(inbox.admit(inboxRequest(body,'other-event','refund.succeeded')).status,409);
+  assert.equal(inbox.count(),1);
+ }finally{inbox.close();}
+});
+test('E3f stream bounded before aggregation; no text normalization',async()=>{
+ const a=Buffer.from('é'),b=Buffer.from(' x');
+ assert.deepEqual(await boundedWebhookBytes([a,b]),Buffer.concat([a,b]));
+ await assert.rejects(boundedWebhookBytes([Buffer.alloc(256*1024),Buffer.alloc(1)]),{message:'BODY_LIMIT'});
+ await assert.rejects(boundedWebhookBytes(['not bytes']),{message:'INVALID_BODY'});
+ await assert.rejects(boundedWebhookBytes([]),{message:'INVALID_BODY'});
+});
