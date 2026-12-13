@@ -47,3 +47,15 @@ test('E3e rejects unknown or unbounded envelopes',()=>{
  for(const payload of [{},null,{data:Array.from({length:11},()=>({}))}])assert.throws(()=>boundedTransactionRows(payload),{message:'TX_LIST_CONTRACT_UNKNOWN'});
  assert.deepEqual(boundedTransactionRows({data:[]}),[]);
 });
+
+import {selectTransactionForDetail} from '../labs/os-license-qualification/charipay-transaction-envelope.mjs';
+test('E3e unique matching-amount candidate is diagnostic only without identifier',()=>{
+ const candidate={eligible:true};const select=rows=>selectTransactionForDetail(rows,x=>x.exact===true,x=>x.eligible===true);
+ assert.deepEqual(select([candidate]),{row:candidate,listExact:false});
+ const exact={eligible:true,exact:true};assert.deepEqual(select([candidate,exact]),{row:exact,listExact:true});
+ assert.equal(select([candidate,{eligible:true}]),null);
+ assert.equal(select([exact,{...exact}]),null);
+ assert.equal(select([{eligible:false}]),null);
+ assert.equal(select([{eligible:false,exact:true},candidate]),null);
+ assert.equal(select([]),null);
+});
