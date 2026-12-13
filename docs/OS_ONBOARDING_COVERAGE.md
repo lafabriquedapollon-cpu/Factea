@@ -9,7 +9,7 @@ Source : [roadmap canonique Notion](https://app.notion.com/p/41e77c66336281ad88a
 | D05 | Partiel | Bascule sept modules ; SC core sans interrupteur propre |
 | D06 | Partiel | Registre et route SC indépendante ; dépendances subsistent |
 | D07 | Partiel | DB partagée et parcours historiques, transferts universels à qualifier |
-| D08 | Futur | OS-06 isolation multi-entreprises |
+| D08 | Partiel | OS-06C isolation locale DB18 qualifiée LAB ; pas frontière d'autorisation ni activation commerciale |
 | D09 | Partiel | Catalogue existants/futurs ; pas tous les modules livrés |
 | D10 | Socle | Gestion commerciale préservée |
 | D11 | Partiel | Dossiers existants, pas tous types universels qualifiés |
@@ -36,11 +36,11 @@ Source : [roadmap canonique Notion](https://app.notion.com/p/41e77c66336281ad88a
 | D32 | Qualifié LAB | OS-05D4 trois périodes, six indicateurs sourcés, UI/offline PASS ; physique et publication restantes |
 | D33 | Socle | IndexedDB local-first ; sync facultative reste future |
 | D34 | Partiel | Parcours offline CI ; recette physique mode avion restante |
-| D35 | Futur | Sync chiffrée OS-06 |
-| D36 | Futur | Collaborateurs et permissions OS-06 |
+| D35 | Partiel | OS-06E chaîne de snapshots chiffrés qualifiée LAB ; aucun réseau ni adoption DB métier |
+| D36 | Partiel | OS-06D pilote contacts/autorité et UI synthétiques qualifiés LAB ; identité et autres commandes à qualifier |
 | D37 | Partiel | V15 chiffrée/restauration vérifiées ; rappels de sauvegarde à compléter |
 | D38 | Partiel | Cache et poids qualifiés ; chargement à la demande global non démontré |
-| D39 | Futur | Isolation entreprises, accès et journal transversal OS-06 |
+| D39 | Partiel | OS-06C/D isolation locale et journal pilote contacts LAB ; audit transversal et autorité réelle ouverts |
 | D40 | Partiel | Rappels locaux OS-04G commerciaux ; Web Push PWA exclu (décision 12/12), notifications desktop/apps natives reportées |
 | D41 | Futur | Freemium OS-07 |
 | D42 | Futur | Abonnement mensuel/annuel OS-07 |
@@ -60,8 +60,8 @@ Source : [roadmap canonique Notion](https://app.notion.com/p/41e77c66336281ad88a
 | D56 | Socle | Activation des modules existants, futurs non activables, lots progressifs |
 | D57 | Partiel | Bibliothèque PDF archivés D2 ; pièces externes/liens tous modules non couverts (qualification laboratoire DB17, non déployée) |
 | D58 | Partiel | Agenda, échéances et rappels C2-C3 ; tâches génériques absentes (qualification laboratoire DB17, non déployée) |
-| D59 | Futur | Champs personnalisables OS-06 |
-| D60 | Futur | Bibliothèque configurations métiers OS-06 |
+| D59 | Partiel | OS-06B champs contacts/dossiers et registre DB18/V17 LAB ; rétention et activation ouvertes |
+| D60 | Partiel | OS-06B configurations explicites par activité LAB, périmètre contacts/dossiers, pas de bibliothèque exhaustive |
 | D61 | Partiel | + universel D3B ; rappel via fiche contact (qualification laboratoire DB17, non déployée) |
 | D62 | Partiel | Deux KPI réels ; personnalisation/alertes futures |
 | D63 | Partiel | PDF/archives et imports Excel/CSV vérifiés, exports universels non démontrés |
@@ -75,3 +75,5 @@ E2 6893192 CI 48837188368 GREEN (911/911, 440 contrôles). Les lignes OS-04 mise
 Mise à jour OS-05 : 4/4 lots qualifiés LAB, CI closeout 48917791225 GREEN sur 6acbee0. 937/937 régression, 24/24 ciblés. HOLD production/physique. Aucun % global arbitraire. OS-06 et OS-07 restent à réaliser.
 
 OS-05 : publication 6acbee0 READY et recette physique 8/8 déclarée validée par propriétaire. D25/D29/D32 périmètre OS-05 livré ; D26/D28 partiels selon limites ci-dessus (notifications système non livrées). OS-06A nouvelle demande cloche locale ; extensions et isolation/sync à qualifier séparément. Pas de pourcentage global arbitraire.
+
+OS-06 : A/B/C/D/E 5/5 qualifiés LAB, CI 49118094017 GREEN sur 28e7356, 1054/1054 +141/141. Les lignes D08/D35/D36/D39/D59/D60 passent de futur à partiel, pas livré. OS-07A contrat candidat, D41-D47 restent non livrés. Pas de nouveau décompte global ni de déploiement.
