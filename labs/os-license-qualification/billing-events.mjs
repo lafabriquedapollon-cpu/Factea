@@ -97,3 +97,6 @@ export function inspectLabBilling({orders,journal,publicKey,approved,now}){
  const index=s.orders.findIndex(o=>now>=o.startsAt&&now<o.endsAt),r=s.records[index],o=s.orders[index];
  return freeze({mode:'LAB_ONLY',cancelled:s.cancelled,records:s.records.map(x=>({...x})),paidCoverage:r?.status==='PAID'?{orderId:o.orderId,startsAt:o.startsAt,endsAt:o.endsAt,modules:[...o.quote.modules]}:null});
 }
+
+// Internal reconstruction only: never a substitute for an independently approved checkpoint.
+export function reconstructLabBillingCheckpoint(orders,journal,publicKey){return checkpoint(replay(orders,journal,publicKey))}
