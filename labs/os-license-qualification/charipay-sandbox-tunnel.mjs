@@ -9,6 +9,7 @@ import {join} from 'node:path';
 import {LabChariInbox} from './charipay-webhook-inbox.mjs';
 import {createLabWebhookReceiver,LAB_WEBHOOK_PATH} from './charipay-webhook-http.mjs';
 import {sandboxKeyAllowed,CHARI_SANDBOX_ORIGIN} from './charipay-webhook.mjs';
+import {awaitQuickTunnelDNS} from './charipay-tunnel-dns.mjs';
 const API='/api/v1/partner/webhooks/endpoints';
 const MAX=256*1024;
 function safeId(x){return (Number.isSafeInteger(x)&&x>0)||(typeof x==='string'&&x.length>0&&x.length<=128&&!/[^A-Za-z0-9_-]/.test(x));}
@@ -70,9 +71,13 @@ async function main(){
   stage='API_PERMISSION_PREFLIGHT';
   const preflight=await api('GET',API+'?page=0&size=1');
   await preflight.body?.cancel();
+  console.log('WEBHOOK_PERMISSION_PREFLIGHT '+(preflight.status===200?'PASS':([401,403].includes(preflight.status)?'DENIED':'OTHER')));
   stage='TUNNEL_START';
   tunnel=startTunnel(new URL(local).origin,binary,dir);
   const origin=await tunnel.ready;
+  stage='DNS_READINESS';
+  const dnsAttempts=await deadline(awaitQuickTunnelDNS(origin),45000,'TUNNEL_DNS_NOT_READY');
+  console.log('TUNNEL_DNS_READY attempts='+dnsAttempts);
   stage='HTTPS_PROBE';
   const url=origin+LAB_WEBHOOK_PATH;
   const body=Buffer.from('{"Test":true,"source":"FACTEA_SYNTHETIC_TUNNEL_PROBE"}');
@@ -119,4 +124,4 @@ async function main(){
   if(!cleanupOK)throw Error('WEBHOOK_CLEANUP_REQUIRED');
  }
 }
-main().catch(e=>{const allowed=new Set(['LAB_GUARD','TUNNEL_BINARY_MISSING','TUNNEL_START_FAILED','TUNNEL_EXITED','TUNNEL_READINESS_TIMEOUT','LOCAL_PROBE_FAILED','TUNNEL_PROBE_FAILED','WEBHOOK_API_PERMISSION_REQUIRED','WEBHOOK_LIST_PREFLIGHT_FAILED','WEBHOOK_CREATE_REJECTED','WEBHOOK_CREATE_CONTRACT_UNKNOWN','WEBHOOK_TEST_REJECTED','PROVIDER_DELIVERY_TIMEOUT','PROVIDER_OBSERVATION_COUNT','WEBHOOK_CLEANUP_REQUIRED','PROVIDER_JSON_REQUIRED','PROVIDER_RESPONSE_LIMIT']);console.error('E3I_FAIL '+(allowed.has(e?.message)?e.message:'NETWORK_OR_CONTRACT_FAILURE'));process.exitCode=1;});
+main().catch(e=>{const allowed=new Set(['LAB_GUARD','TUNNEL_BINARY_MISSING','TUNNEL_START_FAILED','TUNNEL_EXITED','TUNNEL_READINESS_TIMEOUT','TUNNEL_DNS_NOT_READY','TUNNEL_ORIGIN_INVALID','LOCAL_PROBE_FAILED','TUNNEL_PROBE_FAILED','WEBHOOK_API_PERMISSION_REQUIRED','WEBHOOK_LIST_PREFLIGHT_FAILED','WEBHOOK_CREATE_REJECTED','WEBHOOK_CREATE_CONTRACT_UNKNOWN','WEBHOOK_TEST_REJECTED','PROVIDER_DELIVERY_TIMEOUT','PROVIDER_OBSERVATION_COUNT','WEBHOOK_CLEANUP_REQUIRED','PROVIDER_JSON_REQUIRED','PROVIDER_RESPONSE_LIMIT']);console.error('E3I_FAIL '+(allowed.has(e?.message)?e.message:'NETWORK_OR_CONTRACT_FAILURE'));process.exitCode=1;});

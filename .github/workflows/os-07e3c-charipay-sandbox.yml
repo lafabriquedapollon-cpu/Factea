@@ -23,6 +23,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
+      - name: Validate sandbox DNS retry contract (no credentials)
+        run: |
+          node --check labs/os-license-qualification/charipay-sandbox-tunnel.mjs
+          node --test labs/os-license-qualification/charipay-tunnel-dns.test.mjs
       - name: Install pinned Cloudflare tunnel client (no credentials)
         shell: bash
         run: |
