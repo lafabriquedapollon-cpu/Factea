@@ -17,3 +17,13 @@ export function selectTransactionForDetail(rows,exactMatch,eligible){
  if(matches.length!==0||rows.length!==1||!eligible(rows[0]))return null;
  return {row:rows[0],listExact:false};
 }
+
+// Observed sandbox detail contract; not a production entitlement authority.
+export function exactSandboxTransactionDetail(detail,{operationId,reference,amount}={}){
+ return !!detail&&typeof detail==='object'&&!Array.isArray(detail)&&
+ Number.isSafeInteger(operationId)&&operationId>0&&detail.operationId===operationId&&
+ typeof reference==='string'&&reference.length>0&&reference.length<=131&&!/[^A-Za-z0-9_-]/.test(reference)&&
+ typeof amount==='number'&&Number.isFinite(amount)&&amount>0&&
+ Object.hasOwn(detail,'externalReference')&&detail.externalReference===reference&&
+ detail.status==='SUCCESS'&&detail.type==='PAYMENT'&&detail.currency==='MAD'&&detail.amount===amount;
+}

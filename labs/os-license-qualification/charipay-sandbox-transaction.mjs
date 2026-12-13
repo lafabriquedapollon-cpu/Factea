@@ -1,7 +1,7 @@
 // E3e real sandbox transaction discovery. Read-only and non-authoritative.
 import {readFileSync} from 'node:fs';
 import {sandboxKeyAllowed,CHARI_SANDBOX_ORIGIN} from './charipay-webhook.mjs';
-import {distinctTransactionArrays,boundedTransactionRows,selectTransactionForDetail} from './charipay-transaction-envelope.mjs';
+import {distinctTransactionArrays,boundedTransactionRows,selectTransactionForDetail,exactSandboxTransactionDetail} from './charipay-transaction-envelope.mjs';
 const fail=code=>{console.error('CHARIPAY_TX_FAIL '+code);process.exitCode=1};
 const statusSet=new Set(['SUCCESS','PENDING','PENDING_3DS','FAILED','CANCELED']);
 const typeSet=new Set(['PAYMENT','REFUND','BILL_PAYMENT','BANK_TRANSFER']);
@@ -27,7 +27,7 @@ async function main(){
  const arrays=distinctTransactionArrays(data);
  console.log('TX_LIST_SHAPE '+JSON.stringify({rootArray:Array.isArray(data),content:Array.isArray(data?.content),items:Array.isArray(data?.items),dataArray:Array.isArray(data?.data),resultObject:!!data?.result,hasMore:data?.hasMore===true,arrayCount:arrays.length}));
  let rows;try{rows=boundedTransactionRows(data)}catch{return fail('TX_LIST_CONTRACT_UNKNOWN')}
- const linkFields=['paymentLinkReference','linkReference','reference'];
+ const linkFields=['paymentLinkReference','linkReference','reference','externalReference'];
  function facts(x){
   if(!x||typeof x!=='object'||Array.isArray(x))return {invalid:true};
   return {operationIdSafe:Number.isSafeInteger(x.operationId)&&x.operationId>0,status:statusSet.has(x.status)?x.status:'OTHER',type:typeSet.has(x.type)?x.type:'OTHER',amountExact:x.amount===149.9,currencyMAD:x.currency==='MAD',linkMatch:linkFields.filter(k=>x[k]===marker.reference),externalIdMatch:x.externalId===externalId,hasPaymentLink:!!x.paymentLink&&typeof x.paymentLink==='object',nestedLinkMatch:x.paymentLink?.reference===marker.reference,nestedExternalMatch:x.paymentLink?.externalId===externalId};
@@ -57,7 +57,7 @@ async function main(){
  const a=facts(detail);
  console.log('TX_DETAIL_OBSERVATION '+JSON.stringify({...a,sameOperationId:detail?.operationId===id}));
  // Never sign or grant from this diagnostic; require exact identifiers again in detail.
- if(detail?.operationId!==id||a.status!=='SUCCESS'||a.type!=='PAYMENT'||!a.amountExact||!a.currencyMAD||!(a.linkMatch?.length||a.externalIdMatch||a.nestedLinkMatch||a.nestedExternalMatch))return fail('TX_DETAIL_NOT_PROVEN');
+ if(!exactSandboxTransactionDetail(detail,{operationId:id,reference:marker.reference,amount:149.9}))return fail('TX_DETAIL_NOT_PROVEN');
  console.log('CHARIPAY_TX_PASS exact transaction observed; LAB_ONLY; no licence');
 }
 main().catch(()=>fail('TX_READ_OR_CONTRACT_FAILED'));

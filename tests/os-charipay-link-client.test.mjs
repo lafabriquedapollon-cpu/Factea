@@ -59,3 +59,13 @@ test('E3e unique matching-amount candidate is diagnostic only without identifier
  assert.equal(select([{eligible:false,exact:true},candidate]),null);
  assert.equal(select([]),null);
 });
+
+import {exactSandboxTransactionDetail} from '../labs/os-license-qualification/charipay-transaction-envelope.mjs';
+test('E3e observed detail externalReference binds exact successful payment',()=>{
+ const expected={operationId:42,reference:'PL-SYNTHETIC',amount:149.9};
+ const detail={operationId:42,externalReference:expected.reference,status:'SUCCESS',type:'PAYMENT',currency:'MAD',amount:149.9};
+ assert.equal(exactSandboxTransactionDetail(detail,expected),true);
+ for(const patch of [{externalReference:'OTHER'},{externalReference:undefined},{externalReference:null},{externalReference:'pl-synthetic'},{operationId:43},{operationId:'42'},{status:'PENDING'},{type:'REFUND'},{currency:'USD'},{amount:149.91},{amount:'149.9'}])assert.equal(exactSandboxTransactionDetail({...detail,...patch},expected),false);
+ assert.equal(exactSandboxTransactionDetail({...detail,externalReference:undefined,reference:expected.reference},expected),false);
+ assert.equal(exactSandboxTransactionDetail(detail,{...expected,reference:''}),false);
+});
