@@ -84,3 +84,55 @@ test('E3f stream bounded before aggregation; no text normalization',async()=>{
  await assert.rejects(boundedWebhookBytes(['not bytes']),{message:'INVALID_BODY'});
  await assert.rejects(boundedWebhookBytes([]),{message:'INVALID_BODY'});
 });
+
+import {createLabWebhookReceiver} from '../labs/os-license-qualification/charipay-webhook-http.mjs';
+import {request as httpRequest} from 'node:http';
+function httpHeaders(body,id='http-event',type='payment.succeeded'){
+ const req=inboxRequest(body,id,type);
+ return {'content-type':'application/json',...Object.fromEntries(Array.from({length:req.rawHeaders.length/2},(_,i)=>req.rawHeaders.slice(i*2,i*2+2)))};
+}
+test('E3g real loopback HTTP raw bytes persist before ACK and deduplicate',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'factea-chari-http-'));const path=join(dir,'inbox.sqlite');
+ let inbox=new LabChariInbox(path),receiver;
+ try{
+  const body=Buffer.from('{"memo":"é", "amount":149.90}\n');
+  receiver=createLabWebhookReceiver({inbox,secret,clock:()=>now});
+  const url=await receiver.start();
+  const send=()=>fetch(url,{method:'POST',headers:httpHeaders(body),body});
+  const r=await send();assert.equal(r.status,200);assert.deepEqual(await r.json(),{accepted:true});assert.equal(inbox.count(),1);
+  await receiver.close();receiver=null;inbox.close();inbox=new LabChariInbox(path);
+  receiver=createLabWebhookReceiver({inbox,secret,clock:()=>now});const retryUrl=await receiver.start();
+  const retry=await fetch(retryUrl,{method:'POST',headers:httpHeaders(body),body});assert.equal(retry.status,200);await retry.text();assert.equal(inbox.count(),1);
+ }finally{await receiver?.close();inbox.close();rmSync(dir,{recursive:true,force:true});}
+});
+test('E3g HTTP refuses tampering, invalid routes, compressed and oversized bodies',async()=>{
+ const inbox=new LabChariInbox(':memory:');const receiver=createLabWebhookReceiver({inbox,secret,clock:()=>now});
+ try{
+  const url=await receiver.start(),body=Buffer.from('{"amount":149.9}'),headers=httpHeaders(body);
+  const check=async(target,options,status)=>{const r=await fetch(target,options);assert.equal(r.status,status);await r.text();};
+  await check(url,{method:'GET'},405);
+  await check(url+'?x=1',{method:'POST',headers,body},404);
+  await check(url,{method:'POST',headers,body:Buffer.from('tampered')},401);
+  await check(url,{method:'POST',headers:{...headers,'content-encoding':'gzip'},body},415);
+  await check(url,{method:'POST',headers:{...headers,'content-type':'text/plain'},body},415);
+  await check(url,{method:'POST',headers,body:Buffer.alloc(256*1024+1)},413);
+  assert.equal(inbox.count(),0);
+ }finally{await receiver.close();inbox.close();}
+});
+test('E3g HTTP refuses duplicate signature headers and does not ACK unavailable storage',async()=>{
+ const body=Buffer.from('{"operationId":42}'),inbox=new LabChariInbox(':memory:');
+ const receiver=createLabWebhookReceiver({inbox,secret,clock:()=>now});
+ try{
+  const url=await receiver.start();
+  const headers=httpHeaders(body);
+  const status=await new Promise((resolve,reject)=>{
+   const req=httpRequest(url,{method:'POST',headers:{...headers,'X-CHARI-SIGNATURE':[headers['X-CHARI-SIGNATURE'],headers['X-CHARI-SIGNATURE']]}},r=>{r.resume();r.on('end',()=>resolve(r.statusCode));});
+   req.on('error',reject);req.end(body);
+  });
+  assert.equal(status,400);assert.equal(inbox.count(),0);
+ }finally{await receiver.close();inbox.close();}
+ const broken=createLabWebhookReceiver({inbox:{admit(){return {status:503};}},secret,clock:()=>now});
+ try{
+  const url=await broken.start(),r=await fetch(url,{method:'POST',headers:httpHeaders(body),body});assert.equal(r.status,503);assert.deepEqual(await r.json(),{accepted:false});
+ }finally{await broken.close();}
+});
