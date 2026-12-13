@@ -1,0 +1,26 @@
+# OS-06E — Synchronisation chiffrée facultative (D35)
+## E1 — contrat et modèle de menace, candidat laboratoire
+Décisions produit Notion OS-D33 B, D34 B, D35 B, D37 B, D39 B : local-first IndexedDB, cloud facultatif, fonctions essentielles locales hors ligne, synchronisation chiffrée facultative ultérieure, sauvegarde/restauration contrôlée, isolation et journal. D4 pilote qualifié uniquement, aucune activation collaborateurs.
+Goal E1 : éviter la confusion entre sauvegarde, synchronisation et collaboration ; prouver par un contrat pur que des métadonnées **déjà authentifiées** et une ancre de référence approuvée ne peuvent autoriser un retour arrière, une autre société ou un écrasement de divergence. Succès : tests de chaîne directe, rejeu identique, divergences, saut, mauvaise société, format, absence d'ancre et exhaustion ; aucun I/O. Le contrat n'authentifie rien et n'est pas un moteur de sync.
+
+## État existant vérifié
+src/data/encryptedBackup.ts : enveloppe de copie v1 avec PBKDF2 SHA-256, AES-GCM 256, salt 16 octets, IV 12 octets, tag 128 bits et en-tête authentifié ; encryptCompanyBackup/decryptCompanyBackup via parseCompanyBackup. src/data/companyBackup.ts : admission et binding de société. D3b2 checkpoint SQLite synthétique et ancre séparée fournie par harness, pas d'ancrage externe durable. Ne pas réutiliser l'enveloppe de sauvegarde comme protocole réseau, ni modifier les formats existants.
+
+## Menaces et réponses à qualifier
+- Stockage/relais hostile : lecture, substitution, troncature, rejeu, permutation, suppression, rollback et bifurcation ; chiffrement authentifié et liaison de version/société/chaîne ; ancre indépendante de stockage ; disponibilité non garantie.
+- Poste/JavaScript compromis, clé exportée, opérateur malveillant : hors protection du seul chiffrement ; révocation n'efface pas les copies déjà obtenues. Ne pas présenter le mode collaborateur comme offline sécurisé.
+- Perte appareil/clé, restauration d'une ancienne copie, panne durant publication, ACK perdu : récupération distincte, idempotence, staging et CAS, preuve avant adoption ; aucun overwrite silencieux.
+- Fuites métadonnées : minimiser identifiants, taille, cadence, adresses et logs ; ne pas promettre anonymat.
+- Concurrence : jamais last-write-wins pour factures, numérotation, paiements, archives PDF, stocks, droits. Ne pas fusionner arbitrairement un snapshot. Refuser la divergence, conserver les deux candidats pour revue locale sans modifier le dataset courant ; procédure de résolution spécifique aux invariants.
+
+## Comparaison des options (recommandation provisoire, pas de décision propriétaire)
+A. Copie manuelle chiffrée V18 : simple et existante, pas de synchronisation automatique ni de protection rollback réseau.
+B. Snapshots chiffrés opt-in par société, un writer autoritaire, réception et revue locale : plus petit incrément de transport, duplication/bande passante, transfert de writer et ancre de confiance à qualifier. Recommandé comme premier prototype synthétique, pas une collaboration multi-writer.
+C. Journal d'opérations chiffré : sync fine, mais intégration complète des invariants, séquencement, gestion clés et conflits plus risqués ; différer jusqu'à preuve de B. Si le besoin est collaboration interactive, conserver autorité D (B locale dédiée ou C distante) et sessions connectées, pas un CRDT générique.
+Le propriétaire local historique peut rester offline avec sync désactivée. Une société migrée vers autorité D ne doit pas maintenir un second writer local concurrent. E ne tranche pas le gate D. Enrôlement, choix hébergeur, coût, rétention et clé/recovery restent des décisions distinctes.
+
+## Contrat de laboratoire
+labs/os-sync-qualification/admission.mjs : métadonnées exactes {version,companyId,sequence,parentDigest,digest}, SHA256 sous forme hex (digest supposé calculé sur l'objet authentifié complet par couche future, pas un hash fourni par client), génèse sequence=0/parentDigest=null. Ancre locale préalablement approuvée obligatoire même pour genesis (pas de trust-on-first-use implicite). Rejeu exact -> ALREADY_CURRENT ; uniquement successeur direct et parent exact -> STAGE_SUCCESSOR ; sinon refus générique. STAGE_SUCCESSOR n'autorise ni écriture ni publication : contrôle cryptographique, admission backup et CAS final avec même ancre sont encore nécessaires. Aucune preuve de cohérence de chaîne au-delà des entrées, aucune protection contre ancre compromise, aucun état distribué, I/O ou clé. Séquences Number safe integer, pas de wrap.
+ 
+## Séquence E
+E1 modèle de menace + contrat métadonnées et tests. E2 enveloppe authentifiée distincte, test vectors, séparation des usages et sociétés, politique de nonce/rotation avant implementation ; aucune crypto artisanale. NIST SP800-38D (https://csrc.nist.gov/pubs/sp/800/38/d/final) et RFC5116 (https://www.rfc-editor.org/rfc/rfc5116.html) imposent notamment maîtrise de l'unicité nonce/clé pour GCM ; révision NIST en cours, ne pas extrapoler une certification. E3 stockage/transport simulé hostile, CAS durable et reprise, transfert writer, ancrage et récupération testés. E4 recette deux appareils synthétiques, offline, conflits, migration et budgets ; activation réelle uniquement après gate propriétaire et revue sécurité indépendante. Aucun compte, fournisseur, upload, secret réel ou déploiement autorisé par E1.
