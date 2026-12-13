@@ -69,6 +69,10 @@ export class LabLicenseAuthority{
  #expect(approved){const s=this.#state();if(!same(s.checkpoint,approved))fail();return s}
  #next(s){const now=this.#clock();if(!time(now)||now<s.checkpoint.serverTime||s.checkpoint.counter>=Number.MAX_SAFE_INTEGER)fail();return {now,counter:s.checkpoint.counter+1}}
  checkpointFromHarness(){return this.#tx(()=>this.#state().checkpoint)}
+ // Read-only trusted reconciliation input, detached wire under the exact external witness.
+ readApprovedLicenseFromHarness(approved){
+  return this.#tx(()=>{const s=this.#expect(approved);return {checkpoint:s.checkpoint,wire:s.wire===null?null:Buffer.from(s.wire),leaseKeyId:labLicenseKeyId(this.#public)}});
+ }
  admitFromHarness(approved,raw,approvedKeyRing){
   if(!(raw instanceof Uint8Array)||raw.byteLength<1||raw.byteLength>4096)fail();
   const wire=Buffer.from(raw),{claims:c}=verifyLabLicense(wire,{approvedKeyRing,installationId:this.#installation});

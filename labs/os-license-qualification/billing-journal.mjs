@@ -64,6 +64,12 @@ export class LabBillingJournal{
   });
  }
  inspect(approved,now){return this.#tx(()=>{const s=this.#expect(approved);return inspectLabBilling({orders:this.#orders,journal:s.journal,publicKey:this.#key,approved:s.checkpoint,now})})}
+ // Synchronous trusted harness only; hold billing write fence while reconciling authority.
+ // The authority has its own commit, so this is NOT a cross-database atomic transaction.
+ withApprovedCoverageFromHarness(approved,now,fn){
+  if(typeof fn!=='function')fail();
+  return this.#tx(()=>{const s=this.#expect(approved),view=inspectLabBilling({orders:this.#orders,journal:s.journal,publicKey:this.#key,approved:s.checkpoint,now});return fn(view,s.checkpoint)});
+ }
  // Only the synthetic harness can inspect a reconstructed candidate. This is NOT a trusted
  // recovery witness and must never auto-approve a restored or externally modified database.
  checkpointFromHarness(){return this.#tx(()=>this.#read().checkpoint)}
