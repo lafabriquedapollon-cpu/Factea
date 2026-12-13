@@ -33,3 +33,17 @@ test('E3c create and read reject wrong order or amount even with valid reference
   await assert.rejects(c.read(ref,order),{message:'INVALID_LINK_RESPONSE'});
  }
 });
+
+import {distinctTransactionArrays,boundedTransactionRows} from '../labs/os-license-qualification/charipay-transaction-envelope.mjs';
+test('E3e actual data array is counted once by identity',()=>{
+ const rows=[{operationId:1}];const payload={data:rows};
+ assert.deepEqual(distinctTransactionArrays(payload),[rows]);
+ assert.equal(boundedTransactionRows(payload),rows);
+});
+test('E3e rejects distinct arrays even if contents match',()=>{
+ assert.throws(()=>boundedTransactionRows({data:[{operationId:1}],items:[{operationId:1}]}),{message:'TX_LIST_CONTRACT_UNKNOWN'});
+});
+test('E3e rejects unknown or unbounded envelopes',()=>{
+ for(const payload of [{},null,{data:Array.from({length:11},()=>({}))}])assert.throws(()=>boundedTransactionRows(payload),{message:'TX_LIST_CONTRACT_UNKNOWN'});
+ assert.deepEqual(boundedTransactionRows({data:[]}),[]);
+});

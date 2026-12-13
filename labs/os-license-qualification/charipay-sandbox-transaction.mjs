@@ -1,6 +1,7 @@
 // E3e real sandbox transaction discovery. Read-only and non-authoritative.
 import {readFileSync} from 'node:fs';
 import {sandboxKeyAllowed,CHARI_SANDBOX_ORIGIN} from './charipay-webhook.mjs';
+import {distinctTransactionArrays,boundedTransactionRows} from './charipay-transaction-envelope.mjs';
 const fail=code=>{console.error('CHARIPAY_TX_FAIL '+code);process.exitCode=1};
 const statusSet=new Set(['SUCCESS','PENDING','PENDING_3DS','FAILED','CANCELED']);
 const typeSet=new Set(['PAYMENT','REFUND','BILL_PAYMENT','BANK_TRANSFER']);
@@ -23,11 +24,9 @@ async function main(){
  }
  const params=new URLSearchParams({search:marker.reference,type:'PAYMENT',page:'0',size:'10',limit:'10'});
  const data=await read('/v1/transactions?'+params);
- const objects=[data,data?.data,data?.result].filter(x=>x&&typeof x==='object');
- const arrays=objects.flatMap(x=>Array.isArray(x)?[x]:['content','items','transactions','results','data'].filter(k=>Array.isArray(x[k])).map(k=>x[k]));
+ const arrays=distinctTransactionArrays(data);
  console.log('TX_LIST_SHAPE '+JSON.stringify({rootArray:Array.isArray(data),content:Array.isArray(data?.content),items:Array.isArray(data?.items),dataArray:Array.isArray(data?.data),resultObject:!!data?.result,hasMore:data?.hasMore===true,arrayCount:arrays.length}));
- if(arrays.length!==1||arrays[0].length>10)return fail('TX_LIST_CONTRACT_UNKNOWN');
- const rows=arrays[0];
+ let rows;try{rows=boundedTransactionRows(data)}catch{return fail('TX_LIST_CONTRACT_UNKNOWN')}
  const linkFields=['paymentLinkReference','linkReference','reference'];
  function facts(x){
   if(!x||typeof x!=='object'||Array.isArray(x))return {invalid:true};
