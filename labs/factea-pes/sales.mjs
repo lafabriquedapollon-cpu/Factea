@@ -239,8 +239,11 @@ try{
      deliveryDoc=newRecord(await db());assert.equal(deliveryDoc.type,'BL');assert.equal(deliveryDoc.lines[0].unit,'Pièce');assert.equal(deliveryDoc.lines[0].quantity,20);
      // The final heading renders before refresh() completes; navigate() ignores clicks while busy.
      await page.getByRole('status').filter({hasText:'Finalisé · '+deliveryDoc.number}).waitFor();
-     await page.locator('.view-editor fieldset').first().waitFor({state:'attached'});
-     await page.waitForFunction(()=>{const s=document.querySelector('.os-switch-bar button');return s&&!s.disabled;});
+     // The application switcher is intentionally absent in the editor. A finalized BL
+     // exposes a busy-bound action even when its details panel is collapsed.
+     const cancelAction=page.locator('.view-editor button').filter({hasText:/^Annuler le document$/});
+     await cancelAction.waitFor({state:'attached'});assert.equal(await cancelAction.count(),1);
+     await page.waitForFunction(()=>{const matches=[...document.querySelectorAll('.view-editor button')].filter(b=>b.textContent.trim()==='Annuler le document');return matches.length===1&&!matches[0].disabled;});
      await click(page.locator('.view-editor .page-heading').getByRole('button',{name:'Retour',exact:true}));await home.waitFor();
     }
     const docsBefore=await db(),original=await stockState();actions=0;start=performance.now();
