@@ -23,11 +23,17 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
+      - name: Select fixed sandbox recipe
+        id: recipe
+        run: |
+          node --input-type=module -e "import {readFileSync} from 'node:fs'; const mode=JSON.parse(readFileSync('labs/os-license-qualification/charipay-sandbox.trigger','utf8')).mode;if(!['WEBHOOK_TUNNEL_TEST','REFUND_PREFLIGHT_READ_ONLY'].includes(mode))process.exit(1);console.log('mode='+mode)" >> "$GITHUB_OUTPUT"
       - name: Validate sandbox DNS retry contract (no credentials)
+        if: steps.recipe.outputs.mode == 'WEBHOOK_TUNNEL_TEST'
         run: |
           node --check labs/os-license-qualification/charipay-sandbox-tunnel.mjs
           node --test labs/os-license-qualification/charipay-tunnel-dns.test.mjs labs/os-license-qualification/charipay-delivery-diagnostic.test.mjs
       - name: Install pinned Cloudflare tunnel client (no credentials)
+        if: steps.recipe.outputs.mode == 'WEBHOOK_TUNNEL_TEST'
         shell: bash
         run: |
           set -euo pipefail
@@ -35,9 +41,21 @@ jobs:
           echo "55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef  $RUNNER_TEMP/cloudflared" | sha256sum -c -
           chmod 700 "$RUNNER_TEMP/cloudflared"
       - name: Temporary HTTPS tunnel and signed provider test
+        if: steps.recipe.outputs.mode == 'WEBHOOK_TUNNEL_TEST'
         env:
           CHARIPAY_TEST_API_KEY: ${{ secrets.CHARIPAY_TEST_API_KEY }}
           CHARIPAY_WEBHOOK_TEST_API_KEY: ${{ secrets.CHARIPAY_WEBHOOK_TEST_API_KEY }}
         run: |
           export FACTEA_CLOUDFLARED="$RUNNER_TEMP/cloudflared"
           node labs/os-license-qualification/charipay-sandbox-tunnel.mjs
+      - name: Validate fixed refund intent (no credentials)
+        if: steps.recipe.outputs.mode == 'REFUND_PREFLIGHT_READ_ONLY'
+        run: |
+          node --check labs/os-license-qualification/charipay-refund-preflight.mjs
+          node --test labs/os-license-qualification/charipay-refund-intent.test.mjs
+      - name: Refund preflight GET only
+        if: steps.recipe.outputs.mode == 'REFUND_PREFLIGHT_READ_ONLY'
+        env:
+          CHARIPAY_TEST_API_KEY: ${{ secrets.CHARIPAY_TEST_API_KEY }}
+          CHARIPAY_REFUND_TEST_API_KEY: ${{ secrets.CHARIPAY_REFUND_TEST_API_KEY }}
+        run: node labs/os-license-qualification/charipay-refund-preflight.mjs
