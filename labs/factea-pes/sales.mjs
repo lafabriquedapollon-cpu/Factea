@@ -15,7 +15,7 @@ const dir=await mkdtemp(join(tmpdir(),'factea-pes-')),root=join(dir,'factea-os17
 const server=createServer();const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const evidence={head,engine,scope:'QA-isolated browser acceptance, not deployed',fixtureId,viewport:{width:390,height:844},runs:[]};
-const extensions={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.wasm':'application/wasm','.png':'image/png','.woff2':'font/woff2'};
+const extensions={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.wasm':'application/wasm','.png':'image/png','.woff2':'font/woff2'};
 const moneyFmt=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/[\u00a0\u202f]/g,' ');
 const clean=v=>v.replace(/[\u00a0\u202f]/g,' ');
 await mkdir(out,{recursive:true});
@@ -38,6 +38,8 @@ try{
   res.writeHead(200,{...headers,'Content-Type':extensions[extname(p)]??'application/octet-stream','Cache-Control':'no-store'});
   res.end(req.method==='HEAD'?undefined:b);
  }catch{res.writeHead(404);res.end();}});
+ const worker=await fetch(origin+'/vendor/pdf.worker.min-CHFwMXne.mjs',{method:'HEAD'});
+ assert.equal(worker.status,200);assert.match(worker.headers.get('content-type')??'',/^(application|text)\/javascript(?:;|$)/);
  browser=await pw[engine].launch();evidence.browserVersion=browser.version();
  const attempts=[['PES-01.01',120,24],['PES-01.04',90,18]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
