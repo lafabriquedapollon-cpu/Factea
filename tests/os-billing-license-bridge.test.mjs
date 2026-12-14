@@ -11,10 +11,12 @@ import {LabPaidLicenseBridge} from '../labs/os-license-qualification/paid-licens
 const free=['commercial','contacts','finance','agenda'],future=['documents','automations'],premium=OS_MODULE_IDS.filter(x=>!free.includes(x)&&!future.includes(x));
 const catalogue={version:1,revision:1,currency:'MAD',modules:Object.fromEntries(OS_MODULE_IDS.map(m=>[m,future.includes(m)?'UNAVAILABLE':free.includes(m)?'FREE':'PREMIUM'])),trial:{days:30,modules:premium},offers:[...premium.map(m=>({id:m,kind:'MODULE',modules:[m],monthlyMinor:100,annualMinor:1000})),{id:'lab-pack-craft',kind:'PACK',modules:['projects','stock'],monthlyMinor:150,annualMinor:1500}]};
 const anchor=labCatalogueAnchor(catalogue),start=Date.parse('2026-12-13T00:00:00Z'),next=Date.parse('2027-01-13T00:00:00Z'),end=Date.parse('2027-02-13T00:00:00Z');
-function fixture(t){
+function fixture(t,{labEvidence}={}){
  const bd=mkdtempSync(join(tmpdir(),'factea-billing-journal-')),ad=mkdtempSync(join(tmpdir(),'factea-license-authority-'));
  const provider=generateKeyPairSync('ed25519'),issuer=generateKeyPairSync('ed25519'),lease=generateKeyPairSync('ed25519'),subjectId=randomUUID(),subscriptionId=randomUUID(),installationId=randomUUID(),licenseId=randomUUID();
- const orders=[[start,next],[next,end]].map(([startsAt,endsAt])=>createLabBillingOrder({catalogue,anchor,subjectId,subscriptionId,orderId:randomUUID(),offerId:'lab-pack-craft',period:'MONTH',startsAt,endsAt}));
+ const selectedCatalogue=labEvidence?{...catalogue,offers:catalogue.offers.map(o=>o.id==='lab-pack-craft'?{...o,monthlyMinor:14990}:o)}:catalogue;
+ const selectedAnchor=labEvidence?labCatalogueAnchor(selectedCatalogue):anchor;
+ const orders=[[start,next],[next,end]].map(([startsAt,endsAt],i)=>createLabBillingOrder({catalogue:selectedCatalogue,anchor:selectedAnchor,subjectId,subscriptionId,orderId:i===0&&labEvidence?labEvidence.orderId:randomUUID(),offerId:'lab-pack-craft',period:'MONTH',startsAt,endsAt}));
  let now=start,b=labBillingGenesis(orders,provider.publicKey);
  const billingOpts={directory:bd,orders,publicKey:provider.publicKey};
  const authorityOpts={directory:ad,subjectId,installationId,leasePrivateKey:lease.privateKey,leasePublicKey:lease.publicKey,clock:()=>now};
@@ -23,7 +25,7 @@ function fixture(t){
  let bridge=new LabPaidLicenseBridge(options());
  const ring=new Map([[labLicenseKeyId(issuer.publicKey),issuer.publicKey]]);
  t.after(()=>{billing.close();authority.close();rmSync(bd,{recursive:true,force:true});rmSync(ad,{recursive:true,force:true})});
- const event=(kind,i=0,patch={})=>({version:1,eventId:randomUUID(),subjectId,subscriptionId,orderId:orders[i].orderId,transactionId:randomUUID(),sequence:b.sequence+1,occurredAt:now,kind,currency:'MAD',amountMinor:kind==='PAYMENT_CONFIRMED'||kind==='FULL_REFUND'?150:0,quoteDigest:orders[i].digest,...patch});
+ const event=(kind,i=0,patch={})=>({version:1,eventId:randomUUID(),subjectId,subscriptionId,orderId:orders[i].orderId,transactionId:randomUUID(),sequence:b.sequence+1,occurredAt:now,kind,currency:'MAD',amountMinor:kind==='PAYMENT_CONFIRMED'||kind==='FULL_REFUND'?(labEvidence?14990:150):0,quoteDigest:orders[i].digest,...patch});
  const append=e=>{const r=billing.append(b,signLabBillingEvent(provider.privateKey,e));b=r.checkpoint;return r};
  const sync=(receipt=false)=>{const r=receipt?bridge.receipt(b,a):bridge.reconcile(b,a);a=r.checkpoint;return r};
  const usage=(r,module,wallNow=now,action='USE_MODULE')=>{
@@ -80,4 +82,19 @@ test('stale billing or authority witness, wrong identity and non-distinct keys d
 test('refunded active period never silently resurrects a terminally revoked chain',t=>{
  const f=fixture(t),p=f.event('PAYMENT_CONFIRMED');f.append(p);f.sync();f.now(start+1000);f.append(f.event('FULL_REFUND',0,{transactionId:p.transactionId}));assert.equal(f.sync().kind,'REVOKED');
  f.now(next);f.append(f.event('PAYMENT_CONFIRMED',1));assert.equal(f.sync(true).kind,'REVOKED');
+});
+
+import {correlateSandboxRefund} from '../labs/os-license-qualification/charipay-billing-evidence.mjs';
+import {LAB_LINK,LAB_REFUND_REFERENCE} from '../labs/os-license-qualification/charipay-refund-intent.mjs';
+test('E3l correlated provider fixture maps to signed lab refund, denies receipts after restart',t=>{
+ const e=correlateSandboxRefund({operationId:42,externalReference:LAB_LINK,status:'SUCCESS',type:'PAYMENT',currency:'MAD',amount:149.9},{refundId:'synthetic-refund',refundReference:LAB_REFUND_REFERENCE,originalOperationId:42,refundAmount:149.9,currency:'MAD',status:'SUCCESS'});
+ const f=fixture(t,{labEvidence:e});
+ // Retrospective simulation only: no actual provider transaction grants a license.
+ const paid=f.event('PAYMENT_CONFIRMED',0,{eventId:e.paymentEventId,transactionId:e.transactionId,amountMinor:e.amountMinor});
+ f.append(paid);const old=f.sync(true);assert.equal(old.kind,'RECEIPT');
+ f.now(start+1000);const refunded=f.event('FULL_REFUND',0,{eventId:e.refundEventId,transactionId:e.transactionId,amountMinor:e.amountMinor});
+ f.append(refunded);
+ const denied=f.sync(true);assert.equal(denied.kind,'REVOKED');assert.equal(denied.leaseWire,null);
+ const cp=f.cp();assert.equal(f.append(refunded).kind,'ALREADY_APPLIED');assert.deepEqual(f.cp().b,cp.b);
+ f.reopen();assert.equal(f.sync(true).kind,'REVOKED');assert.equal(f.usage(old,'stock',start+LAB_LEASE_MS).allowed,false);
 });
