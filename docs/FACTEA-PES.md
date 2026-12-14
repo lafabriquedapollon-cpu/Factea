@@ -250,3 +250,9 @@
 ## Journal de qualification QA — 14/12/2026
 
 Dernier verdict disponible : [R18 / 49361361127](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49361361127), SHA `611c0ea4db1ee66a17c6f0620c2f0fbd37a62bd8`. 17 PASS automatisés / 1 LAB_PASS / 1 BLOCKED_ENVIRONMENT / 29 NOT_RUN / 0 FAIL. Qualification globale PARTIAL, PES et IQP non calculés. Les tests restent à 390×844 sur les moteurs du runner ; validation humaine/viewport complète et Safari réel non acquis. WebKit 07.05 médiane 3,556 s en R18 contre 5,115 s en R17 : variabilité, aucun gain produit revendiqué. Les preuves par run prévalent sur tout statut historique. R19 ajoute 06.03, 04.04, 08.02 ; résultats non acquis avant CI.
+
+## R19 verdict et candidat R20 — 14/12/2026
+
+[R19 / 49367919670](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49367919670), SHA `2c06b9c`: 17 PASS / 1 LAB_PASS / 1 FAIL / 2 BLOCKED_SETUP / 1 BLOCKED_ENVIRONMENT / 26 NOT_RUN. Gate propriétaire : 48/48 qualifiés selon leur périmètre, zéro FAIL/BLOCKED/PARTIAL/NOT_RUN, sans exclusion ni changement de seuil. PES/IQP non calculés.
+
+R20 candidat : fixture client dédiée, données complètes et empreinte vérifiée ; prestation : la mémoire commerciale intentionnelle (`rememberDocument` dans `Repository.finalize`) doit créer exactement une fiche service et une fiche client, réutilisées sans doublon à la facture, inchangées au paiement ; toutes les fiches antérieures, la classification, le registre stock et le rapport de valorisation complet restent identiques. Le retour BL attend la fin effective de la finalisation avant navigation. Aucun changement produit ni des oracles canoniques/budgets. Safari réel reste à prouver : le contrôle indépendant WebKit reproduit l'erreur d'émulation ; la panne origine réussie ne donne pas de PASS strict. R20 non qualifié avant CI.
