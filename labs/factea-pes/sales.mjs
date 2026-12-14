@@ -13,7 +13,7 @@ const fixtureId='pes-vente-v2-from-workflow-48645072870',phrase='synthetic-produ
 const engine=process.argv[2]; assert.ok(['chromium','webkit'].includes(engine));
 const out=resolve(process.env.PES_EVIDENCE??'pes-evidence',engine);
 const dir=await mkdtemp(join(tmpdir(),'factea-pes-')),root=join(dir,'factea-os17-app-pes');
-const server=createServer();const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
+const server=createServer();let originUnavailable=false,deniedRequests=0;const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const evidence={head,engine,scope:'QA-isolated browser acceptance, not deployed',fixtureId,viewport:{width:390,height:844},runs:[]};
 const extensions={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.wasm':'application/wasm','.png':'image/png','.woff2':'font/woff2'};
@@ -35,7 +35,7 @@ try{
  const bund=await build({entryPoints:['labs/factea-pes/import-page.mjs'],bundle:true,write:false,format:'esm',platform:'browser',target:'es2022'});
  assert.equal(bund.outputFiles.length,1);
  const manifest=await readFile(join(root,'precache.json')); evidence.buildManifestSha256=sha(manifest);
- server.on('request',async(req,res)=>{try{
+ server.on('request',async(req,res)=>{if(originUnavailable){deniedRequests++;req.socket.destroy();return;}try{
   assert.ok(['GET','HEAD'].includes(req.method));const url=new URL(req.url,origin);
   if(url.pathname==='/__pes-import/'||url.pathname==='/__pes-import/app.mjs'){
    const html=url.pathname.endsWith('/'); const body=html?labPage:bund.outputFiles[0].contents;
@@ -140,9 +140,26 @@ try{
     assert.ok(body.includes(doc.number));row.pdf={file,sha256:sha(await readFile(join(out,file)))};
     row.observed={ht:297,tva:45.9,ttc:342.9,number:doc.number,lines:[[2,100,20,10],[3,50,10,0]],globalDiscount:10};
    }else if(id==='PES-05.01'){
+    row.offlineDiagnostic={phase:'warm-controlled-reload',originDenied:0};
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+    // Establish a navigation actually controlled by the installed worker before cutting network.
+    await page.reload();await home.waitFor();
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+    assert.deepEqual(await db(),baseline);
+    const precache=JSON.parse(manifest.toString('utf8'));
+    const checked=await page.evaluate(async m=>{
+     if(!(await caches.keys()).includes(m.cache))throw Error('Expected cache absent');
+     const cache=await caches.open(m.cache);
+     for(const entry of m.manifest){const response=await cache.match(entry.url);if(!response)throw Error('Missing '+entry.url);
+      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
+      if(digest!==entry.sha256)throw Error('Bad cache '+entry.url);}
+     return m.manifest.length;
+    },precache);
+    assert.equal(checked,precache.manifest.length);row.offlineDiagnostic.cachedFiles=checked;
+    row.offlineDiagnostic.phase='offline-edit';
     const documents=()=>page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true});
-    await context.setOffline(true);start=performance.now();
+    deniedRequests=0;originUnavailable=true;start=performance.now();
+    await context.setOffline(true);
     try{
      await newInvoice();await click(btn('Enregistrer'));await page.getByText('Brouillon enregistré',{exact:true}).waitFor();
      const initial=await db(),draft=newRecord(initial);assert.equal(draft.status,'DRAFT');assert.equal(draft.number,'');
@@ -151,7 +168,24 @@ try{
      const modified=await db(),changed=newRecord(modified);
      assert.equal(changed.id,draft.id);assert.equal(changed.object,'Vente fictive modifiée hors ligne');assert.equal(changed.status,'DRAFT');assert.equal(changed.number,'');
      assert.deepEqual(modified.counters,baseline.counters);
-     await page.reload();actions++;await home.waitFor();await click(documents());await headRx('Historique').waitFor();
+     row.offlineDiagnostic.savedBeforeReload=true;row.offlineDiagnostic.navigatorOnline=await page.evaluate(()=>navigator.onLine);
+     row.offlineDiagnostic.phase='offline-reload';
+     let offlineError;
+     try{await page.reload({waitUntil:'domcontentloaded'});actions++;await home.waitFor();}
+     catch(error){
+      offlineError=error;row.offlineDiagnostic.emulationError=String(error);
+      await page.screenshot({path:join(out,id+'-r'+repeat+'-offline-error.png')}).catch(()=>{});
+      // Diagnostic only: network emulator off, but origin still physically refuses every request.
+      // Never grant PASS from this alternative if the original offline navigation failed.
+      await context.setOffline(false);
+      try{await page.reload({waitUntil:'domcontentloaded'});await home.waitFor();
+       assert.deepEqual(await db(),modified);
+       row.offlineDiagnostic.originOutageRecovered=true;
+      }catch(diagnostic){row.offlineDiagnostic.originOutageError=String(diagnostic);}
+      throw offlineError;
+     }
+     row.offlineDiagnostic.phase='offline-reopen';
+     await click(documents());await headRx('Historique').waitFor();
      await entry('Rechercher un document','CLIENT FICTIF PES');
      const result=page.locator('.history-row').filter({hasText:'CLIENT FICTIF PES'});assert.equal(await result.count(),1);await click(result);
      await headRx('Facture · Brouillon').waitFor();
@@ -159,7 +193,7 @@ try{
      assert.deepEqual(await db(),modified);assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
      row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
      row.observed={draftPreserved:true,modifiedObjectPreserved:true,countersUnchanged:true,priorDocumentsPreserved:true,offlineReload:true,ttc:3600};
-    }finally{await context.setOffline(false);}
+    }finally{row.offlineDiagnostic.originDenied=deniedRequests;originUnavailable=false;await context.setOffline(false);}
    }else if(id==='PES-07.02'){
     const target=page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true});
     await target.waitFor();start=performance.now();await click(target);await headRx('Historique').waitFor();
@@ -208,7 +242,7 @@ try{
    }
    await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';
   }catch(error){row.failure=String(error);if(start===undefined)row.status='BLOCKED_SETUP';if(start!==undefined&&row.seconds===undefined){row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;}await shot().catch(()=>{});}
-  finally{row.targets={seconds:budget,actions:actionBudget};await context.close();}
+  finally{row.targets={seconds:budget,actions:actionBudget};console.log('PES_ROW '+JSON.stringify({id,repeat,engine,status:row.status,seconds:row.seconds,failure:row.failure,offlineDiagnostic:row.offlineDiagnostic}));await context.close();}
  }
 }finally{await writeFile(join(out,'report.json'),JSON.stringify(evidence,null,2)+'\n');await browser?.close();if(server.listening)await new Promise(ok=>server.close(ok));await rm(dir,{recursive:true,force:true});}
 if(evidence.runs.some(r=>r.status!=='PASS'))process.exitCode=1;
