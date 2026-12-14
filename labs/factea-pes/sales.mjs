@@ -108,7 +108,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -172,7 +172,29 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-02.06'){
+   if(id==='PES-04.03'){
+    const settings=()=>page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{return await new Promise((ok,bad)=>{const t=d.transaction('settings','readonly'),s=t.objectStore('settings'),k=s.getAllKeys(),v=s.getAll();t.oncomplete=()=>ok(Object.fromEntries(k.result.map((x,i)=>[x,v.result[i]])));t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)})}finally{d.close()}});
+    const ledgerKey='r14-expense-ledger-v1',readLedger=async()=>(await settings())[ledgerKey]??{version:1,revision:0,suppliers:[],expenses:[]};
+    const original=await readLedger(),supplierName='Fournisseur fictif PES R24',label='Dépense fictive PES R24',reference='PES-R24-1800';
+    assert.ok(original.suppliers.every(x=>x.name!==supplierName));assert.ok(original.expenses.every(x=>x.reference!==reference));
+    await click(page.locator('[data-os-module="expenses"]'));await headRx('Dépenses & fournisseurs').waitFor();
+    await click(btn('＋ Fournisseur'));await entry('Nom du fournisseur',supplierName);await click(btn('Enregistrer le fournisseur'));await page.getByText('Fournisseur enregistré.',{exact:true}).waitFor();
+    const seeded=await readLedger(),supplier=seeded.suppliers.find(x=>x.name===supplierName);assert.ok(supplier);assert.equal(seeded.revision,original.revision+1);assert.deepEqual(seeded.expenses,original.expenses);assert.deepEqual(seeded.suppliers,[...original.suppliers,supplier]);
+    const before=await raw(),beforeSettings=await settings(),metrics=page.locator('.expense-metrics b'),paidBefore=clean(await metrics.nth(1).innerText());
+    const numeric=s=>Number(s.replace(/ MAD$/,'').replace(/ /g,'').replace(',','.'));assert.ok(Number.isFinite(numeric(paidBefore)));
+    actions=0;start=performance.now();
+    await click(btn('＋ Nouvelle dépense'));await entry('Libellé de la dépense',label);
+    actions++;await page.getByLabel('Fournisseur',{exact:true}).selectOption(supplier.id);await entry('Référence (facultative)',reference);await entry('Montant TTC (MAD)','1800');
+    await click(btn('Enregistrer la dépense'));await page.getByText('Dépense enregistrée.',{exact:true}).waitFor();
+    const saved=await readLedger(),added=saved.expenses.filter(x=>!seeded.expenses.some(y=>y.id===x.id));assert.equal(added.length,1);const expense=added[0];assert.equal(expense.totalCents,180000);assert.equal(expense.supplierId,supplier.id);assert.equal(expense.supplierName,supplierName);assert.equal(expense.reference,reference);assert.equal(expense.label,label);assert.equal(expense.status,'RECORDED');assert.deepEqual(expense.payments,[]);assert.equal(saved.revision,seeded.revision+1);
+    const expenseRow=page.locator('.expense-row').filter({hasText:label});await click(expenseRow.getByRole('button',{name:'Ajouter un règlement',exact:true}));await entry('Montant du règlement (MAD)','1800');await click(btn('Enregistrer le règlement'));await page.getByText('Règlement enregistré.',{exact:true}).waitFor();
+    const paid=await readLedger(),actual=paid.expenses.find(x=>x.id===expense.id);assert.equal(actual.payments.length,1);assert.equal(actual.payments[0].amountCents,180000);assert.deepEqual({...actual,payments:[]},expense);assert.equal(paid.revision,seeded.revision+2);assert.deepEqual(paid.suppliers,seeded.suppliers);assert.deepEqual(paid.expenses.filter(x=>x.id!==expense.id),seeded.expenses);
+    assert.match(clean(await expenseRow.innerText()),/Réglée/);assert.equal(Math.round((numeric(clean(await metrics.nth(1).innerText()))-numeric(paidBefore))*100),180000);
+    actions++;await page.reload({waitUntil:'domcontentloaded'});await home.waitFor();await click(page.locator('[data-os-module="expenses"]'));await headRx('Dépenses & fournisseurs').waitFor();await expenseRow.waitFor();assert.match(clean(await expenseRow.innerText()),/Réglée/);assert.equal(Math.round((numeric(clean(await metrics.nth(1).innerText()))-numeric(paidBefore))*100),180000);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    assert.deepEqual(await readLedger(),paid);const after=await raw(),afterSettings=await settings();for(const k of Object.keys(before.hashes))if(k!=='settings')assert.equal(after.hashes[k],before.hashes[k],k);delete beforeSettings[ledgerKey];delete afterSettings[ledgerKey];assert.deepEqual(afterSettings,beforeSettings);
+    row.observed={totalCents:180000,paidCents:180000,oneExpense:true,onePayment:true,supplierAndReferenceExact:true,reportDeltaCents:180000,restoredExact:true,allOtherDataUnchanged:true};
+   }else if(id==='PES-02.06'){
     const target=articleTarget,persisted=await memoryState();assert.equal(persisted.catalog.length,1000);assert.deepEqual(persisted.catalog,articleExpected);assert.deepEqual(persisted.catalog.find(x=>x.id===target.id),target);assert.equal(persisted.catalog.filter(x=>norm(x.designation)===norm(target.designation)).length,1);
     const before=await raw();
     await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Facture',exact:true}));await headRx('Facture · Brouillon').waitFor();
@@ -368,11 +390,13 @@ try{
     const before=await raw();await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
     await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();
     await entry('Prix central HT / kg','250');await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();
-    const results=page.locator('.sc-mobile-results'),measurements=[],readDurations=[],cycleDurations=[];actions=0;start=performance.now();
+    const results=page.locator('.sc-mobile-results'),measurements=[],readDurations=[],cycleDurations=[],stages=[];actions=0;start=performance.now();
     for(let index=0;index<20;index++){
-     const cycleStart=performance.now();
-     if(index){await click(btn('Modifier et recalculer'));await headRx('Données du scénario').waitFor();await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();}
-     await page.locator('.sc-check input[type=checkbox]').check();actions++;await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();
+     const cycleStart=performance.now(),phase={modify:0,review:0,ack:0,calculate:0};
+     let mark=performance.now();
+     if(index){await click(btn('Modifier et recalculer'));await headRx('Données du scénario').waitFor();phase.modify=performance.now()-mark;mark=performance.now();await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();phase.review=performance.now()-mark;}
+     mark=performance.now();await page.locator('.sc-check input[type=checkbox]').check();actions++;phase.ack=performance.now()-mark;
+     mark=performance.now();await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();phase.calculate=performance.now()-mark;stages.push(phase);
      // Same rendered text and exact assertions, one browser round-trip instead of four.
      const readStart=performance.now();
      const texts=await results.evaluate(el=>{const metric=label=>{const matches=[...el.querySelectorAll('.sc-metric')].filter(x=>x.innerText.includes(label));if(matches.length!==1)throw Error('Metric cardinality '+label);const value=matches[0].querySelector('strong');if(!value)throw Error('Missing metric');return value.innerText;};const profit=el.querySelector('[data-sc-profit]'),compare=document.querySelector('.sc-compare');if(!profit||!compare)throw Error('Missing result');return [profit.innerText,metric('Coût économique'),metric('Seuil théorique de prix HT'),compare.innerText];});
@@ -383,7 +407,7 @@ try{
     }
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
     assert.equal(measurements.length,20);assert.deepEqual(await raw(),before);
-    row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,results:measurements,readDurations,cycleDurations,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
+    row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,results:measurements,readDurations,cycleDurations,stages,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
    }else if(id==='PES-03.03'){
     const before=await raw();start=performance.now();
     await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
