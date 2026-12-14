@@ -43,6 +43,7 @@ jobs:
           npm run typecheck
           node scripts/verify-vendor.mjs
           npm test
+          node --experimental-strip-types labs/factea-pes/import-cost.test.mjs
   navigateur:
     needs: guard
     runs-on: ubuntu-24.04

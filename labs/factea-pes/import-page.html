@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FACTEA LAB — Import multiarticles</title>
+<style>
+body{margin:1rem auto;padding:0 1rem;max-width:32rem;font:16px system-ui;color:#172036;background:#f7f9fd} fieldset{display:grid;gap:.45rem;margin:.65rem 0;border:1px solid #9dabc6;border-radius:.5rem} label{display:grid;gap:.2rem} input,button{font:inherit;padding:.4rem;border:1px solid #9dabc6;border-radius:.35rem} button{margin-top:.65rem;color:white;background:#163674} #result{white-space:pre-line;display:block;margin-top:1rem} #result[hidden]{display:none} [role=alert]{color:#9b1c1c}
+</style>
+<main><h1>Import multiarticles</h1><p>FACTEA LAB · Simulation HT en DH. Aucun mouvement de stock, document ou écriture comptable.</p>
+<form novalidate>
+<fieldset><legend>Article A</legend><label>Quantité A<input name="qtyA" inputmode="numeric" required></label><label>Prix unitaire HT A<input name="priceA" inputmode="decimal" required></label></fieldset>
+<fieldset><legend>Article B</legend><label>Quantité B<input name="qtyB" inputmode="numeric" required></label><label>Prix unitaire HT B<input name="priceB" inputmode="decimal" required></label></fieldset>
+<label>Frais communs HT<input name="fees" inputmode="decimal" required></label>
+<button>Ventiler au prorata de la valeur</button>
+</form><p id="error" role="alert"></p><output id="result" aria-live="polite" hidden></output>
+</main><script type="module" src="/__pes-import/app.mjs"></script></html>

@@ -11,7 +11,7 @@ const cases=[...source.matchAll(/^\- \[ \] \*\*(PES-\d\d\.\d\d) — ([^*]+)\*\* 
 assert.equal(new Set(cases.map(r=>r.id)).size,48);assert.equal(cases.length,48);
 assert.equal(cases.filter(r=>r.scope==='commercial-test-scope').length,38);
 for(const domain of ['01','02','03','04','05','06','07','08'])assert.equal(cases.filter(r=>r.id.startsWith('PES-'+domain+'.')).length,6);
-const supported={'PES-01.01':[120,24],'PES-01.04':[90,18]};
+const supported={'PES-01.01':[120,24],'PES-01.04':[90,18],'PES-02.01':[Infinity,Infinity]};
 const engines=['chromium','webkit'], runs={};
 for(const engine of engines){const file=join(out,engine,'report.json');try{
  const data=JSON.parse(await readFile(file,'utf8'));
@@ -24,7 +24,7 @@ for(const engine of engines){const file=join(out,engine,'report.json');try{
 }catch(error){if(error.code!=='ENOENT')throw error;}}
 const median=a=>[...a].sort((a,b)=>a-b)[1];
 const filesha=async (e,v,extension)=>{
- assert.ok(v?.file?.match(new RegExp('^PES-01[.](01|04)-r[123][.]'+extension+'$')));
+ assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|04)|02[.]01)-r[123][.]'+extension+'$')));
  assert.equal(createHash('sha256').update(await readFile(join(out,e,v.file))).digest('hex'),v.sha256);
 };
 for(const item of cases){
@@ -39,6 +39,10 @@ for(const item of cases){
    assert.equal(row.errors.length,0);assert.equal(row.external.length,0);
    assert.equal(row.reentries,0);
    if(item.id==='PES-01.01'){assert.equal(row.observed.ht,3000);assert.equal(row.observed.tva,600);assert.equal(row.observed.ttc,3600);await filesha(engine,row.pdf,'pdf');}
+   else if(item.id==='PES-02.01'){
+    assert.equal(row.scope,'isolated-lab-calculation');
+    assert.deepEqual(row.observed,{goodsMinor:'1400000',feesMinor:'210000',totalMinor:'1610000',items:[{id:'A',goodsMinor:'800000',feesMinor:'120000',totalMinor:'920000',unitMinor:'9200'},{id:'B',goodsMinor:'600000',feesMinor:'90000',totalMinor:'690000',unitMinor:'13800'}],repeatStable:true,zeroQuantityRefused:true,notPersisted:true});
+   }
    else{assert.equal(row.observed.firstBalance,2400);assert.equal(row.observed.finalBalance,0);assert.equal(row.observed.paid,3600);assert.equal(row.observed.overpayRefused,true);}
    await filesha(engine,row.screenshot,'png');
   }else assert.ok(['FAIL','BLOCKED_SETUP'].includes(row.status));
@@ -48,12 +52,12 @@ for(const item of cases){
  }
  if(item.evidence.some(e=>e.status==='FAIL'))item.status='FAIL';
  else if(item.evidence.some(e=>e.status==='BLOCKED_SETUP'))item.status='BLOCKED_SETUP';
- else if(item.evidence.length===2)item.status='PASS';
+ else if(item.evidence.length===2)item.status=item.id==='PES-02.01'?'LAB_PASS':'PASS';
  else if(item.evidence.length===1)item.status='PARTIAL';
 }
-const summary={head,verdict:cases.every(c=>c.status==='PASS')?'VERIFIED':'PARTIAL',score:null,iqp:null,engineeringNote:'PES complet requis; résultats de CI ne sont ni recette humaine ni commercialisation.',cases};
+const summary={head,verdict:cases.every(c=>c.status==='PASS')?'VERIFIED':'PARTIAL',score:null,iqp:null,engineeringNote:'LAB_PASS = scénario calculé en isolé, non intégré au parcours FACTEA ; distinct de PASS. Qualification intégrale et score non acquis.',cases};
 await mkdir(out,{recursive:true});await writeFile(join(out,'dashboard.json'),JSON.stringify(summary,null,2)+'\n');
 const md=['# FACTEA PES — tableau des preuves','','SHA : '+head,'Verdict : '+summary.verdict+' · PES/IQP non calculés','','| Cas | Périmètre | Statut | Temps/Actions médianes |','|---|---|---|---|',...cases.map(c=>'| '+c.id+' '+c.title+' | '+c.scope+' | '+c.status+' | '+(c.evidence.map(e=>e.engine+': '+(e.seconds??'—')+' s / '+(e.actions??'—')).join('; ')||'aucune preuve')+' |')].join('\n');
 await writeFile(join(out,'dashboard.md'),md+'\n');
-console.log('PES_CASES '+JSON.stringify(Object.fromEntries(['PASS','FAIL','BLOCKED_SETUP','PARTIAL','NOT_RUN'].map(s=>[s,cases.filter(c=>c.status===s).length]))));
+console.log('PES_CASES '+JSON.stringify(Object.fromEntries(['PASS','LAB_PASS','FAIL','BLOCKED_SETUP','PARTIAL','NOT_RUN'].map(s=>[s,cases.filter(c=>c.status===s).length]))));
 if(process.env.PES_STRICT==='1'&&summary.verdict!=='VERIFIED')process.exitCode=1;

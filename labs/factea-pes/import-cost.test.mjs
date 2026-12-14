@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {importCost} from './import-cost.mjs';
+const a={id:'A',quantity:'100',unitPrice:'80'},b={id:'B',quantity:'50',unitPrice:'120'};
+const x=importCost([a,b],'2100');
+assert.deepEqual(x,{goodsMinor:'1400000',feesMinor:'210000',totalMinor:'1610000',items:[{id:'A',goodsMinor:'800000',feesMinor:'120000',totalMinor:'920000',unitMinor:'9200'},{id:'B',goodsMinor:'600000',feesMinor:'90000',totalMinor:'690000',unitMinor:'13800'}]});
+const equal=(id)=>({id,quantity:'1',unitPrice:'1'});
+assert.deepEqual(importCost([equal('B'),equal('A')],'0,01').items.map(x=>[x.id,x.feesMinor]),[['B','0'],['A','1']]);
+assert.equal(importCost([a,b],'0').totalMinor,'1400000');
+for(const bad of ['','-1','1e4','10,001','11.00.0'])assert.throws(()=>importCost([a,b],bad));
+for(const bad of ['0','1.2','-1','1e3'])assert.throws(()=>importCost([{...a,quantity:bad},b],'2100'));
+assert.throws(()=>importCost([a,{...b,id:'A'}],'2100'));assert.throws(()=>importCost([a],'2100'));
+console.log('PES-02.01 LAB: 14 exact arithmetic and invalid input checks PASS');

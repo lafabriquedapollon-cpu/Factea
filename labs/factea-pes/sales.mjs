@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {build} from 'esbuild';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
@@ -30,9 +31,17 @@ try{
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4193,'127.0.0.1',ok);});
  const origin='http://127.0.0.1:'+server.address().port;
  execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin}});
+ const labPage=await readFile('labs/factea-pes/import-page.html');
+ const bund=await build({entryPoints:['labs/factea-pes/import-page.mjs'],bundle:true,write:false,format:'esm',platform:'browser',target:'es2022'});
+ assert.equal(bund.outputFiles.length,1);
  const manifest=await readFile(join(root,'precache.json')); evidence.buildManifestSha256=sha(manifest);
  server.on('request',async(req,res)=>{try{
   assert.ok(['GET','HEAD'].includes(req.method));const url=new URL(req.url,origin);
+  if(url.pathname==='/__pes-import/'||url.pathname==='/__pes-import/app.mjs'){
+   const html=url.pathname.endsWith('/'); const body=html?labPage:bund.outputFiles[0].contents;
+   res.writeHead(200,{...headers,'Content-Type':html?'text/html; charset=utf-8':'application/javascript','Cache-Control':'no-store'});
+   res.end(req.method==='HEAD'?undefined:body);return;
+  }
   const p=resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
   assert.ok(p.startsWith(root+sep));const b=await readFile(p);
   res.writeHead(200,{...headers,'Content-Type':extensions[extname(p)]??'application/octet-stream','Cache-Control':'no-store'});
@@ -41,7 +50,7 @@ try{
  const worker=await fetch(origin+'/vendor/pdf.worker.min-CHFwMXne.mjs',{method:'HEAD'});
  assert.equal(worker.status,200);assert.match(worker.headers.get('content-type')??'',/^(application|text)\/javascript(?:;|$)/);
  browser=await pw[engine].launch();evidence.browserVersion=browser.version();
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -60,6 +69,28 @@ try{
   const shot=async()=>{const file=id+'-r'+repeat+'.png';const bytes=await page.screenshot({path:join(out,file),fullPage:true,animations:'disabled'});row.screenshot={file,sha256:sha(bytes)};};
   let start;
   try{
+   if(id==='PES-02.01'){
+    row.scope='isolated-lab-calculation';
+    await page.goto(origin+'/__pes-import/');await headRx('Import multiarticles').waitFor();
+    start=performance.now();
+    for(const [label,value] of [['Quantité A','100'],['Prix unitaire HT A','80'],['Quantité B','50'],['Prix unitaire HT B','120'],['Frais communs HT','2100']])await entry(label,value);
+    const calculate=btn('Ventiler au prorata de la valeur'), output=page.locator('#result');
+    await click(calculate);await output.waitFor({state:'visible'});
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    const expected={goodsMinor:'1400000',feesMinor:'210000',totalMinor:'1610000',items:[{id:'A',goodsMinor:'800000',feesMinor:'120000',totalMinor:'920000',unitMinor:'9200'},{id:'B',goodsMinor:'600000',feesMinor:'90000',totalMinor:'690000',unitMinor:'13800'}]};
+    const actual=JSON.parse(await output.getAttribute('data-proof'));
+    assert.deepEqual(actual,expected);
+    assert.match(clean(await output.innerText()),/Coût total HT : 16[ .,]?100[,.]00/);
+    await shot();
+    await click(calculate);assert.equal(await output.getAttribute('data-proof'),JSON.stringify(actual));
+    await entry('Quantité B','0');await click(calculate);await page.getByText('Quantité entière strictement positive requise.',{exact:true}).waitFor();
+    assert.ok(await output.isHidden());assert.equal(await output.getAttribute('data-proof'),null);
+    await page.reload();await headRx('Import multiarticles').waitFor();assert.ok(await output.isHidden());
+    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
+    assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);
+    row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
+    row.status='PASS';continue;
+   }
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(fixture)});
    await fill('Phrase secrète de la copie',phrase); await btn('Vérifier la copie V16').click();
