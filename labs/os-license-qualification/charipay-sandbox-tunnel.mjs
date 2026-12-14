@@ -10,7 +10,9 @@ import {LabChariInbox} from './charipay-webhook-inbox.mjs';
 import {createLabWebhookReceiver,LAB_WEBHOOK_PATH} from './charipay-webhook-http.mjs';
 import {sandboxKeyAllowed,CHARI_SANDBOX_ORIGIN} from './charipay-webhook.mjs';
 import {awaitQuickTunnelDNS} from './charipay-tunnel-dns.mjs';
+import {deliveryIdFromTest,deliveryDiagnostic,inboundDiagnostic} from './charipay-delivery-diagnostic.mjs';
 const API='/api/v1/partner/webhooks/endpoints';
+const EVENTS='/api/v1/partner/webhooks/events';
 const MAX=256*1024;
 function safeId(x){return (Number.isSafeInteger(x)&&x>0)||(typeof x==='string'&&x.length>0&&x.length<=128&&!/[^A-Za-z0-9_-]/.test(x));}
 function deadline(p,ms,code){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(code)),ms);})]).finally(()=>clearTimeout(timer));}
@@ -48,7 +50,7 @@ async function main(){
  if(!binary)throw Error('TUNNEL_BINARY_MISSING');
  const dir=mkdtempSync(join(tmpdir(),'factea-webhook-ci-'));
  let inbox,receiver,tunnel,endpointId,endpointCreated=false,secret=randomBytes(32).toString('hex'),providerPhase=false,notify;
- let providerObservations=0,cleanupOK=true,stage='LOCAL_START';
+ let providerObservations=0,cleanupOK=true,stage='LOCAL_START',inboundCount=0,observedDeliveryId=null;
  const event=new Promise(resolve=>{notify=resolve;});
  const api=async(method,path,body)=>{
   const r=await fetch(CHARI_SANDBOX_ORIGIN+path,{method,headers:{'X-CHARI-PAY-API-KEY':key,Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000),...(body?{body:JSON.stringify(body)}:{})});
@@ -60,7 +62,16 @@ async function main(){
   inbox=new LabChariInbox(join(dir,'inbox.sqlite'));
   const adapter={admit(args){
    const result=inbox.admit({...args,secret});
-   if(providerPhase&&result.kind==='OBSERVED_LAB_ONLY'){providerObservations++;notify();}
+   if(providerPhase){
+    inboundCount++;
+    if(inboundCount<=8)console.log('PROVIDER_INBOUND '+JSON.stringify(inboundDiagnostic(args.rawHeaders,result.status)));
+    if(result.kind==='OBSERVED_LAB_ONLY'){
+     providerObservations++;
+     const ids=[];for(let i=0;i<args.rawHeaders.length;i+=2)if(args.rawHeaders[i].toLowerCase()==='chari-webhook-id')ids.push(args.rawHeaders[i+1]);
+     if(ids.length===1)observedDeliveryId=ids[0];
+     notify();
+    }
+   }
    return result;
   }};
   receiver=createLabWebhookReceiver({inbox:adapter,secret:'local-placeholder-not-authority'});
@@ -102,11 +113,24 @@ async function main(){
   secret=data.signingSecret;providerPhase=true;
   stage='PROVIDER_TEST';
   const test=await api('POST',API+'/'+endpointId+'/test');
-  await test.body?.cancel();
-  if(![200,201,202,204].includes(test.status))throw Error('WEBHOOK_TEST_REJECTED');
+  if(![200,201,202,204].includes(test.status)){await test.body?.cancel();throw Error('WEBHOOK_TEST_REJECTED');}
+  let deliveryId=null;
+  try{deliveryId=deliveryIdFromTest(await readJSON(test));}catch{await test.body?.cancel().catch(()=>{});}
+  console.log('TEST_DELIVERY_ID_PRESENT '+Boolean(deliveryId));
   stage='PROVIDER_DELIVERY';
-  await deadline(event,25000,'PROVIDER_DELIVERY_TIMEOUT');
+  let deliveryTimedOut=false;
+  try{await deadline(event,85000,'PROVIDER_DELIVERY_TIMEOUT');}catch(e){if(e?.message!=='PROVIDER_DELIVERY_TIMEOUT')throw e;deliveryTimedOut=true;}
+  console.log('PROVIDER_INBOUND_COUNT '+Math.min(inboundCount,999));
+  if(deliveryId){
+   try{
+    const detail=await api('GET',EVENTS+'/'+deliveryId);
+    if(detail.status===200)console.log('PROVIDER_DELIVERY_DIAGNOSTIC '+JSON.stringify(deliveryDiagnostic(await readJSON(detail))));
+    else await detail.body?.cancel();
+   }catch{console.log('PROVIDER_DELIVERY_DIAGNOSTIC_UNAVAILABLE');}
+  }
+  if(deliveryTimedOut)throw Error('PROVIDER_DELIVERY_TIMEOUT');
   if(providerObservations!==1||inbox.count()!==2)throw Error('PROVIDER_OBSERVATION_COUNT');
+  if(!deliveryId||observedDeliveryId!==deliveryId)throw Error('PROVIDER_DELIVERY_BINDING_NOT_PROVEN');
   console.log('CHARIPAY_WEBHOOK_TEST_PASS real signed provider test; persisted; LAB_ONLY');
  }catch(e){
   const safe=new Set(['ENOTFOUND','EAI_AGAIN','ECONNREFUSED','ECONNRESET','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_SOCKET','UND_ERR_HEADERS_TIMEOUT','CERT_HAS_EXPIRED','UNABLE_TO_VERIFY_LEAF_SIGNATURE']);
@@ -124,4 +148,4 @@ async function main(){
   if(!cleanupOK)throw Error('WEBHOOK_CLEANUP_REQUIRED');
  }
 }
-main().catch(e=>{const allowed=new Set(['LAB_GUARD','TUNNEL_BINARY_MISSING','TUNNEL_START_FAILED','TUNNEL_EXITED','TUNNEL_READINESS_TIMEOUT','TUNNEL_DNS_NOT_READY','TUNNEL_ORIGIN_INVALID','LOCAL_PROBE_FAILED','TUNNEL_PROBE_FAILED','WEBHOOK_API_PERMISSION_REQUIRED','WEBHOOK_LIST_PREFLIGHT_FAILED','WEBHOOK_CREATE_REJECTED','WEBHOOK_CREATE_CONTRACT_UNKNOWN','WEBHOOK_TEST_REJECTED','PROVIDER_DELIVERY_TIMEOUT','PROVIDER_OBSERVATION_COUNT','WEBHOOK_CLEANUP_REQUIRED','PROVIDER_JSON_REQUIRED','PROVIDER_RESPONSE_LIMIT']);console.error('E3I_FAIL '+(allowed.has(e?.message)?e.message:'NETWORK_OR_CONTRACT_FAILURE'));process.exitCode=1;});
+main().catch(e=>{const allowed=new Set(['LAB_GUARD','TUNNEL_BINARY_MISSING','TUNNEL_START_FAILED','TUNNEL_EXITED','TUNNEL_READINESS_TIMEOUT','TUNNEL_DNS_NOT_READY','TUNNEL_ORIGIN_INVALID','LOCAL_PROBE_FAILED','TUNNEL_PROBE_FAILED','WEBHOOK_API_PERMISSION_REQUIRED','WEBHOOK_LIST_PREFLIGHT_FAILED','WEBHOOK_CREATE_REJECTED','WEBHOOK_CREATE_CONTRACT_UNKNOWN','WEBHOOK_TEST_REJECTED','PROVIDER_DELIVERY_TIMEOUT','PROVIDER_OBSERVATION_COUNT','PROVIDER_DELIVERY_BINDING_NOT_PROVEN','WEBHOOK_CLEANUP_REQUIRED','PROVIDER_JSON_REQUIRED','PROVIDER_RESPONSE_LIMIT']);console.error('E3I_FAIL '+(allowed.has(e?.message)?e.message:'NETWORK_OR_CONTRACT_FAILURE'));process.exitCode=1;});

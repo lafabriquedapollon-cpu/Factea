@@ -13,7 +13,7 @@ jobs:
   smoke:
     if: github.ref == 'refs/heads/qa/os-06a-bell' && github.repository == 'lafabriquedapollon-cpu/Factea'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
     environment:
       name: charipay-sandbox
     steps:
@@ -26,7 +26,7 @@ jobs:
       - name: Validate sandbox DNS retry contract (no credentials)
         run: |
           node --check labs/os-license-qualification/charipay-sandbox-tunnel.mjs
-          node --test labs/os-license-qualification/charipay-tunnel-dns.test.mjs
+          node --test labs/os-license-qualification/charipay-tunnel-dns.test.mjs labs/os-license-qualification/charipay-delivery-diagnostic.test.mjs
       - name: Install pinned Cloudflare tunnel client (no credentials)
         shell: bash
         run: |
