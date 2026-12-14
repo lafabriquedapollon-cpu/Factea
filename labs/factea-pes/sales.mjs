@@ -366,13 +366,24 @@ try{
     actions=0;start=performance.now();
     await click(page.locator('[data-os-module="stock"]'));await headRx('Gestion des stocks').waitFor();
     await entry('Rechercher un produit',refusalService.designation);await page.getByText('Aucun produit correspondant.',{exact:true}).waitFor();assert.equal(await page.locator('.stock-item').count(),0);
-    await click(btn('Mouvements'));const products=page.getByLabel('Produit',{exact:true});
-    assert.equal(await products.locator('option').filter({hasText:refusalService.designation}).count(),0);
-    assert.equal(await products.locator('option').filter({hasText:designation}).count(),1);
+    await click(btn('Mouvements'));await headRx('Nouveau mouvement').waitFor();
+    // The implicit wrapping label includes the option text in some locator implementations.
+    // Bind to the only select in the unselected movement form, then inspect real option values.
+    const products=page.locator('.stock-form select');await products.waitFor({state:'visible'});
+    assert.equal(await products.count(),1,'single initial product selector');
+    const options=await products.locator('option').evaluateAll(es=>es.map(e=>({id:e.value,label:e.textContent.trim()})));
+    row.stockSelectorDiagnostic={options};
+    assert.equal(options.filter(x=>x.id==='').length,1,'placeholder option');
+    assert.equal(options.filter(x=>x.id===refusalService.id||x.label.includes(refusalService.designation)).length,0,'service excluded');
+    assert.deepEqual(options.filter(x=>x.id===articleId),[{id:articleId,label:designation+' · Pièce'}],'tracked article present with correct unit');
     actions++;await products.selectOption(articleId);await headRx('Nouveau mouvement').waitFor();
+    assert.match(clean(await page.locator('.stock-current').innerText()),/100 Pièce/);
     const kind=page.locator('.stock-form select').filter({has:page.locator('option[value="OUT"]')});actions++;await kind.selectOption('OUT');
     const links=page.getByLabel('Bon de livraison (facultatif)',{exact:true});await links.waitFor();
-    assert.equal(await links.locator('option').filter({hasText:bl.number}).count(),0);
+    const deliveryOptions=await links.locator('option').evaluateAll(es=>es.map(e=>({id:e.value,label:e.textContent.trim()})));
+    row.stockSelectorDiagnostic.deliveryOptions=deliveryOptions;
+    assert.equal(deliveryOptions.filter(x=>x.id==='').length,1,'manual option present');
+    assert.equal(deliveryOptions.filter(x=>x.id===JSON.stringify([bl.id,bl.lines[0].id])||x.label.includes(bl.number)).length,0,'incompatible BL excluded');
     // UI prevention is backed by the actual pure domain planners called before writes.
     const s=snapshot.state,v=s.valuation,expected={profileRevision:s.profile.revision,stockRevision:s.stock.revision,valueRevision:v.register.revision};
     const day=await page.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
