@@ -108,7 +108,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -172,7 +172,31 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-04.03'){
+   if(id==='PES-04.02'){
+    const cents=s=>Math.round(Number(clean(s).replace(/ MAD$/,'').replace(/ /g,'').replace(',','.'))*100);
+    const readMoney=async l=>{const n=cents(await l.innerText());assert.ok(Number.isSafeInteger(n));return n;};
+    const finance=page.locator('[data-os-module="finance"]'),total=page.locator('[data-treasury-balance]'),receipts=page.locator('[data-treasury-received]');
+    await click(finance);await headRx('Pilotage financier').waitFor();await page.getByLabel('Période des encaissements',{exact:true}).selectOption('ALL');
+    const baseBalance=await readMoney(total),baseReceived=await readMoney(receipts);
+    const todayBucket=page.locator('[data-due-bucket="TODAY"] b'),baseToday=await readMoney(todayBucket);
+    await click(btn('Retour'));await home.waitFor();
+    await newInvoice();const due=await page.getByLabel('Date',{exact:true}).inputValue();assert.match(due,/^\d{4}-\d{2}-\d{2}$/);
+    await entry('Date d’échéance',due);await final();const invoice=newRecord(await db());assert.equal(invoice.dueDate,due);assert.equal(invoice.date,due);assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
+    await click(btn('Ajouter un paiement'));await entry('Montant du paiement','1200');await click(btn('Enregistrer le paiement'));await page.getByText('Paiement enregistré',{exact:true}).waitFor();
+    const paid=newRecord(await db());assert.equal(paid.id,invoice.id);assert.equal(paid.status,'FINALIZED');assert.deepEqual(paid.payments.map(p=>p.amount),[1200]);assert.equal(paid.payments[0].date,due);assert.equal(paid.dueDate,due);
+    assert.ok(clean(await page.getByRole('region',{name:'Encaissements'}).locator('.payment-summary div').nth(1).innerText()).includes(moneyFmt(2400)));
+    await page.waitForFunction(()=>{const b=[...document.querySelectorAll('.view-editor button')].filter(x=>x.textContent.trim()==='Créer Bon de livraison');return b.length===1&&!b[0].disabled;});
+    const before=await raw();actions=0;start=performance.now();
+    await click(page.locator('.view-editor .page-heading').getByRole('button',{name:'Retour',exact:true}));await home.waitFor();await click(finance);await headRx('Pilotage financier').waitFor();
+    const period=page.getByLabel('Période des encaissements',{exact:true});if(await period.inputValue()!=='ALL'){actions++;await period.selectOption('ALL');}
+    assert.equal(await readMoney(total),baseBalance+240000);assert.equal(await readMoney(receipts),baseReceived+120000);assert.equal(await readMoney(todayBucket),baseToday+240000);
+    await click(page.locator('[data-due-bucket="TODAY"]'));await headRx('Agenda financier').waitFor();const target=page.getByRole('button',{name:'Ouvrir '+invoice.number,exact:true});await target.waitFor();assert.match(clean(await target.innerText()),/Aujourd’hui/);assert.ok(clean(await target.locator('.treasury-invoice-amount').innerText()).includes(moneyFmt(2400)));assert.ok((await target.innerText()).includes(due.split('-').reverse().join('/')));
+    await click(btn('Retour'));await headRx('Pilotage financier').waitFor();await click(btn('Rapport d’encaissements'));await headRx('Rapport d’encaissements').waitFor();await click(btn('Tout'));
+    assert.equal(await readMoney(page.locator('[data-report-total]')),baseReceived+120000);
+    const receipt=page.locator('.report-row').filter({hasText:invoice.number});assert.equal(await receipt.count(),1);assert.equal(await readMoney(receipt.locator('b')),120000);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    assert.deepEqual(await raw(),before);row.observed={invoiceTTC:3600,paid:1200,remaining:2400,treasuryDeltaCents:240000,dueTodayDeltaCents:240000,receiptDeltaCents:120000,exactDueAndInvoice:true,oneReceipt:true,allStoreHashesUnchanged:true};
+   }else if(id==='PES-04.03'){
     const settings=()=>page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{return await new Promise((ok,bad)=>{const t=d.transaction('settings','readonly'),s=t.objectStore('settings'),k=s.getAllKeys(),v=s.getAll();t.oncomplete=()=>ok(Object.fromEntries(k.result.map((x,i)=>[x,v.result[i]])));t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)})}finally{d.close()}});
     const ledgerKey='r14-expense-ledger-v1',readLedger=async()=>(await settings())[ledgerKey]??{version:1,revision:0,suppliers:[],expenses:[]};
     const original=await readLedger(),supplierName='Fournisseur fictif PES R24',label='Dépense fictive PES R24',reference='PES-R24-1800';
@@ -390,6 +414,12 @@ try{
     const before=await raw();await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
     await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();
     await entry('Prix central HT / kg','250');await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();
+    // Diagnostic only: capture/bubble around actual trusted click dispatch; not a substitute for the unchanged end-to-end wall timer.
+    await page.evaluate(()=>{const t=new WeakMap(),rows=[];window.__pesScDispatch=rows;
+     const label=e=>{const x=e.target instanceof Element?e.target:null;if(!x||!e.isTrusted)return null;if(x.closest('.sc-check input[type=checkbox]'))return 'ack';const b=x.closest('button');return ({'Modifier et recalculer':'modify','Revoir les hypothèses':'review','Calculer et comparer':'calculate'})[b?.textContent.trim()]??null;};
+     window.addEventListener('click',e=>{const k=label(e);if(k)t.set(e,{k,at:performance.now()})},true);
+     window.addEventListener('click',e=>{const v=t.get(e);if(v)rows.push({phase:v.k,ms:performance.now()-v.at})},false);
+    });
     const results=page.locator('.sc-mobile-results'),measurements=[],readDurations=[],cycleDurations=[],stages=[];actions=0;start=performance.now();
     for(let index=0;index<20;index++){
      const cycleStart=performance.now(),phase={modify:0,review:0,ack:0,calculate:0};
@@ -406,8 +436,8 @@ try{
      const value={profit:actual,cost,threshold,comparison};if(measurements.length)assert.deepEqual(value,measurements[0]);measurements.push(value);cycleDurations.push(performance.now()-cycleStart);
     }
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
-    assert.equal(measurements.length,20);assert.deepEqual(await raw(),before);
-    row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,results:measurements,readDurations,cycleDurations,stages,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
+    const clickDispatch=await page.evaluate(()=>window.__pesScDispatch??[]);assert.equal(measurements.length,20);assert.deepEqual(await raw(),before);
+    row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,results:measurements,readDurations,cycleDurations,stages,clickDispatch,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
    }else if(id==='PES-03.03'){
     const before=await raw();start=performance.now();
     await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
