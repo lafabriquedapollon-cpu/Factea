@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {resolve,join,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {decryptSimulationBackup,encryptOsBackup} from '../../src/data/encryptedBackup.ts';
+import {parseDocumentVersionBackup} from '../../src/data/documentVersionBackup.ts';
 import {emptyReminderRegistry} from '../../src/domain/osReminderRegistry.ts';
 const fixtureId='pes-vente-v2-from-workflow-48645072870',phrase='synthetic-production-release';
 const engine=process.argv[2]; assert.ok(['chromium','webkit'].includes(engine));
@@ -83,7 +84,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -99,6 +100,14 @@ try{
   const final=async()=>{page.once('dialog',d=>{actions++;return d.accept()});await click(btn('Finaliser'));await page.getByRole('heading',{name:/^Facture · F-/}).waitFor();};
   const newInvoice=async()=>{await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Facture',exact:true}));await entry('Client','CLIENT FICTIF PES');await entry('Objet','Vente fictive 20 unités');await entry('Désignation 1','Article A fictif');await entry('Quantité','20');await entry('Prix HT','150');};
   const db=()=>page.evaluate(async()=>{const no='facture-pwa-production-r9';const d=await new Promise((ok,bad)=>{const q=indexedDB.open(no);q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error);});try{return await new Promise((ok,bad)=>{const t=d.transaction(['documents','counters'],'readonly'),x=t.objectStore('documents').getAll(),y=t.objectStore('counters').getAll();t.oncomplete=()=>ok({documents:x.result,counters:y.result});t.onerror=()=>bad(t.error);});}finally{d.close();}});
+    const raw=(p=page)=>p.evaluate(async()=>{
+     const db=await new Promise((ok,bad)=>{const r=indexedDB.open('facture-pwa-production-r9');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});
+     try{
+      const snap=await new Promise((ok,bad)=>{const stores=Array.from(db.objectStoreNames).sort(),tx=db.transaction(stores,'readonly'),rows={};tx.onabort=()=>bad(tx.error);tx.oncomplete=()=>ok({version:db.version,rows});for(const n of stores){const st=tx.objectStore(n),k=st.getAllKeys(),v=st.getAll();let pending=2;const finish=()=>{if(--pending===0)rows[n]=k.result.map((key,i)=>[key,v.result[i]])};k.onsuccess=finish;v.onsuccess=finish}});
+      const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join(''),hashes={};
+      for(const n of Object.keys(snap.rows).sort()){const values=[];for(const [key,value] of snap.rows[n]){if(n==='pdfArchives'){const {bytes,...meta}=value;values.push([key,{...meta,bytesSha:await sha(bytes)}])}else values.push([key,value])}hashes[n]=await sha(new TextEncoder().encode(JSON.stringify(values,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)))}return {version:snap.version,hashes};
+     }finally{db.close()}
+    });
   const shot=async()=>{const file=id+'-r'+repeat+'.png';const bytes=await page.screenshot({path:join(out,file),fullPage:true,animations:'disabled'});row.screenshot={file,sha256:sha(bytes)};};
   let start,environmentBlocked=false;
   try{
@@ -136,15 +145,80 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-05.03'){
-    const raw=()=>page.evaluate(async()=>{
-     const db=await new Promise((ok,bad)=>{const r=indexedDB.open('facture-pwa-production-r9');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});
-     try{
-      const snap=await new Promise((ok,bad)=>{const stores=Array.from(db.objectStoreNames).sort(),tx=db.transaction(stores,'readonly'),rows={};tx.onabort=()=>bad(tx.error);tx.oncomplete=()=>ok({version:db.version,rows});for(const n of stores){const st=tx.objectStore(n),k=st.getAllKeys(),v=st.getAll();let pending=2;const finish=()=>{if(--pending===0)rows[n]=k.result.map((key,i)=>[key,v.result[i]])};k.onsuccess=finish;v.onsuccess=finish}});
-      const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join(''),hashes={};
-      for(const n of Object.keys(snap.rows).sort()){const values=[];for(const [key,value] of snap.rows[n]){if(n==='pdfArchives'){const {bytes,...meta}=value;values.push([key,{...meta,bytesSha:await sha(bytes)}])}else values.push([key,value])}hashes[n]=await sha(new TextEncoder().encode(JSON.stringify(values,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)))}return {version:snap.version,hashes};
-     }finally{db.close()}
-    });
+   if(id==='PES-01.02'){
+    const shape=doc=>doc.lines.map(l=>[l.designation,l.quantity,l.unit,l.unitPriceHT,l.vatRate,l.discountPercent]);
+    const expected=[['Article A fictif',20,150,20]];
+    const checkLines=doc=>assert.deepEqual(doc.lines.map(l=>[l.designation,l.quantity,l.unitPriceHT,l.vatRate]),expected);
+    const finalizeAs=async(label)=>{page.once('dialog',dialog=>{assert.match(dialog.message(),/Finaliser ce document/);actions++;return dialog.accept()});await click(btn('Finaliser'));await page.getByRole('heading',{name:new RegExp('^'+label+' · .+-[0-9]{4}-[0-9]+$')}).waitFor();};
+    await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Devis',exact:true}));
+    await entry('Client','CLIENT FICTIF PES');await entry('Objet','Cycle fictif PES');await entry('Désignation 1','Article A fictif');await entry('Quantité','20');await entry('Prix HT','150');
+    await finalizeAs('Devis');const quote=newRecord(await db());assert.equal(quote.type,'DEVIS');checkLines(quote);
+    const beforeCycle=await db();actions=0;start=performance.now();
+    const added=async(type,source,status)=>{const snap=await db(),rows=snap.documents.filter(d=>!prior.has(d.id)&&d.type===type&&d.sourceDocumentId===source.id);assert.equal(rows.length,1);const doc=rows[0];assert.equal(doc.status,status);assert.equal(doc.client,quote.client);assert.equal(doc.object,quote.object);assert.deepEqual(shape(doc),shape(quote));return doc;};
+    await click(btn('Créer Bon de livraison'));await headRx('Bon de livraison · Brouillon').waitFor();const blDraft=await added('BL',quote,'DRAFT');assert.equal(blDraft.number,'');
+    await finalizeAs('Bon de livraison');const bl=await added('BL',quote,'FINALIZED');assert.equal(bl.id,blDraft.id);
+    await click(btn('Créer Facture'));await headRx('Facture · Brouillon').waitFor();const invoiceDraft=await added('FACTURE',bl,'DRAFT');assert.equal(invoiceDraft.number,'');
+    await final();const invoice=await added('FACTURE',bl,'FINALIZED');assert.equal(invoice.id,invoiceDraft.id);assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
+    const completed=await db();assert.deepEqual(completed.documents.filter(d=>prior.has(d.id)),baseline.documents);assert.deepEqual(completed.documents.find(d=>d.id===quote.id),quote);assert.equal(completed.documents.length,baseline.documents.length+3);
+    for(const doc of [bl,invoice]){const key=doc.type+':'+doc.date.slice(0,4);assert.equal(completed.counters.find(c=>c.key===key).last,(beforeCycle.counters.find(c=>c.key===key)?.last??0)+1);}
+    await click(page.locator('.commercial-timeline summary'));await click(page.getByRole('button',{name:'Ouvrir '+bl.number,exact:true}));await headRx('Bon de livraison · '+bl.number).waitFor();
+    await click(btn('Créer Facture'));await headRx('Facture · conversion à vérifier').waitFor();assert.deepEqual(await db(),completed);
+    await click(page.locator('.conversion-review').getByRole('button').filter({hasText:invoice.number}));await headRx('Facture · '+invoice.number).waitFor();assert.deepEqual(await db(),completed);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={ttc:3600,quantity:20,unitHT:150,sourceLinks:true,linesAndClientPreserved:true,oneBLAndInvoice:true,repeatOpensExisting:true,priorDocumentsPreserved:true,counterIncrements:true};
+   }else if(id==='PES-05.02'){
+    // The pinned backup must genuinely contain stock and simulation records, not empty stores.
+    const initialBase=parseDocumentVersionBackup(core.archive.base).base;
+    assert.ok(initialBase.business?.stock?.movements.length>0,'Fixture stock required');assert.ok(core.simulations.simulations.length>0,'Fixture simulations required');
+    await newInvoice();await final();const newSale=newRecord(await db());assert.equal(newSale.status,'FINALIZED');
+    await click(btn('PDF / Partager'));await headRx('PDF · V1').waitFor();await page.locator('canvas[data-ready="true"]').waitFor();await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();
+    await page.reload();await home.waitFor();await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
+    const original=await raw();assert.equal(original.version,17);
+    start=performance.now();
+    await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Réglages',exact:true}));await click(page.getByText('Sauvegardes et restauration',{exact:true}));await headRx('Sauvegarde locale').waitFor();
+    await entry('Nouvelle phrase secrète',phrase);await entry('Confirmer la phrase secrète',phrase);const dl=page.waitForEvent('download');await click(btn('Créer la sauvegarde chiffrée V16'));const downloaded=await dl;
+    assert.equal(downloaded.suggestedFilename(),'FACTEA-V16.factea');await page.getByText('Copie V16 chiffrée et vérifiée.',{exact:true}).waitFor();
+    const bytes=await readFile(await downloaded.path());const {decryptOsBackup}=await import('../../src/data/encryptedBackup.ts');const exported=await decryptOsBackup(bytes,phrase),exportedBase=parseDocumentVersionBackup(exported.core.archive.base).base;
+    assert.ok(exportedBase.documents.some(d=>d.id===newSale.id&&d.number===newSale.number));assert.deepEqual(exportedBase.business.stock,initialBase.business.stock);assert.deepEqual(exported.core.simulations,core.simulations);
+    assert.ok(exported.core.archive.archives.some(a=>a.id===JSON.stringify([newSale.id,1])));assert.deepEqual(await raw(),original);
+    const fresh=await browser.newContext({viewport:evidence.viewport,acceptDownloads:true});
+    await fresh.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():(row.external.push(new URL(u).origin),r.abort());});
+    try{
+     const p2=await fresh.newPage();p2.setDefaultTimeout(20000);p2.on('pageerror',e=>row.errors.push(e.message));p2.on('crash',()=>row.errors.push('browser crash'));
+     await p2.goto(origin);await p2.getByRole('heading',{name:'Récupérer votre historique',exact:true}).waitFor();actions++;
+     await p2.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-export.factea',mimeType:'application/octet-stream',buffer:bytes});actions++;
+     await p2.getByLabel('Phrase secrète de la copie').fill(phrase);actions++;await p2.getByRole('button',{name:'Vérifier la copie V16',exact:true}).click();actions++;await p2.getByText(/Copie V16 authentifiée :/).waitFor();
+     await p2.getByRole('checkbox').check();actions++;await p2.getByLabel('Phrase secrète de la copie').fill(phrase);actions++;await p2.getByRole('button',{name:'Récupérer et ouvrir FACTEA',exact:true}).click();actions++;
+     await p2.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor();await p2.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));assert.deepEqual(await raw(p2),original);
+     await p2.reload();actions++;await p2.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor();await p2.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));assert.deepEqual(await raw(p2),original);
+     const file=id+'-r'+repeat+'-restored.png',proof=await p2.screenshot({path:join(out,file),fullPage:true,animations:'disabled'});row.extraProof={file,sha256:sha(proof)};
+    }finally{await fresh.close();}
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={freshProfileRestored:true,reloadExact:true,allStoreHashesExact:true,sourceUnchanged:true,stockMovements:exportedBase.business.stock.movements.length,simulations:exported.core.simulations.simulations.length,pdfCount:exported.core.archive.archives.length,storeCount:Object.keys(original.hashes).length,exportSha256:sha(bytes)};
+   }else if(id==='PES-05.05'){
+    await newInvoice();await click(btn('Enregistrer'));await page.getByText('Brouillon enregistré',{exact:true}).waitFor();const original=await db(),draft=newRecord(original);assert.equal(draft.status,'DRAFT');
+    const second=await context.newPage();second.setDefaultTimeout(20000);second.on('pageerror',e=>row.errors.push(e.message));second.on('crash',()=>row.errors.push('browser crash'));
+    try{
+     await second.goto(origin);await second.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor();await second.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}).click();
+     await second.getByRole('heading',{name:'Historique',exact:true}).waitFor();await second.getByLabel('Rechercher un document',{exact:true}).fill('CLIENT FICTIF PES');
+     const secondRow=second.locator('.history-row').filter({hasText:'CLIENT FICTIF PES'});await secondRow.waitFor();assert.equal(await secondRow.count(),1);await secondRow.click();
+     await second.getByRole('heading',{name:'Facture · Brouillon',exact:true}).waitFor();assert.equal(await second.getByRole('textbox',{name:'Objet',exact:true}).innerText(),draft.object);
+     start=performance.now();
+     await entry('Objet','VERSION A FICTIVE');await second.getByLabel('Objet',{exact:true}).fill('VERSION B FICTIVE');actions++;
+     await click(btn('Enregistrer'));await page.getByText('Brouillon enregistré',{exact:true}).waitFor();
+     const saved=await db(),winner=newRecord(saved);assert.equal(winner.id,draft.id);assert.equal(winner.object,'VERSION A FICTIVE');assert.deepEqual(saved.counters,baseline.counters);
+     await second.getByRole('button',{name:'Enregistrer',exact:true}).click();actions++;
+     await second.getByRole('status').filter({hasText:'Brouillon modifié(e) ou supprimé(e) dans une autre session.'}).waitFor();
+     assert.equal(await second.getByRole('textbox',{name:'Objet',exact:true}).innerText(),'VERSION B FICTIVE');assert.deepEqual(await db(),saved);
+     const file=id+'-r'+repeat+'-conflict.png',proof=await second.screenshot({path:join(out,file),fullPage:true,animations:'disabled'});row.extraProof={file,sha256:sha(proof)};
+     await page.reload();actions++;await home.waitFor();await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();
+     await entry('Rechercher un document','CLIENT FICTIF PES');const result=page.locator('.history-row').filter({hasText:'CLIENT FICTIF PES'});await result.waitFor();assert.equal(await result.count(),1);await click(result);await headRx('Facture · Brouillon').waitFor();
+     assert.equal(await page.getByRole('textbox',{name:'Objet',exact:true}).innerText(),'VERSION A FICTIVE');assert.deepEqual(await db(),saved);
+     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+     row.observed={sameDraft:true,firstSavePreserved:true,staleSaveRefused:true,secondInputPreserved:true,reloadExact:true,countersUnchanged:true};
+    }finally{await second.close();}
+   }else if(id==='PES-05.03'){
+
     await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
     const original=await raw();assert.equal(original.version,17);assert.ok(Object.keys(original.hashes).length>0);
     start=performance.now();
