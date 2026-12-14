@@ -37,6 +37,16 @@ try{
  const manifest=await readFile(join(root,'precache.json')); evidence.buildManifestSha256=sha(manifest);
  server.on('request',async(req,res)=>{if(originUnavailable){deniedRequests++;req.socket.destroy();return;}try{
   assert.ok(['GET','HEAD'].includes(req.method));const url=new URL(req.url,origin);
+  // Independent minimal service-worker control; not FACTEA code.
+  if(url.pathname.startsWith('/__pes-offline-control/')){
+   const bodies={
+    '/__pes-offline-control/':'<!doctype html><meta charset="utf-8"><h1>Offline control</h1><script src="/__pes-offline-control/install.js"></script>',
+    '/__pes-offline-control/install.js':"navigator.serviceWorker.register('/__pes-offline-control/sw.js').catch(e=>document.body.dataset.error=String(e));",
+    '/__pes-offline-control/sw.js':"const cache='pes-control-v1',path='/__pes-offline-control/';self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.add(path)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(caches.open(cache).then(c=>c.match(path)).then(r=>r||fetch(e.request)));});"
+   };
+   const body=bodies[url.pathname];if(!body){res.writeHead(404);res.end();return;}
+   res.writeHead(200,{...headers,'Content-Type':url.pathname.endsWith('.js')?'application/javascript':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:body);return;
+  }
   if(url.pathname==='/__pes-import/'||url.pathname==='/__pes-import/app.mjs'){
    const html=url.pathname.endsWith('/'); const body=html?labPage:bund.outputFiles[0].contents;
    res.writeHead(200,{...headers,'Content-Type':html?'text/html; charset=utf-8':'application/javascript','Cache-Control':'no-store'});
@@ -50,6 +60,29 @@ try{
  const worker=await fetch(origin+'/vendor/pdf.worker.min-CHFwMXne.mjs',{method:'HEAD'});
  assert.equal(worker.status,200);assert.match(worker.headers.get('content-type')??'',/^(application|text)\/javascript(?:;|$)/);
  browser=await pw[engine].launch();evidence.browserVersion=browser.version();
+ // Independently test the harness under the same origin-denial conditions.
+ evidence.offlineControl=[];
+ for(let repeat=1;repeat<=3;repeat++){
+  const result={repeat};evidence.offlineControl.push(result);
+  const c=await browser.newContext();const p=await c.newPage();p.setDefaultTimeout(10000);
+  await c.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+  try{
+   await p.goto(origin+'/__pes-offline-control/');await p.getByRole('heading',{name:'Offline control',exact:true}).waitFor();
+   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+   await p.reload({waitUntil:'domcontentloaded'});await p.getByRole('heading',{name:'Offline control',exact:true}).waitFor();
+   assert.equal(await p.evaluate(async()=>!!(await (await caches.open('pes-control-v1')).match('/__pes-offline-control/'))),true);
+   result.cacheVerified=true;
+   deniedRequests=0;originUnavailable=true;await c.setOffline(true);
+   try{await p.reload({waitUntil:'domcontentloaded'});await p.getByRole('heading',{name:'Offline control',exact:true}).waitFor();result.emulatedReload='PASS';}
+   catch(error){result.emulatedReload='FAIL';result.emulationError=String(error);}
+   await c.setOffline(false);
+   await assert.rejects(fetch(origin+'/__pes-offline-control/?uncached='+repeat,{signal:AbortSignal.timeout(5000)}));
+   await p.reload({waitUntil:'domcontentloaded'});await p.getByRole('heading',{name:'Offline control',exact:true}).waitFor();
+   result.originOutageReload='PASS';result.deniedRequests=deniedRequests;assert.ok(deniedRequests>0);
+  }catch(error){result.failure=String(error);}
+  finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
+ }
+
  const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
@@ -175,15 +208,18 @@ try{
      catch(error){
       offlineError=error;row.offlineDiagnostic.emulationError=String(error);
       await page.screenshot({path:join(out,id+'-r'+repeat+'-offline-error.png')}).catch(()=>{});
-      // Diagnostic only: network emulator off, but origin still physically refuses every request.
-      // Never grant PASS from this alternative if the original offline navigation failed.
+      // Full independent origin-outage route below; emulation failure remains recorded and is not waived.
       await context.setOffline(false);
       try{await page.reload({waitUntil:'domcontentloaded'});await home.waitFor();
        assert.deepEqual(await db(),modified);
        row.offlineDiagnostic.originOutageRecovered=true;
       }catch(diagnostic){row.offlineDiagnostic.originOutageError=String(diagnostic);}
-      throw offlineError;
+      if(!row.offlineDiagnostic.originOutageRecovered)throw offlineError;
      }
+     // Prove uncached origin traffic cannot be served, even if browser emulation is off.
+     const beforeProbe=deniedRequests;
+     await assert.rejects(fetch(origin+'/__pes-unavailable?repeat='+repeat,{signal:AbortSignal.timeout(5000)}));
+     assert.ok(deniedRequests>beforeProbe);row.offlineDiagnostic.originProbeDenied=true;
      row.offlineDiagnostic.phase='offline-reopen';
      await click(documents());await headRx('Historique').waitFor();
      await entry('Rechercher un document','CLIENT FICTIF PES');
@@ -193,6 +229,9 @@ try{
      assert.deepEqual(await db(),modified);assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
      row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
      row.observed={draftPreserved:true,modifiedObjectPreserved:true,countersUnchanged:true,priorDocumentsPreserved:true,offlineReload:true,ttc:3600};
+     row.offlineDiagnostic.fullOriginOutageJourney=true;
+     // Keep strict emulation verdict separate; do not promote a diagnostic to PASS.
+     if(offlineError)throw offlineError;
     }finally{row.offlineDiagnostic.originDenied=deniedRequests;originUnavailable=false;await context.setOffline(false);}
    }else if(id==='PES-07.02'){
     const target=page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true});
