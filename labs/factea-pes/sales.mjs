@@ -11,6 +11,10 @@ import {decryptSimulationBackup,encryptOsBackup} from '../../src/data/encryptedB
 import {searchFixture} from './search-fixture.mjs';
 import {pdfVolumeFixture} from './pdf-volume-fixture.mjs';
 import {stockValuationReport} from '../../src/domain/stockValuationReport.ts';
+import {applyBusinessCommand} from '../../src/domain/businessProfile.ts';
+import {parseBusinessState} from '../../src/data/businessState.ts';
+import {proposeStockValue} from '../../src/domain/stockValueCommands.ts';
+import {proposeDelivery} from '../../src/domain/stockDelivery.ts';
 import {restorationFixture} from './restore-fixture.mjs';
 import {parseDocumentVersionBackup} from '../../src/data/documentVersionBackup.ts';
 import {parseArchiveBackup,archiveBackupWire,archiveId} from '../../src/data/archiveBackup.ts';
@@ -50,6 +54,17 @@ try{
   const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});const stored=parseDocumentVersionBackup(wire.core.archive.base).base.catalog;assert.equal(stored.length,1000);assert.deepEqual(stored,catalog);assert.deepEqual(stored.find(x=>x.id===articleTarget.id),articleTarget);articleExpected=structuredClone(stored);articleBytes=await encryptOsBackup(wire,phrase);evidence.articleFixtureSha256=sha(articleBytes);}return articleBytes;};
  const stockCases=['PES-02.02','PES-02.03','PES-02.04'];
  const prepareStock=async()=>{if(!stockBytes){const wire=await restorationFixture(core,emptyReminderRegistry(),true);stockBytes=await encryptOsBackup(wire,phrase);evidence.stockFixtureSha256=sha(stockBytes);}return stockBytes;};
+ let stockRefusalBytes;
+ const refusalService={id:'pes-r28-service',designation:'PES R28 service fictif non suivi',unit:'Heure',lastUnitPriceHT:150,vatRate:20,usageCount:0,createdAt:'2026-12-14T12:00:00.000Z',updatedAt:'2026-12-14T12:00:00.000Z'};
+ const prepareStockRefusal=async()=>{if(!stockRefusalBytes){
+  const stockWire=await restorationFixture(core,emptyReminderRegistry(),true),{base,archives}=await parseArchiveBackup(stockWire.core.archive),b=base.base,s=b.business;
+  assert.ok(s?.valuation);assert.ok(b.catalog.every(x=>x.id!==refusalService.id&&norm(x.designation)!==norm(refusalService.designation)));
+  b.catalog.push(refusalService);b.catalog.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  const profile=applyBusinessCommand(s.profile,s.profile.revision,{kind:'CLASSIFY',articleId:refusalService.id,itemType:'SERVICE'},s.stock,b.catalog);
+  b.business=parseBusinessState({...s,profile},b.catalog);
+  const wire=await parseOsBackup({...stockWire,core:{...stockWire.core,archive:await archiveBackupWire(base,archives)}});
+  stockRefusalBytes=await encryptOsBackup(wire,phrase);evidence.stockRefusalFixtureSha256=sha(stockRefusalBytes);
+ }return stockRefusalBytes;};
  const prepareSearch=async()=>{if(!searchData){searchData=await searchFixture(core,emptyReminderRegistry());searchBytes=await encryptOsBackup(searchData.wire,phrase);evidence.searchFixtureSha256=sha(searchBytes);}return searchBytes;};
  const prepareRestore=async()=>{if(!restoreWire){restoreWire=await restorationFixture(core,emptyReminderRegistry());restoreBytes=await encryptOsBackup(restoreWire,phrase);evidence.restoreFixtureSha256=sha(restoreBytes);}return restoreBytes;};
  let pdfVolumeBytes,pdfVolume;
@@ -111,7 +126,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -161,7 +176,7 @@ try{
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
    }
-   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
+   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
@@ -331,6 +346,47 @@ try{
     await final();const snap=await db(),invoice=newRecord(snap);assert.equal(invoice.status,'FINALIZED');assert.deepEqual(invoice.lines.map(l=>[l.quantity,l.unitPriceHT,l.vatRate]),[[2.5,100.2,20]]);assert.match(clean(await page.locator('.sticky-total').innerText()),/300,60/);
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
     row.observed={zeroQuantityRefused:true,negativeRejected:true,nanRejected:true,unsafeAmountRefused:true,allStoreHashesUnchangedOnRefusal:true,quantity:2.5,priceHT:100.2,ttc:300.6,decimalCommaNormalized:true};
+   }else if(id==='PES-02.05'){
+    const articleId='pes-restore-stock-01',designation='PES restauration article fictif';
+    const initial=await memoryState();assert.deepEqual(initial.catalog.find(x=>x.id===refusalService.id),refusalService);
+    assert.equal(initial.state.profile.classifications.find(x=>x.articleId===refusalService.id).kind,'SERVICE');
+    const stockBefore=stockValuationReport(initial.state,initial.catalog,initial.documents),item=stockBefore.items.find(x=>x.articleId===articleId);
+    assert.equal(item.quantityMilli,100000);assert.equal(item.valueCents,920000);
+    // A legitimate finalized delivery in Carton cannot be linked to the tracked Pièce article.
+    await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));
+    await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Bon de livraison',exact:true}));
+    await entry('Client','CLIENT FICTIF PES');await entry('Objet','PES livraison unité incompatible');await entry('Désignation 1',designation);await entry('Quantité','20');await entry('Unité','Carton');await entry('Prix HT','150');
+    page.once('dialog',dialog=>{assert.match(dialog.message(),/Finaliser ce document/);return dialog.accept()});await click(btn('Finaliser'));
+    await page.getByRole('heading',{name:/^Bon de livraison · .+-[0-9]{4}-[0-9]+$/}).waitFor();const bl=newRecord(await db());assert.equal(bl.status,'FINALIZED');assert.equal(bl.lines[0].unit,'Carton');assert.equal(bl.lines[0].quantity,20);
+    await page.getByRole('status').filter({hasText:'Finalisé · '+bl.number}).waitFor();
+    await page.waitForFunction(()=>{const b=[...document.querySelectorAll('.view-editor button')].filter(x=>x.textContent.trim()==='Annuler le document');return b.length===1&&!b[0].disabled});
+    await click(page.locator('.view-editor .page-heading').getByRole('button',{name:'Retour',exact:true}));await home.waitFor();
+    const before=await raw(),snapshot=await memoryState();assert.deepEqual(snapshot.state,initial.state);
+    const beforeReport=stockValuationReport(snapshot.state,snapshot.catalog,snapshot.documents);assert.deepEqual(beforeReport,stockBefore);
+    actions=0;start=performance.now();
+    await click(page.locator('[data-os-module="stock"]'));await headRx('Gestion des stocks').waitFor();
+    await entry('Rechercher un produit',refusalService.designation);await page.getByText('Aucun produit correspondant.',{exact:true}).waitFor();assert.equal(await page.locator('.stock-item').count(),0);
+    await click(btn('Mouvements'));const products=page.getByLabel('Produit',{exact:true});
+    assert.equal(await products.locator('option').filter({hasText:refusalService.designation}).count(),0);
+    assert.equal(await products.locator('option').filter({hasText:designation}).count(),1);
+    actions++;await products.selectOption(articleId);await headRx('Nouveau mouvement').waitFor();
+    const kind=page.locator('.stock-form select').filter({has:page.locator('option[value="OUT"]')});actions++;await kind.selectOption('OUT');
+    const links=page.getByLabel('Bon de livraison (facultatif)',{exact:true});await links.waitFor();
+    assert.equal(await links.locator('option').filter({hasText:bl.number}).count(),0);
+    // UI prevention is backed by the actual pure domain planners called before writes.
+    const s=snapshot.state,v=s.valuation,expected={profileRevision:s.profile.revision,stockRevision:s.stock.revision,valueRevision:v.register.revision};
+    const day=await page.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
+    assert.ok(day>=bl.date);
+    const command={id:'pes-r28-refused-out',kind:'OUT',articleId:refusalService.id,date:day,quantityMilli:1000,reason:'PES tentative interdite'};
+    const copy=structuredClone(snapshot);
+    assert.throws(()=>proposeStockValue(s.profile,s.stock,v.register,expected,{kind:'MOVE',movement:command,cost:null},snapshot.catalog,day),/Seul un produit explicitement suivi/);
+    assert.deepEqual(snapshot,copy,'service planner must not mutate input');
+    assert.throws(()=>proposeDelivery(s.profile,s.stock,v.register,expected,{kind:'DELIVERY',movement:{...command,articleId},documentId:bl.id,lineId:bl.lines[0].id},snapshot.catalog,snapshot.documents,day),/Unité du produit incompatible avec le bon de livraison/);
+    assert.deepEqual(snapshot,copy,'delivery planner must not mutate input');
+    assert.deepEqual(await raw(),before);assert.deepEqual(await memoryState(),snapshot);
+    assert.deepEqual(stockValuationReport(snapshot.state,snapshot.catalog,snapshot.documents),beforeReport);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={serviceClassified:true,serviceUnavailableInInventoryAndSelector:true,servicePlannerRefused:true,trackedUnit:'Pièce',deliveryUnit:'Carton',incompatibleDeliveryUnavailable:true,deliveryPlannerRefused:true,quantity:100,valueCents:920000,plannerInputsUnchanged:true,allStoreHashesUnchanged:true};
    }else if(stockCases.includes(id)){
     const articleId='pes-restore-stock-01',designation='PES restauration article fictif';
     const stockState=()=>page.evaluate(async()=>{const db=await new Promise((ok,bad)=>{const r=indexedDB.open('facture-pwa-production-r9');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});try{return await new Promise((ok,bad)=>{const tx=db.transaction(['settings','catalog','documents'],'readonly'),a=tx.objectStore('settings').get('r16-business-state-v1'),b=tx.objectStore('catalog').getAll(),c=tx.objectStore('documents').getAll();tx.oncomplete=()=>ok({state:a.result,catalog:b.result,documents:c.result});tx.onabort=()=>bad(tx.error);});}finally{db.close();}});
