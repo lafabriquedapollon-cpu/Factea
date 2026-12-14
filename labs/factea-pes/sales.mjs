@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {resolve,join,sep,extname} from 'node:path';
+import {createServer} from 'node:http';
+import {buildFixture,fixtureId,phrase} from './fixture.mjs';
+const engine=process.argv[2]; assert.ok(['chromium','webkit'].includes(engine));
+const out=resolve(process.env.PES_EVIDENCE??'pes-evidence',engine);
+const dir=await mkdtemp(join(tmpdir(),'factea-pes-')),root=join(dir,'factea-os17-app-pes');
+const server=createServer();const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
+const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const evidence={head,engine,scope:'QA-isolated browser acceptance, not deployed',fixtureId,viewport:{width:390,height:844},runs:[]};
+const extensions={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.wasm':'application/wasm','.png':'image/png','.woff2':'font/woff2'};
+const moneyFmt=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/[\u00a0\u202f]/g,' ');
+const clean=v=>v.replace(/[\u00a0\u202f]/g,' ');
+await mkdir(out,{recursive:true});
+let browser;
+try{
+ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const fixture=await buildFixture(); evidence.fixtureSha256=sha(fixture);
+ const config=JSON.parse(await readFile('vercel.json','utf8'));
+ const headers=Object.fromEntries(config.headers[0].headers.map(h=>[h.key,h.value]));
+ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4193,'127.0.0.1',ok);});
+ const origin='http://127.0.0.1:'+server.address().port;
+ execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin}});
+ const manifest=await readFile(join(root,'precache.json')); evidence.buildManifestSha256=sha(manifest);
+ server.on('request',async(req,res)=>{try{
+  assert.ok(['GET','HEAD'].includes(req.method));const url=new URL(req.url,origin);
+  const p=resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
+  assert.ok(p.startsWith(root+sep));const b=await readFile(p);
+  res.writeHead(200,{...headers,'Content-Type':extensions[extname(p)]??'application/octet-stream','Cache-Control':'no-store'});
+  res.end(req.method==='HEAD'?undefined:b);
+ }catch{res.writeHead(404);res.end();}});
+ browser=await pw[engine].launch();evidence.browserVersion=browser.version();
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18]];
+ for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
+  const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
+  evidence.runs.push(row);
+  const context=await browser.newContext({viewport:evidence.viewport,acceptDownloads:true});
+  await context.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():(row.external.push(new URL(u).origin),r.abort());});
+  const page=await context.newPage(); page.setDefaultTimeout(20000);
+  page.on('pageerror',error=>row.errors.push(error.message));page.on('crash',()=>row.errors.push('browser crash'));
+  const btn=n=>page.getByRole('button',{name:n,exact:true}), headRx=n=>page.getByRole('heading',{name:n,exact:true});
+  const fill=(n,v)=>page.getByLabel(n,{exact:true}).fill(v);
+  let actions=0;
+  const click=async l=>{actions++;await l.click();};
+  const entry=async(n,v)=>{actions++;await fill(n,v);};
+  const final=async()=>{page.once('dialog',d=>{actions++;return d.accept()});await click(btn('Finaliser'));await page.getByRole('heading',{name:/^Facture · F-/}).waitFor();};
+  const newInvoice=async()=>{await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer un document',exact:true}));await click(page.getByRole('button',{name:'Facture',exact:true}).last());await entry('Client','CLIENT FICTIF PES');await entry('Objet','Vente fictive 20 unités');await entry('Désignation 1','Article A fictif');await entry('Quantité','20');await entry('Prix HT','150');};
+  const db=()=>page.evaluate(async()=>{const no='facture-pwa-production-r9';const d=await new Promise((ok,bad)=>{const q=indexedDB.open(no);q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error);});try{return await new Promise((ok,bad)=>{const t=d.transaction(['documents','counters'],'readonly'),x=t.objectStore('documents').getAll(),y=t.objectStore('counters').getAll();t.oncomplete=()=>ok({documents:x.result,counters:y.result});t.onerror=()=>bad(t.error);});}finally{d.close();}});
+  const shot=async()=>{const file=id+'-r'+repeat+'.png';const bytes=await page.screenshot({path:join(out,file),fullPage:true,animations:'disabled'});row.screenshot={file,sha256:sha(bytes)};};
+  let start;
+  try{
+   await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
+   await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(fixture)});
+   await fill('Phrase secrète de la copie',phrase); await btn('Vérifier la copie V16').click();
+   await page.getByText(/Copie V16 authentifiée :/).waitFor();await page.getByRole('checkbox').check();
+   await fill('Phrase secrète de la copie',phrase);await btn('Récupérer et ouvrir FACTEA').click();
+   await headRx('Mon espace de travail').waitFor();assert.deepEqual((await db()).documents,[]);
+   if(id==='PES-01.01') {
+    start=performance.now();
+    await newInvoice();await final();const doc=await db();assert.equal(doc.documents.length,1);
+    assert.match(doc.documents[0].number,/^F-\d{4}-\d+$/);assert.equal(doc.documents[0].status,'FINALIZED');
+    assert.equal(doc.documents[0].lines[0].quantity,20);assert.equal(doc.documents[0].lines[0].unitPriceHT,150);assert.equal(doc.documents[0].lines[0].vatRate,20);
+    assert.equal(doc.counters.filter(c=>String(c.key).startsWith('FACTURE:')).length,1);
+    assert.equal(doc.counters.find(c=>String(c.key).startsWith('FACTURE:')).last,1);
+    assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
+    await click(btn('Aperçu PDF'));await page.locator('canvas[data-ready="true"]').waitFor();
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    const download=page.waitForEvent('download');await page.getByRole('link',{name:'Télécharger PDF',exact:true}).click();
+    const pdf=await download; const file=id+'-r'+repeat+'.pdf'; await pdf.saveAs(join(out,file));
+    const body=clean(execFileSync('pdftotext',['-layout',join(out,file),'-'],{encoding:'utf8'}));
+    for(const amount of [3000,600,3600]) assert.match(body,new RegExp('(?:^|[^\\d])'+moneyFmt(amount).replace(/ /g,'[ .]?')+'(?:[^\\d]|$)','m'));
+    assert.ok(body.includes(doc.documents[0].number));
+    row.observed={ht:3000,tva:600,ttc:3600,number:doc.documents[0].number};
+    row.pdf={file,sha256:sha(await readFile(join(out,file)))};
+   }else {
+    await newInvoice();await final();actions=0;
+    const enf=page.getByRole('region',{name:'Encaissements'});const log=()=>enf.locator('.payment-row').count();
+    const pay=async amount=>{await click(btn('Ajouter un paiement'));await entry('Montant du paiement',String(amount));await click(btn('Enregistrer le paiement'));};
+    const balance=async amount=>{assert.ok(clean(await enf.locator('.payment-summary div').nth(1).innerText()).includes(moneyFmt(amount)));};
+    start=performance.now();
+    await pay(1200);await page.getByText('Paiement enregistré',{exact:true}).waitFor();await balance(2400);assert.equal(await log(),1);
+    const beforeOverpay=await db();await pay(2401);
+    
+    const error=page.getByRole('status').filter({hasText:'Paiement supérieur au reste dû'});await error.first().waitFor({timeout:5000});assert.deepEqual(await db(),beforeOverpay);
+    await entry('Montant du paiement','2400');await click(btn('Enregistrer le paiement'));await page.getByText('Paiement enregistré',{exact:true}).waitFor();await balance(0);assert.equal(await log(),2);
+    const after=await db();assert.deepEqual(after.documents[0].payments.map(p=>p.amount),[1200,2400]);assert.equal(await btn('Ajouter un paiement').count(),0);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={invoice:3600,firstBalance:2400,finalBalance:0,paid:3600,overpayRefused:true};
+   }
+   await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';
+  }catch(error){row.failure=String(error);if(start!==undefined&&row.seconds===undefined){row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;}await shot().catch(()=>{});}
+  finally{row.targets={seconds:budget,actions:actionBudget};await context.close();}
+ }
+}finally{await writeFile(join(out,'report.json'),JSON.stringify(evidence,null,2)+'\n');await browser?.close();if(server.listening)await new Promise(ok=>server.close(ok));await rm(dir,{recursive:true,force:true});}
+if(evidence.runs.some(r=>r.status!=='PASS'))process.exitCode=1;

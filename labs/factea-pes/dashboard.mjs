@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+const out=resolve(process.argv[2]??'pes-evidence');
+const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const source=await readFile('docs/FACTEA-PES.md','utf8');
+const cases=[...source.matchAll(/^\- \[ \] \*\*(PES-\d\d\.\d\d) — ([^*]+)\*\* · ([PES]+) · (Commercial à vérifier|Cible \/ LAB à qualifier)$/gm)]
+ .map(([,id,title,axes,scope])=>({id,title,axes,scope:scope.startsWith('Commercial')?'commercial-test-scope':'lab-target',status:'NOT_RUN',evidence:[]}));
+assert.equal(new Set(cases.map(r=>r.id)).size,48);assert.equal(cases.length,48);
+assert.equal(cases.filter(r=>r.scope==='commercial-test-scope').length,38);
+for(const domain of ['01','02','03','04','05','06','07','08'])assert.equal(cases.filter(r=>r.id.startsWith('PES-'+domain+'.')).length,6);
+const supported={'PES-01.01':[120,24],'PES-01.04':[90,18]};
+const engines=['chromium','webkit'], runs={};
+for(const engine of engines){const file=join(out,engine,'report.json');try{
+ const data=JSON.parse(await readFile(file,'utf8'));
+ assert.equal(data.head,head); assert.equal(data.engine,engine); assert.equal(data.fixtureId,'pes-vente-v1');
+ assert.match(data.fixtureSha256,/^[0-9a-f]{64}$/); assert.match(data.buildManifestSha256,/^[0-9a-f]{64}$/);
+ assert.equal(data.viewport.width,390); assert.equal(data.viewport.height,844);
+ assert.equal(typeof data.browserVersion,'string');
+ for(const row of data.runs)assert.ok(Object.hasOwn(supported,row.id));
+ runs[engine]=data;
+}catch(error){if(error.code!=='ENOENT')throw error;}}
+const median=a=>[...a].sort((a,b)=>a-b)[1];
+const filesha=async (e,v,extension)=>{
+ assert.ok(v?.file?.match(new RegExp('^PES-01[.](01|04)-r[123][.]'+extension+'$')));
+ assert.equal(createHash('sha256').update(await readFile(join(out,e,v.file))).digest('hex'),v.sha256);
+};
+for(const item of cases){
+ if(!Object.hasOwn(supported,item.id))continue;
+ for(const engine of engines){
+  const run=runs[engine],rows=run?.runs?.filter(row=>row.id===item.id)??[];
+  if(!rows.length)continue;
+  assert.equal(rows.length,3);
+  assert.deepEqual(rows.map(x=>x.repeat).sort(),[1,2,3]);
+  for(const row of rows) if(row.status==='PASS'){
+   assert.ok(Number.isFinite(row.seconds)&&row.seconds>=0&&Number.isSafeInteger(row.actions)&&row.actions>0);
+   assert.equal(row.errors.length,0);assert.equal(row.external.length,0);
+   assert.equal(row.reentries,0);
+   if(item.id==='PES-01.01'){assert.equal(row.observed.ht,3000);assert.equal(row.observed.tva,600);assert.equal(row.observed.ttc,3600);await filesha(engine,row.pdf,'pdf');}
+   else{assert.equal(row.observed.firstBalance,2400);assert.equal(row.observed.finalBalance,0);assert.equal(row.observed.paid,3600);assert.equal(row.observed.overpayRefused,true);}
+   await filesha(engine,row.screenshot,'png');
+  }else assert.equal(row.status,'FAIL');
+  const failed=rows.some(row=>row.status==='FAIL');
+  const seconds=failed?null:median(rows.map(r=>r.seconds)),actions=failed?null:median(rows.map(r=>r.actions));
+  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:run.fixtureSha256,buildManifestSha256:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':'PASS'});
+ }
+ if(item.evidence.some(e=>e.status==='FAIL'))item.status='FAIL';
+ else if(item.evidence.length===2)item.status='PASS';
+ else if(item.evidence.length===1)item.status='PARTIAL';
+}
+const summary={head,verdict:cases.every(c=>c.status==='PASS')?'VERIFIED':'PARTIAL',score:null,iqp:null,engineeringNote:'PES complet requis; résultats de CI ne sont ni recette humaine ni commercialisation.',cases};
+await mkdir(out,{recursive:true});await writeFile(join(out,'dashboard.json'),JSON.stringify(summary,null,2)+'\n');
+const md=['# FACTEA PES — tableau des preuves','','SHA : '+head,'Verdict : '+summary.verdict+' · PES/IQP non calculés','','| Cas | Périmètre | Statut | Temps/Actions médianes |','|---|---|---|---|',...cases.map(c=>'| '+c.id+' '+c.title+' | '+c.scope+' | '+c.status+' | '+(c.evidence.map(e=>e.engine+': '+(e.seconds??'—')+' s / '+(e.actions??'—')).join('; ')||'aucune preuve')+' |')].join('\n');
+await writeFile(join(out,'dashboard.md'),md+'\n');
+console.log('PES_CASES '+JSON.stringify(Object.fromEntries(['PASS','FAIL','PARTIAL','NOT_RUN'].map(s=>[s,cases.filter(c=>c.status===s).length]))));
+if(process.env.PES_STRICT==='1'&&summary.verdict!=='VERIFIED')process.exitCode=1;

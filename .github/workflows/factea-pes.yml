@@ -1,0 +1,109 @@
+name: FACTEA-PES (QA only, no deploy)
+on:
+  push:
+    branches: [qa/r10-pes-01]
+    paths: ['labs/factea-pes/**', 'docs/FACTEA-PES.md', '.github/workflows/factea-pes.yml']
+  workflow_dispatch:
+concurrency:
+  group: factea-pes-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  guard:
+    if: github.ref == 'refs/heads/qa/r10-pes-01'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node -e "require('node:assert/strict').equal(require('./vercel.json').git.deploymentEnabled['qa/r10-pes-01'], false)"
+          node labs/factea-pes/dashboard.mjs
+          node --experimental-strip-types labs/factea-pes/fixture.mjs "$RUNNER_TEMP/pes-v16.factea"
+  regression:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          node scripts/verify-vendor.mjs
+          npm test
+  navigateur:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/verify-vendor.mjs
+          command -v pdftotext
+          npm install --prefix "$RUNNER_TEMP/pes-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/pes-playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+        env:
+          ENGINE: ${{ matrix.engine }}
+      - run: node --experimental-strip-types labs/factea-pes/sales.mjs "$ENGINE"
+        env:
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/pes-playwright/package.json
+          ENGINE: ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pes-${{ matrix.engine }}
+          path: pes-evidence/${{ matrix.engine }}/
+          if-no-files-found: warn
+          retention-days: 14
+  qualification:
+    if: always() && needs.guard.result == 'success'
+    needs: [guard, regression, navigateur]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - uses: actions/download-artifact@v4
+        if: needs.navigateur.result == 'success' || needs.navigateur.result == 'failure'
+        continue-on-error: true
+        with:
+          pattern: pes-*
+          path: pes-incoming
+      - run: |
+          mkdir -p pes-evidence
+          for name in chromium webkit; do
+            if [ -d "pes-incoming/pes-$name" ]; then mv "pes-incoming/pes-$name" "pes-evidence/$name"; fi
+          done
+          PES_STRICT=1 node labs/factea-pes/dashboard.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: factea-pes-tableau-de-bord
+          path: pes-evidence/dashboard.*
+          if-no-files-found: warn
+          retention-days: 14

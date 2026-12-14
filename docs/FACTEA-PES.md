@@ -1,0 +1,248 @@
+# FACTEA PES v0.1 — Performance, Efficacité, Simplicité
+
+**Statut : PROTOCOLE PRÊT / TESTS PRODUIT À EXÉCUTER.** 48 scénarios. Aucune nouvelle note FACTEA. Références : OS-07-IQP.md §6–8, Notion roadmap canonique, fixtures IQP v0.2. Le candidat QA local 0152d92 est la dernière base connue, pas un HEAD recontrôlé à la création de ce protocole.
+
+**Goal :** tous les scénarios du périmètre cible passent, sans erreur métier, perte ni doublon ; mesurer temps, actions et besoin d’aide. **Success :** 48/48 sur le périmètre cible, ou verdict commercial explicitement limité aux cas commerciaux ; aucune cible/LAB présentée comme vendue. **Proof :** commit/build exact, fixture, navigateur/appareil, trois répétitions, captures/logs/empreintes et résultat attendu/obtenu.
+
+## Mode opératoire
+- Utiliser des profils vierges isolés, données fictives, loopback, pas de données réelles ni Vercel. Épingler le SHA, version DB/backup, appareil, OS, navigateur, réseau, état cache et volume. Chromium et WebKit ; 390×844, 430×932, 768×1024, 1280×900. Vérifier la CI en cours avant benchmark lourd. Les preuves historiques sont des références, pas des PASS de ce run.
+- Une exécution par environnement : conserver un rapport séparé par moteur/appareil/profil. Trois répétitions indépendantes pour tout cas (réinitialiser la fixture ; pour concurrence, répéter la paire). Mesurer de l’action de départ définie à l’écran résultat utilisable, temps en secondes. Une action = clic/tap, validation clavier ou champ rempli ; pas chaque caractère. Pour S : noter aide, erreurs inattendues, clarté et visibilité ; les refus attendus sont des succès si aucune mutation.
+- Les budgets temps/actions sont des **cibles internes proposées**, non des normes ni mesures. Ne pas comparer des machines/réseaux différents. Médiane des 3, et conserver les valeurs brutes. p95 uniquement sur série dédiée ≥20 répétitions ; aucune extrapolation depuis 3 essais. Pour le novice, trois personnes ou séances indépendantes, distinguer apprentissage ; ne pas confondre automation et test humain.
+- PASS exige résultat conforme lors des 3 répétitions, preuve, mesures si cible, 0 erreur inattendue et absence d’aide si axe S. FAIL = résultat/critère non conforme ; BLOCKED = accès ou dépendance manquant ; NT = non testé. Pas de N/A automatique ; tout changement de scope doit être explicite. Si risque critique (montant faux, perte, permissions, double écriture), STOP lot et corriger avant toute sortie.
+- E = taux de cas E PASS sur tous les cas E ; P et S analogues. PES = 0,30 P + 0,40 E + 0,30 S. Scores complets uniquement quand tous les cas du périmètre sont évalués (PASS/FAIL) ; gate exige 100 % PASS, pas seulement score moyen. Les scores des cas se recouvrent volontairement, aucun double comptage dans IQP : utiliser les preuves S1–S6 pour le calcul IQP original, pas additionner PES.
+- Scope commercial à vérifier ≠ capacité déjà certifiée. Les cas Cible/LAB sont obligatoires pour l'objectif complet, mais exclus du verdict commercial tant qu'ils ne sont pas activés et qualifiés. La fiscalité des fixtures est une hypothèse ; avoir effectif après validation fiscale et garde de persistance.
+
+## Checklist
+
+### Vente et documents
+
+- [ ] **PES-01.01 — Vente simple** · ES · Commercial à vérifier
+  - Parcours : Depuis accueil : créer facture pour client fictif, 20 × 150 DH HT, TVA fixture 20 %, objet renseigné, finaliser et ouvrir PDF.
+  - Oracle : HT 3 000, TVA 600, TTC 3 600 ; un numéro unique et PDF conforme.
+  - Budget proposé : ≤ 120 s (médiane) ; ≤ 24 actions (médiane)
+
+- [ ] **PES-01.02 — Devis → BL → facture** · ES · Commercial à vérifier
+  - Parcours : Depuis devis validé : convertir en BL puis facture, contrôler lignes, client et références.
+  - Oracle : 20 unités, 150 HT, 3 600 TTC, liens source exacts ; aucun doublon à la répétition.
+  - Budget proposé : ≤ 90 s (médiane) ; ≤ 16 actions (médiane)
+
+- [ ] **PES-01.03 — Remises et TVA multiples** · E · Commercial à vérifier
+  - Parcours : Deux lignes : 2 × 100 HT à 20 % avec remise ligne 10 %, 3 × 50 HT à 10 %, remise globale 10 %.
+  - Oracle : HT 297, TVA 45,90, TTC 342,90 ; mêmes totaux écran/PDF.
+
+- [ ] **PES-01.04 — Encaissements successifs** · ES · Commercial à vérifier
+  - Parcours : Facture 3 600 ; enregistrer 1 200 puis 2 400 ; tenter un paiement supplémentaire.
+  - Oracle : Solde 2 400 puis 0 ; total encaissé 3 600 ; excédent refusé, historique intact.
+  - Budget proposé : ≤ 90 s (médiane) ; ≤ 18 actions (médiane)
+
+- [ ] **PES-01.05 — Avoir partiel et retour** · E · Cible / LAB à qualifier
+  - Parcours : Vente 20 × 150 HT à 20 %, paiement 1 200, sortie liée au BL, retour physique de 2 unités ; émettre avoir.
+  - Oracle : Avoir 300 HT + 60 TVA = 360 ; créance réelle 2 040 ; stock 82/100 ; retour valorisé 184 si coût historique 92 ; aucun remboursement automatique.
+
+- [ ] **PES-01.06 — Avoir total après paiement** · E · Cible / LAB à qualifier
+  - Parcours : Facture de 3 600 entièrement payée ; retour total confirmé ; rejouer la même opération.
+  - Oracle : Créance 0, crédit client 3 600, aucun remboursement sans ordre explicite ; pas de second avoir ni retour.
+
+### Achats, importation et stock
+
+- [ ] **PES-02.01 — Import multiarticles** · E · Cible / LAB à qualifier
+  - Parcours : A : 100 × 80 HT, B : 50 × 120 HT ; répartir frais 2 100 au prorata valeur.
+  - Oracle : Achats 14 000 ; frais A 1 200/B 900 ; coût total 16 100 ; coûts unitaires 92 et 138.
+
+- [ ] **PES-02.02 — Réception et sortie** · ES · Commercial à vérifier
+  - Parcours : Depuis stock : ouvrir à 100, sortir 20 via BL, vérifier journal ; tenter sortie de 81.
+  - Oracle : Stock 80, sortie excessive refusée, aucune mutation au refus.
+  - Budget proposé : ≤ 120 s (médiane) ; ≤ 24 actions (médiane)
+
+- [ ] **PES-02.03 — CMUP et valorisation** · E · Commercial à vérifier
+  - Parcours : Stock 100 × 92 ; réception 50 × 110 ; sortie 30.
+  - Oracle : Valeur avant sortie 14 700 ; CMUP 98 ; coût sortie 2 940 ; restant 120 unités/11 760.
+
+- [ ] **PES-02.04 — Correction stock** · E · Commercial à vérifier
+  - Parcours : Après mouvement OUT de 20, corriger via contre-mouvement, répéter.
+  - Oracle : Retour à 100, trace originale conservée ; seconde correction refusée.
+
+- [ ] **PES-02.05 — Article non suivi et unités** · E · Commercial à vérifier
+  - Parcours : Tenter sortie pour un service et pour un produit avec unité incompatible.
+  - Oracle : Refus des deux opérations ; quantité et valorisation inchangées.
+
+- [ ] **PES-02.06 — Recherche et réutilisation article** · PES · Commercial à vérifier
+  - Parcours : Depuis facture : chercher un article parmi 1 000 fiches et reprendre sa désignation/unité/prix.
+  - Oracle : Article exact, aucune ressaisie des champs repris, aucun faux rapprochement.
+  - Budget proposé : ≤ 25 s (médiane) ; ≤ 5 actions (médiane)
+
+### Smart Calculator et décision
+
+- [ ] **PES-03.01 — Marge normale** · E · Commercial à vérifier
+  - Parcours : Simuler 100 unités, coût 92, vente 130 HT.
+  - Oracle : Coût 9 200, CA 13 000, bénéfice 3 800, marge unitaire 38.
+
+- [ ] **PES-03.02 — Scénario défavorable** · E · Cible / LAB à qualifier
+  - Parcours : Même lot : prix de vente −10 %, coût +10 %.
+  - Oracle : Prix 117, coût 101,20 ; bénéfice 1 580 ; écart −2 220 vs central.
+
+- [ ] **PES-03.03 — Seuil de rentabilité** · E · Commercial à vérifier
+  - Parcours : Lot import simple : coût total 1 440 pour 8 kg vendables.
+  - Oracle : Seuil théorique 180 DH/kg ; à 180, résultat nul, à 170 résultat −80.
+
+- [ ] **PES-03.04 — Simulation → devis** · PES · Cible / LAB à qualifier
+  - Parcours : Simulation durable validée : 8 kg × 250 HT ; choisir client, objet, désignation et TVA 20 %, confirmer brouillon.
+  - Oracle : 2 000 HT / 400 TVA / 2 400 TTC, quantité/prix repris sans ressaisie, un brouillon sans numéro, reçu durable, autres registres inchangés.
+  - Budget proposé : ≤ 90 s (médiane) ; ≤ 14 actions (médiane)
+
+- [ ] **PES-03.05 — Deux onglets et reprise** · E · Cible / LAB à qualifier
+  - Parcours : Deux onglets, même simulation validée, confirmer simultanément ; recharger puis rouvrir.
+  - Oracle : Exactement un devis et un reçu ; pas de seconde écriture ; conflit expliqué.
+
+- [ ] **PES-03.06 — Simulation enregistrée et modifiée** · ES · Commercial à vérifier
+  - Parcours : Créer, valider, recharger hors ligne ; modifier le prix, puis tenter transfert de la revue ancienne.
+  - Oracle : Ancienne version conservée, nouveau brouillon distinct en révision ; transfert périmé refusé.
+  - Budget proposé : ≤ 120 s (médiane) ; ≤ 24 actions (médiane)
+
+### Finance, services et gestion quotidienne
+
+- [ ] **PES-04.01 — Trésorerie prévisionnelle** · E · Cible / LAB à qualifier
+  - Parcours : Caisse initiale 5 000, encaissement 1 200, décaissement 1 800, créance 2 040 et échéance 1 000.
+  - Oracle : Caisse réelle 4 400 ; prévision 5 440 (encaissement intégral supposé) ; flux distincts.
+
+- [ ] **PES-04.02 — Créances et échéances** · PES · Commercial à vérifier
+  - Parcours : Créer facture 3 600, encaisser 1 200 ; consulter échéance et rapport.
+  - Oracle : Solde 2 400 cohérent partout, paiement réel distinct de la prévision.
+  - Budget proposé : ≤ 45 s (médiane) ; ≤ 8 actions (médiane)
+
+- [ ] **PES-04.03 — Dépense et justificatif** · ES · Commercial à vérifier
+  - Parcours : Saisir dépense 1 800 payée, fournisseur et référence ; relire rapport, recharger.
+  - Oracle : Une dépense, décaissement de 1 800, persistance et aucune duplication.
+  - Budget proposé : ≤ 90 s (médiane) ; ≤ 16 actions (médiane)
+
+- [ ] **PES-04.04 — Prestation de services** · ES · Commercial à vérifier
+  - Parcours : Créer devis de prestation 2 × 750 HT à 20 %, facturer et encaisser.
+  - Oracle : 1 500 HT, 1 800 TTC, stock non modifié, pas de classification produit forcée.
+  - Budget proposé : ≤ 120 s (médiane) ; ≤ 24 actions (médiane)
+
+- [ ] **PES-04.05 — Dossier et rentabilité** · E · Commercial à vérifier
+  - Parcours : Associer au dossier un CA HT de 5 000 et des coûts admissibles HT de 3 500.
+  - Oracle : Résultat 1 500, marge 30 % du CA ; coûts non liés exclus ; HT/TTC distincts.
+
+- [ ] **PES-04.06 — Contrat récurrent** · E · Commercial à vérifier
+  - Parcours : Créer contrat fictif 1 000 HT par mois, générer occurrence du mois, rejouer.
+  - Oracle : Une seule occurrence/document pour période et contrat, historique durable ; aucun paiement implicite.
+
+### Continuité, sauvegardes et sécurité
+
+- [ ] **PES-05.01 — Travail hors ligne** · E · Commercial à vérifier
+  - Parcours : App déjà installée et ouverte : couper réseau, créer brouillon, modifier et recharger.
+  - Oracle : Brouillon récupéré identique ; aucune requête externe inattendue, aucune perte.
+
+- [ ] **PES-05.02 — Restauration chiffrée** · E · Commercial à vérifier
+  - Parcours : Exporter copie synthétique après vente/stock/simulation ; restaurer dans profil vierge isolé.
+  - Oracle : Empreintes des stores, registres, compteurs, reçus et PDF identiques ; aucune perte/doublon.
+
+- [ ] **PES-05.03 — Mauvais secret et copie altérée** · E · Commercial à vérifier
+  - Parcours : Tenter restauration avec secret incorrect puis fichier modifié.
+  - Oracle : Refus explicite des deux ; empreintes DB et sauvegarde d’origine intactes.
+
+- [ ] **PES-05.04 — Interruption transaction** · E · Cible / LAB à qualifier
+  - Parcours : Simuler abort avant commit d’une écriture couplée puis reprise/rejeu.
+  - Oracle : État avant ou après complet seulement, jamais partiel ; rejeu idempotent.
+
+- [ ] **PES-05.05 — Conflit de modification** · E · Commercial à vérifier
+  - Parcours : Deux onglets modifient un même brouillon ; sauvegarder A puis B avec version périmée.
+  - Oracle : A conservé, B refusé sans écrasement ; possibilité de récupérer sa saisie.
+
+- [ ] **PES-05.06 — Cloisonnement et droits** · E · Cible / LAB à qualifier
+  - Parcours : En LAB DB18, deux sociétés et deux profils ; tenter accès/écriture hors société ou rôle.
+  - Oracle : Aucun accès interdit ni changement de store ; journaux intacts ; ne pas compter comme commercial.
+
+### Simplicité et ergonomie
+
+- [ ] **PES-06.01 — Premier usage** · PES · Commercial à vérifier
+  - Parcours : Utilisateur novice, depuis espace de test admis : trouver et créer son premier devis, sans tutoriel.
+  - Oracle : Document valide et retrouvé ; sans aide ni erreur imprévue.
+  - Budget proposé : ≤ 180 s (médiane) ; ≤ 25 actions (médiane)
+
+- [ ] **PES-06.02 — Retrouver un document** · PES · Commercial à vérifier
+  - Parcours : Depuis accueil, rechercher une facture par numéro exact parmi 1 000 documents.
+  - Oracle : Bonne facture ouverte sans faux résultat et sans aide.
+  - Budget proposé : ≤ 20 s (médiane) ; ≤ 5 actions (médiane)
+
+- [ ] **PES-06.03 — Client récurrent** · PES · Commercial à vérifier
+  - Parcours : Depuis nouveau devis, retrouver une fiche client existante et reprendre ses coordonnées.
+  - Oracle : Coordonnées correctes, pas de doublon ni ressaisie des données disponibles.
+  - Budget proposé : ≤ 25 s (médiane) ; ≤ 6 actions (médiane)
+
+- [ ] **PES-06.04 — Mobile 390 / 430** · S · Commercial à vérifier
+  - Parcours : Sur 390×844 et 430×932 : devis, encaissement, recherche, simulation.
+  - Oracle : Aucune action essentielle hors écran, pas de défilement horizontal ni chevauchement ; captures.
+
+- [ ] **PES-06.05 — Desktop et tablette** · S · Commercial à vérifier
+  - Parcours : Sur 768×1024 et 1280×900 : mêmes parcours et états d’erreur.
+  - Oracle : Hiérarchie lisible, contrôles accessibles, aucune troncature ni action inaccessible.
+
+- [ ] **PES-06.06 — Clavier et erreurs** · S · Commercial à vérifier
+  - Parcours : Naviguer clavier, provoquer objet manquant et valeur invalide ; corriger.
+  - Oracle : Focus visible, labels utiles, erreur explicite et saisie conservée ; finalisation après correction.
+
+### Performance et charge
+
+- [ ] **PES-07.01 — Ouverture froide locale** · P · Commercial à vérifier
+  - Parcours : Profil de test admis, cache vide sauf données locales ; réseau local contrôlé ; mesurer navigation → accueil interactif.
+  - Oracle : Médiane ≤ 3 s ; aucune erreur. Cible interne provisoire, pas un SLA.
+  - Budget proposé : ≤ 3 s (médiane)
+
+- [ ] **PES-07.02 — Ouverture chaude** · P · Commercial à vérifier
+  - Parcours : App locale déjà chargée, navigation accueil → historique interactif.
+  - Oracle : Médiane ≤ 1 s ; aucun blocage.
+  - Budget proposé : ≤ 1 s (médiane)
+
+- [ ] **PES-07.03 — Recherche volumineuse** · PE · Commercial à vérifier
+  - Parcours : Fixture 10 000 documents et 5 000 clients/articles ; saisir requête exacte → résultats exploitables.
+  - Oracle : Médiane ≤ 1 s ; résultat exact, pas de crash.
+  - Budget proposé : ≤ 1 s (médiane)
+
+- [ ] **PES-07.04 — PDF volumineux** · PE · Commercial à vérifier
+  - Parcours : Facture fictive de 100 lignes, depuis document valide : générer et ouvrir PDF.
+  - Oracle : Médiane ≤ 5 s ; lignes et pagination complètes, totaux exacts.
+  - Budget proposé : ≤ 5 s (médiane)
+
+- [ ] **PES-07.05 — Simulation répétée** · PE · Commercial à vérifier
+  - Parcours : Recalculer 20 fois un scénario import identique et comparer les résultats ; mesurer 3 séries.
+  - Oracle : 20/20 mêmes valeurs, médiane par série ≤ 5 s, aucune erreur.
+  - Budget proposé : ≤ 5 s (médiane)
+
+- [ ] **PES-07.06 — Export et restauration sous charge** · PE · Commercial à vérifier
+  - Parcours : Fixture 10 000 documents et archives synthétiques ≤ 20 Mio ; export puis restauration vierge.
+  - Oracle : Médiane cycle ≤ 120 s ; empreintes exactes, pas de crash ni perte.
+  - Budget proposé : ≤ 120 s (médiane)
+
+### Robustesse et cas limites
+
+- [ ] **PES-08.01 — Double-clic finalisation** · E · Commercial à vérifier
+  - Parcours : Double-cliquer finaliser facture et relancer après rafraîchissement.
+  - Oracle : Une facture définitive, un numéro, aucun compteur ou document dupliqué.
+
+- [ ] **PES-08.02 — Chiffres limites et formats** · E · Commercial à vérifier
+  - Parcours : Tester 0, négatif, NaN, montant hors entier sûr, virgule décimale valide.
+  - Oracle : Valeurs interdites refusées selon contrat ; virgule normalisée ; aucun total incohérent.
+
+- [ ] **PES-08.03 — Dates et paiement invalide** · E · Commercial à vérifier
+  - Parcours : Paiement futur, date incohérente et facture annulée : tenter les écritures interdites.
+  - Oracle : Refus ou exclusion selon contrat existant ; aucun encaissement indu ni mutation cachée.
+
+- [ ] **PES-08.04 — Import hostile ou incomplet** · E · Commercial à vérifier
+  - Parcours : Fichier CSV/PDF synthétique malformé ou incomplet ; revue puis abandon.
+  - Oracle : Refus ou données incertaines explicitement signalées ; pas d’écriture sans confirmation.
+
+- [ ] **PES-08.05 — Préservation de l’original** · E · Commercial à vérifier
+  - Parcours : Rectifier facture finalisée via parcours versionné ; comparer original et PDF antérieur.
+  - Oracle : Original/archives immuables, historique et nouvelle version traçables.
+
+- [ ] **PES-08.06 — PWA après mise à jour** · E · Cible / LAB à qualifier
+  - Parcours : Sur build local épinglé, profil synthétique : ancien cache → nouveau build, offline puis reconnecté.
+  - Oracle : Aucune migration silencieuse non autorisée, données exactes, ancien writer bloqué si schéma incompatible.
+
+## Séquence d'exécution
+1. Reprendre candidat QA 0152d92 ou successeur vérifié, recette R2 Chromium/WebKit puis persistance avoir atomique et validation fiscale (gates existants).
+2. Lot commercial : tests fonctionnels et négatifs, puis performance/UX et continuité. Ne pas ralentir le lot avec une CI déjà en cours : réaliser les tâches indépendantes.
+3. Lot cible : import multiarticles, stress économique, transfert, avoir/valorisation/trésorerie, DB18 droits, interruption/migration. Corriger puis rejouer cas affectés et régression.
+4. Closeout : rapport par environnement, preuves, écarts, docs, Notion, Git ; aucun merge susceptible de déployer ni déploiement sans autorisation explicite. Recalcul IQP uniquement avec parcours comparables réellement mesurés.
