@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {resolve,join,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {decryptSimulationBackup,encryptOsBackup} from '../../src/data/encryptedBackup.ts';
+import {restorationFixture} from './restore-fixture.mjs';
 import {parseDocumentVersionBackup} from '../../src/data/documentVersionBackup.ts';
 import {emptyReminderRegistry} from '../../src/domain/osReminderRegistry.ts';
 const fixtureId='pes-vente-v2-from-workflow-48645072870',phrase='synthetic-production-release';
@@ -27,6 +28,9 @@ try{
  const input=await readFile(process.env.PES_V15); evidence.fixtureSourceSha256=sha(input);
  const core=await decryptSimulationBackup(input,phrase);
  const fixture=await encryptOsBackup({version:16,core,reminders:emptyReminderRegistry()},phrase); evidence.fixtureSha256=sha(fixture);
+ // Keep other scenarios on exactly the original fixture. Build the restore variant only in its own test.
+ let restoreWire,restoreBytes;
+ const prepareRestore=async()=>{if(!restoreWire){restoreWire=await restorationFixture(core,emptyReminderRegistry());restoreBytes=await encryptOsBackup(restoreWire,phrase);evidence.restoreFixtureSha256=sha(restoreBytes);}return restoreBytes;};
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=Object.fromEntries(config.headers[0].headers.map(h=>[h.key,h.value]));
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4193,'127.0.0.1',ok);});
@@ -84,7 +88,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -133,8 +137,10 @@ try{
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
    }
+   const chosen=id==='PES-05.02'?await prepareRestore():fixture;
+   row.fixtureSha256=sha(chosen);
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
-   await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(fixture)});
+   await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
    await fill('Phrase secrète de la copie',phrase); await btn('Vérifier la copie V16').click();
    await page.getByText(/Copie V16 authentifiée :/).waitFor();await page.getByRole('checkbox').check();
    await fill('Phrase secrète de la copie',phrase);await btn('Récupérer et ouvrir FACTEA').click();
@@ -145,7 +151,24 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-01.02'){
+   if(id==='PES-03.03'){
+    const before=await raw();start=performance.now();
+    await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
+    await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();
+    const results=page.locator('.sc-mobile-results'),values=[];
+    for(const [price,profit] of [['250','560,00 MAD'],['180','0,00 MAD'],['170','-80,00 MAD']]){
+     if(values.length){await click(page.getByRole('navigation',{name:'Étapes de simulation'}).getByRole('button').nth(1));await headRx('Données du scénario').waitFor();}
+     await entry('Prix central HT / kg',price);await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();
+     await page.locator('.sc-check input[type=checkbox]').check();actions++;await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();
+     const actual=clean(await results.locator('[data-sc-profit]').innerText());assert.equal(actual,profit);
+     const metrics=results.locator('.sc-metric');
+     assert.equal(clean(await metrics.filter({hasText:'Coût économique'}).locator('strong').innerText()),'1 440,00 MAD');
+     const threshold=clean(await metrics.filter({hasText:'Seuil théorique de prix HT'}).locator('strong').innerText());assert.match(threshold,/^180(?:[,.]00)?\s/);
+     values.push({price:Number(price),profit:Number(profit.split(' ')[0].replace(',','.'))});
+    }
+    assert.deepEqual(await raw(),before);row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={cost:1440,threshold:180,results:values,allStoreHashesUnchanged:true};
+   }else if(id==='PES-01.02'){
     const shape=doc=>doc.lines.map(l=>[l.designation,l.quantity,l.unit,l.unitPriceHT,l.vatRate,l.discountPercent]);
     const expected=[['Article A fictif',20,150,20]];
     const checkLines=doc=>assert.deepEqual(doc.lines.map(l=>[l.designation,l.quantity,l.unitPriceHT,l.vatRate]),expected);
@@ -168,8 +191,8 @@ try{
     row.observed={ttc:3600,quantity:20,unitHT:150,sourceLinks:true,linesAndClientPreserved:true,oneBLAndInvoice:true,repeatOpensExisting:true,priorDocumentsPreserved:true,counterIncrements:true};
    }else if(id==='PES-05.02'){
     // The pinned backup must genuinely contain stock and simulation records, not empty stores.
-    const initialBase=parseDocumentVersionBackup(core.archive.base).base;
-    assert.ok(initialBase.business?.stock?.movements.length>0,'Fixture stock required');assert.ok(core.simulations.simulations.length>0,'Fixture simulations required');
+    const initialBase=parseDocumentVersionBackup(restoreWire.core.archive.base).base;
+    assert.ok(initialBase.business?.stock?.movements.length>=2,'Fixture stock required');assert.ok(restoreWire.core.simulations.simulations.some(s=>s.id==='pesRestoreSimulation'&&s.versions.length===1),'Validated fixture simulation required');
     await newInvoice();await final();const newSale=newRecord(await db());assert.equal(newSale.status,'FINALIZED');
     await click(btn('PDF / Partager'));await headRx('PDF · V1').waitFor();await page.locator('canvas[data-ready="true"]').waitFor();await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();
     await page.reload();await home.waitFor();await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
@@ -179,7 +202,7 @@ try{
     await entry('Nouvelle phrase secrète',phrase);await entry('Confirmer la phrase secrète',phrase);const dl=page.waitForEvent('download');await click(btn('Créer la sauvegarde chiffrée V16'));const downloaded=await dl;
     assert.equal(downloaded.suggestedFilename(),'FACTEA-V16.factea');await page.getByText('Copie V16 chiffrée et vérifiée.',{exact:true}).waitFor();
     const bytes=await readFile(await downloaded.path());const {decryptOsBackup}=await import('../../src/data/encryptedBackup.ts');const exported=await decryptOsBackup(bytes,phrase),exportedBase=parseDocumentVersionBackup(exported.core.archive.base).base;
-    assert.ok(exportedBase.documents.some(d=>d.id===newSale.id&&d.number===newSale.number));assert.deepEqual(exportedBase.business.stock,initialBase.business.stock);assert.deepEqual(exported.core.simulations,core.simulations);
+    assert.ok(exportedBase.documents.some(d=>d.id===newSale.id&&d.number===newSale.number));assert.deepEqual(exportedBase.business.stock,initialBase.business.stock);assert.deepEqual(exportedBase.business.valuation,initialBase.business.valuation);assert.deepEqual(exported.core.simulations,restoreWire.core.simulations);
     assert.ok(exported.core.archive.archives.some(a=>a.id===JSON.stringify([newSale.id,1])));assert.deepEqual(await raw(),original);
     const fresh=await browser.newContext({viewport:evidence.viewport,acceptDownloads:true});
     await fresh.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():(row.external.push(new URL(u).origin),r.abort());});
@@ -194,7 +217,7 @@ try{
      const file=id+'-r'+repeat+'-restored.png',proof=await p2.screenshot({path:join(out,file),fullPage:true,animations:'disabled'});row.extraProof={file,sha256:sha(proof)};
     }finally{await fresh.close();}
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
-    row.observed={freshProfileRestored:true,reloadExact:true,allStoreHashesExact:true,sourceUnchanged:true,stockMovements:exportedBase.business.stock.movements.length,simulations:exported.core.simulations.simulations.length,pdfCount:exported.core.archive.archives.length,storeCount:Object.keys(original.hashes).length,exportSha256:sha(bytes)};
+    row.observed={freshProfileRestored:true,reloadExact:true,allStoreHashesExact:true,sourceUnchanged:true,valuationPreserved:true,stockMovements:exportedBase.business.stock.movements.length,simulations:exported.core.simulations.simulations.length,pdfCount:exported.core.archive.archives.length,storeCount:Object.keys(original.hashes).length,exportSha256:sha(bytes)};
    }else if(id==='PES-05.05'){
     await newInvoice();await click(btn('Enregistrer'));await page.getByText('Brouillon enregistré',{exact:true}).waitFor();const original=await db(),draft=newRecord(original);assert.equal(draft.status,'DRAFT');
     const second=await context.newPage();second.setDefaultTimeout(20000);second.on('pageerror',e=>row.errors.push(e.message));second.on('crash',()=>row.errors.push('browser crash'));
