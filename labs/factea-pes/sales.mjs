@@ -83,7 +83,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -136,7 +136,50 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-01.03'){
+   if(id==='PES-05.03'){
+    const raw=()=>page.evaluate(async()=>{
+     const db=await new Promise((ok,bad)=>{const r=indexedDB.open('facture-pwa-production-r9');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});
+     try{
+      const snap=await new Promise((ok,bad)=>{const stores=Array.from(db.objectStoreNames).sort(),tx=db.transaction(stores,'readonly'),rows={};tx.onabort=()=>bad(tx.error);tx.oncomplete=()=>ok({version:db.version,rows});for(const n of stores){const st=tx.objectStore(n),k=st.getAllKeys(),v=st.getAll();let pending=2;const finish=()=>{if(--pending===0)rows[n]=k.result.map((key,i)=>[key,v.result[i]])};k.onsuccess=finish;v.onsuccess=finish}});
+      const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join(''),hashes={};
+      for(const n of Object.keys(snap.rows).sort()){const values=[];for(const [key,value] of snap.rows[n]){if(n==='pdfArchives'){const {bytes,...meta}=value;values.push([key,{...meta,bytesSha:await sha(bytes)}])}else values.push([key,value])}hashes[n]=await sha(new TextEncoder().encode(JSON.stringify(values,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)))}return {version:snap.version,hashes};
+     }finally{db.close()}
+    });
+    await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
+    const original=await raw();assert.equal(original.version,17);assert.ok(Object.keys(original.hashes).length>0);
+    start=performance.now();
+    await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Réglages',exact:true}));
+    await click(page.getByText('Sauvegardes et restauration',{exact:true}));await headRx('Sauvegarde locale').waitFor();
+    await entry('Nouvelle phrase secrète',phrase);await entry('Confirmer la phrase secrète',phrase);
+    const dl=page.waitForEvent('download');await click(btn('Créer la sauvegarde chiffrée V16'));const downloaded=await dl;
+    assert.equal(downloaded.suggestedFilename(),'FACTEA-V16.factea');await page.getByText('Copie V16 chiffrée et vérifiée.',{exact:true}).waitFor();
+    const bytes=await readFile(await downloaded.path()),sourceHash=sha(bytes);assert.ok(bytes.length>64);assert.deepEqual(await raw(),original);
+    const altered=Buffer.from(bytes);altered[altered.length-1]^=1;assert.notEqual(sha(altered),sourceHash);
+    const select=async(buffer)=>{actions++;await page.getByLabel('Choisir une sauvegarde V16',{exact:true}).setInputFiles({name:'fixture.factea',mimeType:'application/octet-stream',buffer});};
+    const verify=async(secret)=>{await entry('Phrase secrète de la copie',secret);await click(btn('Déchiffrer et vérifier'));};
+    const refused=async(buffer,secret)=>{await select(buffer);await verify(secret);await page.locator('.sc-v15-backup [role=alert]').filter({hasText:'Phrase secrète incorrecte ou sauvegarde altérée.'}).waitFor();assert.equal(await btn('Restaurer la sauvegarde V16').count(),0);assert.deepEqual(await raw(),original);};
+    await refused(bytes,'wrong-secret-synthetic');await refused(altered,phrase);
+    await select(bytes);await verify(phrase);await page.getByText('Copie V16 à confirmer',{exact:true}).waitFor();assert.equal(await btn('Restaurer la sauvegarde V16').isEnabled(),false);
+    assert.deepEqual(await raw(),original);assert.equal(sha(bytes),sourceHash);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={wrongSecretRefused:true,tamperRefused:true,originalAuthenticates:true,restoreRequiresConfirmation:true,allStoreHashesUnchanged:true,originalSha256:sourceHash,alteredSha256:sha(altered),storeCount:Object.keys(original.hashes).length};
+   }else if(id==='PES-08.01'){
+    start=performance.now();await newInvoice();
+    const before=await db();assert.deepEqual(before,baseline);
+    let confirms=0;const confirm=async dialog=>{assert.match(dialog.message(),/Finaliser ce document/);confirms++;actions++;await dialog.accept();};page.on('dialog',confirm);
+    try{actions+=2;await btn('Finaliser').dblclick();await page.getByRole('heading',{name:/^Facture · F-/}).waitFor();}finally{page.off('dialog',confirm);}
+    assert.ok(confirms>=1);
+    const finalized=await db(),doc=newRecord(finalized);assert.equal(doc.status,'FINALIZED');assert.match(doc.number,/^F-\d{4}-\d+$/);
+    const [,year,sequence]=doc.number.match(/^F-(\d{4})-(\d+)$/),key='FACTURE:'+year;
+    assert.equal(finalized.counters.filter(c=>c.key===key).length,1);assert.equal(finalized.counters.find(c=>c.key===key).last,(baseline.counters.find(c=>c.key===key)?.last??0)+1);assert.equal(Number(sequence),finalized.counters.find(c=>c.key===key).last);
+    assert.deepEqual(finalized.counters.filter(c=>c.key!==key),baseline.counters.filter(c=>c.key!==key));
+    assert.ok(baseline.documents.every(d=>d.number!==doc.number));
+    actions++;await page.reload();await home.waitFor();await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();
+    await entry('Rechercher un document',doc.number);const result=page.locator('.history-row').filter({hasText:doc.number});await result.waitFor();assert.equal(await result.count(),1);await click(result);
+    await headRx('Facture · '+doc.number).waitFor();assert.equal(await btn('Finaliser').count(),0);assert.deepEqual(await db(),finalized);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={number:doc.number,oneFinalDocument:true,oneCounterIncrement:true,originalDocumentsPreserved:true,reloadNoDuplicate:true,finalizeUnavailableAfterReload:true,confirms};
+   }else if(id==='PES-01.03'){
     start=performance.now();
     await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));
     await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Facture',exact:true}));

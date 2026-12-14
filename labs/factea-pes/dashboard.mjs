@@ -11,7 +11,7 @@ const cases=[...source.matchAll(/^\- \[ \] \*\*(PES-\d\d\.\d\d) — ([^*]+)\*\* 
 assert.equal(new Set(cases.map(r=>r.id)).size,48);assert.equal(cases.length,48);
 assert.equal(cases.filter(r=>r.scope==='commercial-test-scope').length,38);
 for(const domain of ['01','02','03','04','05','06','07','08'])assert.equal(cases.filter(r=>r.id.startsWith('PES-'+domain+'.')).length,6);
-const supported={'PES-01.01':[120,24],'PES-01.04':[90,18],'PES-02.01':[Infinity,Infinity],'PES-01.03':[Infinity,Infinity],'PES-05.01':[Infinity,Infinity],'PES-07.02':[1,Infinity]};
+const supported={'PES-01.01':[120,24],'PES-01.04':[90,18],'PES-02.01':[Infinity,Infinity],'PES-01.03':[Infinity,Infinity],'PES-05.01':[Infinity,Infinity],'PES-07.02':[1,Infinity],'PES-05.03':[Infinity,Infinity],'PES-08.01':[Infinity,Infinity]};
 const engines=['chromium','webkit'], runs={};
 for(const engine of engines){const file=join(out,engine,'report.json');try{
  const data=JSON.parse(await readFile(file,'utf8'));
@@ -24,7 +24,7 @@ for(const engine of engines){const file=join(out,engine,'report.json');try{
 }catch(error){if(error.code!=='ENOENT')throw error;}}
 const median=a=>[...a].sort((a,b)=>a-b)[1];
 const filesha=async (e,v,extension)=>{
- assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|03|04)|02[.]01|05[.]01|07[.]02)-r[123][.]'+extension+'$')));
+ assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|03|04)|02[.]01|05[.](01|03)|07[.]02|08[.]01)-r[123][.]'+extension+'$')));
  assert.equal(createHash('sha256').update(await readFile(join(out,e,v.file))).digest('hex'),v.sha256);
 };
 for(const item of cases){
@@ -55,6 +55,8 @@ for(const item of cases){
      for(const c of run.offlineControl){assert.equal(c.cacheVerified,true);assert.equal(c.emulatedReload,'FAIL');assert.ok(c.emulationError.includes(signature));assert.equal(c.originOutageReload,'PASS');assert.ok(c.deniedRequests>0);assert.ok(!c.failure);}
     }else assert.ok(!row.offlineDiagnostic.emulationError);
    }
+   else if(item.id==='PES-05.03'){const o=row.observed;for(const key of ['wrongSecretRefused','tamperRefused','originalAuthenticates','restoreRequiresConfirmation','allStoreHashesUnchanged'])assert.equal(o[key],true);assert.match(o.originalSha256,/^[a-f0-9]{64}$/);assert.match(o.alteredSha256,/^[a-f0-9]{64}$/);assert.notEqual(o.originalSha256,o.alteredSha256);assert.ok(Number.isSafeInteger(o.storeCount)&&o.storeCount>0);}
+   else if(item.id==='PES-08.01'){const o=row.observed;assert.match(o.number,/^F-\d{4}-\d+$/);for(const key of ['oneFinalDocument','oneCounterIncrement','originalDocumentsPreserved','reloadNoDuplicate','finalizeUnavailableAfterReload'])assert.equal(o[key],true);assert.ok(Number.isSafeInteger(o.confirms)&&o.confirms>=1);}
    else if(item.id==='PES-07.02'){assert.deepEqual(row.observed,{historyInteractive:true,documentsPresent:true,dbUnchanged:true});}
    else{assert.equal(row.observed.firstBalance,2400);assert.equal(row.observed.finalBalance,0);assert.equal(row.observed.paid,3600);assert.equal(row.observed.overpayRefused,true);}
    await filesha(engine,row.screenshot,'png');
