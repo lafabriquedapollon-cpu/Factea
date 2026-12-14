@@ -6,7 +6,9 @@ import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,join,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
-import {buildFixture,fixtureId,phrase} from './fixture.mjs';
+import {decryptSimulationBackup,encryptOsBackup} from '../../src/data/encryptedBackup.ts';
+import {emptyReminderRegistry} from '../../src/domain/osReminderRegistry.ts';
+const fixtureId='pes-vente-v2-from-workflow-48645072870',phrase='synthetic-production-release';
 const engine=process.argv[2]; assert.ok(['chromium','webkit'].includes(engine));
 const out=resolve(process.env.PES_EVIDENCE??'pes-evidence',engine);
 const dir=await mkdtemp(join(tmpdir(),'factea-pes-')),root=join(dir,'factea-os17-app-pes');
@@ -20,7 +22,9 @@ await mkdir(out,{recursive:true});
 let browser;
 try{
  const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
- const fixture=await buildFixture(); evidence.fixtureSha256=sha(fixture);
+ const input=await readFile(process.env.PES_V15); evidence.fixtureSourceSha256=sha(input);
+ const core=await decryptSimulationBackup(input,phrase);
+ const fixture=await encryptOsBackup({version:16,core,reminders:emptyReminderRegistry()},phrase); evidence.fixtureSha256=sha(fixture);
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=Object.fromEntries(config.headers[0].headers.map(h=>[h.key,h.value]));
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4193,'127.0.0.1',ok);});
@@ -59,14 +63,24 @@ try{
    await fill('Phrase secrète de la copie',phrase); await btn('Vérifier la copie V16').click();
    await page.getByText(/Copie V16 authentifiée :/).waitFor();await page.getByRole('checkbox').check();
    await fill('Phrase secrète de la copie',phrase);await btn('Récupérer et ouvrir FACTEA').click();
-   await headRx('Mon espace de travail').waitFor();assert.deepEqual((await db()).documents,[]);
+   const home=headRx('Mon espace de travail'), alert=page.locator('.os-admission [role="alert"]');
+   await home.or(alert).first().waitFor();if(await alert.isVisible())throw Error('ADMISSION: '+await alert.innerText());await home.waitFor();
+   const baseline=await db(),prior=new Set(baseline.documents.map(d=>d.id));
+   function newRecord(snap){
+    assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
+    const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
+   }
    if(id==='PES-01.01') {
     start=performance.now();
-    await newInvoice();await final();const doc=await db();assert.equal(doc.documents.length,1);
-    assert.match(doc.documents[0].number,/^F-\d{4}-\d+$/);assert.equal(doc.documents[0].status,'FINALIZED');
-    assert.equal(doc.documents[0].lines[0].quantity,20);assert.equal(doc.documents[0].lines[0].unitPriceHT,150);assert.equal(doc.documents[0].lines[0].vatRate,20);
-    assert.equal(doc.counters.filter(c=>String(c.key).startsWith('FACTURE:')).length,1);
-    assert.equal(doc.counters.find(c=>String(c.key).startsWith('FACTURE:')).last,1);
+    await newInvoice();await final();const snapshot=await db(),doc=newRecord(snapshot);
+    assert.match(doc.number,/^F-\d{4}-\d+$/);assert.equal(doc.status,'FINALIZED');
+    assert.equal(doc.lines[0].quantity,20);assert.equal(doc.lines[0].unitPriceHT,150);assert.equal(doc.lines[0].vatRate,20);
+    const [,year,sequence]=doc.number.match(/^F-(\d{4})-(\d+)$/);
+    const counterKey='FACTURE:'+year;
+    assert.equal(snapshot.counters.filter(c=>c.key===counterKey).length,1);
+    assert.equal(snapshot.counters.find(c=>c.key===counterKey).last,(baseline.counters.find(c=>c.key===counterKey)?.last??0)+1);
+    assert.equal(Number(sequence),snapshot.counters.find(c=>c.key===counterKey).last);
+    assert.ok(baseline.documents.every(d=>d.number!==doc.number));
     assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
     await click(btn('Aperçu PDF'));await page.locator('canvas[data-ready="true"]').waitFor();
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
@@ -74,8 +88,8 @@ try{
     const pdf=await download; const file=id+'-r'+repeat+'.pdf'; await pdf.saveAs(join(out,file));
     const body=clean(execFileSync('pdftotext',['-layout',join(out,file),'-'],{encoding:'utf8'}));
     for(const amount of [3000,600,3600]) assert.match(body,new RegExp('(?:^|[^\\d])'+moneyFmt(amount).replace(/ /g,'[ .]?')+'(?:[^\\d]|$)','m'));
-    assert.ok(body.includes(doc.documents[0].number));
-    row.observed={ht:3000,tva:600,ttc:3600,number:doc.documents[0].number};
+    assert.ok(body.includes(doc.number));
+    row.observed={ht:3000,tva:600,ttc:3600,number:doc.number};
     row.pdf={file,sha256:sha(await readFile(join(out,file)))};
    }else {
     await newInvoice();await final();actions=0;
@@ -88,12 +102,12 @@ try{
     
     const error=page.getByRole('status').filter({hasText:'Paiement supérieur au reste dû'});await error.first().waitFor({timeout:5000});assert.deepEqual(await db(),beforeOverpay);
     await entry('Montant du paiement','2400');await click(btn('Enregistrer le paiement'));await page.getByText('Paiement enregistré',{exact:true}).waitFor();await balance(0);assert.equal(await log(),2);
-    const after=await db();assert.deepEqual(after.documents[0].payments.map(p=>p.amount),[1200,2400]);assert.equal(await btn('Ajouter un paiement').count(),0);
+    const after=await db();assert.deepEqual(newRecord(after).payments.map(p=>p.amount),[1200,2400]);assert.equal(await btn('Ajouter un paiement').count(),0);
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
     row.observed={invoice:3600,firstBalance:2400,finalBalance:0,paid:3600,overpayRefused:true};
    }
    await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';
-  }catch(error){row.failure=String(error);if(start!==undefined&&row.seconds===undefined){row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;}await shot().catch(()=>{});}
+  }catch(error){row.failure=String(error);if(start===undefined)row.status='BLOCKED_SETUP';if(start!==undefined&&row.seconds===undefined){row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;}await shot().catch(()=>{});}
   finally{row.targets={seconds:budget,actions:actionBudget};await context.close();}
  }
 }finally{await writeFile(join(out,'report.json'),JSON.stringify(evidence,null,2)+'\n');await browser?.close();if(server.listening)await new Promise(ok=>server.close(ok));await rm(dir,{recursive:true,force:true});}

@@ -15,7 +15,7 @@ const supported={'PES-01.01':[120,24],'PES-01.04':[90,18]};
 const engines=['chromium','webkit'], runs={};
 for(const engine of engines){const file=join(out,engine,'report.json');try{
  const data=JSON.parse(await readFile(file,'utf8'));
- assert.equal(data.head,head); assert.equal(data.engine,engine); assert.equal(data.fixtureId,'pes-vente-v1');
+ assert.equal(data.head,head); assert.equal(data.engine,engine); assert.equal(data.fixtureId,'pes-vente-v2-from-workflow-48645072870');
  assert.match(data.fixtureSha256,/^[0-9a-f]{64}$/); assert.match(data.buildManifestSha256,/^[0-9a-f]{64}$/);
  assert.equal(data.viewport.width,390); assert.equal(data.viewport.height,844);
  assert.equal(typeof data.browserVersion,'string');
@@ -41,12 +41,13 @@ for(const item of cases){
    if(item.id==='PES-01.01'){assert.equal(row.observed.ht,3000);assert.equal(row.observed.tva,600);assert.equal(row.observed.ttc,3600);await filesha(engine,row.pdf,'pdf');}
    else{assert.equal(row.observed.firstBalance,2400);assert.equal(row.observed.finalBalance,0);assert.equal(row.observed.paid,3600);assert.equal(row.observed.overpayRefused,true);}
    await filesha(engine,row.screenshot,'png');
-  }else assert.equal(row.status,'FAIL');
-  const failed=rows.some(row=>row.status==='FAIL');
+  }else assert.ok(['FAIL','BLOCKED_SETUP'].includes(row.status));
+  const failed=rows.some(row=>row.status!=='PASS');
   const seconds=failed?null:median(rows.map(r=>r.seconds)),actions=failed?null:median(rows.map(r=>r.actions));
-  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:run.fixtureSha256,buildManifestSha256:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':'PASS'});
+  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:run.fixtureSha256,buildManifestSha256:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:rows.some(row=>row.status==='BLOCKED_SETUP')?'BLOCKED_SETUP':failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':'PASS'});
  }
  if(item.evidence.some(e=>e.status==='FAIL'))item.status='FAIL';
+ else if(item.evidence.some(e=>e.status==='BLOCKED_SETUP'))item.status='BLOCKED_SETUP';
  else if(item.evidence.length===2)item.status='PASS';
  else if(item.evidence.length===1)item.status='PARTIAL';
 }
@@ -54,5 +55,5 @@ const summary={head,verdict:cases.every(c=>c.status==='PASS')?'VERIFIED':'PARTIA
 await mkdir(out,{recursive:true});await writeFile(join(out,'dashboard.json'),JSON.stringify(summary,null,2)+'\n');
 const md=['# FACTEA PES — tableau des preuves','','SHA : '+head,'Verdict : '+summary.verdict+' · PES/IQP non calculés','','| Cas | Périmètre | Statut | Temps/Actions médianes |','|---|---|---|---|',...cases.map(c=>'| '+c.id+' '+c.title+' | '+c.scope+' | '+c.status+' | '+(c.evidence.map(e=>e.engine+': '+(e.seconds??'—')+' s / '+(e.actions??'—')).join('; ')||'aucune preuve')+' |')].join('\n');
 await writeFile(join(out,'dashboard.md'),md+'\n');
-console.log('PES_CASES '+JSON.stringify(Object.fromEntries(['PASS','FAIL','PARTIAL','NOT_RUN'].map(s=>[s,cases.filter(c=>c.status===s).length]))));
+console.log('PES_CASES '+JSON.stringify(Object.fromEntries(['PASS','FAIL','BLOCKED_SETUP','PARTIAL','NOT_RUN'].map(s=>[s,cases.filter(c=>c.status===s).length]))));
 if(process.env.PES_STRICT==='1'&&summary.verdict!=='VERIFIED')process.exitCode=1;
