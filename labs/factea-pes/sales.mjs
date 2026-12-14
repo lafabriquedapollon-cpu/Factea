@@ -82,7 +82,9 @@ try{
     assert.equal(Number(sequence),snapshot.counters.find(c=>c.key===counterKey).last);
     assert.ok(baseline.documents.every(d=>d.number!==doc.number));
     assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
-    await click(btn('Aperçu PDF'));await page.locator('canvas[data-ready="true"]').waitFor();
+    await click(btn('PDF / Partager'));await headRx('PDF · V1').waitFor();
+    await page.locator('canvas[data-ready="true"]').waitFor();
+    await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
     const download=page.waitForEvent('download');await page.getByRole('link',{name:'Télécharger PDF',exact:true}).click();
     const pdf=await download; const file=id+'-r'+repeat+'.pdf'; await pdf.saveAs(join(out,file));
