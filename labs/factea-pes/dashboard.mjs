@@ -11,7 +11,7 @@ const cases=[...source.matchAll(/^\- \[ \] \*\*(PES-\d\d\.\d\d) — ([^*]+)\*\* 
 assert.equal(new Set(cases.map(r=>r.id)).size,48);assert.equal(cases.length,48);
 assert.equal(cases.filter(r=>r.scope==='commercial-test-scope').length,38);
 for(const domain of ['01','02','03','04','05','06','07','08'])assert.equal(cases.filter(r=>r.id.startsWith('PES-'+domain+'.')).length,6);
-const supported={'PES-01.01':[120,24],'PES-01.04':[90,18],'PES-02.01':[Infinity,Infinity]};
+const supported={'PES-01.01':[120,24],'PES-01.04':[90,18],'PES-02.01':[Infinity,Infinity],'PES-01.03':[Infinity,Infinity],'PES-05.01':[Infinity,Infinity],'PES-07.02':[1,Infinity]};
 const engines=['chromium','webkit'], runs={};
 for(const engine of engines){const file=join(out,engine,'report.json');try{
  const data=JSON.parse(await readFile(file,'utf8'));
@@ -24,7 +24,7 @@ for(const engine of engines){const file=join(out,engine,'report.json');try{
 }catch(error){if(error.code!=='ENOENT')throw error;}}
 const median=a=>[...a].sort((a,b)=>a-b)[1];
 const filesha=async (e,v,extension)=>{
- assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|04)|02[.]01)-r[123][.]'+extension+'$')));
+ assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|03|04)|02[.]01|05[.]01|07[.]02)-r[123][.]'+extension+'$')));
  assert.equal(createHash('sha256').update(await readFile(join(out,e,v.file))).digest('hex'),v.sha256);
 };
 for(const item of cases){
@@ -43,6 +43,9 @@ for(const item of cases){
     assert.equal(row.scope,'isolated-lab-calculation');
     assert.deepEqual(row.observed,{goodsMinor:'1400000',feesMinor:'210000',totalMinor:'1610000',items:[{id:'A',goodsMinor:'800000',feesMinor:'120000',totalMinor:'920000',unitMinor:'9200'},{id:'B',goodsMinor:'600000',feesMinor:'90000',totalMinor:'690000',unitMinor:'13800'}],repeatStable:true,zeroQuantityRefused:true,notPersisted:true});
    }
+   else if(item.id==='PES-01.03'){assert.equal(row.observed.ht,297);assert.equal(row.observed.tva,45.9);assert.equal(row.observed.ttc,342.9);assert.equal(row.observed.globalDiscount,10);assert.deepEqual(row.observed.lines,[[2,100,20,10],[3,50,10,0]]);assert.match(row.observed.number,/^F-\d{4}-\d+$/);await filesha(engine,row.pdf,'pdf');}
+   else if(item.id==='PES-05.01'){assert.deepEqual(row.observed,{draftPreserved:true,modifiedObjectPreserved:true,countersUnchanged:true,priorDocumentsPreserved:true,offlineReload:true,ttc:3600});}
+   else if(item.id==='PES-07.02'){assert.deepEqual(row.observed,{historyInteractive:true,documentsPresent:true,dbUnchanged:true});}
    else{assert.equal(row.observed.firstBalance,2400);assert.equal(row.observed.finalBalance,0);assert.equal(row.observed.paid,3600);assert.equal(row.observed.overpayRefused,true);}
    await filesha(engine,row.screenshot,'png');
   }else assert.ok(['FAIL','BLOCKED_SETUP'].includes(row.status));

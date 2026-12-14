@@ -50,7 +50,7 @@ try{
  const worker=await fetch(origin+'/vendor/pdf.worker.min-CHFwMXne.mjs',{method:'HEAD'});
  assert.equal(worker.status,200);assert.match(worker.headers.get('content-type')??'',/^(application|text)\/javascript(?:;|$)/);
  browser=await pw[engine].launch();evidence.browserVersion=browser.version();
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -103,7 +103,72 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-01.01') {
+   if(id==='PES-01.03'){
+    start=performance.now();
+    await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));
+    await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Facture',exact:true}));
+    await entry('Client','CLIENT FICTIF PES');await entry('Objet','Remises et TVA multiples fictives');
+    const line=number=>page.locator('[data-article-number="'+number+'"]');
+    const numberField=async(number,label,value)=>{const field=line(number).getByLabel(label,{exact:true});actions++;await field.fill(value);await field.press('Tab');actions++;};
+    await entry('Désignation 1','Article A fictif');
+    await numberField(1,'Quantité','2');await numberField(1,'Prix HT','100');await numberField(1,'Remise %','10');
+    await click(btn('+ Ajouter l’article 2'));await entry('Désignation 2','Article B fictif');
+    await numberField(2,'Quantité','3');await numberField(2,'Prix HT','50');
+    page.once('dialog',async dialog=>{assert.match(dialog.message(),/Appliquer TVA/);actions++;await dialog.dismiss();});
+    await numberField(2,'TVA %','10');
+    await entry('Remise globale %','10');
+    assert.match(clean(await page.locator('.sticky-total').innerText()),/342,90/);
+    await final();
+    const snapshot=await db(),doc=newRecord(snapshot);
+    assert.equal(doc.status,'FINALIZED');assert.match(doc.number,/^F-\d{4}-\d+$/);
+    assert.equal(doc.globalDiscountPercent,10);
+    assert.deepEqual(doc.lines.map(l=>[l.quantity,l.unitPriceHT,l.vatRate,l.discountPercent]),[[2,100,20,10],[3,50,10,0]]);
+    const totals=clean(await page.locator('.totals').innerText());
+    for(const amount of ['297,00','45,90','342,90'])assert.ok(totals.includes(amount),amount);
+    const [,year,sequence]=doc.number.match(/^F-(\d{4})-(\d+)$/),key='FACTURE:'+year;
+    assert.equal(snapshot.counters.find(c=>c.key===key).last,(baseline.counters.find(c=>c.key===key)?.last??0)+1);
+    assert.equal(Number(sequence),snapshot.counters.find(c=>c.key===key).last);
+    assert.ok(baseline.documents.every(d=>d.number!==doc.number));
+    await click(btn('PDF / Partager'));await headRx('PDF · V1').waitFor();
+    await page.locator('canvas[data-ready="true"]').waitFor();
+    await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    const download=page.waitForEvent('download');await page.getByRole('link',{name:'Télécharger PDF',exact:true}).click();
+    const pdf=await download,file=id+'-r'+repeat+'.pdf';await pdf.saveAs(join(out,file));
+    const body=clean(execFileSync('pdftotext',['-layout',join(out,file),'-'],{encoding:'utf8'}));
+    for(const amount of [297,45.9,342.9])assert.ok(body.includes(moneyFmt(amount)),String(amount));
+    assert.ok(body.includes(doc.number));row.pdf={file,sha256:sha(await readFile(join(out,file)))};
+    row.observed={ht:297,tva:45.9,ttc:342.9,number:doc.number,lines:[[2,100,20,10],[3,50,10,0]],globalDiscount:10};
+   }else if(id==='PES-05.01'){
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+    const documents=()=>page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true});
+    await context.setOffline(true);start=performance.now();
+    try{
+     await newInvoice();await click(btn('Enregistrer'));await page.getByText('Brouillon enregistré',{exact:true}).waitFor();
+     const initial=await db(),draft=newRecord(initial);assert.equal(draft.status,'DRAFT');assert.equal(draft.number,'');
+     await entry('Objet','Vente fictive modifiée hors ligne');await click(btn('Enregistrer'));
+     await page.getByText('Brouillon enregistré',{exact:true}).waitFor();
+     const modified=await db(),changed=newRecord(modified);
+     assert.equal(changed.id,draft.id);assert.equal(changed.object,'Vente fictive modifiée hors ligne');assert.equal(changed.status,'DRAFT');assert.equal(changed.number,'');
+     assert.deepEqual(modified.counters,baseline.counters);
+     await page.reload();actions++;await home.waitFor();await click(documents());await headRx('Historique').waitFor();
+     await entry('Rechercher un document','CLIENT FICTIF PES');
+     const result=page.locator('.history-row').filter({hasText:'CLIENT FICTIF PES'});assert.equal(await result.count(),1);await click(result);
+     await headRx('Facture · Brouillon').waitFor();
+     assert.equal(await page.getByRole('textbox',{name:'Objet',exact:true}).innerText(),'Vente fictive modifiée hors ligne');
+     assert.deepEqual(await db(),modified);assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
+     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+     row.observed={draftPreserved:true,modifiedObjectPreserved:true,countersUnchanged:true,priorDocumentsPreserved:true,offlineReload:true,ttc:3600};
+    }finally{await context.setOffline(false);}
+   }else if(id==='PES-07.02'){
+    const target=page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true});
+    await target.waitFor();start=performance.now();await click(target);await headRx('Historique').waitFor();
+    const search=page.getByRole('textbox',{name:'Rechercher un document',exact:true}).or(page.getByRole('searchbox',{name:'Rechercher un document',exact:true}));
+    await search.waitFor();assert.ok(await search.isEnabled());
+    await page.locator('.history-row').first().waitFor();
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    assert.deepEqual(await db(),baseline);row.observed={historyInteractive:true,documentsPresent:true,dbUnchanged:true};
+   }else if(id==='PES-01.01') {
     start=performance.now();
     await newInvoice();await final();const snapshot=await db(),doc=newRecord(snapshot);
     assert.match(doc.number,/^F-\d{4}-\d+$/);assert.equal(doc.status,'FINALIZED');
