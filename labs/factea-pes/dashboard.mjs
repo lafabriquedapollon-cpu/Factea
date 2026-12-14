@@ -11,7 +11,7 @@ const cases=[...source.matchAll(/^\- \[ \] \*\*(PES-\d\d\.\d\d) — ([^*]+)\*\* 
 assert.equal(new Set(cases.map(r=>r.id)).size,48);assert.equal(cases.length,48);
 assert.equal(cases.filter(r=>r.scope==='commercial-test-scope').length,38);
 for(const domain of ['01','02','03','04','05','06','07','08'])assert.equal(cases.filter(r=>r.id.startsWith('PES-'+domain+'.')).length,6);
-const supported={'PES-01.01':[120,24],'PES-01.04':[90,18],'PES-02.01':[Infinity,Infinity],'PES-01.03':[Infinity,Infinity],'PES-05.01':[Infinity,Infinity],'PES-07.02':[1,Infinity],'PES-05.03':[Infinity,Infinity],'PES-08.01':[Infinity,Infinity],'PES-01.02':[90,16],'PES-05.02':[Infinity,Infinity],'PES-05.05':[Infinity,Infinity],'PES-03.03':[Infinity,Infinity],'PES-08.03':[Infinity,Infinity],'PES-07.01':[3,Infinity],'PES-07.05':[5,Infinity]};
+const supported={'PES-01.01':[120,24],'PES-01.04':[90,18],'PES-02.01':[Infinity,Infinity],'PES-01.03':[Infinity,Infinity],'PES-05.01':[Infinity,Infinity],'PES-07.02':[1,Infinity],'PES-05.03':[Infinity,Infinity],'PES-08.01':[Infinity,Infinity],'PES-01.02':[90,16],'PES-05.02':[Infinity,Infinity],'PES-05.05':[Infinity,Infinity],'PES-03.03':[Infinity,Infinity],'PES-08.03':[Infinity,Infinity],'PES-07.01':[3,Infinity],'PES-07.05':[5,Infinity],'PES-06.02':[20,5]};
 const engines=['chromium','webkit'], runs={};
 for(const engine of engines){const file=join(out,engine,'report.json');try{
  const data=JSON.parse(await readFile(file,'utf8'));
@@ -24,7 +24,7 @@ for(const engine of engines){const file=join(out,engine,'report.json');try{
 }catch(error){if(error.code!=='ENOENT')throw error;}}
 const median=a=>[...a].sort((a,b)=>a-b)[1];
 const filesha=async (e,v,extension)=>{
- assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|02|03|04)|02[.]01|03[.]03|05[.](01|02|03|05)|07[.](01|02|05)|08[.](01|03))-r[123][.]'+extension+'$')));
+ assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|02|03|04)|02[.]01|03[.]03|05[.](01|02|03|05)|06[.]02|07[.](01|02|05)|08[.](01|03))-r[123][.]'+extension+'$')));
  assert.equal(createHash('sha256').update(await readFile(join(out,e,v.file))).digest('hex'),v.sha256);
 };
 for(const item of cases){
@@ -55,9 +55,10 @@ for(const item of cases){
      for(const c of run.offlineControl){assert.equal(c.cacheVerified,true);assert.equal(c.emulatedReload,'FAIL');assert.ok(c.emulationError.includes(signature));assert.equal(c.originOutageReload,'PASS');assert.ok(c.deniedRequests>0);assert.ok(!c.failure);}
     }else assert.ok(!row.offlineDiagnostic.emulationError);
    }
+   else if(item.id==='PES-06.02'){const o=row.observed;assert.equal(o.documentCount,1000);assert.match(o.exactNumber,/^F-\d{4}-\d+$/);assert.equal(o.oneResult,true);assert.equal(o.correctInvoiceOpened,true);assert.equal(o.ttc,360);assert.equal(o.allStoreHashesUnchanged,true);assert.match(run.searchFixtureSha256,/^[a-f0-9]{64}$/);assert.equal(row.fixtureSha256,run.searchFixtureSha256);}
    else if(item.id==='PES-08.03'){assert.deepEqual(row.observed,{futureRefused:true,beforeInvoiceRefused:true,allStoreHashesUnchangedOnRefusal:true,cancelledNotPayable:true,cancelledNumberPreserved:true,reloadExact:true,paid:0});}
    else if(item.id==='PES-07.01'){assert.deepEqual(row.observed,{serviceWorkersRemoved:true,cacheStorageEmpty:true,originNavigationServed:true,homeInteractive:true,allStoreHashesUnchanged:true});}
-   else if(item.id==='PES-07.05'){const o=row.observed;assert.equal(o.recalculations,20);assert.equal(o.identical,true);assert.equal(o.profit,560);assert.equal(o.cost,1440);assert.equal(o.threshold,180);assert.equal(o.allStoreHashesUnchanged,true);assert.equal(o.results.length,20);for(const result of o.results){assert.deepEqual(result,o.results[0]);assert.equal(result.profit,'560,00 MAD');assert.equal(result.cost,'1 440,00 MAD');assert.match(result.threshold,/^180(?:[,.]00)?\s/);assert.ok(result.comparison.includes('Central'));}}
+   else if(item.id==='PES-07.05'){const o=row.observed;assert.equal(o.recalculations,20);assert.equal(o.identical,true);assert.equal(o.profit,560);assert.equal(o.cost,1440);assert.equal(o.threshold,180);assert.equal(o.allStoreHashesUnchanged,true);assert.equal(o.results.length,20);assert.equal(o.measurementMethod,'same-ui-actions-single-rendered-text-read-v2');for(const k of ['readDurations','cycleDurations']){assert.equal(o[k].length,20);assert.ok(o[k].every(t=>Number.isFinite(t)&&t>=0));}for(const result of o.results){assert.deepEqual(result,o.results[0]);assert.equal(result.profit,'560,00 MAD');assert.equal(result.cost,'1 440,00 MAD');assert.match(result.threshold,/^180(?:[,.]00)?\s/);assert.ok(result.comparison.includes('Central'));}}
    else if(item.id==='PES-03.03'){assert.deepEqual(row.observed,{cost:1440,threshold:180,results:[{price:250,profit:560},{price:180,profit:0},{price:170,profit:-80}],allStoreHashesUnchanged:true});}
    else if(item.id==='PES-01.02'){assert.deepEqual(row.observed,{ttc:3600,quantity:20,unitHT:150,sourceLinks:true,linesAndClientPreserved:true,oneBLAndInvoice:true,repeatOpensExisting:true,priorDocumentsPreserved:true,counterIncrements:true});}
    else if(item.id==='PES-05.02'||item.id==='PES-05.05'){
@@ -74,7 +75,7 @@ for(const item of cases){
   }else assert.ok(['FAIL','BLOCKED_SETUP'].includes(row.status));
   const failed=rows.some(row=>row.status==='FAIL'||row.status==='BLOCKED_SETUP'),blocked=rows.some(row=>row.status==='BLOCKED_ENVIRONMENT');
   const seconds=failed?null:median(rows.map(r=>r.seconds)),actions=failed?null:median(rows.map(r=>r.actions));
-  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:item.id==='PES-05.02'?run.restoreFixtureSha256:run.fixtureSha256,buildManifestSha256:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:rows.some(row=>row.status==='BLOCKED_SETUP')?'BLOCKED_SETUP':failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':blocked?'BLOCKED_ENVIRONMENT':'PASS'});
+  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:item.id==='PES-05.02'?run.restoreFixtureSha256:item.id==='PES-06.02'?run.searchFixtureSha256:run.fixtureSha256,buildManifestSha256:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:rows.some(row=>row.status==='BLOCKED_SETUP')?'BLOCKED_SETUP':failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':blocked?'BLOCKED_ENVIRONMENT':'PASS'});
  }
  if(item.evidence.some(e=>e.status==='FAIL'))item.status='FAIL';
  else if(item.evidence.some(e=>e.status==='BLOCKED_SETUP'))item.status='BLOCKED_SETUP';

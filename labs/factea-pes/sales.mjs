@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {resolve,join,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {decryptSimulationBackup,encryptOsBackup} from '../../src/data/encryptedBackup.ts';
+import {searchFixture} from './search-fixture.mjs';
 import {restorationFixture} from './restore-fixture.mjs';
 import {parseDocumentVersionBackup} from '../../src/data/documentVersionBackup.ts';
 import {emptyReminderRegistry} from '../../src/domain/osReminderRegistry.ts';
@@ -29,7 +30,8 @@ try{
  const core=await decryptSimulationBackup(input,phrase);
  const fixture=await encryptOsBackup({version:16,core,reminders:emptyReminderRegistry()},phrase); evidence.fixtureSha256=sha(fixture);
  // Keep other scenarios on exactly the original fixture. Build the restore variant only in its own test.
- let restoreWire,restoreBytes;
+ let restoreWire,restoreBytes,searchData,searchBytes;
+ const prepareSearch=async()=>{if(!searchData){searchData=await searchFixture(core,emptyReminderRegistry());searchBytes=await encryptOsBackup(searchData.wire,phrase);evidence.searchFixtureSha256=sha(searchBytes);}return searchBytes;};
  const prepareRestore=async()=>{if(!restoreWire){restoreWire=await restorationFixture(core,emptyReminderRegistry());restoreBytes=await encryptOsBackup(restoreWire,phrase);evidence.restoreFixtureSha256=sha(restoreBytes);}return restoreBytes;};
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=Object.fromEntries(config.headers[0].headers.map(h=>[h.key,h.value]));
@@ -88,7 +90,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -137,7 +139,7 @@ try{
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
    }
-   const chosen=id==='PES-05.02'?await prepareRestore():fixture;
+   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():fixture;
    row.fixtureSha256=sha(chosen);
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
@@ -151,7 +153,16 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-08.03'){
+   if(id==='PES-06.02'){
+    assert.equal(baseline.documents.length,1000);const target=baseline.documents.find(d=>d.id===searchData.id);assert.equal(target.number,searchData.number);assert.equal(target.status,'FINALIZED');
+    const before=await raw();await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));actions=0;start=performance.now();
+    await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();
+    await entry('Rechercher un document',target.number);
+    const result=page.locator('.history-row').filter({hasText:target.number});await result.waitFor();assert.equal(await page.locator('.history-row').count(),1);await click(result);await headRx('Facture · '+target.number).waitFor();
+    assert.match(clean(await page.locator('.sticky-total').innerText()),/360,00/);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    assert.deepEqual(await raw(),before);row.observed={documentCount:1000,exactNumber:target.number,oneResult:true,correctInvoiceOpened:true,ttc:360,allStoreHashesUnchanged:true};
+   }else if(id==='PES-08.03'){
     await newInvoice();await final();const finalized=await db(),invoice=newRecord(finalized);const initial=await raw();
     const shift=(date,days)=>{const d=new Date(date+'T12:00:00.000Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
     const today=await page.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
@@ -190,20 +201,22 @@ try{
     const before=await raw();await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
     await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();
     await entry('Prix central HT / kg','250');await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();
-    const results=page.locator('.sc-mobile-results'),measurements=[];actions=0;start=performance.now();
+    const results=page.locator('.sc-mobile-results'),measurements=[],readDurations=[],cycleDurations=[];actions=0;start=performance.now();
     for(let index=0;index<20;index++){
+     const cycleStart=performance.now();
      if(index){await click(btn('Modifier et recalculer'));await headRx('Données du scénario').waitFor();await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();}
      await page.locator('.sc-check input[type=checkbox]').check();actions++;await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();
-     const actual=clean(await results.locator('[data-sc-profit]').innerText()),metrics=results.locator('.sc-metric');
-     const cost=clean(await metrics.filter({hasText:'Coût économique'}).locator('strong').innerText());
-     const threshold=clean(await metrics.filter({hasText:'Seuil théorique de prix HT'}).locator('strong').innerText());
-     const comparison=clean(await page.locator('.sc-compare').innerText());
+     // Same rendered text and exact assertions, one browser round-trip instead of four.
+     const readStart=performance.now();
+     const texts=await results.evaluate(el=>{const metric=label=>{const matches=[...el.querySelectorAll('.sc-metric')].filter(x=>x.innerText.includes(label));if(matches.length!==1)throw Error('Metric cardinality '+label);const value=matches[0].querySelector('strong');if(!value)throw Error('Missing metric');return value.innerText;};const profit=el.querySelector('[data-sc-profit]'),compare=document.querySelector('.sc-compare');if(!profit||!compare)throw Error('Missing result');return [profit.innerText,metric('Coût économique'),metric('Seuil théorique de prix HT'),compare.innerText];});
+     const [actual,cost,threshold,comparison]=texts.map(clean);
+     readDurations.push(performance.now()-readStart);
      assert.equal(actual,'560,00 MAD');assert.equal(cost,'1 440,00 MAD');assert.match(threshold,/^180(?:[,.]00)?\s/);
-     const value={profit:actual,cost,threshold,comparison};if(measurements.length)assert.deepEqual(value,measurements[0]);measurements.push(value);
+     const value={profit:actual,cost,threshold,comparison};if(measurements.length)assert.deepEqual(value,measurements[0]);measurements.push(value);cycleDurations.push(performance.now()-cycleStart);
     }
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
     assert.equal(measurements.length,20);assert.deepEqual(await raw(),before);
-    row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,results:measurements};
+    row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,results:measurements,readDurations,cycleDurations,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
    }else if(id==='PES-03.03'){
     const before=await raw();start=performance.now();
     await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
