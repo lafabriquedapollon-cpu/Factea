@@ -577,7 +577,9 @@ try{
     }
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
     const clickDispatch=await page.evaluate(()=>window.__pesScDispatch??[]);assert.equal(measurements.length,20);assert.deepEqual(await raw(),before);
-    row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,results:measurements,readDurations,cycleDurations,stages,clickDispatch,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
+    // Additional post-measurement replay proof, not part of the unchanged 20-cycle timer.
+    await btn('Vérifier le calcul').click();await page.getByText('Calcul vérifié. Aucun enregistrement ni transfert effectué.',{exact:true}).waitFor();assert.deepEqual(await raw(),before);
+    row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,centralWireReplayVerified:true,results:measurements,readDurations,cycleDurations,stages,clickDispatch,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
    }else if(id==='PES-03.03'){
     const before=await raw();start=performance.now();
     await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
@@ -840,13 +842,19 @@ try{
     row.observed={ht:3000,tva:600,ttc:3600,number:doc.number};
     row.pdf={file,sha256:sha(await readFile(join(out,file)))};
    }else {
-    await newInvoice();await final();actions=0;
+    await newInvoice();await final();
+    const finalized=newRecord(await db());assert.equal(finalized.status,'FINALIZED');assert.deepEqual(finalized.payments,[]);
+    // The heading can change before finalize's async refresh and unlock complete.
+    // Same readiness gate as the finalized delivery journey, no click retry.
+    await page.getByRole('status').filter({hasText:'Finalisé · '+finalized.number}).waitFor();
+    const editorReady=()=>page.waitForFunction(()=>{const b=[...document.querySelectorAll('.view-editor button')].filter(x=>x.textContent.trim()==='Annuler le document');return b.length===1&&!b[0].disabled});
+    await editorReady();actions=0;
     const enf=page.getByRole('region',{name:'Encaissements'});const log=()=>enf.locator('.payment-row').count();
-    const pay=async amount=>{await click(btn('Ajouter un paiement'));await entry('Montant du paiement',String(amount));await click(btn('Enregistrer le paiement'));};
+    const pay=async amount=>{const open=enf.getByRole('button',{name:'Ajouter un paiement',exact:true});assert.equal(await open.getAttribute('aria-expanded'),'false');await click(open);await enf.getByRole('button',{name:'Fermer la saisie',exact:true}).waitFor();await entry('Montant du paiement',String(amount));await click(btn('Enregistrer le paiement'));};
     const balance=async amount=>{assert.ok(clean(await enf.locator('.payment-summary div').nth(1).innerText()).includes(moneyFmt(amount)));};
     start=performance.now();
     await pay(1200);await page.getByText('Paiement enregistré',{exact:true}).waitFor();await balance(2400);assert.equal(await log(),1);
-    const beforeOverpay=await db();await pay(2401);
+    await editorReady();const beforeOverpay=await db();await pay(2401);
     
     const error=page.getByRole('status').filter({hasText:'Paiement supérieur au reste dû'});await error.first().waitFor({timeout:5000});assert.deepEqual(await db(),beforeOverpay);
     await entry('Montant du paiement','2400');await click(btn('Enregistrer le paiement'));await page.getByText('Paiement enregistré',{exact:true}).waitFor();await balance(0);assert.equal(await log(),2);
