@@ -170,13 +170,13 @@ try{
      page.once('dialog',dialog=>{assert.match(dialog.message(),/Finaliser ce document/);return dialog.accept();});await click(btn('Finaliser'));
      await page.getByRole('heading',{name:/^Bon de livraison · .+-[0-9]{4}-[0-9]+$/}).waitFor();
      deliveryDoc=newRecord(await db());assert.equal(deliveryDoc.type,'BL');assert.equal(deliveryDoc.lines[0].unit,'Pièce');assert.equal(deliveryDoc.lines[0].quantity,20);
-     await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Accueil',exact:true}));await home.waitFor();
+     await click(page.locator('.view-editor .page-heading').getByRole('button',{name:'Retour',exact:true}));await home.waitFor();
     }
     const docsBefore=await db(),original=await stockState();actions=0;start=performance.now();
     await click(page.locator('[data-os-module="stock"]'));await headRx('Gestion des stocks').waitFor();
     const itemButton=page.locator('.stock-item').filter({hasText:designation});await itemButton.waitFor();assert.match(clean(await itemButton.innerText()),/100 Pièce/);assert.match(clean(await itemButton.innerText()),/9200,00 MAD/);
-    await click(itemButton);
-    const select=async(label,value)=>{actions++;await page.getByLabel(label,{exact:true}).selectOption(value);};
+    await click(itemButton);await headRx('Nouveau mouvement').waitFor();assert.match(clean(await page.locator('.stock-current').innerText()),/100 Pièce/);
+    const select=async(label,value)=>{actions++;const field=label==='Type de mouvement'?page.locator('.stock-form select').filter({has:page.locator('option[value="OUT"]')}):page.getByLabel(label,{exact:true});await field.waitFor();assert.equal(await field.count(),1);await field.selectOption(value);assert.equal(await field.inputValue(),value);};
     const submit=async()=>{page.once('dialog',dialog=>{assert.match(dialog.message(),/Enregistrer ce mouvement définitif/);actions++;return dialog.accept()});await click(btn('Enregistrer le mouvement'));};
     const saved=async()=>{await page.getByText('Mouvement enregistré.',{exact:true}).waitFor();};
     const move=async(kind,qty,reason,bl)=>{await select('Type de mouvement',kind);await entry('Quantité (Pièce)',String(qty));if(bl)await select('Bon de livraison (facultatif)',JSON.stringify([bl.id,bl.lines[0].id]));await entry('Motif',reason);await submit();};
