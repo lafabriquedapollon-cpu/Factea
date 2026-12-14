@@ -37,6 +37,12 @@ try{
  let restoreWire,restoreBytes,searchData,searchBytes,stockBytes,clientBytes;
  const clientTarget={id:'pes-r20-client-reuse',name:'Client récurrent fictif PES R20',company:'Société fictive PES R20',address:'12 rue fictive, Rabat',ice:'000000000000123',ifNumber:'00000123',phone:'',email:'',usageCount:0,createdAt:'2026-12-14T12:00:00.000Z',updatedAt:'2026-12-14T12:00:00.000Z'};
  const prepareClient=async()=>{if(!clientBytes){const {base,archives}=await parseArchiveBackup(core.archive);assert.ok(base.base.clients.every(c=>c.id!==clientTarget.id&&c.ice!==clientTarget.ice&&norm(c.company||c.name)!==norm(clientTarget.company)));base.base.clients.push(clientTarget);const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});assert.deepEqual(parseDocumentVersionBackup(wire.core.archive.base).base.clients.find(c=>c.id===clientTarget.id),clientTarget);clientBytes=await encryptOsBackup(wire,phrase);evidence.clientFixtureSha256=sha(clientBytes);}return clientBytes;};
+ let articleBytes;
+ const articleTarget={id:'pes-r22-article-target',designation:'PES R22 article 0999 CIBLE',unit:'Carton',lastUnitPriceHT:147.25,vatRate:20,usageCount:0,createdAt:'2026-12-14T12:00:00.000Z',updatedAt:'2026-12-14T12:00:00.000Z'};
+ const prepareArticles=async()=>{if(!articleBytes){const {base,archives}=await parseArchiveBackup(core.archive);const catalog=base.base.catalog;assert.ok(catalog.length<=998);assert.ok(catalog.every(c=>!c.id.startsWith('pes-r22-article-')&&!norm(c.designation).includes('pes r22 article')));
+  catalog.push(articleTarget,{...articleTarget,id:'pes-r22-article-neighbor',designation:'PES R22 article 0999 VOISIN',lastUnitPriceHT:149.75});
+  for(let i=0;catalog.length<1000;i++)catalog.push({...articleTarget,id:'pes-r22-article-'+i,designation:'PES R22 article '+String(i).padStart(4,'0')+' AUTRE',lastUnitPriceHT:99.5});
+  const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});const stored=parseDocumentVersionBackup(wire.core.archive.base).base.catalog;assert.equal(stored.length,1000);assert.deepEqual(stored.find(x=>x.id===articleTarget.id),articleTarget);articleBytes=await encryptOsBackup(wire,phrase);evidence.articleFixtureSha256=sha(articleBytes);}return articleBytes;};
  const stockCases=['PES-02.02','PES-02.03','PES-02.04'];
  const prepareStock=async()=>{if(!stockBytes){const wire=await restorationFixture(core,emptyReminderRegistry(),true);stockBytes=await encryptOsBackup(wire,phrase);evidence.stockFixtureSha256=sha(stockBytes);}return stockBytes;};
  const prepareSearch=async()=>{if(!searchData){searchData=await searchFixture(core,emptyReminderRegistry());searchBytes=await encryptOsBackup(searchData.wire,phrase);evidence.searchFixtureSha256=sha(searchBytes);}return searchBytes;};
@@ -98,7 +104,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -148,7 +154,7 @@ try{
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
    }
-   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():id==='PES-06.03'?await prepareClient():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
+   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
@@ -162,7 +168,31 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-06.03'){
+   if(id==='PES-02.06'){
+    const target=articleTarget,persisted=await memoryState();assert.equal(persisted.catalog.length,1000);assert.deepEqual(persisted.catalog.find(x=>x.id===target.id),target);assert.equal(persisted.catalog.filter(x=>norm(x.designation)===norm(target.designation)).length,1);
+    const before=await raw();
+    await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Facture',exact:true}));await headRx('Facture · Brouillon').waitFor();
+    const picker=page.getByLabel('Article du catalogue',{exact:true});assert.equal(await picker.locator('option').count(),1001);
+    actions=0;start=performance.now();
+    await click(page.locator('.r10-catalog-picker summary'));await entry('Filtrer les articles',target.designation);
+    const option=picker.locator('option').filter({hasText:target.designation});await option.waitFor({state:'attached'});assert.equal(await picker.locator('option').count(),2);assert.equal(await option.getAttribute('value'),target.id);
+    actions++;await picker.selectOption(target.id);
+    assert.equal(await page.getByRole('textbox',{name:'Désignation 1',exact:true}).innerText(),target.designation);assert.equal(await page.getByLabel('Unité',{exact:true}).inputValue(),target.unit);assert.equal(Number(await page.getByLabel('Prix HT',{exact:true}).inputValue()),target.lastUnitPriceHT);assert.equal(Number(await page.getByLabel('TVA %',{exact:true}).inputValue()),target.vatRate);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;assert.deepEqual(await raw(),before);
+    row.observed={catalogCount:1000,articleId:target.id,designation:target.designation,unit:target.unit,priceHT:target.lastUnitPriceHT,vatRate:target.vatRate,oneExactMatch:true,noManualReentry:true,allStoreHashesUnchanged:true};
+   }else if(id==='PES-08.04'){
+    const before=await raw();start=performance.now();
+    await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(btn('Importer un devis'));await headRx('Importer un devis').waitFor();
+    const input=page.getByLabel('Document à importer',{exact:true});
+    const csv=[['Client','Client fictif PES'],['Objet','Import incomplet PES'],['Date','14/12/2026'],['DÉSIGNATION','UNITÉ','QUANTITÉ','PRIX UNITAIRE HT','PRIX TOTAL HT','TVA %','Remise %'],['Article fictif','Pièce','2','100','200','20','0'],['Total HT','200'],['TVA 20%','40'],['Total TVA','40']].map(r=>r.map(v=>'"'+v.replace(/"/g,'""')+'"').join(',')).join('\n');
+    const csvBytes=Buffer.from(csv,'utf8');actions++;await input.setInputFiles({name:'pes-incomplete.csv',mimeType:'text/csv',buffer:csvBytes});
+    await page.getByText('! Import bloqué',{exact:true}).waitFor();assert.equal(await btn('Créer le devis').isDisabled(),true);assert.ok(await page.getByText('Non confirmé',{exact:true}).count()>0);assert.deepEqual(await raw(),before);
+    const pdfBytes=Buffer.from('%PDF-1.7\nFichier fictif tronqué\n','utf8');actions++;await input.setInputFiles({name:'pes-malformed.pdf',mimeType:'application/pdf',buffer:pdfBytes});
+    const error=page.locator('.import-error[role="alert"]');await error.waitFor();assert.ok((await error.innerText()).trim());assert.equal(await btn('Créer le devis').count(),0);assert.deepEqual(await raw(),before);
+    await click(btn('Retour'));await home.waitFor();assert.deepEqual(await raw(),before);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={missingTotalBlocked:true,createDisabled:true,malformedPdfRefused:true,abandonedWithoutWrite:true,allStoreHashesUnchanged:true,csvSha256:sha(csvBytes),pdfSha256:sha(pdfBytes)};
+   }else if(id==='PES-06.03'){
     const target=clientTarget;assert.ok(target.address.trim()&&target.ice.trim()&&target.ifNumber.trim());
     const persisted=await memoryState();assert.deepEqual(persisted.clients.find(c=>c.id===target.id),target);assert.equal(persisted.clients.filter(c=>c.ice===target.ice).length,1);
     const before=await raw();
