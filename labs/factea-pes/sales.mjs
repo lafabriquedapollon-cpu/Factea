@@ -9,6 +9,7 @@ import {resolve,join,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {decryptSimulationBackup,encryptOsBackup} from '../../src/data/encryptedBackup.ts';
 import {searchFixture} from './search-fixture.mjs';
+import {stockValuationReport} from '../../src/domain/stockValuationReport.ts';
 import {restorationFixture} from './restore-fixture.mjs';
 import {parseDocumentVersionBackup} from '../../src/data/documentVersionBackup.ts';
 import {emptyReminderRegistry} from '../../src/domain/osReminderRegistry.ts';
@@ -30,7 +31,9 @@ try{
  const core=await decryptSimulationBackup(input,phrase);
  const fixture=await encryptOsBackup({version:16,core,reminders:emptyReminderRegistry()},phrase); evidence.fixtureSha256=sha(fixture);
  // Keep other scenarios on exactly the original fixture. Build the restore variant only in its own test.
- let restoreWire,restoreBytes,searchData,searchBytes;
+ let restoreWire,restoreBytes,searchData,searchBytes,stockBytes;
+ const stockCases=['PES-02.02','PES-02.03','PES-02.04'];
+ const prepareStock=async()=>{if(!stockBytes){const wire=await restorationFixture(core,emptyReminderRegistry(),true);stockBytes=await encryptOsBackup(wire,phrase);evidence.stockFixtureSha256=sha(stockBytes);}return stockBytes;};
  const prepareSearch=async()=>{if(!searchData){searchData=await searchFixture(core,emptyReminderRegistry());searchBytes=await encryptOsBackup(searchData.wire,phrase);evidence.searchFixtureSha256=sha(searchBytes);}return searchBytes;};
  const prepareRestore=async()=>{if(!restoreWire){restoreWire=await restorationFixture(core,emptyReminderRegistry());restoreBytes=await encryptOsBackup(restoreWire,phrase);evidence.restoreFixtureSha256=sha(restoreBytes);}return restoreBytes;};
  const config=JSON.parse(await readFile('vercel.json','utf8'));
@@ -90,7 +93,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -139,7 +142,7 @@ try{
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
    }
-   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():fixture;
+   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():stockCases.includes(id)?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
@@ -153,7 +156,63 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-06.02'){
+   if(stockCases.includes(id)){
+    const articleId='pes-restore-stock-01',designation='PES restauration article fictif';
+    const stockState=()=>page.evaluate(async()=>{const db=await new Promise((ok,bad)=>{const r=indexedDB.open('facture-pwa-production-r9');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});try{return await new Promise((ok,bad)=>{const tx=db.transaction(['settings','catalog','documents'],'readonly'),a=tx.objectStore('settings').get('r16-business-state-v1'),b=tx.objectStore('catalog').getAll(),c=tx.objectStore('documents').getAll();tx.oncomplete=()=>ok({state:a.result,catalog:b.result,documents:c.result});tx.onabort=()=>bad(tx.error);});}finally{db.close();}});
+    const report=async()=>{const x=await stockState();return stockValuationReport(x.state,x.catalog,x.documents);};
+    const assertStock=async(qty,cents)=>{const x=await report(),item=x.items.find(i=>i.articleId===articleId);assert.equal(item.quantityMilli,qty*1000);assert.equal(item.valueCents,cents);return x;};
+    await assertStock(100,920000);
+    let deliveryDoc;
+    if(id==='PES-02.02'){
+     await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));
+     await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Bon de livraison',exact:true}));
+     await entry('Client','CLIENT FICTIF PES');await entry('Objet','Livraison fictive PES');await entry('Désignation 1',designation);await entry('Quantité','20');await entry('Prix HT','150');
+     page.once('dialog',dialog=>{assert.match(dialog.message(),/Finaliser ce document/);return dialog.accept();});await click(btn('Finaliser'));
+     await page.getByRole('heading',{name:/^Bon de livraison · .+-[0-9]{4}-[0-9]+$/}).waitFor();
+     deliveryDoc=newRecord(await db());assert.equal(deliveryDoc.type,'BL');assert.equal(deliveryDoc.lines[0].unit,'Pièce');assert.equal(deliveryDoc.lines[0].quantity,20);
+     await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Accueil',exact:true}));await home.waitFor();
+    }
+    const docsBefore=await db(),original=await stockState();actions=0;start=performance.now();
+    await click(page.locator('[data-os-module="stock"]'));await headRx('Gestion des stocks').waitFor();
+    const itemButton=page.locator('.stock-item').filter({hasText:designation});await itemButton.waitFor();assert.match(clean(await itemButton.innerText()),/100 Pièce/);assert.match(clean(await itemButton.innerText()),/9200,00 MAD/);
+    await click(itemButton);
+    const select=async(label,value)=>{actions++;await page.getByLabel(label,{exact:true}).selectOption(value);};
+    const submit=async()=>{page.once('dialog',dialog=>{assert.match(dialog.message(),/Enregistrer ce mouvement définitif/);actions++;return dialog.accept()});await click(btn('Enregistrer le mouvement'));};
+    const saved=async()=>{await page.getByText('Mouvement enregistré.',{exact:true}).waitFor();};
+    const move=async(kind,qty,reason,bl)=>{await select('Type de mouvement',kind);await entry('Quantité (Pièce)',String(qty));if(bl)await select('Bon de livraison (facultatif)',JSON.stringify([bl.id,bl.lines[0].id]));await entry('Motif',reason);await submit();};
+    const outReason='PES sortie fictive';
+    if(id==='PES-02.03'){
+     await select('Type de mouvement','IN');await entry('Quantité (Pièce)','50');await select('Certitude du coût','CONFIRMED');await entry('Prix d’achat total HT (MAD)','5500');await entry('Référence justificative','PES entrée 50 × 110');await entry('Motif','PES réception fictive');await submit();await saved();
+     const received=await assertStock(150,1470000);assert.equal(received.movements.at(-1).inCostCents,550000);
+     await move('OUT',30,outReason);await saved();
+     const result=await assertStock(120,1176000),out=result.movements.find(m=>m.reason===outReason);
+     assert.equal(out.outCostCents,294000);assert.equal(out.deltaMilli,-30000);assert.equal(out.valueAfterCents,1176000);
+     assert.match(clean(await page.locator('.stock-movement').filter({hasText:outReason}).innerText()),/2940,00 MAD/);
+     await click(btn('Inventaire'));assert.match(clean(await itemButton.innerText()),/120 Pièce/);assert.match(clean(await itemButton.innerText()),/11760,00 MAD/);
+     row.observed={beforeQuantity:100,beforeValueCents:920000,receivedQuantity:50,receiptCostCents:550000,valueBeforeIssueCents:1470000,cmupCents:9800,issuedQuantity:30,outCostCents:294000,remainingQuantity:120,remainingValueCents:1176000};
+    }else{
+     await move('OUT',20,outReason,deliveryDoc);await saved();const after=await assertStock(80,736000),out=after.movements.find(m=>m.reason===outReason);
+     assert.equal(out.deltaMilli,-20000);assert.equal(out.outCostCents,184000);const outRow=page.locator('.stock-movement').filter({hasText:outReason});await outRow.waitFor();
+     if(id==='PES-02.02'){
+      assert.equal(out.delivery.documentId,deliveryDoc.id);assert.equal(out.delivery.lineId,deliveryDoc.lines[0].id);assert.match(clean(await outRow.innerText()),new RegExp('BL : '+deliveryDoc.number));
+      const beforeRefusal=await raw();await move('OUT',81,'PES sortie excessive refusée');
+      await page.getByRole('alert').filter({hasText:/Stock négatif ou hors limite/}).waitFor();assert.deepEqual(await raw(),beforeRefusal);await assertStock(80,736000);
+      row.observed={opening:100,issued:20,remaining:80,deliveryLinked:true,overIssueRefused:true,allStoresUnchangedOnRefusal:true,outCostCents:184000};
+     }else{
+      const beforeCorrection=await stockState();await click(outRow.getByRole('button',{name:'Corriger',exact:true}));await headRx('Corriger un mouvement').waitFor();
+      await entry('Motif','PES contre-mouvement fictif');await submit();await saved();const corrected=await assertStock(100,920000);
+      const current=await stockState(),reversal=current.state.stock.movements.at(-1);
+      assert.equal(reversal.kind,'REVERSAL');assert.equal(reversal.reversesId,out.id);assert.deepEqual(current.state.stock.movements.slice(0,-1),beforeCorrection.state.stock.movements);
+      assert.equal(corrected.movements.filter(m=>m.reversesId===out.id).length,1);
+      assert.match(clean(await outRow.innerText()),/Corrigé par contre-mouvement/);assert.equal(await outRow.getByRole('button',{name:'Corriger',exact:true}).count(),0);
+      const beforeReload=await raw();await page.reload();actions++;await home.waitFor();await click(page.locator('[data-os-module="stock"]'));await headRx('Gestion des stocks').waitFor();await click(btn('Mouvements'));await outRow.waitFor();assert.equal(await outRow.getByRole('button',{name:'Corriger',exact:true}).count(),0);assert.deepEqual(await raw(),beforeReload);
+      row.observed={opening:100,issued:20,afterIssue:80,restoredQuantity:100,restoredValueCents:920000,originalJournalPreserved:true,oneReversal:true,repeatUnavailableAfterReload:true};
+     }
+    }
+    const end=await stockState();assert.deepEqual(end.state.stock.movements.slice(0,original.state.stock.movements.length),original.state.stock.movements);
+    assert.deepEqual(await db(),docsBefore);row.observed.documentsAndCountersUnchanged=true;
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+   }else if(id==='PES-06.02'){
     assert.equal(baseline.documents.length,1000);const target=baseline.documents.find(d=>d.id===searchData.id);assert.equal(target.number,searchData.number);assert.equal(target.status,'FINALIZED');
     const before=await raw();await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));actions=0;start=performance.now();
     await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();

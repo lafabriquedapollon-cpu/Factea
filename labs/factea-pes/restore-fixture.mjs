@@ -8,7 +8,7 @@ import {stockBalances} from '../../src/domain/stock.ts';
 import {mutateSimulationRegistry} from '../../src/domain/smartCalculator/registry.ts';
 import {templateValues} from '../../src/domain/smartCalculator/demoExamples.ts';
 import {parseOsBackup} from '../../src/data/osBackup.ts';
-export async function restorationFixture(core,reminders){
+export async function restorationFixture(core,reminders,openingOnly=false){
  const original=await parseArchiveBackup(core.archive);
  const {base,versions}=structuredClone(original.base);
  const day='2026-12-14',stamp=day+'T12:00:00.000Z',articleId='pes-restore-stock-01';
@@ -19,11 +19,11 @@ export async function restorationFixture(core,reminders){
  profile=applyBusinessCommand(profile,profile.revision,{kind:'CLASSIFY',articleId,itemType:'PRODUCT_TRACKED'},business.stock,catalog);
  let stock=business.stock,register=business.valuation?.register??emptyStockValueRegister();
  const baseStockRevision=business.valuation?.baseStockRevision??stock.revision;
- for(const [id,kind,quantityMilli,amountCents] of [['pes-restore-opening','OPENING',100000,920000],['pes-restore-receipt','IN',50000,550000]]){
+ for(const [id,kind,quantityMilli,amountCents] of [['pes-restore-opening','OPENING',100000,920000],['pes-restore-receipt','IN',50000,550000]].slice(0,openingOnly?1:2)){
   const next=proposeStockValue(profile,stock,register,{profileRevision:profile.revision,stockRevision:stock.revision,valueRevision:register.revision},{kind:'MOVE',movement:{kind,id,articleId,date:day,quantityMilli,reason:'Fixture restauration PES'},cost:{kind:'KNOWN',goods:{id:id+'-cost',reference:'Fixture PES',amountCents,certainty:'CONFIRMED'},direct:[],reason:'Coût fictif explicite'}},catalog,day);
   stock=next.stock;register=next.register;
  }
- assert.equal(stockBalances(stock).find(x=>x.articleId===articleId).quantityMilli,150000);
+ assert.equal(stockBalances(stock).find(x=>x.articleId===articleId).quantityMilli,openingOnly?100000:150000);
  base.catalog=catalog;base.business=parseBusinessState({version:1,profile,stock,valuation:{version:1,baseStockRevision,register}},catalog);
  if(base.version===11||base.version===12)base.baseVersion=Math.max(base.baseVersion,9);else base.version=Math.max(base.version,9);
  const archive=await archiveBackupWire({base,versions},original.archives);
