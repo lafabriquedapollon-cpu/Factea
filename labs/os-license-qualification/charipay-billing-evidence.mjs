@@ -4,8 +4,10 @@ import {createHash} from 'node:crypto';
 import {buildLabRefundIntent,LAB_ORDER,LAB_LINK,LAB_AMOUNT,LAB_REFUND_REFERENCE} from './charipay-refund-intent.mjs';
 import {exactRefundIdentity} from './charipay-refund-result.mjs';
 const digest=(domain,id)=>createHash('sha256').update(domain+'\0'+String(id),'utf8').digest('hex');
+// Deterministic opaque fixture tokens in the existing LAB v4-shaped namespace.
+// Not randomly generated UUIDv4, and never usable as production identifiers.
 function fixtureUUID(domain,id){
- const h=digest(domain,id).slice(0,32).split('');h[12]='8';h[16]=((parseInt(h[16],16)&3)|8).toString(16);
+ const h=digest(domain,id).slice(0,32).split('');h[12]='4';h[16]=((parseInt(h[16],16)&3)|8).toString(16);
  const s=h.join('');return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-');
 }
 export function correlateSandboxRefund(payment,refund){
