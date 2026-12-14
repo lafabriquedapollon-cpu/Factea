@@ -26,7 +26,7 @@ jobs:
       - name: Select fixed sandbox recipe
         id: recipe
         run: |
-          node --input-type=module -e "import {readFileSync} from 'node:fs'; const mode=JSON.parse(readFileSync('labs/os-license-qualification/charipay-sandbox.trigger','utf8')).mode;if(!['WEBHOOK_TUNNEL_TEST','REFUND_PREFLIGHT_READ_ONLY'].includes(mode))process.exit(1);console.log('mode='+mode)" >> "$GITHUB_OUTPUT"
+          node --input-type=module -e "import {readFileSync} from 'node:fs'; const mode=JSON.parse(readFileSync('labs/os-license-qualification/charipay-sandbox.trigger','utf8')).mode;if(!['WEBHOOK_TUNNEL_TEST','REFUND_PREFLIGHT_READ_ONLY','REFUND_EXECUTE_SANDBOX_ONCE'].includes(mode))process.exit(1);console.log('mode='+mode)" >> "$GITHUB_OUTPUT"
       - name: Validate sandbox DNS retry contract (no credentials)
         if: steps.recipe.outputs.mode == 'WEBHOOK_TUNNEL_TEST'
         run: |
@@ -59,3 +59,14 @@ jobs:
           CHARIPAY_TEST_API_KEY: ${{ secrets.CHARIPAY_TEST_API_KEY }}
           CHARIPAY_REFUND_TEST_API_KEY: ${{ secrets.CHARIPAY_REFUND_TEST_API_KEY }}
         run: node labs/os-license-qualification/charipay-refund-preflight.mjs
+      - name: Validate fixed sandbox refund result contract
+        if: steps.recipe.outputs.mode == 'REFUND_EXECUTE_SANDBOX_ONCE'
+        run: |
+          node --check labs/os-license-qualification/charipay-refund-execute.mjs
+          node --test labs/os-license-qualification/charipay-refund-intent.test.mjs labs/os-license-qualification/charipay-refund-result.test.mjs
+      - name: Execute owner-authorized synthetic refund only
+        if: steps.recipe.outputs.mode == 'REFUND_EXECUTE_SANDBOX_ONCE'
+        env:
+          CHARIPAY_TEST_API_KEY: ${{ secrets.CHARIPAY_TEST_API_KEY }}
+          CHARIPAY_REFUND_TEST_API_KEY: ${{ secrets.CHARIPAY_REFUND_TEST_API_KEY }}
+        run: node labs/os-license-qualification/charipay-refund-execute.mjs
