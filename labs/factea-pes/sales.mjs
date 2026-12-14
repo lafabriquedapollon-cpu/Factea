@@ -15,6 +15,9 @@ import {applyBusinessCommand} from '../../src/domain/businessProfile.ts';
 import {parseBusinessState} from '../../src/data/businessState.ts';
 import {proposeStockValue} from '../../src/domain/stockValueCommands.ts';
 import {proposeDelivery} from '../../src/domain/stockDelivery.ts';
+import {readContractRegistry} from '../../src/domain/contracts.ts';
+import {prepareContractDraft} from '../../src/domain/contractDraft.ts';
+import {occurrenceKey} from '../../src/domain/contractSchedule.ts';
 import {restorationFixture} from './restore-fixture.mjs';
 import {parseDocumentVersionBackup} from '../../src/data/documentVersionBackup.ts';
 import {parseArchiveBackup,archiveBackupWire,archiveId} from '../../src/data/archiveBackup.ts';
@@ -126,7 +129,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -190,7 +193,49 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-07.04'){
+   if(id==='PES-04.06'){
+    const title='PES R30 contrat mensuel fictif',object='Prestation mensuelle fictive PES',designation='Maintenance mensuelle PES';
+    const readContracts=()=>page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{return await new Promise((ok,bad)=>{const t=d.transaction(['settings','clients','documents'],'readonly'),s=t.objectStore('settings'),a=s.get('r22-contracts-v1'),b=t.objectStore('clients').getAll(),c=t.objectStore('documents').getAll(),k=s.getAllKeys(),v=s.getAll();t.oncomplete=()=>ok({registry:a.result??{version:1,revision:0,events:[]},clients:b.result,documents:c.result,otherSettings:k.result.map((key,i)=>[key,v.result[i]]).filter(([key])=>key!=='r22-contracts-v1')});t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)})}finally{d.close()}});
+    const initial=await readContracts(),priorContracts=readContractRegistry(initial.registry,initial);assert.ok(priorContracts.contracts.every(x=>x.timeline.every(t=>t.terms.title!==title)));
+    const client=initial.clients.find(c=>(c.company||c.name).trim());assert.ok(client,'fixture contains valid client');
+    const openContracts=async()=>{await click(page.locator('.os-quick').getByRole('button',{name:'Gérer mes modules',exact:true}));await headRx('Mes modules').waitFor();const toggle=page.getByRole('switch',{name:'Contrats',exact:true});await toggle.waitFor();if(await toggle.getAttribute('aria-checked')==='false'){await click(toggle);await page.getByText('Contrats activés.',{exact:true}).waitFor();}assert.equal(await toggle.getAttribute('aria-checked'),'true');await click(btn('Ouvrir les contrats'));await headRx('Contrats et échéances').waitFor();};
+    await openContracts();const enabled=await readContracts();assert.equal(readContractRegistry(enabled.registry,enabled).enabled,true);
+    assert.deepEqual(enabled.documents,initial.documents);assert.deepEqual(enabled.clients,initial.clients);
+    const before=await raw();actions=0;start=performance.now();
+    await click(btn('Nouveau contrat'));await headRx('Nouveau contrat').waitFor();
+    actions++;await page.getByLabel('Client',{exact:true}).selectOption(client.id);
+    const frequency=page.locator('.r22-contracts select').filter({has:page.locator('option[value="MONTHLY"]')});assert.equal(await frequency.inputValue(),'MONTHLY');
+    const day=await page.getByLabel('Première échéance',{exact:true}).inputValue();assert.match(day,/^\d{4}-\d{2}-\d{2}$/);
+    await entry('Nom du contrat',title);await entry('Objet de la facture',object);await entry('Désignation',designation);await entry('Prix unitaire HT','1000');await entry('TVA %','20');
+    await click(btn('Enregistrer le contrat'));await headRx(title).waitFor();await page.getByText('Contrat enregistré.',{exact:true}).waitFor();
+    const created=await readContracts(),state=readContractRegistry(created.registry,created);const contract=state.contracts.find(c=>c.timeline[0].terms.title===title);
+    assert.ok(contract);assert.equal(state.contracts.length,priorContracts.contracts.length+1);assert.equal(created.registry.revision,enabled.registry.revision+1);
+    assert.equal(contract.clientId,client.id);assert.equal(contract.schedule.frequency,'MONTHLY');assert.equal(contract.schedule.startDate,day);
+    const terms=contract.timeline[0].terms;assert.equal(terms.object,object);assert.deepEqual(terms.lines.map(l=>[l.designation,l.unit,l.quantity,l.unitPriceHT,l.vatRate,l.discountPercent]),[[designation,'Mois',1,1000,20,0]]);
+    assert.deepEqual(created.documents,enabled.documents);
+    const dueRow=page.locator('.r22-occurrence').filter({has:page.getByText(day,{exact:true})});await dueRow.waitFor();assert.equal(await dueRow.count(),1);
+    const prepare=dueRow.getByRole('button',{name:'Préparer le brouillon',exact:true});await prepare.waitFor();assert.equal(await prepare.count(),1);
+    page.once('dialog',d=>{assert.match(d.message(),/Préparer un brouillon, sans émettre de facture/);actions++;return d.accept()});await click(prepare);await page.getByText('Brouillon préparé.',{exact:true}).waitFor();
+    const prepared=await readContracts(),p=readContractRegistry(prepared.registry,prepared),key=occurrenceKey(contract.id,day),handled=p.handled.filter(o=>o.key===key);
+    assert.equal(handled.length,1);assert.equal(handled[0].status,'PREPARED');assert.equal(handled[0].contractId,contract.id);assert.equal(handled[0].scheduledDate,day);
+    assert.equal(prepared.registry.revision,created.registry.revision+1);assert.deepEqual(prepared.registry.events.slice(0,-1),created.registry.events);
+    const draft=newRecord(await db());assert.equal(draft.id,handled[0].documentId);assert.equal(draft.type,'FACTURE');assert.equal(draft.status,'DRAFT');assert.equal(draft.number,'');assert.equal(draft.clientId,client.id);assert.equal(draft.object,object);
+    assert.deepEqual(draft.lines.map(l=>[l.designation,l.unit,l.quantity,l.unitPriceHT,l.vatRate,l.discountPercent]),[[designation,'Mois',1,1000,20,0]]);
+    assert.deepEqual(draft.payments,[]);assert.equal(draft.paidAt,'');assert.deepEqual((await db()).counters,baseline.counters);assert.deepEqual(prepared.clients,enabled.clients);assert.deepEqual(prepared.otherSettings,enabled.otherSettings);
+    assert.equal(await prepare.count(),0);await dueRow.getByRole('button',{name:'Ouvrir le brouillon',exact:true}).waitFor();
+    const persisted=await raw();for(const k of Object.keys(before.hashes))if(!['settings','documents'].includes(k))assert.equal(persisted.hashes[k],before.hashes[k],k);
+    await page.reload();await home.waitFor();await openContracts();
+    const contractButton=page.locator('.r22-contracts button').filter({has:page.getByText(title,{exact:true})});await contractButton.waitFor();assert.equal(await contractButton.count(),1);await click(contractButton);await headRx(title).waitFor();
+    await dueRow.getByRole('button',{name:'Ouvrir le brouillon',exact:true}).waitFor();assert.equal(await prepare.count(),0);
+    const replay=await readContracts();assert.deepEqual(replay,prepared);
+    const copy=structuredClone(replay);
+    assert.throws(()=>prepareContractDraft(replay.registry,replay.clients,replay.documents,p.handled.map(o=>o.key),{contractId:contract.id,scheduledDate:day,confirmed:true},new Date(day+'T12:00:00')),/Échéance déjà traitée/);
+    assert.deepEqual(replay,copy);assert.deepEqual(await raw(),persisted);
+    await click(dueRow.getByRole('button',{name:'Ouvrir le brouillon',exact:true}));await headRx('Facture · Brouillon').waitFor();assert.match(clean(await page.locator('.sticky-total').innerText()),/1 200,00/);
+    assert.deepEqual(await db(),{documents:prepared.documents,counters:baseline.counters});assert.deepEqual(await raw(),persisted);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={monthly:true,ht:1000,ttc:1200,oneContract:true,oneOccurrence:true,oneDraft:true,noNumber:true,noPayment:true,duplicateUnavailableAfterReload:true,duplicatePlannerRefused:true,historyExact:true,otherStoresUnchanged:true};
+   }else if(id==='PES-07.04'){
     const doc=baseline.documents.find(d=>d.id===pdfVolume.id);assert.ok(doc);assert.equal(doc.number,pdfVolume.number);assert.equal(doc.status,'FINALIZED');assert.equal(doc.lines.length,100);
     assert.deepEqual(doc.lines,pdfVolume.lines);
     await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();await entry('Rechercher un document',doc.number);
