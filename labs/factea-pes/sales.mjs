@@ -37,12 +37,16 @@ try{
  let restoreWire,restoreBytes,searchData,searchBytes,stockBytes,clientBytes;
  const clientTarget={id:'pes-r20-client-reuse',name:'Client récurrent fictif PES R20',company:'Société fictive PES R20',address:'12 rue fictive, Rabat',ice:'000000000000123',ifNumber:'00000123',phone:'',email:'',usageCount:0,createdAt:'2026-12-14T12:00:00.000Z',updatedAt:'2026-12-14T12:00:00.000Z'};
  const prepareClient=async()=>{if(!clientBytes){const {base,archives}=await parseArchiveBackup(core.archive);assert.ok(base.base.clients.every(c=>c.id!==clientTarget.id&&c.ice!==clientTarget.ice&&norm(c.company||c.name)!==norm(clientTarget.company)));base.base.clients.push(clientTarget);const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});assert.deepEqual(parseDocumentVersionBackup(wire.core.archive.base).base.clients.find(c=>c.id===clientTarget.id),clientTarget);clientBytes=await encryptOsBackup(wire,phrase);evidence.clientFixtureSha256=sha(clientBytes);}return clientBytes;};
- let articleBytes;
+ let articleBytes,articleExpected;
  const articleTarget={id:'pes-r22-article-target',designation:'PES R22 article 0999 CIBLE',unit:'Carton',lastUnitPriceHT:147.25,vatRate:20,usageCount:0,createdAt:'2026-12-14T12:00:00.000Z',updatedAt:'2026-12-14T12:00:00.000Z'};
  const prepareArticles=async()=>{if(!articleBytes){const {base,archives}=await parseArchiveBackup(core.archive);const catalog=base.base.catalog;assert.ok(catalog.length<=998);assert.ok(catalog.every(c=>!c.id.startsWith('pes-r22-article-')&&!norm(c.designation).includes('pes r22 article')));
   catalog.push(articleTarget,{...articleTarget,id:'pes-r22-article-neighbor',designation:'PES R22 article 0999 VOISIN',lastUnitPriceHT:149.75});
   for(let i=0;catalog.length<1000;i++)catalog.push({...articleTarget,id:'pes-r22-article-'+i,designation:'PES R22 article '+String(i).padStart(4,'0')+' AUTRE',lastUnitPriceHT:99.5});
-  const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});const stored=parseDocumentVersionBackup(wire.core.archive.base).base.catalog;assert.equal(stored.length,1000);assert.deepEqual(stored.find(x=>x.id===articleTarget.id),articleTarget);articleBytes=await encryptOsBackup(wire,phrase);evidence.articleFixtureSha256=sha(articleBytes);}return articleBytes;};
+  // The staged DB is read in IndexedDB primary-key order. Preserve the strict archive equality guard.
+  const originalById=new Map(catalog.map(c=>[c.id,c]));assert.equal(originalById.size,1000);
+  catalog.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  assert.ok(catalog.every((c,i)=>i===0||catalog[i-1].id<c.id));for(const c of catalog)assert.deepEqual(c,originalById.get(c.id));
+  const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});const stored=parseDocumentVersionBackup(wire.core.archive.base).base.catalog;assert.equal(stored.length,1000);assert.deepEqual(stored,catalog);assert.deepEqual(stored.find(x=>x.id===articleTarget.id),articleTarget);articleExpected=structuredClone(stored);articleBytes=await encryptOsBackup(wire,phrase);evidence.articleFixtureSha256=sha(articleBytes);}return articleBytes;};
  const stockCases=['PES-02.02','PES-02.03','PES-02.04'];
  const prepareStock=async()=>{if(!stockBytes){const wire=await restorationFixture(core,emptyReminderRegistry(),true);stockBytes=await encryptOsBackup(wire,phrase);evidence.stockFixtureSha256=sha(stockBytes);}return stockBytes;};
  const prepareSearch=async()=>{if(!searchData){searchData=await searchFixture(core,emptyReminderRegistry());searchBytes=await encryptOsBackup(searchData.wire,phrase);evidence.searchFixtureSha256=sha(searchBytes);}return searchBytes;};
@@ -169,7 +173,7 @@ try{
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
    if(id==='PES-02.06'){
-    const target=articleTarget,persisted=await memoryState();assert.equal(persisted.catalog.length,1000);assert.deepEqual(persisted.catalog.find(x=>x.id===target.id),target);assert.equal(persisted.catalog.filter(x=>norm(x.designation)===norm(target.designation)).length,1);
+    const target=articleTarget,persisted=await memoryState();assert.equal(persisted.catalog.length,1000);assert.deepEqual(persisted.catalog,articleExpected);assert.deepEqual(persisted.catalog.find(x=>x.id===target.id),target);assert.equal(persisted.catalog.filter(x=>norm(x.designation)===norm(target.designation)).length,1);
     const before=await raw();
     await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Facture',exact:true}));await headRx('Facture · Brouillon').waitFor();
     const picker=page.getByLabel('Article du catalogue',{exact:true});assert.equal(await picker.locator('option').count(),1001);
@@ -179,7 +183,7 @@ try{
     actions++;await picker.selectOption(target.id);
     assert.equal(await page.getByRole('textbox',{name:'Désignation 1',exact:true}).innerText(),target.designation);assert.equal(await page.getByLabel('Unité',{exact:true}).inputValue(),target.unit);assert.equal(Number(await page.getByLabel('Prix HT',{exact:true}).inputValue()),target.lastUnitPriceHT);assert.equal(Number(await page.getByLabel('TVA %',{exact:true}).inputValue()),target.vatRate);
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;assert.deepEqual(await raw(),before);
-    row.observed={catalogCount:1000,articleId:target.id,designation:target.designation,unit:target.unit,priceHT:target.lastUnitPriceHT,vatRate:target.vatRate,oneExactMatch:true,noManualReentry:true,allStoreHashesUnchanged:true};
+    row.observed={catalogCount:1000,restoredCatalogExact:true,articleId:target.id,designation:target.designation,unit:target.unit,priceHT:target.lastUnitPriceHT,vatRate:target.vatRate,oneExactMatch:true,noManualReentry:true,allStoreHashesUnchanged:true};
    }else if(id==='PES-08.04'){
     const before=await raw();start=performance.now();
     await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(btn('Importer un devis'));await headRx('Importer un devis').waitFor();
