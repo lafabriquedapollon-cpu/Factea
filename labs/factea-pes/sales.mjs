@@ -15,7 +15,7 @@ const fixtureId='pes-vente-v2-from-workflow-48645072870',phrase='synthetic-produ
 const engine=process.argv[2]; assert.ok(['chromium','webkit'].includes(engine));
 const out=resolve(process.env.PES_EVIDENCE??'pes-evidence',engine);
 const dir=await mkdtemp(join(tmpdir(),'factea-pes-')),root=join(dir,'factea-os17-app-pes');
-const server=createServer();let originUnavailable=false,deniedRequests=0;const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
+const server=createServer();let originUnavailable=false,deniedRequests=0,rootNavigations=0;const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const evidence={head,engine,scope:'QA-isolated browser acceptance, not deployed',fixtureId,viewport:{width:390,height:844},runs:[]};
 const extensions={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.wasm':'application/wasm','.png':'image/png','.woff2':'font/woff2'};
@@ -41,7 +41,7 @@ try{
  assert.equal(bund.outputFiles.length,1);
  const manifest=await readFile(join(root,'precache.json')); evidence.buildManifestSha256=sha(manifest);
  server.on('request',async(req,res)=>{if(originUnavailable){deniedRequests++;req.socket.destroy();return;}try{
-  assert.ok(['GET','HEAD'].includes(req.method));const url=new URL(req.url,origin);
+  assert.ok(['GET','HEAD'].includes(req.method));const url=new URL(req.url,origin);if(url.pathname==='/'&&req.method==='GET')rootNavigations++;
   // Independent minimal service-worker control; not FACTEA code.
   if(url.pathname.startsWith('/__pes-offline-control/')){
    const bodies={
@@ -88,7 +88,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -151,7 +151,60 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-03.03'){
+   if(id==='PES-08.03'){
+    await newInvoice();await final();const finalized=await db(),invoice=newRecord(finalized);const initial=await raw();
+    const shift=(date,days)=>{const d=new Date(date+'T12:00:00.000Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
+    const today=await page.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
+    const tomorrow=shift(today,1),earlier=shift(invoice.date,-1);
+    start=performance.now();await click(btn('Ajouter un paiement'));await entry('Montant du paiement','1200');
+    const refuse=async(date,message)=>{await entry('Date du paiement',date);await click(btn('Enregistrer le paiement'));await page.getByRole('status').filter({hasText:message}).waitFor();assert.deepEqual(await raw(),initial);assert.equal(await page.locator('.payment-row').count(),0);};
+    await refuse(tomorrow,'Un encaissement réel ne peut pas être daté dans le futur.');
+    await refuse(earlier,'Paiement invalide');
+    await click(btn('Fermer la saisie'));
+    page.once('dialog',dialog=>{assert.match(dialog.message(),/Annuler ce document/);actions++;return dialog.accept()});
+    await click(btn('Annuler le document'));await page.getByText('Document annulé',{exact:true}).waitFor();
+    const cancelled=await db(),doc=newRecord(cancelled);assert.equal(doc.id,invoice.id);assert.equal(doc.status,'CANCELLED');assert.equal(doc.number,invoice.number);assert.deepEqual(doc.payments,[]);assert.deepEqual(cancelled.counters,finalized.counters);
+    const counterKey='FACTURE:'+invoice.date.slice(0,4);assert.equal(cancelled.counters.find(c=>c.key===counterKey).last,(baseline.counters.find(c=>c.key===counterKey)?.last??0)+1);
+    const cancelledRaw=await raw();assert.equal(await btn('Ajouter un paiement').count(),0);
+    await page.reload();actions++;await home.waitFor();await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();
+    await entry('Rechercher un document',invoice.number);const result=page.locator('.history-row').filter({hasText:invoice.number});await result.waitFor();assert.equal(await result.count(),1);await click(result);await headRx('Facture · '+invoice.number).waitFor();
+    assert.equal(await btn('Ajouter un paiement').count(),0);assert.equal(await page.locator('.payment-row').count(),0);assert.deepEqual(await raw(),cancelledRaw);assert.deepEqual(await db(),cancelled);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={futureRefused:true,beforeInvoiceRefused:true,allStoreHashesUnchangedOnRefusal:true,cancelledNotPayable:true,cancelledNumberPreserved:true,reloadExact:true,paid:0};
+   }else if(id==='PES-07.01'){
+    await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+    const before=await raw();
+    const cleared=await page.evaluate(async()=>{const registrations=await navigator.serviceWorker.getRegistrations();for(const r of registrations)await r.unregister();const names=await caches.keys();for(const k of names)await caches.delete(k);return {registrations:(await navigator.serviceWorker.getRegistrations()).length,caches:(await caches.keys()).length};});
+    assert.deepEqual(cleared,{registrations:0,caches:0});
+    await page.goto('about:blank');
+    const networkBefore=rootNavigations;actions++;start=performance.now();
+    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await home.waitFor();
+    const create=page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true});
+    await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
+    await create.waitFor();await page.waitForFunction(()=>{const b=document.querySelector('.os-quick .os-primary');return b instanceof HTMLButtonElement&&!b.disabled;});assert.ok(await create.isEnabled());
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    assert.ok(rootNavigations>networkBefore);assert.deepEqual(await raw(),before);
+    row.observed={serviceWorkersRemoved:true,cacheStorageEmpty:true,originNavigationServed:true,homeInteractive:true,allStoreHashesUnchanged:true};
+   }else if(id==='PES-07.05'){
+    const before=await raw();await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
+    await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();
+    await entry('Prix central HT / kg','250');await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();
+    const results=page.locator('.sc-mobile-results'),measurements=[];actions=0;start=performance.now();
+    for(let index=0;index<20;index++){
+     if(index){await click(btn('Modifier et recalculer'));await headRx('Données du scénario').waitFor();await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();}
+     await page.locator('.sc-check input[type=checkbox]').check();actions++;await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();
+     const actual=clean(await results.locator('[data-sc-profit]').innerText()),metrics=results.locator('.sc-metric');
+     const cost=clean(await metrics.filter({hasText:'Coût économique'}).locator('strong').innerText());
+     const threshold=clean(await metrics.filter({hasText:'Seuil théorique de prix HT'}).locator('strong').innerText());
+     const comparison=clean(await page.locator('.sc-compare').innerText());
+     assert.equal(actual,'560,00 MAD');assert.equal(cost,'1 440,00 MAD');assert.match(threshold,/^180(?:[,.]00)?\s/);
+     const value={profit:actual,cost,threshold,comparison};if(measurements.length)assert.deepEqual(value,measurements[0]);measurements.push(value);
+    }
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    assert.equal(measurements.length,20);assert.deepEqual(await raw(),before);
+    row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,results:measurements};
+   }else if(id==='PES-03.03'){
     const before=await raw();start=performance.now();
     await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
     await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();
