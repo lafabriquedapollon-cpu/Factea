@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {generateKeyPairSync,randomUUID} from 'node:crypto';
-import {mkdtempSync,rmSync} from 'node:fs';import {join} from 'node:path';import {tmpdir} from 'node:os';
+import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';import {join} from 'node:path';import {tmpdir} from 'node:os';
 import {OS_MODULE_IDS} from '../src/domain/osModuleRegistry.ts';
 import {labCatalogueAnchor} from '../labs/os-license-qualification/billing-catalogue.mjs';
 import {createLabBillingOrder,signLabBillingEvent,labBillingGenesis} from '../labs/os-license-qualification/billing-events.mjs';
@@ -17,7 +17,7 @@ function fixture(t,{labEvidence}={}){
  const selectedCatalogue=labEvidence?{...catalogue,offers:catalogue.offers.map(o=>o.id==='lab-pack-craft'?{...o,monthlyMinor:14990}:o)}:catalogue;
  const selectedAnchor=labEvidence?labCatalogueAnchor(selectedCatalogue):anchor;
  const orders=[[start,next],[next,end]].map(([startsAt,endsAt],i)=>createLabBillingOrder({catalogue:selectedCatalogue,anchor:selectedAnchor,subjectId,subscriptionId,orderId:i===0&&labEvidence?labEvidence.orderId:randomUUID(),offerId:'lab-pack-craft',period:'MONTH',startsAt,endsAt}));
- let now=start,b=labBillingGenesis(orders,provider.publicKey);
+ let now=start,b=labBillingGenesis(orders,provider.publicKey);const signedJournal=[];
  const billingOpts={directory:bd,orders,publicKey:provider.publicKey};
  const authorityOpts={directory:ad,subjectId,installationId,leasePrivateKey:lease.privateKey,leasePublicKey:lease.publicKey,clock:()=>now};
  let billing=new LabBillingJournal({...billingOpts,create:true,approvedCheckpoint:b}),authority=new LabLicenseAuthority({...authorityOpts,create:true}),a=authority.checkpointFromHarness();
@@ -26,14 +26,14 @@ function fixture(t,{labEvidence}={}){
  const ring=new Map([[labLicenseKeyId(issuer.publicKey),issuer.publicKey]]);
  t.after(()=>{billing.close();authority.close();rmSync(bd,{recursive:true,force:true});rmSync(ad,{recursive:true,force:true})});
  const event=(kind,i=0,patch={})=>({version:1,eventId:randomUUID(),subjectId,subscriptionId,orderId:orders[i].orderId,transactionId:randomUUID(),sequence:b.sequence+1,occurredAt:now,kind,currency:'MAD',amountMinor:kind==='PAYMENT_CONFIRMED'||kind==='FULL_REFUND'?(labEvidence?14990:150):0,quoteDigest:orders[i].digest,...patch});
- const append=e=>{const r=billing.append(b,signLabBillingEvent(provider.privateKey,e));b=r.checkpoint;return r};
+ const append=e=>{const raw=signLabBillingEvent(provider.privateKey,e),r=billing.append(b,raw);if(r.kind==='APPENDED')signedJournal.push(raw);b=r.checkpoint;return r};
  const sync=(receipt=false)=>{const r=receipt?bridge.receipt(b,a):bridge.reconcile(b,a);a=r.checkpoint;return r};
  const usage=(r,module,wallNow=now,action='USE_MODULE')=>{
   const v=verifyLabLicense(r.licenseWire,{approvedKeyRing:ring,installationId});
   const l=verifyLabLease(r.leaseWire,{publicKey:lease.publicKey,subjectId,installationId,licenseDigest:v.digest});
   return evaluateLeasedLabUsage({request:{module,action,approvedCatalogue:Object.fromEntries(OS_MODULE_IDS.map(m=>[m,free.includes(m)?'FREE':'PREMIUM']))},licenseWire:r.licenseWire,approvedKeyRing:ring,leaseWire:r.leaseWire,leasePublicKey:lease.publicKey,subjectId,installationId,approvedReceipt:{counter:l.claims.counter,digest:l.digest},clock:{wallNow,highWater:l.claims.serverTime,elapsedSinceReceipt:0}});
  };
- return {options,keys:{provider,issuer,lease},ring,installationId,event,append,sync,usage,now:n=>now=n,cp:()=>({b,a}),bridge:()=>bridge,authority:()=>authority,billing:()=>billing,
+ return {options,billingOpts,authorityOpts,signedJournal,keys:{provider,issuer,lease},ring,installationId,event,append,sync,usage,now:n=>now=n,cp:()=>({b,a}),bridge:()=>bridge,authority:()=>authority,billing:()=>billing,
  reopen:()=>{billing.close();authority.close();billing=new LabBillingJournal({...billingOpts,approvedCheckpoint:b});authority=new LabLicenseAuthority({...authorityOpts,approvedCheckpoint:a});bridge=new LabPaidLicenseBridge(options())}};
 }
 test('no payment and failed payment cannot issue a licence or receipt',t=>{
@@ -97,4 +97,59 @@ test('E3l correlated provider fixture maps to signed lab refund, denies receipts
  const denied=f.sync(true);assert.equal(denied.kind,'REVOKED');assert.equal(denied.leaseWire,null);
  const cp=f.cp();assert.equal(f.append(refunded).kind,'ALREADY_APPLIED');assert.deepEqual(f.cp().b,cp.b);
  f.reopen();assert.equal(f.sync(true).kind,'REVOKED');assert.equal(f.usage(old,'stock',start+LAB_LEASE_MS).allowed,false);
+});
+
+import {prepareLabRefundRecovery,recoverLabRefundFromHarness} from '../labs/os-license-qualification/lab-refund-recovery.mjs';
+function recoveryCase(t){
+ const f=fixture(t),paid=f.event('PAYMENT_CONFIRMED');f.append(paid);const receipt=f.sync(true);
+ const now=start+1000;f.now(now);
+ const refund=f.event('FULL_REFUND',0,{transactionId:paid.transactionId});
+ const raw=signLabBillingEvent(f.keys.provider.privateKey,refund),{b:approvedBilling,a:approvedAuthority}=f.cp();
+ const input={orders:f.billingOpts.orders,journal:f.signedJournal.map(w=>Buffer.from(w)),publicKey:f.keys.provider.publicKey,approvedBilling,approvedAuthority,raw,now};
+ const plan=prepareLabRefundRecovery(input);
+ // Simulate an independently retained PREPARED witness (not a production witness service).
+ const dir=mkdtempSync(join(tmpdir(),'factea-refund-witness-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const path=join(dir,'prepared.json');writeFileSync(path,JSON.stringify({approvedBilling,approvedAuthority,journal:input.journal.map(w=>w.toString('hex')),raw:raw.toString('hex'),now}),{flag:'wx',mode:0o600,flush:true});
+ const recover=()=>{
+  const w=JSON.parse(readFileSync(path,'utf8'));
+  return recoverLabRefundFromHarness({billingOptions:f.billingOpts,authorityOptions:f.authorityOpts,bridgeOptions:f.options(),journal:w.journal.map(x=>Buffer.from(x,'hex')),approvedBilling:w.approvedBilling,approvedAuthority:w.approvedAuthority,raw:Buffer.from(w.raw,'hex'),now:w.now});
+ };
+ return {f,receipt,refund,raw,input,plan,recover};
+}
+test('E3n prepared refund without commit recovers once, never issues receipt',t=>{
+ const {f,plan,recover}=recoveryCase(t);
+ const r=recover();assert.equal(r.billingAlreadyCommitted,false);assert.equal(r.authorityAlreadyCommitted,false);
+ assert.deepEqual(r.billingCheckpoint,plan.afterBilling);assert.deepEqual(r.authorityCheckpoint,plan.afterAuthority);
+ assert.throws(()=>f.bridge().receipt(f.cp().b,f.cp().a));
+ const again=recover();assert.equal(again.billingAlreadyCommitted,true);assert.equal(again.authorityAlreadyCommitted,true);
+ assert.deepEqual(again.authorityCheckpoint,plan.afterAuthority);
+});
+test('E3n billing ACK lost after commit: exact prepared witness revokes without duplicate append',t=>{
+ const {f,raw,plan,recover}=recoveryCase(t);
+ f.billing().append(f.cp().b,raw); // deliberately discard ACK
+ assert.throws(()=>f.bridge().receipt(f.cp().b,f.cp().a));
+ const r=recover();assert.equal(r.billingAlreadyCommitted,true);assert.equal(r.authorityAlreadyCommitted,false);
+ assert.deepEqual(r.billingCheckpoint,plan.afterBilling);assert.deepEqual(r.authorityCheckpoint,plan.afterAuthority);
+ assert.equal(f.billing().storageFromHarness().events,2);
+});
+test('E3n authority ACK lost after revoke: same counter, no resurrection',t=>{
+ const {f,raw,plan,recover,receipt}=recoveryCase(t);
+ f.billing().append(f.cp().b,raw);
+ f.bridge().reconcile(plan.afterBilling,f.cp().a); // deliberately discard ACK
+ const r=recover();assert.equal(r.billingAlreadyCommitted,true);assert.equal(r.authorityAlreadyCommitted,true);
+ assert.deepEqual(r.authorityCheckpoint,plan.afterAuthority);
+ assert.equal(f.usage(receipt,'stock',start+LAB_LEASE_MS).allowed,false);
+ assert.equal(f.usage(receipt,'stock',start+LAB_LEASE_MS,'EXPORT_EXISTING').allowed,true);
+ assert.equal(f.bridge().receipt(plan.afterBilling,plan.afterAuthority).kind,'REVOKED');
+});
+test('E3n tampered or unrelated prepared transition and impossible ordered pair fail closed',t=>{
+ const {f,input,plan,recover}=recoveryCase(t);
+ const tampered=Buffer.from(input.raw);tampered[tampered.length-1]^=1;
+ assert.throws(()=>prepareLabRefundRecovery({...input,raw:tampered}));
+ assert.throws(()=>prepareLabRefundRecovery({...input,approvedAuthority:{...input.approvedAuthority,subjectId:randomUUID()}}));
+ const cancel=signLabBillingEvent(f.keys.provider.privateKey,{...f.event('CANCEL_RENEWAL'),transactionId:JSON.parse(input.raw.toString()).event.transactionId});
+ assert.throws(()=>prepareLabRefundRecovery({...input,raw:cancel}));
+ f.authority().revokeFromHarness(f.cp().a); // authority ahead of uncommitted refund
+ assert.throws(()=>recover(),/LAB_REFUND_RECOVERY_REFUSED/);
+ assert.equal(f.billing().storageFromHarness().events,1);
 });
