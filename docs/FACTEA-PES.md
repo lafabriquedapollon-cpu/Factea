@@ -246,3 +246,7 @@
 2. Lot commercial : tests fonctionnels et négatifs, puis performance/UX et continuité. Ne pas ralentir le lot avec une CI déjà en cours : réaliser les tâches indépendantes.
 3. Lot cible : import multiarticles, stress économique, transfert, avoir/valorisation/trésorerie, DB18 droits, interruption/migration. Corriger puis rejouer cas affectés et régression.
 4. Closeout : rapport par environnement, preuves, écarts, docs, Notion, Git ; aucun merge susceptible de déployer ni déploiement sans autorisation explicite. Recalcul IQP uniquement avec parcours comparables réellement mesurés.
+
+## Journal de qualification QA — 14/12/2026
+
+Dernier verdict disponible : [R18 / 49361361127](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49361361127), SHA `611c0ea4db1ee66a17c6f0620c2f0fbd37a62bd8`. 17 PASS automatisés / 1 LAB_PASS / 1 BLOCKED_ENVIRONMENT / 29 NOT_RUN / 0 FAIL. Qualification globale PARTIAL, PES et IQP non calculés. Les tests restent à 390×844 sur les moteurs du runner ; validation humaine/viewport complète et Safari réel non acquis. WebKit 07.05 médiane 3,556 s en R18 contre 5,115 s en R17 : variabilité, aucun gain produit revendiqué. Les preuves par run prévalent sur tout statut historique. R19 ajoute 06.03, 04.04, 08.02 ; résultats non acquis avant CI.

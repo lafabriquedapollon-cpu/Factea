@@ -11,7 +11,7 @@ const cases=[...source.matchAll(/^\- \[ \] \*\*(PES-\d\d\.\d\d) — ([^*]+)\*\* 
 assert.equal(new Set(cases.map(r=>r.id)).size,48);assert.equal(cases.length,48);
 assert.equal(cases.filter(r=>r.scope==='commercial-test-scope').length,38);
 for(const domain of ['01','02','03','04','05','06','07','08'])assert.equal(cases.filter(r=>r.id.startsWith('PES-'+domain+'.')).length,6);
-const supported={'PES-01.01':[120,24],'PES-01.04':[90,18],'PES-02.01':[Infinity,Infinity],'PES-01.03':[Infinity,Infinity],'PES-05.01':[Infinity,Infinity],'PES-07.02':[1,Infinity],'PES-05.03':[Infinity,Infinity],'PES-08.01':[Infinity,Infinity],'PES-01.02':[90,16],'PES-05.02':[Infinity,Infinity],'PES-05.05':[Infinity,Infinity],'PES-03.03':[Infinity,Infinity],'PES-08.03':[Infinity,Infinity],'PES-07.01':[3,Infinity],'PES-07.05':[5,Infinity],'PES-06.02':[20,5],'PES-02.02':[120,24],'PES-02.03':[Infinity,Infinity],'PES-02.04':[Infinity,Infinity]};
+const supported={'PES-01.01':[120,24],'PES-01.04':[90,18],'PES-02.01':[Infinity,Infinity],'PES-01.03':[Infinity,Infinity],'PES-05.01':[Infinity,Infinity],'PES-07.02':[1,Infinity],'PES-05.03':[Infinity,Infinity],'PES-08.01':[Infinity,Infinity],'PES-01.02':[90,16],'PES-05.02':[Infinity,Infinity],'PES-05.05':[Infinity,Infinity],'PES-03.03':[Infinity,Infinity],'PES-08.03':[Infinity,Infinity],'PES-07.01':[3,Infinity],'PES-07.05':[5,Infinity],'PES-06.02':[20,5],'PES-02.02':[120,24],'PES-02.03':[Infinity,Infinity],'PES-02.04':[Infinity,Infinity],'PES-06.03':[25,6],'PES-04.04':[120,24],'PES-08.02':[Infinity,Infinity]};
 const engines=['chromium','webkit'], runs={};
 for(const engine of engines){const file=join(out,engine,'report.json');try{
  const data=JSON.parse(await readFile(file,'utf8'));
@@ -24,7 +24,7 @@ for(const engine of engines){const file=join(out,engine,'report.json');try{
 }catch(error){if(error.code!=='ENOENT')throw error;}}
 const median=a=>[...a].sort((a,b)=>a-b)[1];
 const filesha=async (e,v,extension)=>{
- assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|02|03|04)|02[.](01|02|03|04)|03[.]03|05[.](01|02|03|05)|06[.]02|07[.](01|02|05)|08[.](01|03))-r[123][.]'+extension+'$')));
+ assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|02|03|04)|02[.](01|02|03|04)|03[.]03|04[.]04|05[.](01|02|03|05)|06[.](02|03)|07[.](01|02|05)|08[.](01|02|03))-r[123][.]'+extension+'$')));
  assert.equal(createHash('sha256').update(await readFile(join(out,e,v.file))).digest('hex'),v.sha256);
 };
 for(const item of cases){
@@ -63,6 +63,9 @@ for(const item of cases){
      'PES-02.04':{opening:100,issued:20,afterIssue:80,restoredQuantity:100,restoredValueCents:920000,originalJournalPreserved:true,oneReversal:true,repeatUnavailableAfterReload:true,documentsAndCountersUnchanged:true}
     };assert.deepEqual(row.observed,expected[item.id]);
    }
+   else if(item.id==='PES-06.03'){const o=row.observed;assert.ok(typeof o.existingClientId==='string'&&o.existingClientId);for(const k of ['nameExact','addressExact','iceExact','ifExact','allStoreHashesUnchanged','noManualReentry'])assert.equal(o[k],true);}
+   else if(item.id==='PES-04.04'){assert.match(run.stockFixtureSha256,/^[a-f0-9]{64}$/);assert.equal(row.fixtureSha256,run.stockFixtureSha256);assert.deepEqual(row.observed,{ht:1500,tva:300,ttc:1800,paid:1800,sourceLinkExact:true,stockAndValuationUnchanged:true,noForcedClassification:true,originalDocumentsPreserved:true});}
+   else if(item.id==='PES-08.02'){assert.deepEqual(row.observed,{zeroQuantityRefused:true,negativeRejected:true,nanRejected:true,unsafeAmountRefused:true,allStoreHashesUnchangedOnRefusal:true,quantity:2.5,priceHT:100.2,ttc:300.6,decimalCommaNormalized:true});}
    else if(item.id==='PES-06.02'){const o=row.observed;assert.equal(o.documentCount,1000);assert.match(o.exactNumber,/^F-\d{4}-\d+$/);assert.equal(o.oneResult,true);assert.equal(o.correctInvoiceOpened,true);assert.equal(o.ttc,360);assert.equal(o.allStoreHashesUnchanged,true);assert.match(run.searchFixtureSha256,/^[a-f0-9]{64}$/);assert.equal(row.fixtureSha256,run.searchFixtureSha256);}
    else if(item.id==='PES-08.03'){assert.deepEqual(row.observed,{futureRefused:true,beforeInvoiceRefused:true,allStoreHashesUnchangedOnRefusal:true,cancelledNotPayable:true,cancelledNumberPreserved:true,reloadExact:true,paid:0});}
    else if(item.id==='PES-07.01'){assert.deepEqual(row.observed,{serviceWorkersRemoved:true,cacheStorageEmpty:true,originNavigationServed:true,homeInteractive:true,allStoreHashesUnchanged:true});}
@@ -83,7 +86,7 @@ for(const item of cases){
   }else assert.ok(['FAIL','BLOCKED_SETUP'].includes(row.status));
   const failed=rows.some(row=>row.status==='FAIL'||row.status==='BLOCKED_SETUP'),blocked=rows.some(row=>row.status==='BLOCKED_ENVIRONMENT');
   const seconds=failed?null:median(rows.map(r=>r.seconds)),actions=failed?null:median(rows.map(r=>r.actions));
-  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:item.id==='PES-05.02'?run.restoreFixtureSha256:item.id==='PES-06.02'?run.searchFixtureSha256:['PES-02.02','PES-02.03','PES-02.04'].includes(item.id)?run.stockFixtureSha256:run.fixtureSha256,buildManifestSha256:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:rows.some(row=>row.status==='BLOCKED_SETUP')?'BLOCKED_SETUP':failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':blocked?'BLOCKED_ENVIRONMENT':'PASS'});
+  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:item.id==='PES-05.02'?run.restoreFixtureSha256:item.id==='PES-06.02'?run.searchFixtureSha256:['PES-02.02','PES-02.03','PES-02.04','PES-04.04'].includes(item.id)?run.stockFixtureSha256:run.fixtureSha256,buildManifestSha256:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:rows.some(row=>row.status==='BLOCKED_SETUP')?'BLOCKED_SETUP':failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':blocked?'BLOCKED_ENVIRONMENT':'PASS'});
  }
  if(item.evidence.some(e=>e.status==='FAIL'))item.status='FAIL';
  else if(item.evidence.some(e=>e.status==='BLOCKED_SETUP'))item.status='BLOCKED_SETUP';

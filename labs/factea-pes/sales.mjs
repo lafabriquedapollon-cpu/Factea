@@ -93,7 +93,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -142,7 +142,7 @@ try{
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
    }
-   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():stockCases.includes(id)?await prepareStock():fixture;
+   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
@@ -156,7 +156,54 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(stockCases.includes(id)){
+   if(id==='PES-06.03'){
+    const clients=parseDocumentVersionBackup(core.archive.base).base.clients;
+    const target=clients.find(c=>c.address.trim()&&c.ice.trim()&&c.ifNumber.trim())??clients.find(c=>c.address.trim())??clients[0];assert.ok(target);assert.ok(target.address||target.ice||target.ifNumber,'Nonempty client coordinates required');
+    const before=await raw();
+    await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Devis',exact:true}));
+    await headRx('Devis · Brouillon').waitFor();actions=0;start=performance.now();
+    await click(page.locator('.r10-client-picker summary'));await entry('Filtrer les clients',target.ice||target.company||target.name);
+    const picker=page.getByLabel('Choisir un client',{exact:true});await picker.locator('option').filter({hasText:target.company||target.name}).first().waitFor({state:'attached'});
+    actions++;await picker.selectOption(target.id);assert.equal(await picker.inputValue(),target.id);
+    await click(page.locator('.recipient-card details').filter({has:page.getByText('Adresse et identifiants client',{exact:true})}).locator('summary'));
+    assert.equal(await page.getByLabel('Client',{exact:true}).inputValue(),target.company||target.name);
+    assert.equal(await page.getByLabel('Adresse client',{exact:true}).inputValue(),target.address);assert.equal(await page.getByLabel('ICE client',{exact:true}).inputValue(),target.ice);assert.equal(await page.getByLabel('IF client',{exact:true}).inputValue(),target.ifNumber);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    assert.deepEqual(await raw(),before);
+    row.observed={existingClientId:target.id,nameExact:true,addressExact:true,iceExact:true,ifExact:true,allStoreHashesUnchanged:true,noManualReentry:true};
+   }else if(id==='PES-04.04'){
+    const initial=await raw();const initialBusiness=await page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const r=indexedDB.open('facture-pwa-production-r9');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});try{return await new Promise((ok,bad)=>{const r=d.transaction('settings','readonly').objectStore('settings').get('r16-business-state-v1');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});}finally{d.close()}});
+    assert.ok(initialBusiness.stock.movements.length>0);start=performance.now();
+    await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Devis',exact:true}));
+    await entry('Client','CLIENT FICTIF PES');await entry('Objet','Prestation fictive PES');await entry('Désignation 1','Prestation fictive sans stock');await entry('Quantité','2');await entry('Unité','Heure');await entry('Prix HT','750');
+    page.once('dialog',dialog=>{assert.match(dialog.message(),/Finaliser ce document/);actions++;return dialog.accept()});await click(btn('Finaliser'));await page.getByRole('heading',{name:/^Devis · .+-[0-9]{4}-[0-9]+$/}).waitFor();
+    const quote=newRecord(await db());assert.equal(quote.type,'DEVIS');assert.deepEqual(quote.lines.map(l=>[l.quantity,l.unitPriceHT,l.vatRate,l.unit]),[[2,750,20,'Heure']]);
+    await click(btn('Créer Facture'));await headRx('Facture · Brouillon').waitFor();await final();
+    const finalized=await db(),invoice=finalized.documents.find(d=>d.type==='FACTURE'&&d.sourceDocumentId===quote.id);
+    assert.ok(invoice);assert.equal(invoice.status,'FINALIZED');assert.deepEqual(invoice.lines.map(l=>[l.quantity,l.unitPriceHT,l.vatRate,l.unit]),[[2,750,20,'Heure']]);assert.match(clean(await page.locator('.sticky-total').innerText()),/1 800,00/);
+    await click(btn('Ajouter un paiement'));await entry('Montant du paiement','1800');await click(btn('Enregistrer le paiement'));await page.getByText('Paiement enregistré',{exact:true}).waitFor();
+    const end=await db(),paid=end.documents.find(d=>d.id===invoice.id);assert.equal(paid.status,'PAID');assert.deepEqual(paid.payments.map(p=>p.amount),[1800]);assert.deepEqual(end.documents.filter(d=>prior.has(d.id)),baseline.documents);assert.deepEqual(end.documents.find(d=>d.id===quote.id),quote);assert.equal(end.documents.length,baseline.documents.length+2);
+    assert.deepEqual(end.counters,finalized.counters);
+    const after=await raw();for(const key of Object.keys(initial.hashes).filter(k=>!['documents','counters','settings','pdfArchives'].includes(k)))assert.equal(after.hashes[key],initial.hashes[key],key);
+    const finalBusiness=await page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const r=indexedDB.open('facture-pwa-production-r9');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});try{return await new Promise((ok,bad)=>{const r=d.transaction('settings','readonly').objectStore('settings').get('r16-business-state-v1');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});}finally{d.close()}});
+    assert.deepEqual(finalBusiness,initialBusiness);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={ht:1500,tva:300,ttc:1800,paid:1800,sourceLinkExact:true,stockAndValuationUnchanged:true,noForcedClassification:true,originalDocumentsPreserved:true};
+   }else if(id==='PES-08.02'){
+    await newInvoice();const before=await raw();start=performance.now();
+    const quantity=page.getByLabel('Quantité',{exact:true}),price=page.getByLabel('Prix HT',{exact:true});
+    const field=async(l,v)=>{actions++;await l.fill(v);await l.press('Tab');actions++;};
+    const refused=async(label)=>{page.once('dialog',dialog=>{assert.match(dialog.message(),/Finaliser ce document/);actions++;return dialog.accept()});await click(btn('Finaliser'));await page.getByRole('status').filter({hasText:label}).waitFor();await headRx('Facture · Brouillon').waitFor();assert.deepEqual(await raw(),before);};
+    await field(quantity,'0');assert.equal(await quantity.inputValue(),'0');await refused('Article 1 invalide');
+    await field(quantity,'20');await field(quantity,'-1');assert.equal(await quantity.inputValue(),'20');assert.deepEqual(await raw(),before);
+    await field(price,'NaN');assert.equal(await price.inputValue(),'150');assert.deepEqual(await raw(),before);
+    await field(price,'9007199254740992');await refused('Montants hors limites monétaires sûres');
+    await field(quantity,'2,5');assert.equal(await quantity.inputValue(),'2.5');await field(price,'100,20');assert.equal(await price.inputValue(),'100.2');
+    assert.match(clean(await page.locator('.sticky-total').innerText()),/300,60/);
+    await final();const snap=await db(),invoice=newRecord(snap);assert.equal(invoice.status,'FINALIZED');assert.deepEqual(invoice.lines.map(l=>[l.quantity,l.unitPriceHT,l.vatRate]),[[2.5,100.2,20]]);assert.match(clean(await page.locator('.sticky-total').innerText()),/300,60/);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={zeroQuantityRefused:true,negativeRejected:true,nanRejected:true,unsafeAmountRefused:true,allStoreHashesUnchangedOnRefusal:true,quantity:2.5,priceHT:100.2,ttc:300.6,decimalCommaNormalized:true};
+   }else if(stockCases.includes(id)){
     const articleId='pes-restore-stock-01',designation='PES restauration article fictif';
     const stockState=()=>page.evaluate(async()=>{const db=await new Promise((ok,bad)=>{const r=indexedDB.open('facture-pwa-production-r9');r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});try{return await new Promise((ok,bad)=>{const tx=db.transaction(['settings','catalog','documents'],'readonly'),a=tx.objectStore('settings').get('r16-business-state-v1'),b=tx.objectStore('catalog').getAll(),c=tx.objectStore('documents').getAll();tx.oncomplete=()=>ok({state:a.result,catalog:b.result,documents:c.result});tx.onabort=()=>bad(tx.error);});}finally{db.close();}});
     const report=async()=>{const x=await stockState();return stockValuationReport(x.state,x.catalog,x.documents);};
