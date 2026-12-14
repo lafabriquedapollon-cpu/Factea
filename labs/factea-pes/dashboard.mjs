@@ -34,7 +34,8 @@ for(const item of cases){
   if(!rows.length)continue;
   assert.equal(rows.length,3);
   assert.deepEqual(rows.map(x=>x.repeat).sort(),[1,2,3]);
-  for(const row of rows) if(row.status==='PASS'){
+  for(const row of rows) if(row.status==='PASS'||row.status==='BLOCKED_ENVIRONMENT'){
+   if(row.status==='BLOCKED_ENVIRONMENT')assert.equal(item.id,'PES-05.01');
    assert.ok(Number.isFinite(row.seconds)&&row.seconds>=0&&Number.isSafeInteger(row.actions)&&row.actions>0);
    assert.equal(row.errors.length,0);assert.equal(row.external.length,0);
    assert.equal(row.reentries,0);
@@ -44,23 +45,33 @@ for(const item of cases){
     assert.deepEqual(row.observed,{goodsMinor:'1400000',feesMinor:'210000',totalMinor:'1610000',items:[{id:'A',goodsMinor:'800000',feesMinor:'120000',totalMinor:'920000',unitMinor:'9200'},{id:'B',goodsMinor:'600000',feesMinor:'90000',totalMinor:'690000',unitMinor:'13800'}],repeatStable:true,zeroQuantityRefused:true,notPersisted:true});
    }
    else if(item.id==='PES-01.03'){assert.equal(row.observed.ht,297);assert.equal(row.observed.tva,45.9);assert.equal(row.observed.ttc,342.9);assert.equal(row.observed.globalDiscount,10);assert.deepEqual(row.observed.lines,[[2,100,20,10],[3,50,10,0]]);assert.match(row.observed.number,/^F-\d{4}-\d+$/);await filesha(engine,row.pdf,'pdf');}
-   else if(item.id==='PES-05.01'){assert.deepEqual(row.observed,{draftPreserved:true,modifiedObjectPreserved:true,countersUnchanged:true,priorDocumentsPreserved:true,offlineReload:true,ttc:3600});}
+   else if(item.id==='PES-05.01'){
+    assert.deepEqual(row.observed,{draftPreserved:true,modifiedObjectPreserved:true,countersUnchanged:true,priorDocumentsPreserved:true,offlineReload:true,ttc:3600});
+    assert.equal(row.offlineDiagnostic.fullOriginOutageJourney,true);assert.equal(row.offlineDiagnostic.originProbeDenied,true);assert.ok(row.offlineDiagnostic.cachedFiles>0);assert.equal(row.offlineDiagnostic.savedBeforeReload,true);assert.ok(row.offlineDiagnostic.originDenied>0);assert.equal(row.offlineDiagnostic.navigatorOnline,false);
+    if(row.status==='BLOCKED_ENVIRONMENT'){
+     const signature='WebKit encountered an internal error';
+     assert.equal(engine,'webkit');assert.ok(row.failure.includes(signature));assert.equal(row.offlineDiagnostic.independentControlReproduced,true);assert.equal(row.offlineDiagnostic.originOutageRecovered,true);
+     assert.equal(run.offlineControl.length,3);assert.deepEqual(run.offlineControl.map(c=>c.repeat).sort(),[1,2,3]);
+     for(const c of run.offlineControl){assert.equal(c.cacheVerified,true);assert.equal(c.emulatedReload,'FAIL');assert.ok(c.emulationError.includes(signature));assert.equal(c.originOutageReload,'PASS');assert.ok(c.deniedRequests>0);assert.ok(!c.failure);}
+    }else assert.ok(!row.offlineDiagnostic.emulationError);
+   }
    else if(item.id==='PES-07.02'){assert.deepEqual(row.observed,{historyInteractive:true,documentsPresent:true,dbUnchanged:true});}
    else{assert.equal(row.observed.firstBalance,2400);assert.equal(row.observed.finalBalance,0);assert.equal(row.observed.paid,3600);assert.equal(row.observed.overpayRefused,true);}
    await filesha(engine,row.screenshot,'png');
   }else assert.ok(['FAIL','BLOCKED_SETUP'].includes(row.status));
-  const failed=rows.some(row=>row.status!=='PASS');
+  const failed=rows.some(row=>row.status==='FAIL'||row.status==='BLOCKED_SETUP'),blocked=rows.some(row=>row.status==='BLOCKED_ENVIRONMENT');
   const seconds=failed?null:median(rows.map(r=>r.seconds)),actions=failed?null:median(rows.map(r=>r.actions));
-  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:run.fixtureSha256,buildManifestSha256:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:rows.some(row=>row.status==='BLOCKED_SETUP')?'BLOCKED_SETUP':failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':'PASS'});
+  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:run.fixtureSha256,buildManifestSha256:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:rows.some(row=>row.status==='BLOCKED_SETUP')?'BLOCKED_SETUP':failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':blocked?'BLOCKED_ENVIRONMENT':'PASS'});
  }
  if(item.evidence.some(e=>e.status==='FAIL'))item.status='FAIL';
  else if(item.evidence.some(e=>e.status==='BLOCKED_SETUP'))item.status='BLOCKED_SETUP';
+ else if(item.evidence.some(e=>e.status==='BLOCKED_ENVIRONMENT'))item.status='BLOCKED_ENVIRONMENT';
  else if(item.evidence.length===2)item.status=item.id==='PES-02.01'?'LAB_PASS':'PASS';
  else if(item.evidence.length===1)item.status='PARTIAL';
 }
-const summary={head,verdict:cases.every(c=>c.status==='PASS')?'VERIFIED':'PARTIAL',score:null,iqp:null,engineeringNote:'LAB_PASS = scénario calculé en isolé, non intégré au parcours FACTEA ; distinct de PASS. Qualification intégrale et score non acquis.',cases};
+const summary={head,verdict:cases.every(c=>c.status==='PASS')?'VERIFIED':'PARTIAL',score:null,iqp:null,engineeringNote:'LAB_PASS = scénario calculé en isolé, non intégré au parcours FACTEA ; distinct de PASS. BLOCKED_ENVIRONMENT = parcours sous panne origine complet, mais émulation bloquée indépendamment ; pas de PASS strict. Qualification intégrale et score non acquis.',cases};
 await mkdir(out,{recursive:true});await writeFile(join(out,'dashboard.json'),JSON.stringify(summary,null,2)+'\n');
 const md=['# FACTEA PES — tableau des preuves','','SHA : '+head,'Verdict : '+summary.verdict+' · PES/IQP non calculés','','| Cas | Périmètre | Statut | Temps/Actions médianes |','|---|---|---|---|',...cases.map(c=>'| '+c.id+' '+c.title+' | '+c.scope+' | '+c.status+' | '+(c.evidence.map(e=>e.engine+': '+(e.seconds??'—')+' s / '+(e.actions??'—')).join('; ')||'aucune preuve')+' |')].join('\n');
 await writeFile(join(out,'dashboard.md'),md+'\n');
-console.log('PES_CASES '+JSON.stringify(Object.fromEntries(['PASS','LAB_PASS','FAIL','BLOCKED_SETUP','PARTIAL','NOT_RUN'].map(s=>[s,cases.filter(c=>c.status===s).length]))));
+console.log('PES_CASES '+JSON.stringify(Object.fromEntries(['PASS','LAB_PASS','FAIL','BLOCKED_SETUP','BLOCKED_ENVIRONMENT','PARTIAL','NOT_RUN'].map(s=>[s,cases.filter(c=>c.status===s).length]))));
 if(process.env.PES_STRICT==='1'&&summary.verdict!=='VERIFIED')process.exitCode=1;
