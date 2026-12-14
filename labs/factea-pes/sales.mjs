@@ -9,6 +9,7 @@ import {resolve,join,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {decryptSimulationBackup,encryptOsBackup} from '../../src/data/encryptedBackup.ts';
 import {searchFixture} from './search-fixture.mjs';
+import {pdfVolumeFixture} from './pdf-volume-fixture.mjs';
 import {stockValuationReport} from '../../src/domain/stockValuationReport.ts';
 import {restorationFixture} from './restore-fixture.mjs';
 import {parseDocumentVersionBackup} from '../../src/data/documentVersionBackup.ts';
@@ -51,6 +52,8 @@ try{
  const prepareStock=async()=>{if(!stockBytes){const wire=await restorationFixture(core,emptyReminderRegistry(),true);stockBytes=await encryptOsBackup(wire,phrase);evidence.stockFixtureSha256=sha(stockBytes);}return stockBytes;};
  const prepareSearch=async()=>{if(!searchData){searchData=await searchFixture(core,emptyReminderRegistry());searchBytes=await encryptOsBackup(searchData.wire,phrase);evidence.searchFixtureSha256=sha(searchBytes);}return searchBytes;};
  const prepareRestore=async()=>{if(!restoreWire){restoreWire=await restorationFixture(core,emptyReminderRegistry());restoreBytes=await encryptOsBackup(restoreWire,phrase);evidence.restoreFixtureSha256=sha(restoreBytes);}return restoreBytes;};
+ let pdfVolumeBytes,pdfVolume;
+ const preparePdfVolume=async()=>{if(!pdfVolumeBytes){pdfVolume=await pdfVolumeFixture(core,emptyReminderRegistry());pdfVolumeBytes=await encryptOsBackup(pdfVolume.wire,phrase);evidence.pdfVolumeFixtureSha256=sha(pdfVolumeBytes);}return pdfVolumeBytes;};
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=Object.fromEntries(config.headers[0].headers.map(h=>[h.key,h.value]));
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4193,'127.0.0.1',ok);});
@@ -108,7 +111,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -158,7 +161,7 @@ try{
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
    }
-   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
+   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
@@ -172,7 +175,27 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-04.02'){
+   if(id==='PES-07.04'){
+    const doc=baseline.documents.find(d=>d.id===pdfVolume.id);assert.ok(doc);assert.equal(doc.number,pdfVolume.number);assert.equal(doc.status,'FINALIZED');assert.equal(doc.lines.length,100);
+    assert.deepEqual(doc.lines,pdfVolume.lines);
+    await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();await entry('Rechercher un document',doc.number);
+    const result=page.locator('.history-row').filter({hasText:doc.number});await result.waitFor();assert.equal(await page.locator('.history-row').count(),1);await click(result);await headRx('Facture · '+doc.number).waitFor();
+    assert.match(clean(await page.locator('.sticky-total').innerText()),/36 000,00/);
+    const before=await raw();actions=0;start=performance.now();
+    await click(btn('PDF / Partager'));await headRx('PDF · V1').waitFor();await page.locator('canvas[data-ready="true"]').waitFor();await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();
+    const nav=page.locator('.pdf-page-nav span');const pagesText=await nav.innerText();const pages=Number(pagesText.match(/^Page 1 \/ (\d+)$/)?.[1]);assert.ok(Number.isInteger(pages)&&pages>1);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    const download=page.waitForEvent('download');await page.getByRole('link',{name:'Télécharger PDF',exact:true}).click();const pdf=await download,file=id+'-r'+repeat+'.pdf';await pdf.saveAs(join(out,file));
+    const body=clean(execFileSync('pdftotext',['-layout',join(out,file),'-'],{encoding:'utf8'}));
+    const extractedPages=body.split('\f').filter(x=>x.trim().length>0);assert.equal(extractedPages.length,pages);
+    for(const l of doc.lines){assert.equal(body.split(l.designation).length-1,1,'PDF line '+l.designation);}
+    for(const amount of [30000,6000,36000])assert.ok(body.includes(moneyFmt(amount)),'PDF amount '+amount);
+    assert.ok(body.includes(doc.number));assert.deepEqual(await db(),baseline);
+    const after=await raw();for(const store of Object.keys(before.hashes))if(!['settings','pdfArchives'].includes(store))assert.equal(after.hashes[store],before.hashes[store],store);
+    const archived=await page.evaluate(async id=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{return await new Promise((ok,bad)=>{const t=d.transaction('pdfArchives','readonly'),q=t.objectStore('pdfArchives').getAll();t.oncomplete=()=>ok(q.result.filter(x=>x.documentId===id).map(x=>({id:x.id,sha256:x.sha256})));t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)})}finally{d.close()}},doc.id);
+    const hash=sha(await readFile(join(out,file)));assert.equal(archived.length,1);assert.equal(archived[0].sha256,hash);
+    row.pdf={file,sha256:hash};row.observed={lines:100,ht:30000,vat:6000,ttc:36000,pages,extractedPages:extractedPages.length,everyLineExactlyOnce:true,archiveMatchesDownload:true,documentsAndCountersUnchanged:true};
+   }else if(id==='PES-04.02'){
     const cents=s=>Math.round(Number(clean(s).replace(/ MAD$/,'').replace(/ /g,'').replace(',','.'))*100);
     const readMoney=async l=>{const n=cents(await l.innerText());assert.ok(Number.isSafeInteger(n));return n;};
     const finance=page.locator('[data-os-module="finance"]'),total=page.locator('[data-treasury-balance]'),receipts=page.locator('[data-treasury-received]');
