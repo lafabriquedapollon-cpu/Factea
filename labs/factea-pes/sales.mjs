@@ -13,7 +13,7 @@ import {pdfVolumeFixture} from './pdf-volume-fixture.mjs';
 import {stockValuationReport} from '../../src/domain/stockValuationReport.ts';
 import {restorationFixture} from './restore-fixture.mjs';
 import {parseDocumentVersionBackup} from '../../src/data/documentVersionBackup.ts';
-import {parseArchiveBackup,archiveBackupWire} from '../../src/data/archiveBackup.ts';
+import {parseArchiveBackup,archiveBackupWire,archiveId} from '../../src/data/archiveBackup.ts';
 import {parseOsBackup} from '../../src/data/osBackup.ts';
 import {norm} from '../../src/data/memory.ts';
 import {emptyReminderRegistry} from '../../src/domain/osReminderRegistry.ts';
@@ -181,6 +181,9 @@ try{
     await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();await entry('Rechercher un document',doc.number);
     const result=page.locator('.history-row').filter({hasText:doc.number});await result.waitFor();assert.equal(await page.locator('.history-row').count(),1);await click(result);await headRx('Facture · '+doc.number).waitFor();
     assert.match(clean(await page.locator('.sticky-total').innerText()),/36 000,00/);
+    const expectedArchiveId=archiveId(doc.id,1);
+    const readArchives=()=>page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{const rows=await new Promise((ok,bad)=>{const t=d.transaction('pdfArchives','readonly'),s=t.objectStore('pdfArchives'),k=s.getAllKeys(),q=s.getAll();t.oncomplete=()=>ok(q.result.map((v,i)=>({key:k.result[i],...v})));t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)});return await Promise.all(rows.map(async ({bytes,...meta})=>({...meta,bytesSha:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')})))}finally{d.close()}});
+    const beforeArchives=await readArchives();assert.ok(beforeArchives.every(x=>x.id!==expectedArchiveId),'fixture must not contain target archive');
     const before=await raw();actions=0;start=performance.now();
     await click(btn('PDF / Partager'));await headRx('PDF · V1').waitFor();await page.locator('canvas[data-ready="true"]').waitFor();await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();
     const nav=page.locator('.pdf-page-nav span');const pagesText=await nav.innerText();const pages=Number(pagesText.match(/^Page 1 \/ (\d+)$/)?.[1]);assert.ok(Number.isInteger(pages)&&pages>1);
@@ -192,9 +195,11 @@ try{
     for(const amount of [30000,6000,36000])assert.ok(body.includes(moneyFmt(amount)),'PDF amount '+amount);
     assert.ok(body.includes(doc.number));assert.deepEqual(await db(),baseline);
     const after=await raw();for(const store of Object.keys(before.hashes))if(!['settings','pdfArchives'].includes(store))assert.equal(after.hashes[store],before.hashes[store],store);
-    const archived=await page.evaluate(async id=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{return await new Promise((ok,bad)=>{const t=d.transaction('pdfArchives','readonly'),q=t.objectStore('pdfArchives').getAll();t.oncomplete=()=>ok(q.result.filter(x=>x.documentId===id).map(x=>({id:x.id,sha256:x.sha256})));t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)})}finally{d.close()}},doc.id);
-    const hash=sha(await readFile(join(out,file)));assert.equal(archived.length,1);assert.equal(archived[0].sha256,hash);
-    row.pdf={file,sha256:hash};row.observed={lines:100,ht:30000,vat:6000,ttc:36000,pages,extractedPages:extractedPages.length,everyLineExactlyOnce:true,archiveMatchesDownload:true,documentsAndCountersUnchanged:true};
+    const afterArchives=await readArchives(),archived=afterArchives.filter(x=>x.key===expectedArchiveId);
+    const hash=sha(await readFile(join(out,file)));
+    assert.equal(archived.length,1,'canonical archive key cardinality');assert.equal(archived[0].id,expectedArchiveId,'stored archive identity');assert.equal(archived[0].sha,hash,'recorded SHA-256');assert.equal(archived[0].bytesSha,hash,'independent SHA-256 of stored PDF bytes');assert.match(archived[0].snapshotSha,/^[a-f0-9]{64}$/);
+    assert.deepEqual(afterArchives.filter(x=>x.key!==expectedArchiveId),beforeArchives,'existing archives unchanged');
+    row.pdf={file,sha256:hash};row.observed={lines:100,ht:30000,vat:6000,ttc:36000,pages,extractedPages:extractedPages.length,everyLineExactlyOnce:true,archiveMatchesDownload:true,canonicalArchiveIdentity:true,storedBytesShaVerified:true,existingArchivesUnchanged:true,documentsAndCountersUnchanged:true};
    }else if(id==='PES-04.02'){
     const cents=s=>Math.round(Number(clean(s).replace(/ MAD$/,'').replace(/ /g,'').replace(',','.'))*100);
     const readMoney=async l=>{const n=cents(await l.innerText());assert.ok(Number.isSafeInteger(n));return n;};
@@ -738,7 +743,7 @@ try{
     row.observed={invoice:3600,firstBalance:2400,finalBalance:0,paid:3600,overpayRefused:true};
    }
    await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status=environmentBlocked?'BLOCKED_ENVIRONMENT':'PASS';
-  }catch(error){row.failure=String(error);if(start===undefined)row.status='BLOCKED_SETUP';if(start!==undefined&&row.seconds===undefined){row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;}await shot().catch(()=>{});}
+  }catch(error){row.failure=String(error);row.failureStack=error instanceof Error?error.stack:undefined;if(start===undefined)row.status='BLOCKED_SETUP';if(start!==undefined&&row.seconds===undefined){row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;}await shot().catch(()=>{});}
   finally{row.targets={seconds:budget,actions:actionBudget};console.log('PES_ROW '+JSON.stringify({id,repeat,engine,status:row.status,seconds:row.seconds,failure:row.failure,offlineDiagnostic:row.offlineDiagnostic}));await context.close();}
  }
 }finally{await writeFile(join(out,'report.json'),JSON.stringify(evidence,null,2)+'\n');await browser?.close();if(server.listening)await new Promise(ok=>server.close(ok));await rm(dir,{recursive:true,force:true});}
