@@ -577,6 +577,8 @@ try{
     }
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
     const clickDispatch=await page.evaluate(()=>window.__pesScDispatch??[]);assert.equal(measurements.length,20);assert.deepEqual(await raw(),before);
+    // Preserve a like-for-like result screenshot before the extra replay notice.
+    await shot();
     // Additional post-measurement replay proof, not part of the unchanged 20-cycle timer.
     await btn('Vérifier le calcul').click();await page.getByText('Calcul vérifié. Aucun enregistrement ni transfert effectué.',{exact:true}).waitFor();assert.deepEqual(await raw(),before);
     row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,centralWireReplayVerified:true,results:measurements,readDurations,cycleDurations,stages,clickDispatch,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
@@ -845,16 +847,18 @@ try{
     await newInvoice();await final();
     const finalized=newRecord(await db());assert.equal(finalized.status,'FINALIZED');assert.deepEqual(finalized.payments,[]);
     // The heading can change before finalize's async refresh and unlock complete.
-    // Same readiness gate as the finalized delivery journey, no click retry.
+    // The always-rendered PDF action is bound to busy both before and after payment.
+    // Cancellation intentionally disappears once a payment exists; never use it as readiness.
     await page.getByRole('status').filter({hasText:'Finalisé · '+finalized.number}).waitFor();
-    const editorReady=()=>page.waitForFunction(()=>{const b=[...document.querySelectorAll('.view-editor button')].filter(x=>x.textContent.trim()==='Annuler le document');return b.length===1&&!b[0].disabled});
+    const editorReady=async()=>{const pdf=page.locator('.view-editor').getByRole('button',{name:'PDF / Partager',exact:true});await pdf.waitFor({state:'visible'});assert.equal(await pdf.count(),1,'stable finalized PDF action');await page.waitForFunction(()=>{const b=[...document.querySelectorAll('.view-editor button')].filter(x=>x.textContent.trim()==='PDF / Partager');return b.length===1&&!b[0].disabled});};
     await editorReady();actions=0;
     const enf=page.getByRole('region',{name:'Encaissements'});const log=()=>enf.locator('.payment-row').count();
     const pay=async amount=>{const open=enf.getByRole('button',{name:'Ajouter un paiement',exact:true});assert.equal(await open.getAttribute('aria-expanded'),'false');await click(open);await enf.getByRole('button',{name:'Fermer la saisie',exact:true}).waitFor();await entry('Montant du paiement',String(amount));await click(btn('Enregistrer le paiement'));};
     const balance=async amount=>{assert.ok(clean(await enf.locator('.payment-summary div').nth(1).innerText()).includes(moneyFmt(amount)));};
     start=performance.now();
     await pay(1200);await page.getByText('Paiement enregistré',{exact:true}).waitFor();await balance(2400);assert.equal(await log(),1);
-    await editorReady();const beforeOverpay=await db();await pay(2401);
+    assert.equal(await page.locator('.view-editor button').filter({hasText:/^Annuler le document$/}).count(),0,'paid invoice must not expose cancellation');
+    await editorReady();const beforeOverpay=await db();assert.deepEqual(newRecord(beforeOverpay).payments.map(p=>p.amount),[1200]);await pay(2401);
     
     const error=page.getByRole('status').filter({hasText:'Paiement supérieur au reste dû'});await error.first().waitFor({timeout:5000});assert.deepEqual(await db(),beforeOverpay);
     await entry('Montant du paiement','2400');await click(btn('Enregistrer le paiement'));await page.getByText('Paiement enregistré',{exact:true}).waitFor();await balance(0);assert.equal(await log(),2);
@@ -862,7 +866,7 @@ try{
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
     row.observed={invoice:3600,firstBalance:2400,finalBalance:0,paid:3600,overpayRefused:true};
    }
-   await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status=environmentBlocked?'BLOCKED_ENVIRONMENT':'PASS';
+   if(!row.screenshot)await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status=environmentBlocked?'BLOCKED_ENVIRONMENT':'PASS';
   }catch(error){row.failure=String(error);row.failureStack=error instanceof Error?error.stack:undefined;if(start===undefined)row.status='BLOCKED_SETUP';if(start!==undefined&&row.seconds===undefined){row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;}await shot().catch(()=>{});}
   finally{row.targets={seconds:budget,actions:actionBudget};console.log('PES_ROW '+JSON.stringify({id,repeat,engine,status:row.status,seconds:row.seconds,failure:row.failure,offlineDiagnostic:row.offlineDiagnostic}));await context.close();}
  }
