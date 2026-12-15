@@ -124,8 +124,15 @@ export function evaluateBusiness(input:unknown){
  }
  return fail('BUSINESS_CASE');
 }
+// Evaluate the canonical detached input once, then seal that exact result.
+export function evaluateAndSealBusiness(input:unknown){
+ const detached=readCanonical(canonical(input));
+ const output=evaluateBusiness(detached);
+ const wire=canonical({schema:1,kind:'businessReplay',input:detached,output},true);
+ return {output,wire};
+}
 export function sealBusiness(input:unknown):string{
- const detached=readCanonical(canonical(input));return canonical({schema:1,kind:'businessReplay',input:detached,output:evaluateBusiness(detached)},true);
+ return evaluateAndSealBusiness(input).wire;
 }
 export function replayBusiness(wire:unknown){
  const x=record(readCanonical(wire),['schema','kind','input','output']);

@@ -1,7 +1,7 @@
 // L08C/D. Pure comparison and evidence explanations of the bounded L07 reference models.
 import {record,identifier,fail} from './inputs.ts';
 import {canonical,readCanonical} from './models.ts';
-import {evaluateBusiness,sealBusiness} from './businessModels.ts';
+import {evaluateBusiness,evaluateAndSealBusiness} from './businessModels.ts';
 import {replayValidated} from './snapshot.ts';
 import {engineV1,evaluate} from './engine.ts';
 import {rational,fromDecimal,add,sub,mul,div,quantize,type Rational} from './exact.ts';
@@ -23,7 +23,7 @@ function summarize(b:Business){
 export function compareScenarios(input:unknown){
  const x=record(input,['schema','central','favorable','adverse']);if(x.schema!==1)return fail('VERSION');
  const rows=[['CENTRAL',x.central],['FAVORABLE',x.favorable],['ADVERSE',x.adverse]] as const;
- const evaluated=rows.map(([label,scenario])=>({label,b:evaluateBusiness(scenario),wire:sealBusiness(scenario)}));
+ const evaluated=rows.map(([label,scenario])=>{const {output:b,wire}=evaluateAndSealBusiness(scenario);return {label,b,wire};});
  const first=evaluated[0].b,central=summarize(first),model=canonical(first.model);
  const summaries=evaluated.map(({label,b,wire})=>{
   const s=summarize(b);
