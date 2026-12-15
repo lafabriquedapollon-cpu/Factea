@@ -42,7 +42,7 @@ try{
  const core=await decryptSimulationBackup(input,phrase);
  const fixture=await encryptOsBackup({version:16,core,reminders:emptyReminderRegistry()},phrase); evidence.fixtureSha256=sha(fixture);
  // Keep other scenarios on exactly the original fixture. Build the restore variant only in its own test.
- let restoreWire,restoreBytes,searchData,searchBytes,stockBytes,clientBytes;
+ let restoreWire,restoreBytes,searchData,searchBytes,stockBytes,clientBytes,volumeData,volumeBytes;
  const clientTarget={id:'pes-r20-client-reuse',name:'Client récurrent fictif PES R20',company:'Société fictive PES R20',address:'12 rue fictive, Rabat',ice:'000000000000123',ifNumber:'00000123',phone:'',email:'',usageCount:0,createdAt:'2026-12-14T12:00:00.000Z',updatedAt:'2026-12-14T12:00:00.000Z'};
  const prepareClient=async()=>{if(!clientBytes){const {base,archives}=await parseArchiveBackup(core.archive);assert.ok(base.base.clients.every(c=>c.id!==clientTarget.id&&c.ice!==clientTarget.ice&&norm(c.company||c.name)!==norm(clientTarget.company)));base.base.clients.push(clientTarget);const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});assert.deepEqual(parseDocumentVersionBackup(wire.core.archive.base).base.clients.find(c=>c.id===clientTarget.id),clientTarget);clientBytes=await encryptOsBackup(wire,phrase);evidence.clientFixtureSha256=sha(clientBytes);}return clientBytes;};
  let articleBytes,articleExpected;
@@ -68,6 +68,7 @@ try{
   const wire=await parseOsBackup({...stockWire,core:{...stockWire.core,archive:await archiveBackupWire(base,archives)}});
   stockRefusalBytes=await encryptOsBackup(wire,phrase);evidence.stockRefusalFixtureSha256=sha(stockRefusalBytes);
  }return stockRefusalBytes;};
+ const prepareVolume=async()=>{if(!volumeData){volumeData=await searchFixture(core,emptyReminderRegistry(),10000);const parsed=parseDocumentVersionBackup(volumeData.wire.core.archive.base).base;assert.deepEqual([parsed.documents.length,parsed.clients.length,parsed.catalog.length],[10000,5000,5000]);volumeBytes=await encryptOsBackup(volumeData.wire,phrase);evidence.volumeSearchFixtureSha256=sha(volumeBytes);}return volumeBytes;};
  const prepareSearch=async()=>{if(!searchData){searchData=await searchFixture(core,emptyReminderRegistry());searchBytes=await encryptOsBackup(searchData.wire,phrase);evidence.searchFixtureSha256=sha(searchBytes);}return searchBytes;};
  const prepareRestore=async()=>{if(!restoreWire){restoreWire=await restorationFixture(core,emptyReminderRegistry());restoreBytes=await encryptOsBackup(restoreWire,phrase);evidence.restoreFixtureSha256=sha(restoreBytes);}return restoreBytes;};
  let pdfVolumeBytes,pdfVolume;
@@ -129,7 +130,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -179,7 +180,7 @@ try{
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
    }
-   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
+   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():id==='PES-07.03'?await prepareVolume():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
@@ -193,7 +194,26 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-08.05'){
+   if(id==='PES-07.03'){
+    const expected=parseDocumentVersionBackup(volumeData.wire.core.archive.base).base,stored=await memoryState();
+    assert.deepEqual([stored.documents.length,stored.clients.length,stored.catalog.length],[10000,5000,5000]);
+    assert.deepEqual(stored.documents,expected.documents);assert.deepEqual(stored.clients,expected.clients);assert.deepEqual(stored.catalog,expected.catalog);
+    const target=stored.documents.find(d=>d.id===volumeData.id);assert.ok(target);assert.equal(target.number,volumeData.number);assert.equal(target.status,'FINALIZED');
+    const before=await raw();
+    await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();
+    const query=page.getByLabel('Rechercher un document',{exact:true});await query.waitFor();assert.equal(await query.inputValue(),'');
+    // Complete navigation and initial render before measuring the specified query-to-result interval.
+    await page.locator('.history-row').first().waitFor();assert.ok((await page.locator('.directory-heading p').innerText()).includes('sur 10000'));
+    const result=page.locator('.history-row').filter({hasText:target.number});
+    actions=0;start=performance.now();await entry('Rechercher un document',target.number);
+    await result.waitFor({state:'visible'});
+    assert.equal(await page.locator('.history-row').count(),1);assert.equal(await result.count(),1);
+    assert.ok((await result.locator('small').first().innerText()).startsWith(target.number+' · '));
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    await click(result);await headRx('Facture · '+target.number).waitFor();assert.match(clean(await page.locator('.sticky-total').innerText()),/360,00/);
+    assert.deepEqual(await raw(),before);
+    row.observed={documentCount:10000,clientCount:5000,articleCount:5000,restoredFixtureExact:true,exactNumber:target.number,oneResult:true,correctInvoiceOpened:true,ttc:360,allStoreHashesUnchanged:true,measurement:'query-to-exact-visible-result'};
+   }else if(id==='PES-08.05'){
     await newInvoice();await final();const finalized=await db(),invoice=newRecord(finalized);assert.equal(invoice.status,'FINALIZED');
     await page.getByRole('status').filter({hasText:'Finalisé · '+invoice.number}).waitFor();
     const ready=()=>page.waitForFunction(()=>{const b=[...document.querySelectorAll('.view-editor button')].filter(x=>x.textContent.trim()==='PDF / Partager');return b.length===1&&!b[0].disabled});
