@@ -129,7 +129,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -193,7 +193,46 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-04.05'){
+   if(id==='PES-08.05'){
+    await newInvoice();await final();const finalized=await db(),invoice=newRecord(finalized);assert.equal(invoice.status,'FINALIZED');
+    await page.getByRole('status').filter({hasText:'Finalisé · '+invoice.number}).waitFor();
+    const ready=()=>page.waitForFunction(()=>{const b=[...document.querySelectorAll('.view-editor button')].filter(x=>x.textContent.trim()==='PDF / Partager');return b.length===1&&!b[0].disabled});
+    await ready();
+    const snapshot=()=>page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{const state=await new Promise((ok,bad)=>{const t=d.transaction(['settings','pdfArchives'],'readonly'),s=t.objectStore('settings'),a=t.objectStore('pdfArchives'),sk=s.getAllKeys(),sv=s.getAll(),ak=a.getAllKeys(),av=a.getAll();t.oncomplete=()=>ok({settings:Object.fromEntries(sk.result.map((k,i)=>[k,sv.result[i]])),archives:av.result.map((v,i)=>({key:ak.result[i],...v}))});t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)});const archives=await Promise.all(state.archives.map(async({bytes,...meta})=>({...meta,bytesSha:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')})));return {settings:state.settings,archives};}finally{d.close()}});
+    const versionKey='document-versions-v1',id1=archiveId(invoice.id,1),id2=archiveId(invoice.id,2);
+    const initial=await snapshot();assert.ok(initial.archives.every(a=>a.key!==id1&&a.key!==id2));
+    const entries=s=>s.settings[versionKey].native.find(c=>c.documentId===invoice.id).entries;
+    assert.equal(entries(initial).length,1);assert.equal(entries(initial)[0].kind,'ORIGINAL');assert.deepEqual(entries(initial)[0].document,invoice);
+    const file=id+'-r'+repeat+'.pdf',v2file=id+'-r'+repeat+'-v2.pdf',reopened=id+'-r'+repeat+'-reopened.pdf';
+    const waitPdf=async v=>{await headRx('PDF · V'+v).waitFor();await page.locator('canvas[data-ready="true"]').waitFor();await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();};
+    const download=async name=>{const pending=page.waitForEvent('download');await click(page.getByRole('link',{name:'Télécharger PDF',exact:true}));await(await pending).saveAs(join(out,name));const bytes=await readFile(join(out,name));assert.equal(bytes.subarray(0,5).toString(),'%PDF-');return bytes;};
+    const checkArchive=(s,key,hash)=>{const matches=s.archives.filter(a=>a.key===key);assert.equal(matches.length,1);const a=matches[0];assert.equal(a.id,key);assert.equal(a.sha,hash);assert.equal(a.bytesSha,hash);assert.match(a.snapshotSha,/^[a-f0-9]{64}$/);return a;};
+    actions=0;start=performance.now();
+    await click(btn('PDF / Partager'));await waitPdf(1);const originalBytes=await download(file),originalSha=sha(originalBytes);
+    const originalPdf=clean(execFileSync('pdftotext',['-layout',join(out,file),'-'],{encoding:'utf8'}));assert.ok(originalPdf.includes(invoice.number)&&originalPdf.includes(moneyFmt(3600)));
+    const frozen=await snapshot(),originalArchive=checkArchive(frozen,id1,originalSha);assert.deepEqual(frozen.archives.filter(a=>a.key!==id1),initial.archives);assert.deepEqual(entries(frozen),entries(initial));assert.deepEqual(await db(),finalized);
+    const originalRaw=await raw();
+    await click(btn('Retour aux versions'));await headRx('Versions du document').waitFor();await click(btn('Modifier depuis V1'));await headRx('Modifier le document').waitFor();
+    await entry('Prix HT 1','160');await entry('Motif','Rectification fictive PES R35');await page.getByText('Proposition de rectification : aucune modification comptable ni activation de la facture originale.',{exact:true}).waitFor();
+    await click(btn('Enregistrer V2'));await headRx('Versions du document').waitFor();await page.getByText('V2 · Proposition de rectification',{exact:true}).waitFor();
+    const saved=await snapshot(),history=entries(saved);assert.equal(history.length,2);assert.deepEqual(history[0],entries(frozen)[0]);const v2=history[1];assert.equal(v2.version,2);assert.equal(v2.parent,1);assert.equal(v2.kind,'RECTIFICATION_PROPOSAL');assert.equal(v2.reason,'Rectification fictive PES R35');assert.equal(v2.document.lines[0].unitPriceHT,160);assert.equal(v2.document.number,invoice.number);assert.deepEqual(v2.document.payments,invoice.payments);
+    assert.deepEqual(saved.archives,frozen.archives);assert.deepEqual(await db(),finalized);
+    const oldRegistry=frozen.settings[versionKey],newRegistry=saved.settings[versionKey];assert.deepEqual(newRegistry.native.filter(c=>c.documentId!==invoice.id),oldRegistry.native.filter(c=>c.documentId!==invoice.id));assert.deepEqual(newRegistry.continuations,oldRegistry.continuations);
+    await click(btn('PDF V2'));await waitPdf(2);await page.getByText('Proposition de rectification : non émise, ne remplace pas la facture originale.',{exact:true}).waitFor();
+    const proposedBytes=await download(v2file),proposedSha=sha(proposedBytes);assert.notEqual(proposedSha,originalSha);const proposalPdf=clean(execFileSync('pdftotext',['-layout',join(out,v2file),'-'],{encoding:'utf8'}));assert.ok(proposalPdf.includes(moneyFmt(3840)));
+    const archived=await snapshot();checkArchive(archived,id2,proposedSha);assert.deepEqual(checkArchive(archived,id1,originalSha),originalArchive);assert.deepEqual(archived.archives.filter(a=>a.key!==id2),frozen.archives);assert.deepEqual(entries(archived),history);assert.deepEqual(await db(),finalized);
+    await click(btn('Retour aux versions'));await headRx('Versions du document').waitFor();await click(page.locator('.unified-document-editor .page-heading').getByRole('button',{name:'Retour',exact:true}));await headRx('Facture · '+invoice.number).waitFor();assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
+    const archivedRaw=await raw();for(const store of Object.keys(originalRaw.hashes))if(!['settings','pdfArchives'].includes(store))assert.equal(archivedRaw.hashes[store],originalRaw.hashes[store],store);
+    await page.reload({waitUntil:'domcontentloaded'});await home.waitFor();
+    await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();await entry('Rechercher un document',invoice.number);
+    const hit=page.locator('.history-row').filter({hasText:invoice.number});await hit.waitFor();assert.equal(await hit.count(),1);await click(hit);await headRx('Facture · '+invoice.number).waitFor();await click(btn('Versions'));await headRx('Versions du document').waitFor();
+    await page.getByText('V2 · Proposition de rectification',{exact:true}).waitFor();await page.getByText('V1 · Original',{exact:true}).waitFor();
+    await click(btn('PDF V1'));await waitPdf(1);assert.deepEqual(await download(reopened),originalBytes);
+    assert.deepEqual(await snapshot(),archived);assert.deepEqual(await raw(),archivedRaw);assert.deepEqual(await db(),finalized);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.pdf={file,sha256:originalSha};row.versionPdf={file:v2file,sha256:proposedSha};row.reopenedPdf={file:reopened,sha256:originalSha};
+    row.observed={originalTTC:3600,proposalTTC:3840,versionCount:2,parent:1,kind:'RECTIFICATION_PROPOSAL',originalDocumentExact:true,originalSnapshotExact:true,originalArchiveExact:true,otherArchivesExact:true,proposalArchived:true,originalDownloadExactAfterReload:true,countersAndOtherStoresUnchanged:true};
+   }else if(id==='PES-04.05'){
     const title='PES R33 dossier fictif',customer='PES R33 client fictif',object='PES R33 vente dossier',linkedLabel='PES R33 dépense affectée',otherLabel='PES R33 dépense non affectée';
     const settings=()=>page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{return await new Promise((ok,bad)=>{const t=d.transaction('settings','readonly'),s=t.objectStore('settings'),k=s.getAllKeys(),v=s.getAll();t.oncomplete=()=>ok(Object.fromEntries(k.result.map((x,i)=>[x,v.result[i]])));t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)})}finally{d.close()}});
     const projectKey='r19-projects-v1',costKey='r20-costs-v1',ledgerKey='r14-expense-ledger-v1';
