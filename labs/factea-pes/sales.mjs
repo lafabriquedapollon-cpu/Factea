@@ -130,7 +130,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -180,7 +180,7 @@ try{
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
    }
-   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():id==='PES-07.03'?await prepareVolume():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
+   const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():(id==='PES-07.03'||id==='PES-07.06')?await prepareVolume():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
@@ -194,7 +194,43 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-07.03'){
+   if(id==='PES-07.06'){
+    const expected=parseDocumentVersionBackup(volumeData.wire.core.archive.base).base,stored=await memoryState();
+    assert.deepEqual([stored.documents.length,stored.clients.length,stored.catalog.length],[10000,5000,5000]);assert.deepEqual(stored.documents,expected.documents);assert.deepEqual(stored.clients,expected.clients);assert.deepEqual(stored.catalog,expected.catalog);
+    const target=stored.documents.find(d=>d.id===volumeData.id);assert.ok(target);assert.equal(target.number,volumeData.number);assert.equal(target.status,'FINALIZED');
+    // Create a genuine archived PDF of an existing synthetic invoice, not fabricated PDF bytes.
+    await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();await entry('Rechercher un document',target.number);
+    const hit=page.locator('.history-row').filter({hasText:target.number});await hit.waitFor();assert.equal(await hit.count(),1);await click(hit);await headRx('Facture · '+target.number).waitFor();await click(btn('PDF / Partager'));await headRx('PDF · V1').waitFor();await page.locator('canvas[data-ready="true"]').waitFor();await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();
+    const archiveDownload=page.waitForEvent('download');await page.getByRole('link',{name:'Télécharger PDF',exact:true}).click();const pdf=await archiveDownload,pdfFile=id+'-r'+repeat+'.pdf';await pdf.saveAs(join(out,pdfFile));const pdfBytes=await readFile(join(out,pdfFile)),pdfSha=sha(pdfBytes);assert.equal(pdfBytes.subarray(0,5).toString(),'%PDF-');row.pdf={file:pdfFile,sha256:pdfSha};
+    await page.reload();await home.waitFor();await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
+    assert.deepEqual(await db(),baseline);const original=await raw();assert.equal(original.version,17);
+    const archiveStats=async p=>p.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{const rows=await new Promise((ok,bad)=>{const t=d.transaction('pdfArchives','readonly'),s=t.objectStore('pdfArchives'),k=s.getAllKeys(),v=s.getAll();t.oncomplete=()=>ok(v.result.map((x,i)=>({key:k.result[i],...x})));t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)});return await Promise.all(rows.map(async({bytes,...x})=>({...x,size:bytes.byteLength,actualSha:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')})));}finally{d.close()}});
+    const archives=await archiveStats(page),archiveBytes=archives.reduce((sum,a)=>sum+a.size,0);assert.ok(archives.length>0&&archiveBytes>0&&archiveBytes<=20*1024*1024);assert.ok(archives.every(a=>a.sha===a.actualSha&&a.id===a.key));const targetArchive=archives.find(a=>a.key===archiveId(target.id,1));assert.equal(targetArchive?.sha,pdfSha);
+    actions=0;start=performance.now();
+    await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Réglages',exact:true}));await click(page.getByText('Sauvegardes et restauration',{exact:true}));await headRx('Sauvegarde locale').waitFor();
+    await entry('Nouvelle phrase secrète',phrase);await entry('Confirmer la phrase secrète',phrase);const dl=page.waitForEvent('download',{timeout:120000});await click(btn('Créer la sauvegarde chiffrée V16'));const downloaded=await dl;assert.equal(downloaded.suggestedFilename(),'FACTEA-V16.factea');await page.getByText('Copie V16 chiffrée et vérifiée.',{exact:true}).waitFor({timeout:120000});
+    const bytes=await readFile(await downloaded.path());
+    const fresh=await browser.newContext({viewport:evidence.viewport,acceptDownloads:true});
+    await fresh.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():(row.external.push(new URL(u).origin),r.abort());});
+    try{
+     const p2=await fresh.newPage();p2.setDefaultTimeout(120000);p2.on('pageerror',e=>row.errors.push(e.message));p2.on('crash',()=>row.errors.push('browser crash'));
+     await p2.goto(origin);await p2.getByRole('heading',{name:'Récupérer votre historique',exact:true}).waitFor();actions++;
+     await p2.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-export-volume.factea',mimeType:'application/octet-stream',buffer:bytes});actions++;
+     await p2.getByLabel('Phrase secrète de la copie').fill(phrase);actions++;await p2.getByRole('button',{name:'Vérifier la copie V16',exact:true}).click();actions++;await p2.getByText(/Copie V16 authentifiée :/).waitFor();
+     await p2.getByRole('checkbox').check();actions++;await p2.getByLabel('Phrase secrète de la copie').fill(phrase);actions++;await p2.getByRole('button',{name:'Récupérer et ouvrir FACTEA',exact:true}).click();actions++;
+     await p2.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor();await p2.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
+     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+     // Verification outside the cycle timer, but required for PASS.
+     assert.deepEqual(await raw(p2),original);assert.deepEqual(await archiveStats(p2),archives);
+     await p2.reload();await p2.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor();await p2.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));assert.deepEqual(await raw(p2),original);assert.deepEqual(await archiveStats(p2),archives);
+     const file=id+'-r'+repeat+'-restored.png',proof=await p2.screenshot({path:join(out,file),fullPage:true,animations:'disabled'});row.extraProof={file,sha256:sha(proof)};
+    }finally{await fresh.close();}
+    const {decryptOsBackup}=await import('../../src/data/encryptedBackup.ts');const exported=await decryptOsBackup(bytes,phrase),exportedBase=parseDocumentVersionBackup(exported.core.archive.base).base,exportedArchives=await parseArchiveBackup(exported.core.archive);
+    assert.deepEqual(exportedBase.documents,expected.documents);assert.deepEqual(exportedBase.clients,expected.clients);assert.deepEqual(exportedBase.catalog,expected.catalog);
+    assert.equal(exportedArchives.archives.length,archives.length);assert.equal(exportedArchives.archives.reduce((sum,a)=>sum+a.bytes.byteLength,0),archiveBytes);for(const a of exportedArchives.archives){assert.equal(sha(a.bytes),archives.find(x=>x.id===a.id)?.sha);}
+    assert.deepEqual(await raw(),original);assert.deepEqual(await archiveStats(page),archives);
+    row.observed={documentCount:10000,clientCount:5000,articleCount:5000,archiveCount:archives.length,archiveBytes,exportBytes:bytes.length,exportSha256:sha(bytes),storeCount:Object.keys(original.hashes).length,allStoreHashesExact:true,archiveBytesVerified:true,sourceUnchanged:true,freshProfileRestored:true,reloadExact:true,exportDecodedExact:true,measurement:'export-to-restored-interactive-home'};
+   }else if(id==='PES-07.03'){
     const expected=parseDocumentVersionBackup(volumeData.wire.core.archive.base).base,stored=await memoryState();
     assert.deepEqual([stored.documents.length,stored.clients.length,stored.catalog.length],[10000,5000,5000]);
     assert.deepEqual(stored.documents,expected.documents);assert.deepEqual(stored.clients,expected.clients);assert.deepEqual(stored.catalog,expected.catalog);
