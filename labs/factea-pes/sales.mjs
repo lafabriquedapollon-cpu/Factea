@@ -129,7 +129,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -193,7 +193,63 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-04.06'){
+   if(id==='PES-04.05'){
+    const title='PES R33 dossier fictif',customer='PES R33 client fictif',object='PES R33 vente dossier',linkedLabel='PES R33 dépense affectée',otherLabel='PES R33 dépense non affectée';
+    const settings=()=>page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{return await new Promise((ok,bad)=>{const t=d.transaction('settings','readonly'),s=t.objectStore('settings'),k=s.getAllKeys(),v=s.getAll();t.oncomplete=()=>ok(Object.fromEntries(k.result.map((x,i)=>[x,v.result[i]])));t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)})}finally{d.close()}});
+    const projectKey='r19-projects-v1',costKey='r20-costs-v1',ledgerKey='r14-expense-ledger-v1';
+    const ledger=async()=>(await settings())[ledgerKey]??{expenses:[]};
+    const beforeMemory=await memoryState();assert.ok(beforeMemory.clients.every(c=>norm(c.company||c.name)!==norm(customer)));
+    assert.ok((await ledger()).expenses.every(e=>![linkedLabel,otherLabel].includes(e.label)));
+    await click(page.locator('.os-quick').getByRole('button',{name:'+ Créer',exact:true}));await click(page.getByRole('dialog',{name:'Créer dans FACTEA',exact:true}).getByRole('button',{name:'Facture',exact:true}));await headRx('Facture · Brouillon').waitFor();
+    await entry('Client',customer);await entry('Objet',object);await entry('Désignation 1','PES R33 prestation fictive');await entry('Quantité','10');await entry('Prix HT','500');await final();
+    const invoice=newRecord(await db());assert.equal(invoice.status,'FINALIZED');assert.ok(invoice.clientId);assert.deepEqual(invoice.lines.map(l=>[l.quantity,l.unitPriceHT,l.vatRate]),[[10,500,20]]);assert.equal(invoice.globalDiscountPercent,0);assert.deepEqual(invoice.payments,[]);
+    assert.match(clean(await page.locator('.sticky-total').innerText()),/6 000,00/);await page.getByRole('status').filter({hasText:'Finalisé · '+invoice.number}).waitFor();
+    await page.waitForFunction(()=>{const a=[...document.querySelectorAll('.view-editor button')].filter(x=>x.textContent.trim()==='PDF / Partager');return a.length===1&&!a[0].disabled});
+    await click(page.locator('.view-editor .page-heading').getByRole('button',{name:'Retour',exact:true}));await home.waitFor();
+    assert.equal((await memoryState()).clients.find(c=>c.id===invoice.clientId)?.name,customer);
+    // Activate only the modules needed by this isolated profile via their real controls.
+    await click(page.locator('.os-quick').getByRole('button',{name:'Gérer mes modules',exact:true}));await headRx('Mes modules').waitFor();
+    for(const [name,notice] of [['Dossiers','Dossiers activé.'],['Rentabilité','Rentabilité activée.'],['Dépenses','Dépenses activé.']]){
+     const sw=page.getByRole('switch',{name,exact:true});await sw.waitFor();if(await sw.getAttribute('aria-checked')==='false'){await click(sw);await page.getByText(notice,{exact:true}).waitFor();}assert.equal(await sw.getAttribute('aria-checked'),'true');
+    }
+    await click(page.locator('.r18-manager .page-heading').getByRole('button',{name:'Retour',exact:true}));await home.waitFor();
+    await click(page.locator('[data-os-module="expenses"]'));await headRx('Dépenses & fournisseurs').waitFor();
+    for(const [label,ht,ttc] of [[linkedLabel,'3500','4200'],[otherLabel,'700','840']]){
+     await click(btn('＋ Nouvelle dépense'));await entry('Libellé de la dépense',label);await entry('Référence (facultative)',label);await entry('Montant TTC (MAD)',ttc);await entry('Montant HT (MAD, facultatif)',ht);await click(btn('Enregistrer la dépense'));await page.getByText('Dépense enregistrée.',{exact:true}).waitFor();
+    }
+    const expenses=await ledger(),linked=expenses.expenses.find(e=>e.label===linkedLabel),unlinked=expenses.expenses.find(e=>e.label===otherLabel);
+    assert.ok(linked&&unlinked);assert.deepEqual([linked.htCents,linked.totalCents,unlinked.htCents,unlinked.totalCents],[350000,420000,70000,84000]);assert.equal(linked.status,'RECORDED');assert.equal(unlinked.status,'RECORDED');assert.deepEqual(linked.payments,[]);assert.deepEqual(unlinked.payments,[]);
+    await click(page.locator('.expense-workspace .page-heading').getByRole('button',{name:'Retour',exact:true}));await home.waitFor();
+    const before=await raw(),beforeSettings=await settings(),docsBefore=await db();assert.ok(beforeSettings[projectKey]?.enabled&&beforeSettings[costKey]?.enabled);
+    actions=0;start=performance.now();
+    await click(page.locator('[data-os-module="projects"]'));await headRx('Dossiers et projets').waitFor();await click(btn('＋ Nouveau dossier'));await headRx('Nouveau dossier').waitFor();
+    const clientSelector=page.locator('.r19-project-panel select');await clientSelector.waitFor();assert.equal(await clientSelector.count(),1);actions++;await clientSelector.selectOption(invoice.clientId);
+    await entry('Nom du dossier',title);await click(btn('Créer le dossier'));await headRx(title).waitFor();await page.getByText('Dossier créé.',{exact:true}).waitFor();
+    const project=(await settings())[projectKey].state.projects.find(p=>p.title===title);assert.ok(project);assert.equal(project.clientId,invoice.clientId);
+    await click(btn('＋ Rattacher un document'));await headRx('Rattacher un document').waitFor();await entry('Rechercher un document',invoice.number);
+    const candidate=page.locator('.r19-candidates .business-choice').filter({hasText:invoice.number});await candidate.waitFor();assert.equal(await candidate.count(),1);assert.equal(await page.locator('.r19-candidates input[type="radio"]').count(),1);actions++;await candidate.locator('input[type="radio"]').check();
+    await click(btn('Rattacher le document'));await headRx('Documents associés (1)').waitFor();await page.getByText('Document rattaché.',{exact:true}).waitFor();
+    const openProfit=async()=>{await click(btn('Rentabilité du dossier'));await headRx('Rentabilité HT').waitFor();await page.locator('[data-r20-margin]').waitFor();};
+    await openProfit();
+    const card=page.locator('.r20-profit .treasury-card').filter({has:page.getByRole('heading',{name:title,exact:true})});await card.waitFor();assert.equal(await card.count(),1);
+    const metric=async name=>clean(await card.evaluate((el,label)=>{const rows=[...el.querySelectorAll('dt')].filter(dt=>dt.textContent.trim()===label);if(rows.length!==1||rows[0].nextElementSibling?.tagName!=='DD')throw Error('Missing unique metric '+label);return rows[0].nextElementSibling.innerText},name));
+    assert.equal(await page.getByLabel('Dossier',{exact:true}).inputValue(),project.id);
+    assert.equal(await metric('Chiffre d’affaires HT'),moneyFmt(5000)+' MAD');assert.equal(await metric('Marge confirmée'),'Indisponible');
+    const selector=page.getByLabel('Dépense avec HT confirmé',{exact:true});await selector.waitFor();const options=await selector.locator('option').evaluateAll(es=>es.map(e=>e.value));assert.ok(options.includes(linked.id)&&options.includes(unlinked.id));
+    actions++;await selector.selectOption(linked.id);await entry('Montant HT à affecter (MAD)','3500');await entry('Justification de l’opération','Achat direct fictif vérifié');await click(btn('Affecter la dépense'));await page.getByText('Enregistré. Historique conservé.',{exact:true}).waitFor();assert.equal(await metric('Coûts confirmés HT'),moneyFmt(3500)+' MAD');assert.equal(await metric('Marge confirmée'),'Indisponible');
+    await entry('Justification de l’opération','Tous les coûts directs vérifiés');page.once('dialog',d=>{assert.match(d.message(),/Confirmer que toutes les dépenses directes/);actions++;return d.accept()});await click(btn('Confirmer la complétude des coûts'));await page.getByText('Enregistré. Historique conservé.',{exact:true}).waitFor();
+    const checkMetrics=async()=>{assert.equal(await metric('Chiffre d’affaires HT'),moneyFmt(5000)+' MAD');assert.equal(await metric('Coûts confirmés HT'),moneyFmt(3500)+' MAD');assert.equal(await metric('Marge confirmée'),moneyFmt(1500)+' MAD');assert.equal(await metric('Taux sur vente'),'30 %');};
+    await checkMetrics();
+    const afterSettings=await settings(),p=afterSettings[projectKey],costs=afterSettings[costKey],prior=beforeSettings[costKey];assert.equal(p.state.projects.length,beforeSettings[projectKey].state.projects.length+1);assert.equal(p.state.links.length,beforeSettings[projectKey].state.links.length+1);assert.deepEqual(p.state.links.filter(l=>l.projectId===project.id).map(l=>l.documentId),[invoice.id]);
+    assert.deepEqual(costs.allocations.events.slice(0,-1),prior.allocations.events);const evt=costs.allocations.events.at(-1);assert.equal(evt.kind,'ALLOCATE');assert.equal(evt.allocation.expenseId,linked.id);assert.deepEqual(evt.allocation.target,{kind:'PROJECT',id:project.id});assert.equal(evt.allocation.amountCents,350000);
+    assert.deepEqual(costs.history,prior.history);assert.deepEqual((costs.reviews??[]).slice(0,-1),prior.reviews??[]);assert.deepEqual(costs.reviews.at(-1).target,{kind:'PROJECT',id:project.id});
+    for(const k of Object.keys(beforeSettings))if(![projectKey,costKey].includes(k))assert.deepEqual(afterSettings[k],beforeSettings[k],k);
+    const after=await raw();for(const k of Object.keys(before.hashes))if(k!=='settings')assert.equal(after.hashes[k],before.hashes[k],k);assert.deepEqual(await db(),docsBefore);
+    await page.reload({waitUntil:'domcontentloaded'});await home.waitFor();await click(page.locator('[data-os-module="projects"]'));await headRx('Dossiers et projets').waitFor();
+    const savedProject=page.locator('.r19-project-row').filter({hasText:title});await savedProject.waitFor();assert.equal(await savedProject.count(),1);await click(savedProject);await headRx(title).waitFor();await headRx('Documents associés (1)').waitFor();await openProfit();await checkMetrics();assert.deepEqual(await raw(),after);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={revenueHTCents:500000,invoiceTTCCents:600000,costHTCents:350000,linkedExpenseTTCCents:420000,unlinkedHTCents:70000,marginCents:150000,rateBps:3000,oneProject:true,oneInvoiceLink:true,oneAllocation:true,explicitCompleteness:true,otherDataUnchanged:true,reloadExact:true};
+   }else if(id==='PES-04.06'){
     const title='PES R30 contrat mensuel fictif',object='Prestation mensuelle fictive PES',designation='Maintenance mensuelle PES';
     const readContracts=()=>page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open('facture-pwa-production-r9');q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{return await new Promise((ok,bad)=>{const t=d.transaction(['settings','clients','documents'],'readonly'),s=t.objectStore('settings'),a=s.get('r22-contracts-v1'),b=t.objectStore('clients').getAll(),c=t.objectStore('documents').getAll(),k=s.getAllKeys(),v=s.getAll();t.oncomplete=()=>ok({registry:a.result??{version:1,revision:0,events:[]},clients:b.result,documents:c.result,otherSettings:k.result.map((key,i)=>[key,v.result[i]]).filter(([key])=>key!=='r22-contracts-v1')});t.onabort=()=>bad(t.error);t.onerror=()=>bad(t.error)})}finally{d.close()}});
     const initial=await readContracts(),priorContracts=readContractRegistry(initial.registry,initial);assert.ok(priorContracts.contracts.every(x=>x.timeline.every(t=>t.terms.title!==title)));
