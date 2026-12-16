@@ -358,3 +358,7 @@ Le banc PES confirme à schéma OS17 inchangé le relais du nouveau cache et la 
 ### R63 · État réel de la migration du candidat QA
 
 [R62](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49888284931) : les deux jobs navigateur ont terminé ; 40 PASS, 1 LAB_PASS, 1 BLOCKED_ENVIRONMENT, 2 PARTIAL, 4 NOT_RUN. R63 réutilise le parcours DB13→DB15 en mode archive sur le candidat QA actuel ; collecte l’état de la base, le titre, les alertes et une capture après la demande de migration, sans remplacer aucune assertion. Le témoin historique R61 a passé la migration ; la cause du blocage R59 sur le candidat QA reste à établir. Un profil par moteur pour le diagnostic uniquement, aucun PASS PES anticipé. Données fictives sur loopback ; aucun changement produit ni déploiement.
+
+### R64 · Titre d’accueil post-migration
+
+[R63](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49895951944) : DB15 observée sur les deux moteurs, vue « Mon espace de travail », aucune alerte. Le diagnostic attendait l’ancien « Tableau de bord ». R64 utilise le titre exact du candidat après migration, sans modifier l’ancien parcours ni les assertions de version, d’intégrité et de refus d’écriture. Tant que le nouveau rejeu n’est pas terminé, aucun crédit PES supplémentaire.
