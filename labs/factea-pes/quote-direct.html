@@ -2,10 +2,10 @@
 <title>FACTEA LAB · Simulation vers devis</title>
 <h1>FACTEA LAB · Simulation vers devis</h1>
 <form><fieldset disabled>
-<p><label>Client <select required><option value="">Choisir</option></select></label></p>
+<p><label for="pes-direct-client">Client</label> <select id="pes-direct-client" name="client" required><option value="">Choisir</option></select></p>
 <p><label>Objet <input name="object" required></label></p>
 <p><label>Désignation <input name="designation" required></label></p>
-<p><label>TVA <select name="vat" required><option value="">Choisir</option><option value="20">20 %</option></select></label></p>
+<p><label for="pes-direct-vat">TVA</label> <select id="pes-direct-vat" name="vat" required><option value="">Choisir</option><option value="20">20 %</option></select></p>
 <button>Prévisualiser le devis</button>
 </fieldset></form>
 <button id="confirm" disabled>Confirmer le brouillon</button>
