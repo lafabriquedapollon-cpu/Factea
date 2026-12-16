@@ -130,7 +130,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -194,7 +194,36 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-07.06'){
+   if(id==='PES-06.06'){
+    await newInvoice();await headRx('Facture · Brouillon').waitFor();
+    const before=await raw(),client=page.getByLabel('Client',{exact:true}),object=page.getByRole('textbox',{name:'Objet',exact:true}),designation=page.getByRole('textbox',{name:'Désignation 1',exact:true}),quantity=page.getByLabel('Quantité',{exact:true}),price=page.getByLabel('Prix HT',{exact:true}),submit=btn('Finaliser');
+    const focusProof=[],tabTo=async(target,name)=>{
+     await target.waitFor({state:'visible'});assert.equal(await target.count(),1);
+     for(let n=0;n<160;n++){
+      if(await target.evaluate(el=>el===document.activeElement)){
+       const proof=await target.evaluate(el=>{const c=getComputedStyle(el),r=el.getBoundingClientRect();return {outlineStyle:c.outlineStyle,outlineWidth:parseFloat(c.outlineWidth),outlineColor:c.outlineColor,focusVisible:el.matches(':focus-visible'),width:r.width,height:r.height}});
+       assert.ok(proof.outlineStyle!=='none'&&proof.outlineWidth>=2&&proof.outlineColor!=='rgba(0, 0, 0, 0)'&&proof.width>0&&proof.height>0,'Visible focus '+name+': '+JSON.stringify(proof));focusProof.push({name,...proof});return;
+      }
+      actions++;await page.keyboard.press('Tab');
+     }
+     throw Error('Keyboard target unreachable: '+name);
+    };
+    const key=async k=>{actions++;await page.keyboard.press(k);};
+    const replaceText=async v=>{await key('ControlOrMeta+a');await key('Backspace');if(v){actions++;await page.keyboard.insertText(v);}};
+    const unchanged=async(expectedObject,expectedQuantity)=>{assert.equal(await client.inputValue(),'CLIENT FICTIF PES');assert.equal(await object.innerText(),expectedObject);assert.equal(await designation.innerText(),'Article A fictif');assert.equal(await quantity.inputValue(),expectedQuantity);assert.equal(await price.inputValue(),'150');assert.deepEqual(await raw(),before);};
+    // Start from a known field; every subsequent focus transition uses the keyboard.
+    await client.focus();actions=0;start=performance.now();await tabTo(object,'Objet');await replaceText('');await tabTo(quantity,'Quantité');assert.equal(await quantity.inputValue(),'20');
+    const refuse=async expected=>{await tabTo(submit,'Finaliser');page.once('dialog',d=>{assert.match(d.message(),/Finaliser ce document/);actions++;return d.accept()});await key('Enter');const notice=page.getByRole('status').filter({hasText:expected});await notice.waitFor();assert.ok(await notice.isVisible());await headRx('Facture · Brouillon').waitFor();};
+    await refuse('Objet obligatoire');await unchanged('','20');
+    const errorFile=id+'-r'+repeat+'-object-error.png',errorBytes=await page.screenshot({path:join(out,errorFile),fullPage:true,animations:'disabled'});row.objectErrorProof={file:errorFile,sha256:sha(errorBytes)};
+    await tabTo(object,'Objet');await replaceText('Objet corrigé PES R38');await tabTo(quantity,'Quantité');await replaceText('0');await tabTo(price,'Prix HT');assert.equal(await quantity.inputValue(),'0');
+    await refuse('Article 1 invalide');await unchanged('Objet corrigé PES R38','0');
+    const invalidFile=id+'-r'+repeat+'-quantity-error.png',invalidBytes=await page.screenshot({path:join(out,invalidFile),fullPage:true,animations:'disabled'});row.quantityErrorProof={file:invalidFile,sha256:sha(invalidBytes)};
+    await tabTo(quantity,'Quantité');await replaceText('20');await tabTo(price,'Prix HT');await unchanged('Objet corrigé PES R38','20');
+    await tabTo(submit,'Finaliser');page.once('dialog',d=>{assert.match(d.message(),/Finaliser ce document/);actions++;return d.accept()});await key('Enter');await page.getByRole('heading',{name:/^Facture · F-/}).waitFor();const invoice=newRecord(await db());assert.equal(invoice.status,'FINALIZED');assert.equal(invoice.object,'Objet corrigé PES R38');assert.deepEqual(invoice.lines.map(l=>[l.quantity,l.unitPriceHT,l.vatRate]),[[20,150,20]]);assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;row.focusProof=focusProof;
+    row.observed={keyboardTraversal:true,visibleFocus:true,accessibleLabels:true,missingObjectRefused:true,invalidQuantityRefused:true,inputsPreserved:true,noWriteOnRefusal:true,finalizedAfterCorrection:true,ttc:3600};
+   }else if(id==='PES-07.06'){
     const expected=parseDocumentVersionBackup(volumeData.wire.core.archive.base).base,stored=await memoryState();
     assert.deepEqual([stored.documents.length,stored.clients.length,stored.catalog.length],[10000,5000,5000]);assert.deepEqual(stored.documents,expected.documents);assert.deepEqual(stored.clients,expected.clients);assert.deepEqual(stored.catalog,expected.catalog);
     const target=stored.documents.find(d=>d.id===volumeData.id);assert.ok(target);assert.equal(target.number,volumeData.number);assert.equal(target.status,'FINALIZED');
