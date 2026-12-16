@@ -203,8 +203,9 @@ try{
     actions++;await page.getByRole('checkbox',{name:'Inclure les flux supposés',exact:true}).check();
     await click(btn('Calculer'));const projected=await state();assert.deepEqual(projected.actual,actual.actual);
     assert.deepEqual(projected.forecast,{status:'SIMULATION',closingMinor:'544000',assumed:[{id:'collect',amount:'204000',certainty:'ASSUMED',balanceMinor:'644000'},{id:'settle',amount:'100000',certainty:'ASSUMED',balanceMinor:'544000'}],unpaid:['0','0']});
-    const visible=clean(await page.locator('output').innerText());
-    for(const expected of ['Caisse réelle : 4 400,00', 'Créance non encaissée : 2 040,00','Échéance non payée : 1 000,00','Prévision (encaissement intégral supposé) : 5 440,00'])assert.ok(visible.includes(expected),visible);
+    // fr-MA can group thousands with a dot; normalize it only in a complete DH amount.
+    const visible=(await page.locator('output p').allTextContents()).map(line=>clean(line).replace(/(\d)[.](?=\d{3},\d{2} DH$)/,'$1 '));
+    assert.deepEqual(visible,['Caisse réelle : 4 400,00 DH','Créance non encaissée : 2 040,00 DH','Échéance non payée : 1 000,00 DH','Prévision (encaissement intégral supposé) : 5 440,00 DH']);
     const noWrite=await page.evaluate(async()=>localStorage.length===0&&sessionStorage.length===0&&(await indexedDB.databases()).length===0);assert.equal(noWrite,true);
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;row.observed={actualMinor:440000,forecastMinor:544000,receivableMinor:204000,dueMinor:100000,confirmedFlows:2,assumedFlows:2,actualUnchanged:true,explicitAssumption:true,noWrite:true};
     await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';continue;
