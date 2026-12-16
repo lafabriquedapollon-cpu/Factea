@@ -30,7 +30,23 @@ const btn=(p,n)=>p.getByRole('button',{name:n,exact:true});
 const ver=p=>p.evaluate(async n=>(await indexedDB.databases()).find(x=>x.name===n)?.version,db);
 const snap=p=>p.evaluate(async n=>{const d=await new Promise((resolve,reject)=>{const r=indexedDB.open(n);r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});try{return await new Promise((resolve,reject)=>{const tx=d.transaction(['documents','counters'],'readonly'),a=tx.objectStore('documents').getAll(),b=tx.objectStore('counters').getAll();tx.oncomplete=()=>resolve({documents:a.result,counters:b.result});tx.onabort=()=>reject(tx.error)})}finally{d.close()}},db);
 const originalStores=p=>p.evaluate(async name=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open(name);r.onupgradeneeded=()=>r.transaction.abort();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{const names=Array.from(db.objectStoreNames);return await new Promise((ok,bad)=>{const tx=db.transaction(names,'readonly'),rows=Object.create(null);for(const n of names){const s=tx.objectStore(n),k=s.getAllKeys(),v=s.getAll();rows[n]={keys:[],values:[]};k.onsuccess=()=>rows[n].keys=k.result;v.onsuccess=()=>rows[n].values=v.result;}tx.oncomplete=()=>ok(rows);tx.onabort=()=>bad(tx.error);tx.onerror=()=>bad(tx.error);});}finally{db.close();}},db);
-const verifyOriginalStores=async(p,before,label)=>{const after=await originalStores(p);for(const name of Object.keys(before)){assert.ok(Object.hasOwn(after,name),'original store missing: '+name);assert.deepEqual(after[name],before[name],label+': '+name);}return Object.keys(before);};
+const verifyOriginalStores=async(p,before,label)=>{
+ const after=await originalStores(p),names=Object.keys(before);
+ assert.deepEqual(Object.keys(after).sort(),[...names,'pdfArchives'].sort(),label+': exact store set');
+ assert.deepEqual(after.pdfArchives,{keys:[],values:[]},label+': empty migration archive');
+ // DB13→14 and DB14→15 initialize these two registries only. Assert exact values and reject every other addition.
+ const additions=[['document-versions-v1',{schema:1,native:[],continuations:[]}],['pdf-archive-index-v1',[]]];
+ assert.ok(additions.every(([key])=>!before.settings.keys.includes(key)),'registries must be absent before consent');
+ for(const name of names){
+  let expected=before[name];
+  if(name==='settings'){
+   const rows=[...expected.keys.map((key,i)=>[key,expected.values[i]]),...additions].sort(([a],[b])=>a<b?-1:a>b?1:0);
+   expected={keys:rows.map(x=>x[0]),values:rows.map(x=>x[1])};
+  }
+  assert.deepEqual(after[name],expected,label+': '+name);
+ }
+ return names;
+};
 async function awaitActivated(p,cache,count){
  const result=await p.evaluate(async({cache,count})=>{
   const sw=navigator.serviceWorker,reg=await sw.ready;

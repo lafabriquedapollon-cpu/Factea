@@ -366,3 +366,7 @@ Le banc PES confirme à schéma OS17 inchangé le relais du nouveau cache et la 
 ### R65 · Trois profils par moteur, intégrité étendue
 
 [R64](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49897557327) : 40 PASS, aucun FAIL dans l’agrégat. Candidat QA en mode archive : un profil Chromium et un WebKit passent la migration hors ligne DB13→DB15, le refus d’écriture de l’ancien onglet et la réouverture intacte (facture et compteurs) après reconnexion ; preuves relues. R65 répète trois fois par moteur, avec comparaison exacte de toutes les clés/valeurs des stores préexistants entre l’état avant mise à jour et l’état reconnecté, sans réduire les assertions. Ne pas créditer PES-08.06 tant que la preuve à six profils et les écarts éventuels ne sont pas revus. Aucun changement du produit ou déploiement.
+
+### R66 · Transformations de schéma attendues, contrôle exact
+
+[R65](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49905174837) : 40 PASS. Sur les deux navigateurs, R65 atteint le refus de l’ancien onglet et conserve facture/compteurs ; l’assertion des stores échoue au premier profil sur les deux initialisations explicitement prévues dans archiveRepository.ts : document-versions-v1 et pdf-archive-index-v1. R66 exige que seuls ces deux registres vides et le store d’archives vide soient ajoutés. Toutes les clés/valeurs antérieures restent comparées strictement, ainsi que la liste des stores. Trois profils par moteur restent requis. Aucun changement produit ni déploiement.
