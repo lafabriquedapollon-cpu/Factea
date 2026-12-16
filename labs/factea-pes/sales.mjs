@@ -133,7 +133,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-05.04',null,null],['PES-03.05',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-05.04',null,null],['PES-03.05',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.01',null,null],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -141,7 +141,7 @@ try{
   await context.route('**/*',r=>{const u=r.request().url();
    if(id==='PES-05.04'&&u===transactionOrigin+'/pes-atomic.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FACTEA LAB · Interruption</title><main><h1>FACTEA LAB · Interruption</h1><button disabled>Interrompre le transfert</button><p><output></output></p></main>'});
    if(id==='PES-03.05'&&u===transactionOrigin+'/pes-race.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><title>FACTEA LAB · Deux onglets</title><main><h1>FACTEA LAB · Deux onglets</h1><button disabled>Confirmer le devis</button><p><output></output></p></main>'});
-   if(['PES-05.04','PES-03.05'].includes(id)&&u.startsWith(transactionOrigin+'/')&&r.request().method()==='GET')return r.continue();
+   if(['PES-05.04','PES-03.05','PES-04.01'].includes(id)&&u.startsWith(transactionOrigin+'/')&&r.request().method()==='GET')return r.continue();
    return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():(row.external.push(new URL(u).origin),r.abort());});
   const page=await context.newPage(); page.setDefaultTimeout(20000);
   page.on('pageerror',error=>row.errors.push(error.message));page.on('crash',()=>row.errors.push('browser crash'));
@@ -186,6 +186,28 @@ try{
     assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
+   }
+   if(id==='PES-04.01'){
+    row.scope='isolated-cash-domain-browser-lab';
+    await page.goto(transactionOrigin+'/labs/factea-pes/cash-forecast.html');await headRx('FACTEA LAB · Trésorerie').waitFor();start=performance.now();
+    const cashInputs=[['Caisse initiale DH','5000'],['Encaissement réel DH','1200'],['Décaissement réel DH','1800'],['Créance à recevoir DH','2040'],['Échéance à payer DH','1000']];row.fixtureSha256=sha(JSON.stringify(cashInputs));
+    for(const [label,v] of cashInputs)await entry(label,v);
+    const state=async()=>{
+     const result=page.locator('output[data-proof]'),error=page.getByRole('alert');
+     await result.or(error).first().waitFor();if(await error.isVisible())throw Error(await error.innerText());
+     return JSON.parse(await result.getAttribute('data-proof'));
+    };
+    await click(btn('Calculer'));const actual=await state();assert.equal(actual.forecast,null);
+    assert.deepEqual(actual,{openingMinor:'500000',actual:{status:'DOCUMENTED_EVENTS',closingMinor:'440000',unpaidNotInCashForecast:true,rows:[{id:'receipt',amount:'120000',certainty:'CONFIRMED',balanceMinor:'620000'},{id:'payment',amount:'180000',certainty:'CONFIRMED',balanceMinor:'440000'}],unpaid:['204000','100000']},forecast:null});
+    assert.equal(await page.getByText(/^Prévision/).count(),0);
+    actions++;await page.getByRole('checkbox',{name:'Inclure les flux supposés',exact:true}).check();
+    await click(btn('Calculer'));const projected=await state();assert.deepEqual(projected.actual,actual.actual);
+    assert.deepEqual(projected.forecast,{status:'SIMULATION',closingMinor:'544000',assumed:[{id:'collect',amount:'204000',certainty:'ASSUMED',balanceMinor:'644000'},{id:'settle',amount:'100000',certainty:'ASSUMED',balanceMinor:'544000'}],unpaid:['0','0']});
+    const visible=clean(await page.locator('output').innerText());
+    for(const expected of ['Caisse réelle : 4 400,00', 'Créance non encaissée : 2 040,00','Échéance non payée : 1 000,00','Prévision (encaissement intégral supposé) : 5 440,00'])assert.ok(visible.includes(expected),visible);
+    const noWrite=await page.evaluate(async()=>localStorage.length===0&&sessionStorage.length===0&&(await indexedDB.databases()).length===0);assert.equal(noWrite,true);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;row.observed={actualMinor:440000,forecastMinor:544000,receivableMinor:204000,dueMinor:100000,confirmedFlows:2,assumedFlows:2,actualUnchanged:true,explicitAssumption:true,noWrite:true};
+    await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';continue;
    }
    if(id==='PES-03.05'){
     row.scope='isolated-db16-browser-lab';row.fixtureSha256=sha(JSON.stringify(core));

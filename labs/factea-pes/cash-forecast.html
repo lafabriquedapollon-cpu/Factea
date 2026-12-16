@@ -1,0 +1,14 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FACTEA LAB · Trésorerie</title>
+<h1>FACTEA LAB · Trésorerie</h1>
+<form>
+<p><label>Caisse initiale DH <input name="opening" inputmode="numeric" required></label></p>
+<p><label>Encaissement réel DH <input name="receipt" inputmode="numeric" required></label></p>
+<p><label>Décaissement réel DH <input name="payment" inputmode="numeric" required></label></p>
+<p><label>Créance à recevoir DH <input name="receivable" inputmode="numeric" required></label></p>
+<p><label>Échéance à payer DH <input name="due" inputmode="numeric" required></label></p>
+<p><label><input type="checkbox" name="assume"> Inclure les flux supposés</label></p>
+<button>Calculer</button>
+</form>
+<output aria-live="polite"></output>
+<script type="module" src="/labs/factea-pes/cash-forecast-browser.mjs"></script>
