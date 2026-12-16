@@ -97,7 +97,6 @@ jobs:
           retention-days: 14
 
   legacy-writer-diagnostic:
-    if: github.event_name == 'workflow_dispatch'
     needs: guard
     runs-on: ubuntu-24.04
     timeout-minutes: 16
@@ -116,10 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           old=ead7a882db47becc0adc0a53b97fec74d428b911
-          control=ce28bb3d80467efbdd2a2a91b1306b713f5cbf78
-          git fetch --no-tags --depth=1 origin "$old" "$control"
-          git worktree add --detach "$RUNNER_TEMP/pes-historical-control" "$control"
-          test "$(git -C "$RUNNER_TEMP/pes-historical-control" rev-parse HEAD)" = "$control"
+          git fetch --no-tags --depth=1 origin "$old"
           git worktree add --detach "$RUNNER_TEMP/pes-historical-writer" "$old"
           (
             cd "$RUNNER_TEMP/pes-historical-writer"
@@ -127,7 +123,6 @@ jobs:
             npm ci --ignore-scripts --no-audit --no-fund
             npm run build:release
           )
-          cd "$RUNNER_TEMP/pes-historical-control"
           test ! -e dist
           cp -a "$RUNNER_TEMP/pes-historical-writer/dist" dist
           test -s dist/precache.json
@@ -136,19 +131,19 @@ jobs:
           "$RUNNER_TEMP/pes-legacy-playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
         env:
           ENGINE: ${{ matrix.engine }}
-      - name: Historical exact control DB13 to DB15, three fresh profiles
+      - name: Current QA archive migration; one diagnostic profile per engine
         env:
           ENGINE: ${{ matrix.engine }}
           PW_PATH: ${{ runner.temp }}/pes-legacy-playwright/node_modules/playwright
           FACTEA_ARCHIVE_RELEASE_REHEARSAL: '1'
+          FACTEA_PES_LEGACY_WRITER: '1'
         run: |
           set -euo pipefail
           scope="$RUNNER_TEMP/pes-legacy-evidence"
           mkdir -p "$scope"
-          cd "$RUNNER_TEMP/pes-historical-control"
-          printf 'control=ce28bb3d80467efbdd2a2a91b1306b713f5cbf78\nhead=%s\nold=ead7a882db47becc0adc0a53b97fec74d428b911\nscope=DB13-to-DB15 diagnostic only; not OS17 or PES PASS\n' "$GITHUB_SHA" > "$scope/scope.txt"
+          printf 'head=%s\nold=ead7a882db47becc0adc0a53b97fec74d428b911\nscope=Current QA build in DB13-to-DB15 archive mode; failure characterization only\n' "$GITHUB_SHA" > "$scope/scope.txt"
           sha256sum dist/precache.json dist/sw.js >> "$scope/scope.txt"
-          for rep in 1 2 3; do
+          for rep in 1; do
             mkdir -p "$scope/repeat-$rep"
             PROOF="$scope/repeat-$rep" node --experimental-strip-types tests/browser-u4-pwa-handoff.mjs "$ENGINE" 2>&1 | tee "$scope/repeat-$rep/checks.log"
           done
@@ -160,6 +155,9 @@ jobs:
             ${{ runner.temp }}/pes-legacy-evidence/scope.txt
             ${{ runner.temp }}/pes-legacy-evidence/repeat-*/report.json
             ${{ runner.temp }}/pes-legacy-evidence/repeat-*/checks.log
+            ${{ runner.temp }}/pes-legacy-evidence/repeat-*/migration-state.json
+            ${{ runner.temp }}/pes-legacy-evidence/repeat-*/migration.png
+            ${{ runner.temp }}/pes-legacy-evidence/repeat-*/legacy-reconnected.png
           if-no-files-found: warn
           retention-days: 14
   db18-partition-diagnostic:

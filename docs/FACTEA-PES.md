@@ -354,3 +354,7 @@ Le banc PES confirme à schéma OS17 inchangé le relais du nouveau cache et la 
 ### R62 · Budget du job WebKit
 
 [R61](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49883177783) : témoin historique DB13→DB15 6/6, données et compteurs intacts après refus de l’ancien onglet. Le job WebKit principal a été annulé au budget de 18 minutes, après deux répétitions 06.04 conformes, et son rapport est incomplet. Le 0/48 de cette tentative n’annule pas les 40 PASS vérifiés par R60. R62 porte le budget externe du job navigateur à 28 minutes, sans modifier les assertions, seuils PES ni délais Playwright. Les deux diagnostics déjà prouvés restent déclenchables manuellement, sans concurrencer ce run. Migration actuelle toujours non qualifiée ; aucun déploiement.
+
+### R63 · État réel de la migration du candidat QA
+
+[R62](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49888284931) : les deux jobs navigateur ont terminé ; 40 PASS, 1 LAB_PASS, 1 BLOCKED_ENVIRONMENT, 2 PARTIAL, 4 NOT_RUN. R63 réutilise le parcours DB13→DB15 en mode archive sur le candidat QA actuel ; collecte l’état de la base, le titre, les alertes et une capture après la demande de migration, sans remplacer aucune assertion. Le témoin historique R61 a passé la migration ; la cause du blocage R59 sur le candidat QA reste à établir. Un profil par moteur pour le diagnostic uniquement, aucun PASS PES anticipé. Données fictives sur loopback ; aucun changement produit ni déploiement.
