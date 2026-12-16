@@ -234,7 +234,13 @@ try{
       await entry('Montant du paiement','1200');
      }
      await click(btn('Enregistrer le paiement'));await page.getByText('Paiement enregistré',{exact:true}).waitFor();await ready();const paid=(await db()).documents.find(d=>d.id===invoice.id);assert.deepEqual(paid.payments.map(p=>p.amount),[1200]);assert.ok(clean(await region.innerText()).includes('2 400,00'));await checkpoint(v,'payment-result',[['Ajouter un paiement',add]]);
-     await restart();const nav=page.getByRole('navigation',{name:'Navigation principale'});await click(nav.getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();
+     await restart();
+     // At 900px the desktop launcher replaces its hidden bottom nav with the workspace sidebar.
+     const documents=v.width>=900
+      ?page.getByRole('complementary',{name:'Espace de travail',exact:true}).getByRole('button',{name:'Documents commerciaux',exact:true})
+      :page.getByRole('navigation',{name:'Navigation principale',exact:true}).getByRole('button',{name:'Documents',exact:true});
+     if(wider)await checkpoint(v,'documents-navigation',[['Documents',documents]]);
+     await click(documents);await headRx('Historique').waitFor();
      await entry('Rechercher un document',invoice.number);const result=page.locator('.history-row').filter({hasText:invoice.number});await result.waitFor();assert.equal(await page.locator('.history-row').count(),1);await checkpoint(v,'search',[['Recherche',page.getByLabel('Rechercher un document',{exact:true})],['Résultat exact',result]]);await click(result);await headRx('Facture · '+invoice.number).waitFor();assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
      await restart();const beforeSimulation=await raw();await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();await entry('Prix central HT / kg','250');await checkpoint(v,'simulation-input',[['Prix',page.getByLabel('Prix central HT / kg',{exact:true})],['Revoir',btn('Revoir les hypothèses')]]);await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();
      const ack=page.locator('.sc-check input[type=checkbox]');await checkpoint(v,'simulation-review',[['Confirmation',ack]]);actions++;await ack.check();await checkpoint(v,'simulation-calculate',[['Calculer',btn('Calculer et comparer')]]);await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();const profit=page.locator(wider?'[data-sc-profit]:visible':'.sc-mobile-results [data-sc-profit]');await profit.waitFor({state:'visible'});assert.equal(clean(await profit.innerText()),'560,00 MAD');await checkpoint(v,'simulation-result',[['Modifier',btn('Modifier et recalculer')],['Vérifier',btn('Vérifier le calcul')]]);assert.deepEqual(await raw(),beforeSimulation);
