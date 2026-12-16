@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
+import {createServer as createViteServer} from 'vite';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
@@ -35,7 +36,7 @@ const extensions={'.html':'text/html; charset=utf-8','.js':'application/javascri
 const moneyFmt=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/[\u00a0\u202f]/g,' ');
 const clean=v=>v.replace(/[\u00a0\u202f]/g,' ');
 await mkdir(out,{recursive:true});
-let browser;
+let browser,transactionLab;
 try{
  const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
  const input=await readFile(process.env.PES_V15); evidence.fixtureSourceSha256=sha(input);
@@ -78,6 +79,8 @@ try{
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4193,'127.0.0.1',ok);});
  const origin='http://127.0.0.1:'+server.address().port;
  execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin}});
+ transactionLab=await createViteServer({mode:'development',server:{host:'127.0.0.1',port:4194,strictPort:true,hmr:false}});await transactionLab.listen();
+ const transactionOrigin='http://127.0.0.1:4194';
  const labPage=await readFile('labs/factea-pes/import-page.html');
  const bund=await build({entryPoints:['labs/factea-pes/import-page.mjs'],bundle:true,write:false,format:'esm',platform:'browser',target:'es2022'});
  assert.equal(bund.outputFiles.length,1);
@@ -130,12 +133,15 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-05.04',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
   const context=await browser.newContext({viewport:evidence.viewport,acceptDownloads:true});
-  await context.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():(row.external.push(new URL(u).origin),r.abort());});
+  await context.route('**/*',r=>{const u=r.request().url();
+   if(id==='PES-05.04'&&u===transactionOrigin+'/pes-atomic.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>FACTEA LAB · Interruption</title><main><h1>FACTEA LAB · Interruption</h1><button disabled>Interrompre le transfert</button><p><output></output></p></main>'});
+   if(id==='PES-05.04'&&u.startsWith(transactionOrigin+'/')&&r.request().method()==='GET')return r.continue();
+   return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():(row.external.push(new URL(u).origin),r.abort());});
   const page=await context.newPage(); page.setDefaultTimeout(20000);
   page.on('pageerror',error=>row.errors.push(error.message));page.on('crash',()=>row.errors.push('browser crash'));
   const btn=n=>page.getByRole('button',{name:n,exact:true}), headRx=n=>page.getByRole('heading',{name:n,exact:true});
@@ -179,6 +185,18 @@ try{
     assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);
     row.observed={...actual,repeatStable:true,zeroQuantityRefused:true,notPersisted:true};
     row.status='PASS';continue;
+   }
+   if(id==='PES-05.04'){
+    row.scope='isolated-db16-browser-lab';row.fixtureSha256=sha(JSON.stringify(core));
+    await page.goto(transactionOrigin+'/pes-atomic.html');await headRx('FACTEA LAB · Interruption').waitFor();start=performance.now();
+    await page.evaluate(async core=>(await import('/labs/factea-pes/quote-atomic-browser.mjs')).prepare(core),core);
+    await click(btn('Interrompre le transfert'));await page.getByText('Transaction interrompue : aucun devis ni reçu ajouté',{exact:true}).waitFor();
+    await click(btn('Reprendre la même opération'));await page.getByText('Reprise et rejeu contrôlés : un devis, un reçu',{exact:true}).waitFor();
+    const proof=await page.evaluate(async()=>(await import('/labs/factea-pes/quote-atomic-browser.mjs')).proof());
+    actions++;await page.reload();const reloadExact=await page.evaluate(async()=>(await import('/labs/factea-pes/quote-atomic-browser.mjs')).afterReload());
+    await page.getByText('Rechargement vérifié : un devis, un reçu, aucun doublon',{exact:true}).waitFor();
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;row.observed={...proof,reloadExact};
+    await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';continue;
    }
    const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():(id==='PES-07.03'||id==='PES-07.06')?await prepareVolume():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
@@ -1142,5 +1160,5 @@ try{
   }catch(error){row.failure=String(error);row.failureStack=error instanceof Error?error.stack:undefined;if(start===undefined)row.status='BLOCKED_SETUP';if(start!==undefined&&row.seconds===undefined){row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;}await shot().catch(()=>{});}
   finally{row.targets={seconds:budget,actions:actionBudget};console.log('PES_ROW '+JSON.stringify({id,repeat,engine,status:row.status,seconds:row.seconds,failure:row.failure,offlineDiagnostic:row.offlineDiagnostic}));await context.close();}
  }
-}finally{await writeFile(join(out,'report.json'),JSON.stringify(evidence,null,2)+'\n');await browser?.close();if(server.listening)await new Promise(ok=>server.close(ok));await rm(dir,{recursive:true,force:true});}
+}finally{await writeFile(join(out,'report.json'),JSON.stringify(evidence,null,2)+'\n');await browser?.close();await transactionLab?.close();if(server.listening)await new Promise(ok=>server.close(ok));await rm(dir,{recursive:true,force:true});}
 if(evidence.runs.some(r=>r.status!=='PASS'&&r.status!=='BLOCKED_ENVIRONMENT'))process.exitCode=1;
