@@ -139,7 +139,7 @@ try{
   evidence.runs.push(row);
   const context=await browser.newContext({viewport:evidence.viewport,acceptDownloads:true});
   await context.route('**/*',r=>{const u=r.request().url();
-   if(id==='PES-05.04'&&u===transactionOrigin+'/pes-atomic.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>FACTEA LAB · Interruption</title><main><h1>FACTEA LAB · Interruption</h1><button disabled>Interrompre le transfert</button><p><output></output></p></main>'});
+   if(id==='PES-05.04'&&u===transactionOrigin+'/pes-atomic.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FACTEA LAB · Interruption</title><main><h1>FACTEA LAB · Interruption</h1><button disabled>Interrompre le transfert</button><p><output></output></p></main>'});
    if(id==='PES-05.04'&&u.startsWith(transactionOrigin+'/')&&r.request().method()==='GET')return r.continue();
    return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():(row.external.push(new URL(u).origin),r.abort());});
   const page=await context.newPage(); page.setDefaultTimeout(20000);
@@ -190,8 +190,14 @@ try{
     row.scope='isolated-db16-browser-lab';row.fixtureSha256=sha(JSON.stringify(core));
     await page.goto(transactionOrigin+'/pes-atomic.html');await headRx('FACTEA LAB · Interruption').waitFor();start=performance.now();
     await page.evaluate(async core=>(await import('/labs/factea-pes/quote-atomic-browser.mjs')).prepare(core),core);
-    await click(btn('Interrompre le transfert'));await page.getByText('Transaction interrompue : aucun devis ni reçu ajouté',{exact:true}).waitFor();
-    await click(btn('Reprendre la même opération'));await page.getByText('Reprise et rejeu contrôlés : un devis, un reçu',{exact:true}).waitFor();
+    const waitForAtomicOutcome=async expected=>{
+     const completed=page.getByText(expected,{exact:true}),error=page.getByRole('alert');
+     await completed.or(error).first().waitFor();
+     if(await error.isVisible())throw Error(await error.innerText());
+     await completed.waitFor();
+    };
+    await click(btn('Interrompre le transfert'));await waitForAtomicOutcome('Transaction interrompue : aucun devis ni reçu ajouté');
+    await click(btn('Reprendre la même opération'));await waitForAtomicOutcome('Reprise et rejeu contrôlés : un devis, un reçu');
     const proof=await page.evaluate(async()=>(await import('/labs/factea-pes/quote-atomic-browser.mjs')).proof());
     actions++;await page.reload();const reloadExact=await page.evaluate(async()=>(await import('/labs/factea-pes/quote-atomic-browser.mjs')).afterReload());
     await page.getByText('Rechargement vérifié : un devis, un reçu, aucun doublon',{exact:true}).waitFor();

@@ -39,9 +39,13 @@ export async function prepare(core){
     const quote=documents.find(x=>x.id===created.receipt.documentId);
     check(quote&&quote.status==='DRAFT'&&quote.number===''&&quote.lines.length===1&&quote.lines[0].quantity===8&&quote.lines[0].unitPriceHT===250&&quote.lines[0].vatRate===20,'Devis différent');
     check(documents.length===priorBase.documents.length+1,'Nombre de devis incorrect');
-    const {documents:_,...priorOther}=priorBase;
-    const {documents:__,...afterOther}=parsed.base.base;
-    check(same(afterOther,priorOther)&&same(documents.filter(x=>x.id!==quote.id),priorBase.documents),'Autres registres modifiés');
+    // The reader regenerates the export timestamp on every read, not a database write.
+    const {documents:_,exportedAt:beforeExportedAt,...priorOther}=priorBase;
+    const {documents:__,exportedAt:afterExportedAt,...afterOther}=parsed.base.base;
+    check([beforeExportedAt,afterExportedAt].every(x=>typeof x==='string'&&Number.isFinite(Date.parse(x))),'Métadonnée export invalide');
+    const changed=Object.keys({...priorOther,...afterOther}).filter(key=>!same(priorOther[key],afterOther[key]));
+    check(same(priorOther,afterOther),'Autres registres modifiés : '+changed.join(', '));
+    check(same(documents.filter(x=>x.id!==quote.id),priorBase.documents),'Documents préexistants modifiés');
     const beforeArchives=(await parseArchiveBackup(prior.archive)).archives,archives=async w=>Promise.all(w.map(async ({bytes,...rest})=>({...rest,content:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))})));
     check(same(await archives(beforeArchives),await archives(parsed.archives)),'Archives modifiées');
     const receipts=after.simulations.quoteReceipts??[];
