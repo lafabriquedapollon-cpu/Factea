@@ -362,3 +362,7 @@ Le banc PES confirme à schéma OS17 inchangé le relais du nouveau cache et la 
 ### R64 · Titre d’accueil post-migration
 
 [R63](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49895951944) : DB15 observée sur les deux moteurs, vue « Mon espace de travail », aucune alerte. Le diagnostic attendait l’ancien « Tableau de bord ». R64 utilise le titre exact du candidat après migration, sans modifier l’ancien parcours ni les assertions de version, d’intégrité et de refus d’écriture. Tant que le nouveau rejeu n’est pas terminé, aucun crédit PES supplémentaire.
+
+### R65 · Trois profils par moteur, intégrité étendue
+
+[R64](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49897557327) : 40 PASS, aucun FAIL dans l’agrégat. Candidat QA en mode archive : un profil Chromium et un WebKit passent la migration hors ligne DB13→DB15, le refus d’écriture de l’ancien onglet et la réouverture intacte (facture et compteurs) après reconnexion ; preuves relues. R65 répète trois fois par moteur, avec comparaison exacte de toutes les clés/valeurs des stores préexistants entre l’état avant mise à jour et l’état reconnecté, sans réduire les assertions. Ne pas créditer PES-08.06 tant que la preuve à six profils et les écarts éventuels ne sont pas revus. Aucun changement du produit ou déploiement.

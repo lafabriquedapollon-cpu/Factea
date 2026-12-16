@@ -131,7 +131,7 @@ jobs:
           "$RUNNER_TEMP/pes-legacy-playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
         env:
           ENGINE: ${{ matrix.engine }}
-      - name: Current QA archive migration; one diagnostic profile per engine
+      - name: Current QA archive migration; three fresh profiles per engine
         env:
           ENGINE: ${{ matrix.engine }}
           PW_PATH: ${{ runner.temp }}/pes-legacy-playwright/node_modules/playwright
@@ -141,9 +141,9 @@ jobs:
           set -euo pipefail
           scope="$RUNNER_TEMP/pes-legacy-evidence"
           mkdir -p "$scope"
-          printf 'head=%s\nold=ead7a882db47becc0adc0a53b97fec74d428b911\nscope=Current QA build in DB13-to-DB15 archive mode; failure characterization only\n' "$GITHUB_SHA" > "$scope/scope.txt"
+          printf 'head=%s\nold=ead7a882db47becc0adc0a53b97fec74d428b911\nscope=Current QA build in DB13-to-DB15 archive mode; three-profile lab validation; not production capability\n' "$GITHUB_SHA" > "$scope/scope.txt"
           sha256sum dist/precache.json dist/sw.js >> "$scope/scope.txt"
-          for rep in 1; do
+          for rep in 1 2 3; do
             mkdir -p "$scope/repeat-$rep"
             PROOF="$scope/repeat-$rep" node --experimental-strip-types tests/browser-u4-pwa-handoff.mjs "$ENGINE" 2>&1 | tee "$scope/repeat-$rep/checks.log"
           done
