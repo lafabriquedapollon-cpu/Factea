@@ -346,3 +346,7 @@ Le banc PES confirme à schéma OS17 inchangé le relais du nouveau cache et la 
 ### R60 · Cloisonnement DB18, diagnostic indépendant
 
 [R59](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49857795594) : 40 PASS, 1 LAB_PASS, 1 BLOCKED_ENVIRONMENT, 2 PARTIAL, 4 NOT_RUN. DB13→DB15 : nouveau cache actif dans les deux moteurs ; le banc ne retrouve pas le tableau de bord après la tentative de migration hors ligne. Migration et refus du writer non établis. Pas de relance identique automatique. R60 réutilise le banc DB18 de deux partitions réelles en LAB, trois profils neufs par moteur et preuves séparées. Les tests unitaires de règles de rôles sont distincts : ils ne prouvent pas deux profils métier au runtime et ne comptent pas comme PES-05.06. Aucun changement produit ni déploiement.
+
+### R61 · Témoin historique figé
+
+[R60](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49870655585), 40/48 : cloisonnement DB18 6/6 sur Chromium/WebKit, autres stores inchangés, écriture obsolète refusée ; permissions unitaires 6/6 par job. Aucun lien d’exécution des profils dans le candidat app DB18 : 05.06 ne passe pas. R61 compare le blocage R59 à la paire historique exacte ead7a88 → ce28bb3, avec son banc d’origine, sans toucher au produit, sur loopback et fixtures fictives. Ce témoin n’est pas une preuve PES du candidat actuel.
