@@ -47,7 +47,7 @@ jobs:
   navigateur:
     needs: guard
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
@@ -97,6 +97,7 @@ jobs:
           retention-days: 14
 
   legacy-writer-diagnostic:
+    if: github.event_name == 'workflow_dispatch'
     needs: guard
     runs-on: ubuntu-24.04
     timeout-minutes: 16
@@ -162,6 +163,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   db18-partition-diagnostic:
+    if: github.event_name == 'workflow_dispatch'
     needs: guard
     runs-on: ubuntu-24.04
     timeout-minutes: 22

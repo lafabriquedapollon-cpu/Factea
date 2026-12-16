@@ -350,3 +350,7 @@ Le banc PES confirme à schéma OS17 inchangé le relais du nouveau cache et la 
 ### R61 · Témoin historique figé
 
 [R60](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49870655585), 40/48 : cloisonnement DB18 6/6 sur Chromium/WebKit, autres stores inchangés, écriture obsolète refusée ; permissions unitaires 6/6 par job. Aucun lien d’exécution des profils dans le candidat app DB18 : 05.06 ne passe pas. R61 compare le blocage R59 à la paire historique exacte ead7a88 → ce28bb3, avec son banc d’origine, sans toucher au produit, sur loopback et fixtures fictives. Ce témoin n’est pas une preuve PES du candidat actuel.
+
+### R62 · Budget du job WebKit
+
+[R61](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49883177783) : témoin historique DB13→DB15 6/6, données et compteurs intacts après refus de l’ancien onglet. Le job WebKit principal a été annulé au budget de 18 minutes, après deux répétitions 06.04 conformes, et son rapport est incomplet. Le 0/48 de cette tentative n’annule pas les 40 PASS vérifiés par R60. R62 porte le budget externe du job navigateur à 28 minutes, sans modifier les assertions, seuils PES ni délais Playwright. Les deux diagnostics déjà prouvés restent déclenchables manuellement, sans concurrencer ce run. Migration actuelle toujours non qualifiée ; aucun déploiement.
