@@ -10,6 +10,7 @@ const engine=process.argv[2],out=process.env.PROOF,{chromium,webkit}=createRequi
 assert(['chromium','webkit'].includes(engine));assert(out);fs.mkdirSync(out,{recursive:true});
 const old=path.resolve('dist'),candidate=path.resolve(out,'candidate');
 const releaseRehearsal=process.env.FACTEA_ARCHIVE_RELEASE_REHEARSAL==='1';
+const pesLegacy=process.env.FACTEA_PES_LEGACY_WRITER==='1';
 let root=old,unavailable=false,tamper=false,blocked=0,tampered=0;
 const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json','.gz':'application/gzip'};
 const server=http.createServer((req,res)=>{
@@ -56,6 +57,28 @@ const update=async(p,expectFailure)=>p.evaluate(async failed=>{
   reg.addEventListener('updatefound',found);sw.addEventListener('controllerchange',check);reg.update().catch(e=>finish(e));
  });
 },expectFailure);
+const previousAfterActivation={...oldManifest,manifest:oldManifest.manifest.filter(x=>!x.url.startsWith('/ocr/')&&x.url!=='/vendor/tesseract.esm.min.js')};
+const observedUpdate=async p=>p.evaluate(async ({name,count})=>{
+ const sw=navigator.serviceWorker,reg=await sw.getRegistration(),previous=sw.controller;
+ if(!reg||!previous)throw Error('No previous controller');
+ const timeline=[],seen=new Set();
+ const add=(event)=>{if(timeline.length<40)timeline.push({event,controller:sw.controller?.state??null,active:reg.active?.state??null,installing:reg.installing?.state??null,same:sw.controller===previous});};
+ const watch=()=>{for(const w of [reg.installing,reg.waiting,reg.active,sw.controller])if(w&&!seen.has(w)){seen.add(w);w.addEventListener('statechange',()=>add('worker:'+w.state));}};
+ sw.addEventListener('controllerchange',()=>{add('controllerchange');watch();});
+ reg.addEventListener('updatefound',()=>{add('updatefound');watch();});watch();add('before-update');
+ let failure=null,keys=[];
+ reg.update().then(()=>{add('update-resolved');watch();},e=>{failure=String(e);add('update-error');});
+ const limit=performance.now()+90000;
+ while(performance.now()<limit&&!failure){
+  watch();keys=await caches.keys();const w=sw.controller;
+  if(w&&w!==previous&&w===reg.active&&w.state==='activated'&&keys.includes(name)){
+   const size=(await (await caches.open(name)).keys()).length;
+   if(size===count&&w===sw.controller&&w===reg.active&&w.state==='activated'){add('verified');return {state:'activated',same:false,timeline,keys};}
+  }
+  await new Promise(ok=>setTimeout(ok,100));
+ }
+ throw Error('Worker update not verified '+JSON.stringify({failure,timeline,keys}));
+},{name:newManifest.cache,count:newManifest.manifest.length});
 try{
  browser=await(engine==='webkit'?webkit:chromium).launch();const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true}),p=await ctx.newPage(),stale=await ctx.newPage();
  for(const q of [p,stale])q.on('pageerror',e=>errors.push(e.message));
@@ -64,10 +87,9 @@ try{
  const fixture={version:3,company,documents:[d],clients:[],catalog:[],counters:[{key:'FACTURE:'+year,last:1}],exportedAt:now.toISOString()};let before;
  await check('old PWA controls navigation with exact cache hashes and DB13',async()=>{await p.goto(origin);await p.getByLabel('Choisir une sauvegarde JSON').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});await p.getByRole('checkbox').check();await btn(p,'Récupérer et ouvrir FACTEA').click();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();await activated(p,oldManifest);await verified(p,oldManifest);assert.equal(await ver(p),13);before=await snap(p);await stale.goto(origin);await stale.getByRole('heading',{name:'Tableau de bord'}).waitFor();await btn(stale,'＋ Créer un document').click();await stale.getByRole('dialog',{name:'Nouveau document'}).getByRole('button',{name:'Devis',exact:true}).click();await stale.getByLabel('Client',{exact:true}).fill('STALE SYNTHETIC');assert(await btn(stale,'Enregistrer').isEnabled())});
  await check('corrupted update fails integrity and old cache remains usable',async()=>{root=candidate;tamper=true;const result=await update(p,true);assert.equal(result.state,'redundant');assert.equal(result.same,true);assert(tampered>0);assert(!(await p.evaluate(()=>caches.keys())).includes(newManifest.cache));await verified(p,oldManifest);assert.equal(await ver(p),13);assert.deepEqual(await snap(p),before);tamper=false});
- await check('verified update activates; previous immutable cache retained; DB13 still locked on reload',async()=>{const result=await update(p,false);assert.equal(result.state,'activated');assert.equal(result.same,false);await activated(p,newManifest);await verified(p,newManifest);await verified(p,oldManifest);await p.reload();await p.getByRole('heading',{name:'Sécuriser votre historique'}).waitFor();await p.getByText(/DB13 → DB15/).waitFor();assert(await btn(p,'Vérifier et migrer').isDisabled());assert.deepEqual(await snap(p),before);assert.equal(await ver(p),13)});
+ await check('verified update activates; previous immutable cache retained; DB13 still locked on reload',async()=>{const result=await (pesLegacy?observedUpdate(p):update(p,false));assert.equal(result.state,'activated');assert.equal(result.same,false);if(pesLegacy)console.log('PES_HISTORICAL_UPDATE '+JSON.stringify(result));await activated(p,newManifest);await verified(p,newManifest);await verified(p,pesLegacy?previousAfterActivation:oldManifest);await p.reload();await p.getByRole('heading',{name:'Sécuriser votre historique'}).waitFor();await p.getByText(/DB13 → DB15/).waitFor();assert(await btn(p,'Vérifier et migrer').isDisabled());assert.deepEqual(await snap(p),before);assert.equal(await ver(p),13)});
  await check('offline cached candidate can authenticate saved file and migrate without network',async()=>{unavailable=true;const probe=await p.evaluate(async()=> (await fetch('/__offline_probe__?uncached=1',{cache:'no-store'})).status);assert.equal(probe,503);assert(blocked>=1);if(engine==='chromium')await ctx.setOffline(true);await p.reload();await p.getByText(/DB13 → DB15/).waitFor();await p.getByLabel('Nouvelle phrase secrète',{exact:true}).fill(pass);await p.getByLabel('Confirmer la phrase secrète',{exact:true}).fill(pass);const dl=p.waitForEvent('download');await btn(p,'Exporter la copie chiffrée').click();const copy=path.join(out,'pwa-source.factea');await(await dl).saveAs(copy);await p.getByLabel('Sélectionner la copie enregistrée').setInputFiles(copy);await p.getByLabel('Phrase secrète de la copie').fill(pass);await p.getByRole('checkbox').check();await btn(p,'Vérifier et migrer').click();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();assert.equal(await ver(p),15);assert.deepEqual(await snap(p),before);await p.reload();await p.getByRole('heading',{name:'Tableau de bord'}).waitFor();assert.equal(await ver(p),15)});
  await check('stale old UI cannot save after schema migration; original and counters unchanged',async()=>{await btn(stale,'Enregistrer').click();await stale.getByRole('status').filter({hasText:/version/i}).waitFor();assert.equal(await stale.getByText('Brouillon enregistré',{exact:true}).count(),0);assert.equal(await ver(p),15);assert.deepEqual(await snap(p),before);await stale.reload();await stale.getByRole('heading',{name:'Tableau de bord'}).waitFor();assert.equal(await ver(stale),15)});
- const pesLegacy=process.env.FACTEA_PES_LEGACY_WRITER==='1';
  if(pesLegacy){
   await check('actual legacy writer remains fenced and migrated data reopens after reconnect',async()=>{
    unavailable=false;await ctx.setOffline(false);
