@@ -4,7 +4,7 @@ import {createServer as createViteServer} from 'vite';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
-import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,readFile,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,join,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
@@ -29,7 +29,7 @@ const fixtureId='pes-vente-v2-from-workflow-48645072870',phrase='synthetic-produ
 const engine=process.argv[2]; assert.ok(['chromium','webkit'].includes(engine));
 const out=resolve(process.env.PES_EVIDENCE??'pes-evidence',engine);
 const dir=await mkdtemp(join(tmpdir(),'factea-pes-')),root=join(dir,'factea-os17-app-pes');
-const server=createServer();let originUnavailable=false,deniedRequests=0,rootNavigations=0;const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
+const server=createServer();let servedRoot=root,originUnavailable=false,deniedRequests=0,rootNavigations=0;const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const evidence={head,engine,scope:'QA-isolated browser acceptance, not deployed',fixtureId,viewport:{width:390,height:844},runs:[]};
 const extensions={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.wasm':'application/wasm','.png':'image/png','.woff2':'font/woff2'};
@@ -79,6 +79,20 @@ try{
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4193,'127.0.0.1',ok);});
  const origin='http://127.0.0.1:'+server.address().port;
  execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin}});
+ const oldHead='c0e7c109df81e4c0b1b7ee5bf515c3dd02f2953a';
+ const oldSource=join(dir,'previous-source'),oldRoot=join(dir,'factea-os17-app-previous');
+ try{execFileSync('git',['cat-file','-e',oldHead+'^{commit}']);}
+ catch{execFileSync('git',['fetch','--no-tags','--depth=1','origin',oldHead],{stdio:'inherit',timeout:90000});}
+ for(const name of ['package.json','package-lock.json'])assert.deepEqual(execFileSync('git',['show',oldHead+':'+name]),await readFile(name));
+ await mkdir(oldSource);
+ execFileSync('git',['archive','--format=tar','--output='+join(dir,'previous.tar'),oldHead]);
+ execFileSync('tar',['-xf',join(dir,'previous.tar'),'-C',oldSource]);
+ await symlink(resolve('node_modules'),join(oldSource,'node_modules'),'dir');
+ execFileSync(process.execPath,['scripts/build-os17-release.mjs',oldRoot],{cwd:oldSource,stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin}});
+ const readPrecache=async(r)=>JSON.parse(await readFile(join(r,'precache.json'),'utf8'));
+ const previousManifest=await readPrecache(oldRoot),candidateManifest=await readPrecache(root);
+ assert.notEqual(previousManifest.cache,candidateManifest.cache,'Two independently built actual asset graphs required');
+ evidence.updateBuilds={oldHead,head,oldCache:previousManifest.cache,newCache:candidateManifest.cache};
  transactionLab=await createViteServer({mode:'development',server:{host:'127.0.0.1',port:4194,strictPort:true,hmr:false}});await transactionLab.listen();
  const transactionOrigin='http://127.0.0.1:4194';
  const labPage=await readFile('labs/factea-pes/import-page.html');
@@ -102,8 +116,8 @@ try{
    res.writeHead(200,{...headers,'Content-Type':html?'text/html; charset=utf-8':'application/javascript','Cache-Control':'no-store'});
    res.end(req.method==='HEAD'?undefined:body);return;
   }
-  const p=resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
-  assert.ok(p.startsWith(root+sep));const b=await readFile(p);
+  const p=resolve(servedRoot,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
+  assert.ok(p.startsWith(servedRoot+sep));const b=await readFile(p);
   res.writeHead(200,{...headers,'Content-Type':extensions[extname(p)]??'application/octet-stream','Cache-Control':'no-store'});
   res.end(req.method==='HEAD'?undefined:b);
  }catch{res.writeHead(404);res.end();}});
@@ -133,7 +147,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-05.04',null,null],['PES-03.05',null,null],['PES-03.04',90,14],['PES-03.06',120,24],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.01',null,null],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-05.04',null,null],['PES-03.05',null,null],['PES-03.04',90,14],['PES-03.06',120,24],['PES-08.06',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.01',null,null],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -278,6 +292,7 @@ try{
    }
    const chosen=id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():(id==='PES-07.03'||id==='PES-07.06')?await prepareVolume():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
+   if(id==='PES-08.06')servedRoot=oldRoot;
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
    await page.getByLabel('Choisir une copie V16').setInputFiles({name:'pes-v16.factea',mimeType:'application/octet-stream',buffer:Buffer.from(chosen)});
    await fill('Phrase secrète de la copie',phrase); await btn('Vérifier la copie V16').click();
@@ -289,6 +304,47 @@ try{
    function newRecord(snap){
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
+   }
+   if(id==='PES-08.06'){
+    row.scope='actual-os17-cache-transition-same-schema'; actions=0;start=performance.now();
+    const verifyCache=async manifest=>{
+     const index=manifest.manifest.find(x=>x.url==='/index.html');assert.ok(index);
+     await page.waitForFunction(async name=>navigator.serviceWorker.controller?.state==='activated'&&(await caches.keys()).includes(name),manifest.cache);
+     const result=await page.evaluate(async ({cache,url})=>{
+      const c=await caches.open(cache),r=await c.match(url);
+      return {entries:(await c.keys()).length,indexSha:r?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join(''):null};
+     },{cache:manifest.cache,url:index.url});
+     assert.deepEqual(result,{entries:manifest.manifest.length,indexSha:index.sha256});
+    };
+    await verifyCache(previousManifest);
+    const before=await raw();
+    servedRoot=root;
+    actions++;await page.evaluate(async()=>{
+     const sw=navigator.serviceWorker,r=await sw.getRegistration(),old=sw.controller;
+     if(!r||!old)throw Error('Missing previous controller');
+     await new Promise((ok,bad)=>{
+      const tick=()=>{if(sw.controller&&sw.controller!==old&&sw.controller===r.active&&sw.controller.state==='activated'){cleanup();ok();}};
+      const timer=setTimeout(()=>{cleanup();bad(Error('No new controlling worker'));},45000);
+      function cleanup(){clearTimeout(timer);sw.removeEventListener('controllerchange',tick);}
+      sw.addEventListener('controllerchange',tick);r.update().then(tick,e=>{cleanup();bad(e);});
+     });
+    });
+    await verifyCache(candidateManifest);await verifyCache(previousManifest);
+    actions++;await page.reload({waitUntil:'domcontentloaded'});await home.waitFor();assert.deepEqual(await raw(),before);
+    originUnavailable=true;deniedRequests=0;
+    await assert.rejects(fetch(origin+'/__pes-update-offline?repeat='+repeat,{signal:AbortSignal.timeout(5000)}));assert.ok(deniedRequests>0);
+    const useEmulation=engine==='chromium';
+    if(!useEmulation)assert.ok(evidence.offlineControl.every(x=>x.emulatedReload==='FAIL'&&x.originOutageReload==='PASS'));
+    await context.setOffline(useEmulation);
+    actions++;await page.reload({waitUntil:'domcontentloaded'});await home.waitFor();await verifyCache(candidateManifest);assert.deepEqual(await raw(),before);
+    const file=id+'-r'+repeat+'-offline.png',bytes=await page.screenshot({path:join(out,file),animations:'disabled'});
+    row.extraProof={file,sha256:sha(bytes)};
+    await context.setOffline(false);originUnavailable=false;
+    const online=await fetch(origin+'/precache.json',{cache:'no-store'});assert.equal(online.status,200);assert.equal((await online.json()).cache,candidateManifest.cache);
+    actions++;await page.reload({waitUntil:'domcontentloaded'});await home.waitFor();await verifyCache(candidateManifest);assert.deepEqual(await raw(),before);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={...evidence.updateBuilds,offlineMode:useEmulation?'browser-offline':'origin-outage-control',databaseVersion:before.version,onlineExact:true,offlineExact:true,reconnectExact:true,previousCacheRetained:true,incompatibleWriterTested:false};
+    await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PARTIAL';continue;
    }
    if(id==='PES-06.04'||id==='PES-06.05'){
     const wider=id==='PES-06.05';
@@ -1273,7 +1329,7 @@ try{
    }
    if(!row.screenshot)await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status=environmentBlocked?'BLOCKED_ENVIRONMENT':'PASS';
   }catch(error){row.failure=String(error);row.failureStack=error instanceof Error?error.stack:undefined;if(start===undefined)row.status='BLOCKED_SETUP';if(start!==undefined&&row.seconds===undefined){row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;}await shot().catch(()=>{});}
-  finally{row.targets={seconds:budget,actions:actionBudget};console.log('PES_ROW '+JSON.stringify({id,repeat,engine,status:row.status,seconds:row.seconds,failure:row.failure,offlineDiagnostic:row.offlineDiagnostic}));await context.close();}
+  finally{servedRoot=root;originUnavailable=false;row.targets={seconds:budget,actions:actionBudget};console.log('PES_ROW '+JSON.stringify({id,repeat,engine,status:row.status,seconds:row.seconds,failure:row.failure,offlineDiagnostic:row.offlineDiagnostic}));await context.close();}
  }
 }finally{await writeFile(join(out,'report.json'),JSON.stringify(evidence,null,2)+'\n');await browser?.close();await transactionLab?.close();if(server.listening)await new Promise(ok=>server.close(ok));await rm(dir,{recursive:true,force:true});}
 if(evidence.runs.some(r=>r.status!=='PASS'&&r.status!=='BLOCKED_ENVIRONMENT'&&r.status!=='PARTIAL'))process.exitCode=1;
