@@ -95,6 +95,67 @@ jobs:
           path: pes-evidence/${{ matrix.engine }}/
           if-no-files-found: warn
           retention-days: 14
+
+  legacy-writer-diagnostic:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Rebuild historical DB13 writer without deploying
+        run: |
+          set -euo pipefail
+          old=ead7a882db47becc0adc0a53b97fec74d428b911
+          git fetch --no-tags --depth=1 origin "$old"
+          git worktree add --detach "$RUNNER_TEMP/pes-historical-writer" "$old"
+          (
+            cd "$RUNNER_TEMP/pes-historical-writer"
+            test "$(git rev-parse HEAD)" = "$old"
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm run build:release
+          )
+          test ! -e dist
+          cp -a "$RUNNER_TEMP/pes-historical-writer/dist" dist
+          test -s dist/precache.json
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/pes-legacy-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/pes-legacy-playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+        env:
+          ENGINE: ${{ matrix.engine }}
+      - name: Historical DB13 to DB15 writer fence, three independent profiles
+        env:
+          ENGINE: ${{ matrix.engine }}
+          PW_PATH: ${{ runner.temp }}/pes-legacy-playwright/node_modules/playwright
+          FACTEA_ARCHIVE_RELEASE_REHEARSAL: '1'
+          FACTEA_PES_LEGACY_WRITER: '1'
+        run: |
+          set -euo pipefail
+          scope="$RUNNER_TEMP/pes-legacy-evidence"
+          mkdir -p "$scope"
+          printf 'head=%s\nold=ead7a882db47becc0adc0a53b97fec74d428b911\nscope=DB13-to-DB15 diagnostic only; not OS17 or PES PASS\n' "$GITHUB_SHA" > "$scope/scope.txt"
+          sha256sum dist/precache.json dist/sw.js >> "$scope/scope.txt"
+          for rep in 1 2 3; do
+            PROOF="$scope/repeat-$rep" node --experimental-strip-types tests/browser-u4-pwa-handoff.mjs "$ENGINE"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-writer-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/pes-legacy-evidence/scope.txt
+            ${{ runner.temp }}/pes-legacy-evidence/repeat-*/report.json
+            ${{ runner.temp }}/pes-legacy-evidence/repeat-*/legacy-reconnected.png
+          if-no-files-found: warn
+          retention-days: 14
   qualification:
     if: always() && needs.guard.result == 'success'
     needs: [guard, regression, navigateur]
