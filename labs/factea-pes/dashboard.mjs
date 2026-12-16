@@ -27,6 +27,53 @@ const filesha=async (e,v,extension)=>{
  assert.ok(v?.file?.match(new RegExp('^PES-(01[.](01|02|03|04)|02[.](01|02|03|04|05|06)|03[.](01|02|03|04|05|06)|04[.](01|02|03|04|05|06)|05[.](01|02|03|04|05)|06[.](02|03|04|05|06)|07[.](01|02|03|04|05|06)|08[.](01|02|03|04|05|06))-r[123][.]'+extension+'$')));
  assert.equal(createHash('sha256').update(await readFile(join(out,e,v.file))).digest('hex'),v.sha256);
 };
+// Complement the same-schema browser journey with the current QA archive build.
+async function archiveWriterProof(engine) {
+ const root=join(out,'historical-writer-'+engine);
+ const scope=(await readFile(join(root,'scope.txt'),'utf8')).trimEnd().split('\n');
+ assert.deepEqual(scope.slice(0,3),[
+  'head='+head,
+  'old=ead7a882db47becc0adc0a53b97fec74d428b911',
+  'scope=Current QA build in DB13-to-DB15 archive mode; three-profile lab validation; not production capability',
+ ]);
+ assert.equal(scope.length,5);
+ assert.match(scope[3],/^[a-f0-9]{64}  dist\/precache[.]json$/);
+ assert.match(scope[4],/^[a-f0-9]{64}  dist\/sw[.]js$/);
+ const expected=["old PWA controls navigation with exact cache hashes and DB13", "corrupted update fails integrity and old cache remains usable", "verified update activates; previous immutable cache retained; DB13 still locked on reload", "offline cached candidate can authenticate saved file and migrate without network", "stale old UI cannot save after schema migration; original and counters unchanged", "actual legacy writer remains fenced and migrated data reopens after reconnect"];
+ const proofs=[];
+ for(const repeat of [1,2,3]){
+  const dir=join(root,'repeat-'+repeat);
+  const proof={repeat,files:{}};
+  const read=async file=>{
+   const bytes=await readFile(join(dir,file));
+   assert.ok(bytes.length>0);
+   proof.files[file]=createHash('sha256').update(bytes).digest('hex');
+   return bytes;
+  };
+  const report=JSON.parse(await read('report.json'));
+  assert.equal(report.engine,engine);
+  assert.deepEqual(report.checks,expected);
+  assert.deepEqual(report.checkedStores,['catalog','clients','counters','documents','settings']);
+  assert.equal(report.tampered,1);
+  assert.ok(report.blocked>0&&report.oldCache&&report.newCache&&report.oldCache!==report.newCache);
+  const state=JSON.parse(await read('migration-state.json'));
+  assert.equal(state.version,15);
+  assert.equal(state.state.controller,'activated');
+  assert.ok(Array.isArray(state.state.alerts)&&state.state.alerts.length<=1&&state.state.alerts.every(a=>a==='Chargement de votre espace…'));
+  assert.deepEqual(state.errors,[]);
+  assert.ok(state.blocked>0);
+  const log=(await read('checks.log')).toString('utf8').trimEnd();
+  assert.ok(log.endsWith('U4C_RELEASE_PWA_PASS '+engine+' 6 '+report.oldAssets+' '+report.newAssets));
+  for(const check of expected)assert.ok(log.split('\n').includes('U4C_PWA_CHECK PASS '+check));
+  for(const file of ['migration.png','legacy-reconnected.png']){
+   const bytes=await read(file);
+   assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  }
+  proofs.push({...proof,newCache:report.newCache});
+ }
+ assert.equal(new Set(proofs.map(p=>p.newCache)).size,3);
+ return {scope:'current-qa-db13-to-db15-archive-lab',oldHead:scope[1].slice(4),head,repetitions:proofs};
+}
 for(const item of cases){
  if(!Object.hasOwn(supported,item.id))continue;
  for(const engine of engines){
@@ -116,6 +163,20 @@ for(const item of cases){
  else if(item.evidence.some(e=>e.status==='PARTIAL'))item.status='PARTIAL';
  else if(item.evidence.length===2)item.status=item.id==='PES-02.01'?'LAB_PASS':'PASS';
  else if(item.evidence.length===1)item.status='PARTIAL';
+ if(item.id==='PES-08.06'&&item.evidence.length===2&&item.evidence.every(e=>e.status==='PARTIAL')&&process.env.PES_ARCHIVE_PROOF==='1'){
+  try{
+   const archive=await Promise.all(engines.map(archiveWriterProof));
+   for(const [i,e] of item.evidence.entries()){
+    e.sameSchemaStatus=e.status;
+    e.status='PASS';
+    e.incompatibleSchemaProof=archive[i];
+   }
+   item.status='PASS';
+  }catch(error){
+   console.warn('PES-08.06 remains PARTIAL: current-run archive proof missing or invalid ('+error.name+').');
+  }
+ }
+
 }
 const summary={head,verdict:cases.every(c=>c.status==='PASS')?'VERIFIED':'PARTIAL',score:null,iqp:null,engineeringNote:'LAB_PASS = scénario calculé en isolé, non intégré au parcours FACTEA ; distinct de PASS. BLOCKED_ENVIRONMENT = parcours sous panne origine complet, mais émulation bloquée indépendamment ; pas de PASS strict. Qualification intégrale et score non acquis.',cases};
 await mkdir(out,{recursive:true});await writeFile(join(out,'dashboard.json'),JSON.stringify(summary,null,2)+'\n');

@@ -226,7 +226,7 @@ jobs:
 
   qualification:
     if: always() && needs.guard.result == 'success'
-    needs: [guard, regression, navigateur]
+    needs: [guard, regression, navigateur, legacy-writer-diagnostic]
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -242,7 +242,15 @@ jobs:
         with:
           pattern: pes-*
           path: pes-incoming
-      - run: |
+      - uses: actions/download-artifact@v4
+        if: needs.legacy-writer-diagnostic.result == 'success'
+        continue-on-error: true
+        with:
+          pattern: historical-writer-*
+          path: pes-evidence
+      - env:
+          PES_ARCHIVE_PROOF: ${{ needs.legacy-writer-diagnostic.result == 'success' && '1' || '0' }}
+        run: |
           mkdir -p pes-evidence
           for name in chromium webkit; do
             if [ -d "pes-incoming/pes-$name" ]; then mv "pes-incoming/pes-$name" "pes-evidence/$name"; fi
