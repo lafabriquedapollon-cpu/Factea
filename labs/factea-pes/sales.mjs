@@ -29,7 +29,7 @@ const fixtureId='pes-vente-v2-from-workflow-48645072870',phrase='synthetic-produ
 const engine=process.argv[2]; assert.ok(['chromium','webkit'].includes(engine));
 const out=resolve(process.env.PES_EVIDENCE??'pes-evidence',engine);
 const dir=await mkdtemp(join(tmpdir(),'factea-pes-')),root=join(dir,'factea-os17-app-pes');
-const server=createServer();let servedRoot=root,originUnavailable=false,deniedRequests=0,rootNavigations=0;const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
+const server=createServer();let servedRoot=root,workerHttpTrace=null,originUnavailable=false,deniedRequests=0,rootNavigations=0;const pw=createRequire(resolve(process.env.SC_PLAYWRIGHT_PACKAGE))('playwright');
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const evidence={head,engine,scope:'QA-isolated browser acceptance, not deployed',fixtureId,viewport:{width:390,height:844},runs:[]};
 const extensions={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.wasm':'application/wasm','.png':'image/png','.woff2':'font/woff2'};
@@ -119,6 +119,7 @@ try{
   const p=resolve(servedRoot,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
   assert.ok(p.startsWith(servedRoot+sep));const b=await readFile(p);
   res.writeHead(200,{...headers,'Content-Type':extensions[extname(p)]??'application/octet-stream','Cache-Control':'no-store'});
+  if(workerHttpTrace&&url.pathname==='/sw.js')workerHttpTrace.push({version:servedRoot===root?'candidate':'previous',sha256:sha(b),method:req.method});
   res.end(req.method==='HEAD'?undefined:b);
  }catch{res.writeHead(404);res.end();}});
  const worker=await fetch(origin+'/vendor/pdf.worker.min-CHFwMXne.mjs',{method:'HEAD'});
@@ -319,16 +320,46 @@ try{
     await verifyCache(previousManifest);
     const before=await raw();
     servedRoot=root;
-    actions++;await page.evaluate(async()=>{
-     const sw=navigator.serviceWorker,r=await sw.getRegistration(),old=sw.controller;
-     if(!r||!old)throw Error('Missing previous controller');
-     await new Promise((ok,bad)=>{
-      const tick=()=>{if(sw.controller&&sw.controller!==old&&sw.controller===r.active&&sw.controller.state==='activated'){cleanup();ok();}};
-      const timer=setTimeout(()=>{cleanup();bad(Error('No new controlling worker'));},45000);
-      function cleanup(){clearTimeout(timer);sw.removeEventListener('controllerchange',tick);}
-      sw.addEventListener('controllerchange',tick);r.update().then(tick,e=>{cleanup();bad(e);});
-     });
-    });
+    const targetScript=sha(await readFile(join(root,'sw.js')));
+    assert.notEqual(targetScript,sha(await readFile(join(oldRoot,'sw.js'))));
+    const servedScript=await fetch(origin+'/sw.js',{cache:'no-store'});
+    assert.equal(servedScript.status,200);assert.equal(sha(Buffer.from(await servedScript.arrayBuffer())),targetScript);
+    workerHttpTrace=[];
+    actions++;
+    let transition;
+    try {
+     transition=await page.evaluate(async ({cache,count})=>{
+      const sw=navigator.serviceWorker,r=await sw.getRegistration(),old=sw.controller;
+      if(!r||!old)throw Error('Missing previous controller');
+      const events=[],watched=new Set();
+      const record=(event)=>{if(events.length<32)events.push({event,active:r.active?.state??null,installing:r.installing?.state??null,waiting:r.waiting?.state??null,controller:sw.controller?.state??null,changed:sw.controller!==old});};
+      const watch=()=>{for(const w of [r.installing,r.waiting,r.active,sw.controller])if(w&&!watched.has(w)){
+       watched.add(w);w.addEventListener('statechange',()=>record('worker:'+w.state));
+      }};
+      sw.addEventListener('controllerchange',()=>{record('controllerchange');watch();});
+      r.addEventListener('updatefound',()=>{record('updatefound');watch();});watch();record('before-update');
+      let updateError=null,updateResolved=false;
+      r.update().then(()=>{updateResolved=true;record('update-resolved');watch();},e=>{updateError=String(e);record('update-error');});
+      const deadline=performance.now()+45000;
+      let keys=[];
+      while(performance.now()<deadline&&!updateError){
+       watch();keys=await caches.keys();const c=sw.controller;
+       if(c&&c!==old&&c===r.active&&c.state==='activated'&&keys.includes(cache)){
+        const entries=(await (await caches.open(cache)).keys()).length;
+        if(entries===count&&c===sw.controller&&c===r.active&&c.state==='activated'){
+         record('verified-activated');return {activated:true,entries,events,keys,updateResolved};
+        }
+       }
+       await new Promise(ok=>setTimeout(ok,100));
+      }
+      record('deadline');
+      return {activated:false,events,keys,updateResolved,updateError};
+     },{cache:candidateManifest.cache,count:candidateManifest.manifest.length});
+     row.workerTransition={...transition,requests:workerHttpTrace};
+     console.log('PES_PWA_UPDATE '+JSON.stringify({engine,repeat,...row.workerTransition}));
+     assert.ok(transition.activated,'No new controlling worker: '+JSON.stringify(row.workerTransition));
+     assert.ok(workerHttpTrace.some(x=>x.method==='GET'&&x.version==='candidate'&&x.sha256===targetScript),'Browser did not fetch the exact candidate worker');
+    } finally {workerHttpTrace=null;}
     await verifyCache(candidateManifest);await verifyCache(previousManifest);
     actions++;await page.reload({waitUntil:'domcontentloaded'});await home.waitFor();assert.deepEqual(await raw(),before);
     originUnavailable=true;deniedRequests=0;
