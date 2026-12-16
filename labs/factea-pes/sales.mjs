@@ -130,7 +130,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -194,8 +194,9 @@ try{
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
    }
-   if(id==='PES-06.04'){
-    const viewports=[{width:390,height:844},{width:430,height:932}],proofs=[],journeys=[];
+   if(id==='PES-06.04'||id==='PES-06.05'){
+    const wider=id==='PES-06.05';
+    const viewports=wider?[{width:768,height:1024},{width:1280,height:900}]:[{width:390,height:844},{width:430,height:932}],proofs=[],journeys=[];
     const checkpoint=async(v,state,controls)=>{
      const geometry=await page.evaluate(()=>({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth}));
      assert.equal(geometry.width,v.width);assert.equal(geometry.height,v.height);assert.ok(geometry.scrollWidth<=v.width+1&&geometry.bodyWidth<=v.width+1,'Horizontal overflow '+state+' '+JSON.stringify(geometry));
@@ -219,18 +220,25 @@ try{
     for(const v of viewports){
      await page.setViewportSize(v);await restart();const preQuote=await db();
      await begin();await checkpoint(v,'quote-create',[['Devis',create('Devis')]]);await click(create('Devis'));await headRx('Devis · Brouillon').waitFor();
-     await entry('Client','CLIENT FICTIF PES');await entry('Objet','Devis mobile PES '+v.width);await entry('Désignation 1','Article A fictif');await entry('Quantité','20');await entry('Prix HT','150');
+     await entry('Client','CLIENT FICTIF PES');await entry('Objet',(wider?'Devis large PES ':'Devis mobile PES ')+v.width);await entry('Désignation 1','Article A fictif');await entry('Quantité','20');await entry('Prix HT','150');
      await checkpoint(v,'quote-edit',fields);assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
      page.once('dialog',d=>{assert.match(d.message(),/Finaliser ce document/);actions++;return d.accept()});await click(btn('Finaliser'));await page.getByRole('heading',{name:/^Devis · .+-[0-9]{4}-[0-9]+$/}).waitFor();const quote=await created(preQuote,'DEVIS');await page.getByRole('status').filter({hasText:'Finalisé · '+quote.number}).waitFor();await ready();await checkpoint(v,'quote-final',[['PDF',btn('PDF / Partager')]]);
      await restart();const preInvoice=await db();await newInvoice();await final();const invoice=await created(preInvoice,'FACTURE');await page.getByRole('status').filter({hasText:'Finalisé · '+invoice.number}).waitFor();await ready();
      const region=page.getByRole('region',{name:'Encaissements'}),add=region.getByRole('button',{name:'Ajouter un paiement',exact:true});await checkpoint(v,'payment-open',[['Ajouter un paiement',add]]);await click(add);
      await entry('Montant du paiement','1200');await checkpoint(v,'payment-form',[['Montant',page.getByLabel('Montant du paiement',{exact:true})],['Date',page.getByLabel('Date du paiement',{exact:true})],['Enregistrer',btn('Enregistrer le paiement')]]);
+     if(wider){
+      const beforeError=await raw();await entry('Montant du paiement','3601');await click(btn('Enregistrer le paiement'));
+      const error=page.getByRole('status').filter({hasText:'Paiement supérieur au reste dû'});
+      await error.waitFor();assert.ok(await error.isVisible());assert.deepEqual(await raw(),beforeError);
+      await checkpoint(v,'payment-error',[['Montant',page.getByLabel('Montant du paiement',{exact:true})],['Enregistrer',btn('Enregistrer le paiement')]]);
+      await entry('Montant du paiement','1200');
+     }
      await click(btn('Enregistrer le paiement'));await page.getByText('Paiement enregistré',{exact:true}).waitFor();await ready();const paid=(await db()).documents.find(d=>d.id===invoice.id);assert.deepEqual(paid.payments.map(p=>p.amount),[1200]);assert.ok(clean(await region.innerText()).includes('2 400,00'));await checkpoint(v,'payment-result',[['Ajouter un paiement',add]]);
      await restart();const nav=page.getByRole('navigation',{name:'Navigation principale'});await click(nav.getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();
      await entry('Rechercher un document',invoice.number);const result=page.locator('.history-row').filter({hasText:invoice.number});await result.waitFor();assert.equal(await page.locator('.history-row').count(),1);await checkpoint(v,'search',[['Recherche',page.getByLabel('Rechercher un document',{exact:true})],['Résultat exact',result]]);await click(result);await headRx('Facture · '+invoice.number).waitFor();assert.match(clean(await page.locator('.sticky-total').innerText()),/3 600,00/);
      await restart();const beforeSimulation=await raw();await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();await entry('Prix central HT / kg','250');await checkpoint(v,'simulation-input',[['Prix',page.getByLabel('Prix central HT / kg',{exact:true})],['Revoir',btn('Revoir les hypothèses')]]);await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();
-     const ack=page.locator('.sc-check input[type=checkbox]');await checkpoint(v,'simulation-review',[['Confirmation',ack]]);actions++;await ack.check();await checkpoint(v,'simulation-calculate',[['Calculer',btn('Calculer et comparer')]]);await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();const mobileProfit=page.locator('.sc-mobile-results [data-sc-profit]');await mobileProfit.waitFor({state:'visible'});assert.equal(clean(await mobileProfit.innerText()),'560,00 MAD');await checkpoint(v,'simulation-result',[['Modifier',btn('Modifier et recalculer')],['Vérifier',btn('Vérifier le calcul')]]);assert.deepEqual(await raw(),beforeSimulation);
-     journeys.push({width:v.width,height:v.height,quoteTTC:3600,invoiceTTC:3600,paid:1200,remaining:2400,exactSearch:true,simulationProfit:560,simulationNoWrite:true});
+     const ack=page.locator('.sc-check input[type=checkbox]');await checkpoint(v,'simulation-review',[['Confirmation',ack]]);actions++;await ack.check();await checkpoint(v,'simulation-calculate',[['Calculer',btn('Calculer et comparer')]]);await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();const profit=page.locator(wider?'[data-sc-profit]:visible':'.sc-mobile-results [data-sc-profit]');await profit.waitFor({state:'visible'});assert.equal(clean(await profit.innerText()),'560,00 MAD');await checkpoint(v,'simulation-result',[['Modifier',btn('Modifier et recalculer')],['Vérifier',btn('Vérifier le calcul')]]);assert.deepEqual(await raw(),beforeSimulation);
+     journeys.push({width:v.width,height:v.height,quoteTTC:3600,invoiceTTC:3600,paid:1200,remaining:2400,exactSearch:true,simulationProfit:560,simulationNoWrite:true,...(wider?{overpaymentRefusedWithoutWrite:true}:{})});
     }
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;row.viewportProofs=proofs;row.observed={journeys,horizontalOverflow:false,essentialControlsReachable:true};
     await page.setViewportSize(evidence.viewport);
