@@ -130,7 +130,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -820,39 +820,40 @@ try{
     // Additional post-measurement replay proof, not part of the unchanged 20-cycle timer.
     await btn('Vérifier le calcul').click();await page.getByText('Calcul vérifié. Aucun enregistrement ni transfert effectué.',{exact:true}).waitFor();assert.deepEqual(await raw(),before);
     row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,centralWireReplayVerified:true,results:measurements,readDurations,cycleDurations,stages,clickDispatch,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
-   }else if(id==='PES-03.01'){
+   }else if(id==='PES-03.01'||id==='PES-03.02'){
+    const adverse=id==='PES-03.02';
     const before=await raw();actions=0;start=performance.now();
     await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
     await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();
     for(const [group,inputs] of [
-     ['Achat et change',[['Achat du lot · USD','800'],['Change douane · MAD/USD','10'],['Change paiement · MAD/USD','10']]],
+     ['Achat et change',[['Achat du lot · USD',adverse?'880':'800'],['Change douane · MAD/USD','10'],['Change paiement · MAD/USD','10']]],
      ['Douane et TVA',[['Droit de douane manuel · %','5'],['TVA import manuelle · %','10'],['Récupération TVA manuelle · %','50']]],
-     ['Frais et quantités',[['Frais bancaires · MAD','80'],['Transformation · MAD','300'],['Quantité entrée · kg','100'],['Quantité vendable · kg','100']]]
+     ['Frais et quantités',[['Frais bancaires · MAD',adverse?'88':'80'],['Transformation · MAD',adverse?'330':'300'],['Quantité entrée · kg','100'],['Quantité vendable · kg','100']]]
     ]){
      await click(page.locator('.sc-input-details summary').filter({has:page.getByText(group,{exact:true})}));
      for(const [label,value] of inputs)await entry(label,value);
     }
-    await entry('Prix central HT / kg','130');await entry('Prix favorable HT · MAD/kg','143');await entry('Prix défavorable HT · MAD/kg','117');
+    await entry('Prix central HT / kg',adverse?'117':'130');await entry('Prix favorable HT · MAD/kg',adverse?'130':'143');await entry('Prix défavorable HT · MAD/kg',adverse?'105':'117');
     await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();
     await page.locator('.sc-check input[type=checkbox]').check();actions++;await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();
     const results=page.locator('.sc-mobile-results');
     const moneyCents=async locator=>{const rendered=clean(await locator.innerText());assert.match(rendered,/^\d[\d ]*,\d{2} MAD$/);return BigInt(rendered.replace(/ MAD$/,'').replace(/[ ,]/g,''));};
     const cost=await moneyCents(results.locator('.sc-metric').filter({hasText:'Coût économique'}).locator('strong'));
     const profit=await moneyCents(results.locator('[data-sc-profit]'));
-    assert.equal(cost,920000n);assert.equal(profit,380000n);
-    assert.match(clean(await results.locator('.sc-metric').filter({hasText:'Seuil théorique de prix HT'}).locator('strong').innerText()),/^92(?:,00)?\s/);
+    assert.equal(cost,adverse?1012000n:920000n);assert.equal(profit,adverse?158000n:380000n);
+    assert.match(clean(await results.locator('.sc-metric').filter({hasText:'Seuil théorique de prix HT'}).locator('strong').innerText()),adverse?/^101,20\s/:/^92(?:,00)?\s/);
     await click(btn('Expert'));await click(btn('Afficher le diagnostic technique'));
     const diagnostic=JSON.parse(await page.locator('[data-sc-diagnostic]').innerText());
     const sales=diagnostic.cash.events.filter(e=>e.kind==='SALE');assert.equal(sales.length,1);
     const quantity=BigInt(diagnostic.draft.contract.inputs.variables.find(v=>v.id==='qtyOut').value.decimal);
     const price=BigInt(diagnostic.draft.contract.inputs.variables.find(v=>v.id==='price').value.decimal);
-    const revenue=BigInt(sales[0].minor);assert.equal(quantity,100n);assert.equal(price,130n);assert.equal(revenue,1300000n);assert.equal(revenue-cost,profit);
-    const unitMargin=profit/quantity;assert.equal(profit%quantity,0n);assert.equal(unitMargin,3800n);
+    const revenue=BigInt(sales[0].minor);assert.equal(quantity,100n);assert.equal(price,adverse?117n:130n);assert.equal(revenue,adverse?1170000n:1300000n);assert.equal(revenue-cost,profit);
+    const unitMargin=profit/quantity;assert.equal(profit%quantity,0n);assert.equal(unitMargin,adverse?1580n:3800n);if(adverse)assert.equal(profit-380000n,-222000n);
     await click(btn('Masquer le diagnostic technique'));
     await click(btn('Vérifier le calcul'));await page.getByText('Calcul vérifié. Aucun enregistrement ni transfert effectué.',{exact:true}).waitFor();
     assert.deepEqual(await raw(),before);
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
-    row.observed={quantity:Number(quantity),unit:'kg',unitCost:Number(cost/quantity)/100,salePriceHT:Number(price),revenueHT:Number(revenue)/100,cost:Number(cost)/100,profit:Number(profit)/100,unitMargin:Number(unitMargin)/100,unitMarginDerived:true,allStoreHashesUnchanged:true,centralWireReplayVerified:true};
+    row.observed={quantity:Number(quantity),unit:'kg',unitCost:Number(cost/quantity)/100,salePriceHT:Number(price),revenueHT:Number(revenue)/100,cost:Number(cost)/100,profit:Number(profit)/100,unitMargin:Number(unitMargin)/100,unitMarginDerived:true,allStoreHashesUnchanged:true,centralWireReplayVerified:true,...(adverse?{deltaVsNormal:Number(profit-380000n)/100}:{})};
    }else if(id==='PES-03.03'){
     const before=await raw();start=performance.now();
     await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();
