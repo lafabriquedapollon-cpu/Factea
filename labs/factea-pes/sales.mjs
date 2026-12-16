@@ -133,7 +133,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-05.04',null,null],['PES-03.05',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.01',null,null],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
+ const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-05.04',null,null],['PES-03.05',null,null],['PES-03.04',90,14],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.01',null,null],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -141,7 +141,7 @@ try{
   await context.route('**/*',r=>{const u=r.request().url();
    if(id==='PES-05.04'&&u===transactionOrigin+'/pes-atomic.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FACTEA LAB · Interruption</title><main><h1>FACTEA LAB · Interruption</h1><button disabled>Interrompre le transfert</button><p><output></output></p></main>'});
    if(id==='PES-03.05'&&u===transactionOrigin+'/pes-race.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><title>FACTEA LAB · Deux onglets</title><main><h1>FACTEA LAB · Deux onglets</h1><button disabled>Confirmer le devis</button><p><output></output></p></main>'});
-   if(['PES-05.04','PES-03.05','PES-04.01'].includes(id)&&u.startsWith(transactionOrigin+'/')&&r.request().method()==='GET')return r.continue();
+   if(['PES-05.04','PES-03.05','PES-04.01','PES-03.04'].includes(id)&&u.startsWith(transactionOrigin+'/')&&r.request().method()==='GET')return r.continue();
    return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():(row.external.push(new URL(u).origin),r.abort());});
   const page=await context.newPage(); page.setDefaultTimeout(20000);
   page.on('pageerror',error=>row.errors.push(error.message));page.on('crash',()=>row.errors.push('browser crash'));
@@ -208,6 +208,27 @@ try{
     assert.deepEqual(visible,['Caisse réelle : 4 400,00 DH','Créance non encaissée : 2 040,00 DH','Échéance non payée : 1 000,00 DH','Prévision (encaissement intégral supposé) : 5 440,00 DH']);
     const noWrite=await page.evaluate(async()=>localStorage.length===0&&sessionStorage.length===0&&(await indexedDB.databases()).length===0);assert.equal(noWrite,true);
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;row.observed={actualMinor:440000,forecastMinor:544000,receivableMinor:204000,dueMinor:100000,confirmedFlows:2,assumedFlows:2,actualUnchanged:true,explicitAssumption:true,noWrite:true};
+    await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';continue;
+   }
+   if(id==='PES-03.04'){
+    row.scope='isolated-db16-browser-lab';row.fixtureSha256=sha(JSON.stringify(core));
+    await page.goto(transactionOrigin+'/labs/factea-pes/quote-direct.html');await headRx('FACTEA LAB · Simulation vers devis').waitFor();
+    const client=await page.evaluate(async core=>(await import('/labs/factea-pes/quote-direct-browser.mjs')).boot(core),core);
+    start=performance.now();actions++;await page.getByLabel('Client',{exact:true}).selectOption(client);
+    await entry('Objet','Devis après simulation');await entry('Désignation','Lot fictif');actions++;await page.getByLabel('TVA',{exact:true}).selectOption('20');
+    await click(btn('Prévisualiser le devis'));
+    const checkOutput=async message=>{
+     const result=page.getByText(message,{exact:true}),error=page.getByRole('alert');
+     await result.or(error).first().waitFor();if(await error.isVisible())throw Error(await error.innerText());await result.waitFor();
+    };
+    await checkOutput('Quantité reprise : 8 · Prix HT repris : 250 DH · TTC : 2400 DH');
+    const file=id+'-r'+repeat+'-preview.png',bytes=await page.screenshot({path:join(out,file),animations:'disabled'});row.extraProof={file,sha256:sha(bytes)};
+    await click(btn('Confirmer le brouillon'));await checkOutput('Brouillon sans numéro et reçu enregistrés');
+    const result=JSON.parse(await page.locator('output').getAttribute('data-proof'));
+    assert.deepEqual(result,{quantity:8,unitPriceHT:250,vatRate:20,ht:200000,vat:40000,ttc:240000,oneDraft:true,oneReceipt:true,withoutNumber:true,noWriteBeforeConfirm:true,otherRecordsUnchanged:true});
+    actions++;await page.reload();const reloadExact=await page.evaluate(async()=>(await import('/labs/factea-pes/quote-direct-browser.mjs')).reopen());
+    await checkOutput('Réouverture vérifiée : brouillon sans numéro et reçu');assert.equal(reloadExact,true);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;row.observed={...result,reloadExact};
     await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';continue;
    }
    if(id==='PES-03.05'){
