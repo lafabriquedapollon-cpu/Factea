@@ -89,8 +89,12 @@ for(const item of cases){
    assert.equal(row.reentries,0);
    if(item.id==='PES-01.01'){assert.equal(row.observed.ht,3000);assert.equal(row.observed.tva,600);assert.equal(row.observed.ttc,3600);await filesha(engine,row.pdf,'pdf');}
    else if(item.id==='PES-02.01'){
-    assert.equal(row.scope,'isolated-lab-calculation');
-    assert.deepEqual(row.observed,{goodsMinor:'1400000',feesMinor:'210000',totalMinor:'1610000',items:[{id:'A',goodsMinor:'800000',feesMinor:'120000',totalMinor:'920000',unitMinor:'9200'},{id:'B',goodsMinor:'600000',feesMinor:'90000',totalMinor:'690000',unitMinor:'13800'}],repeatStable:true,zeroQuantityRefused:true,notPersisted:true});
+    assert.equal(row.scope,'integrated-import-receipt-qa-only');
+    assert.equal(row.fixtureSha256,run.importFixtureSha256);assert.match(run.importFixtureSha256,/^[a-f0-9]{64}$/);
+    assert.deepEqual(row.allocation,{goodsMinor:'1400000',feesMinor:'210000',totalMinor:'1610000',items:[{id:'A',goodsMinor:'800000',feesMinor:'120000',totalMinor:'920000',unitMinor:'9200'},{id:'B',goodsMinor:'600000',feesMinor:'90000',totalMinor:'690000',unitMinor:'13800'}],repeatStable:true,zeroQuantityRefused:true,notPersisted:true});
+    assert.deepEqual(row.observed,{costs:[[800000,120000,920000],[600000,90000,690000]],quantityMilli:[100000,50000],unitCostMinor:[9200,13800],totalMinor:1610000,reference:'PES-IMPORT-02-01',previewNoWrite:true,partialRefused:true,duplicateRefused:true,otherStoresUnchanged:true,reloadExact:true});
+    const p=row.allocationProof;assert.equal(p.file,item.id+'-r'+row.repeat+'-allocation.png');assert.equal(createHash('sha256').update(await readFile(join(out,engine,p.file))).digest('hex'),p.sha256);
+
    }
    else if(item.id==='PES-01.03'){assert.equal(row.observed.ht,297);assert.equal(row.observed.tva,45.9);assert.equal(row.observed.ttc,342.9);assert.equal(row.observed.globalDiscount,10);assert.deepEqual(row.observed.lines,[[2,100,20,10],[3,50,10,0]]);assert.match(row.observed.number,/^F-\d{4}-\d+$/);await filesha(engine,row.pdf,'pdf');}
    else if(item.id==='PES-05.01'){
@@ -155,13 +159,13 @@ for(const item of cases){
   }else assert.ok(['FAIL','BLOCKED_SETUP'].includes(row.status));
   const failed=rows.some(row=>row.status==='FAIL'||row.status==='BLOCKED_SETUP'),blocked=rows.some(row=>row.status==='BLOCKED_ENVIRONMENT');
   const seconds=failed?null:median(rows.map(r=>r.seconds)),actions=failed?null:median(rows.map(r=>r.actions));
-  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:['PES-05.04','PES-03.05','PES-04.01','PES-03.04'].includes(item.id)?rows[0].fixtureSha256:item.id==='PES-05.02'?run.restoreFixtureSha256:item.id==='PES-06.02'?run.searchFixtureSha256:(item.id==='PES-07.03'||item.id==='PES-07.06')?run.volumeSearchFixtureSha256:item.id==='PES-06.03'?run.clientFixtureSha256:item.id==='PES-02.06'?run.articleFixtureSha256:item.id==='PES-07.04'?run.pdfVolumeFixtureSha256:item.id==='PES-02.05'?run.stockRefusalFixtureSha256:['PES-02.02','PES-02.03','PES-02.04','PES-04.04'].includes(item.id)?run.stockFixtureSha256:run.fixtureSha256,buildManifestSha256:['PES-05.04','PES-03.05','PES-04.01','PES-03.04'].includes(item.id)?null:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:rows.some(row=>row.status==='BLOCKED_SETUP')?'BLOCKED_SETUP':failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':blocked?'BLOCKED_ENVIRONMENT':rows.some(row=>row.status==='PARTIAL')?'PARTIAL':'PASS'});
+  item.evidence.push({engine,browserVersion:run.browserVersion,fixtureSha256:item.id==='PES-02.01'?run.importFixtureSha256:['PES-05.04','PES-03.05','PES-04.01','PES-03.04'].includes(item.id)?rows[0].fixtureSha256:item.id==='PES-05.02'?run.restoreFixtureSha256:item.id==='PES-06.02'?run.searchFixtureSha256:(item.id==='PES-07.03'||item.id==='PES-07.06')?run.volumeSearchFixtureSha256:item.id==='PES-06.03'?run.clientFixtureSha256:item.id==='PES-02.06'?run.articleFixtureSha256:item.id==='PES-07.04'?run.pdfVolumeFixtureSha256:item.id==='PES-02.05'?run.stockRefusalFixtureSha256:['PES-02.02','PES-02.03','PES-02.04','PES-04.04'].includes(item.id)?run.stockFixtureSha256:run.fixtureSha256,buildManifestSha256:['PES-05.04','PES-03.05','PES-04.01','PES-03.04'].includes(item.id)?null:run.buildManifestSha256,repetitions:rows.length,seconds,actions,status:rows.some(row=>row.status==='BLOCKED_SETUP')?'BLOCKED_SETUP':failed||seconds>supported[item.id][0]||actions>supported[item.id][1]?'FAIL':blocked?'BLOCKED_ENVIRONMENT':rows.some(row=>row.status==='PARTIAL')?'PARTIAL':'PASS'});
  }
  if(item.evidence.some(e=>e.status==='FAIL'))item.status='FAIL';
  else if(item.evidence.some(e=>e.status==='BLOCKED_SETUP'))item.status='BLOCKED_SETUP';
  else if(item.evidence.some(e=>e.status==='BLOCKED_ENVIRONMENT'))item.status='BLOCKED_ENVIRONMENT';
  else if(item.evidence.some(e=>e.status==='PARTIAL'))item.status='PARTIAL';
- else if(item.evidence.length===2)item.status=item.id==='PES-02.01'?'LAB_PASS':'PASS';
+ else if(item.evidence.length===2)item.status='PASS';
  else if(item.evidence.length===1)item.status='PARTIAL';
  if(item.id==='PES-08.06'&&item.evidence.length===2&&item.evidence.every(e=>e.status==='PARTIAL')&&process.env.PES_ARCHIVE_PROOF==='1'){
   try{

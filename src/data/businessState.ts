@@ -1,3 +1,4 @@
+import {proposeImportReceipt,type ImportReceipt} from '../domain/importReceipt.ts';
 import {deliveryCoverage,proposeDelivery} from '../domain/stockDelivery.ts';
 import type {DeliveryCommand} from '../domain/stockDelivery.ts';
 import type {CommercialDocument} from '../domain/types.ts';
@@ -47,7 +48,7 @@ export function mutateStock(repo:Repository,expectedProfile:number,expectedStock
 export const readBusinessSnapshot=(repo:Repository)=>transact(repo,'readonly',(state,catalog)=>({state,catalog}));
 
 export type StockValueWorkspace={state:BusinessState;catalog:CatalogItem[];documents:CommercialDocument[]};
-export type StockValueMutation={kind:'ACTIVATE'}|ValueCommand|DeliveryCommand;
+export type StockValueMutation={kind:'ACTIVATE'}|ValueCommand|DeliveryCommand|ImportReceipt;
 const canonical=(v:unknown):string=>JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 function sameWorkspace(a:StockValueWorkspace,b:StockValueWorkspace){
  const sort=<T extends {id:string}>(xs:readonly T[])=>[...xs].sort((x,y)=>x.id<y.id?-1:x.id>y.id?1:0);
@@ -80,7 +81,7 @@ export function mutateStockValue(repo:Repository,expected:StockValueWorkspace,co
   }else{
    const valuation=state.valuation;if(!valuation)throw Error('Activez d’abord la valorisation du stock.');
    const revisions={profileRevision:state.profile.revision,stockRevision:state.stock.revision,valueRevision:valuation.register.revision};
-   const proposal=command.kind==='DELIVERY'?proposeDelivery(state.profile,state.stock,valuation.register,revisions,command,catalog,documents,today):proposeStockValue(state.profile,state.stock,valuation.register,revisions,command,catalog,today);
+   const proposal=command.kind==='IMPORT_RECEIPT'?proposeImportReceipt(state.profile,state.stock,valuation.register,command,catalog,today):command.kind==='DELIVERY'?proposeDelivery(state.profile,state.stock,valuation.register,revisions,command,catalog,documents,today):proposeStockValue(state.profile,state.stock,valuation.register,revisions,command,catalog,today);
    next={...state,stock:proposal.stock,valuation:{...valuation,register:proposal.register}};
   }
   next=parseBusinessState(next,catalog);write(next);

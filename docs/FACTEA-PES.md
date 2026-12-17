@@ -370,3 +370,9 @@ Le banc PES confirme à schéma OS17 inchangé le relais du nouveau cache et la 
 ### R66 · Transformations de schéma attendues, contrôle exact
 
 [R65](https://github.com/lafabriquedapollon-cpu/Factea/actions/runs/49905174837) : 40 PASS. Sur les deux navigateurs, R65 atteint le refus de l’ancien onglet et conserve facture/compteurs ; l’assertion des stores échoue au premier profil sur les deux initialisations explicitement prévues dans archiveRepository.ts : document-versions-v1 et pdf-archive-index-v1. R66 exige que seuls ces deux registres vides et le store d’archives vide soient ajoutés. Toutes les clés/valeurs antérieures restent comparées strictement, ainsi que la liste des stores. Trois profils par moteur restent requis. Aucun changement produit ni déploiement.
+
+### R68 · PES-02.01 : réception multiarticles reliée au stock, QA uniquement
+
+Accord du 17 décembre : raccordement sur la branche QA, aucun déploiement. Le panneau est activé seulement dans le build de recette OS17, sur l’origine loopback du banc et avec une option explicite. Il rattache chaque entrée à une référence achat et conserve prix HT et frais directs distincts dans les preuves de valorisation existantes. Il n’émet ni facture, ni paiement, ni déclaration douanière. Les deux lignes sont écrites ensemble, dans la même transaction ; une seconde ligne invalide annule l’ensemble et une référence déjà reçue est refusée.
+
+Oracle inchangé : 100 × 80 et 50 × 120 DH HT, 2 100 de frais ventilés 1 200/900, coût total 16 100, coûts unitaires 92/138. La recette conserve le contrôle du calcul isolé et exige désormais aussi l’enregistrement, le refus d’un ajout partiel, le refus du rejeu et la relecture des données persistées dans chaque profil Chromium/WebKit. Le résultat reste à vérifier en CI ; aucun PASS commercial déduit.
