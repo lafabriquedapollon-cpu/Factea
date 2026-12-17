@@ -45,6 +45,16 @@ try{
  const fixture=await encryptOsBackup({version:16,core,reminders:emptyReminderRegistry()},phrase); evidence.fixtureSha256=sha(fixture);
  // Keep other scenarios on exactly the original fixture. Build the restore variant only in its own test.
  let restoreWire,restoreBytes,searchData,searchBytes,stockBytes,clientBytes,volumeData,volumeBytes;
+ let staleQuoteBytes;
+ const prepareStaleQuote=async()=>{if(!staleQuoteBytes){
+  const {base,archives}=await parseArchiveBackup(core.archive),stamp='2026-12-17T00:00:00.000Z';
+  const client={id:'pes-qa-stale-client',name:'Client fictif transfert PES',company:'',address:'',ice:'',ifNumber:'',phone:'',email:'',usageCount:0,createdAt:stamp,updatedAt:stamp};
+  assert.ok(!base.base.clients.some(c=>c.id===client.id||c.name===client.name));
+  base.base.clients.push(client);base.base.clients.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});
+  staleQuoteBytes=await encryptOsBackup(wire,phrase);evidence.staleQuoteFixtureSha256=sha(staleQuoteBytes);
+ }return staleQuoteBytes;};
+
  const clientTarget={id:'pes-r20-client-reuse',name:'Client récurrent fictif PES R20',company:'Société fictive PES R20',address:'12 rue fictive, Rabat',ice:'000000000000123',ifNumber:'00000123',phone:'',email:'',usageCount:0,createdAt:'2026-12-14T12:00:00.000Z',updatedAt:'2026-12-14T12:00:00.000Z'};
  const prepareClient=async()=>{if(!clientBytes){const {base,archives}=await parseArchiveBackup(core.archive);assert.ok(base.base.clients.every(c=>c.id!==clientTarget.id&&c.ice!==clientTarget.ice&&norm(c.company||c.name)!==norm(clientTarget.company)));base.base.clients.push(clientTarget);const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});assert.deepEqual(parseDocumentVersionBackup(wire.core.archive.base).base.clients.find(c=>c.id===clientTarget.id),clientTarget);clientBytes=await encryptOsBackup(wire,phrase);evidence.clientFixtureSha256=sha(clientBytes);}return clientBytes;};
  let articleBytes,articleExpected;
@@ -109,7 +119,7 @@ try{
  const headers=Object.fromEntries(config.headers[0].headers.map(h=>[h.key,h.value]));
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4193,'127.0.0.1',ok);});
  const origin='http://127.0.0.1:'+server.address().port;
- execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin,VITE_FACTEA_PES_IMPORT:'1',VITE_FACTEA_PES_CREDIT:'1'}});
+ execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin,VITE_FACTEA_PES_IMPORT:'1',VITE_FACTEA_PES_CREDIT:'1',VITE_FACTEA_PES_STALE_QUOTE:'1'}});
  const oldHead='c0e7c109df81e4c0b1b7ee5bf515c3dd02f2953a';
  const oldSource=join(dir,'previous-source'),oldRoot=join(dir,'factea-os17-app-previous');
  try{execFileSync('git',['cat-file','-e',oldHead+'^{commit}']);}
@@ -325,7 +335,7 @@ try{
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;row.observed={...proof,reloadExact};
     await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';continue;
    }
-   const chosen=creditCases.includes(id)?await prepareCredit(id):id==='PES-02.01'?await prepareImport():id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():(id==='PES-07.03'||id==='PES-07.06')?await prepareVolume():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
+   const chosen=id==='PES-03.06'?await prepareStaleQuote():creditCases.includes(id)?await prepareCredit(id):id==='PES-02.01'?await prepareImport():id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():(id==='PES-07.03'||id==='PES-07.06')?await prepareVolume():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
    if(id==='PES-08.06')servedRoot=oldRoot;
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
@@ -1164,7 +1174,7 @@ try{
     await btn('Vérifier le calcul').click();await page.getByText('Calcul vérifié. Aucun enregistrement ni transfert effectué.',{exact:true}).waitFor();assert.deepEqual(await raw(),before);
     row.observed={recalculations:20,identical:true,profit:560,cost:1440,threshold:180,allStoreHashesUnchanged:true,centralWireReplayVerified:true,results:measurements,readDurations,cycleDurations,stages,clickDispatch,measurementMethod:'same-ui-actions-single-rendered-text-read-v2'};
    }else if(id==='PES-03.06'){
-    row.scope='commercial-ui-offline-diagnostic';
+    row.scope='commercial-candidate-qa-loopback-stale-quote';
     const read=()=>page.evaluate(async()=>{const d=await new Promise((ok,bad)=>{const req=indexedDB.open('facture-pwa-production-r9');req.onupgradeneeded=()=>req.transaction.abort();req.onsuccess=()=>ok(req.result);req.onerror=()=>bad(req.error);});try{return await new Promise((ok,bad)=>{const t=d.transaction('smartCalculations','readonly'),r=t.objectStore('smartCalculations').get('registry-v1');t.oncomplete=()=>ok(r.result);t.onabort=()=>bad(t.error);});}finally{d.close();}});
     const openCalculator=async()=>{await click(page.locator('[data-os-module="smart-calculator"]'));await headRx('Smart Calculator').waitFor();};
     const calculate=async()=>{await click(btn('Revoir les hypothèses'));await headRx('Revoir les hypothèses').waitFor();await page.locator('.sc-check input[type=checkbox]').check();actions++;await click(btn('Calculer et comparer'));await headRx('Résultats simulés').waitFor();};
@@ -1173,10 +1183,23 @@ try{
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
     await page.reload();await home.waitFor();await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
     actions=0;start=performance.now();await openCalculator();await click(btn('Ouvrir l’exemple Import et distribution'));await headRx('Données du scénario').waitFor();
-    await entry('Prix central HT / kg','250');await entry('Prix favorable HT · MAD/kg','275');await entry('Prix défavorable HT · MAD/kg','225');
+    await entry('Prix central HT / kg','250');
+    assert.equal(await page.getByLabel('Prix favorable HT · MAD/kg',{exact:true}).inputValue(),'275');
+    assert.equal(await page.getByLabel('Prix défavorable HT · MAD/kg',{exact:true}).inputValue(),'225');
     await click(btn('Créer un brouillon local'));await storeStatus.filter({hasText:'Brouillon sauvegardé'}).waitFor();
     await calculate();await click(btn('Enregistrer et valider'));await storeStatus.filter({hasText:'Simulation validée et sauvegardée'}).waitFor();
     const saved=await read(),sim=saved.simulations.find(x=>!original.simulations.some(y=>y.id===x.id));assert.ok(sim);assert.equal(sim.draft.price,'250');assert.equal(sim.versions.length,1);assert.equal(sim.versions[0].revision,sim.revision);
+    const old=await context.newPage();old.setDefaultTimeout(20000);old.on('pageerror',e=>row.errors.push(e.message));old.on('crash',()=>row.errors.push('review browser crash'));
+    const oldButton=name=>old.getByRole('button',{name,exact:true}),sealed=old.locator('[data-pes-quote-review]');
+    actions++;await old.goto(origin);await old.getByRole('heading',{name:'Mon espace de travail',exact:true}).waitFor();
+    await click(old.locator('[data-os-module="smart-calculator"]'));await old.getByRole('heading',{name:'Smart Calculator',exact:true}).waitFor();
+    await click(old.locator('[data-sc-resume-id="'+sim.id+'"]'));
+    await click(oldButton('Préparer le devis QA'));
+    await sealed.locator('[data-pes-reviewed-revision]').waitFor();
+    assert.equal(await sealed.locator('[data-pes-reviewed-revision]').innerText(),String(sim.revision));
+    assert.equal(await sealed.locator('[data-pes-reviewed-price]').innerText(),'250');
+    assert.deepEqual(await read(),saved);
+    assert.deepEqual(await db(),baseline);
     await click(btn('Fermer le brouillon'));await headRx('Choisir un modèle').waitFor();
     originUnavailable=true;deniedRequests=0;let offlineMode='browser-offline',offlineError=null;
     try{
@@ -1195,11 +1218,20 @@ try{
      assert.deepEqual(updated.quoteReceipts,saved.quoteReceipts);
      const after=await raw();assert.equal(after.version,before.version);assert.notEqual(after.hashes.smartCalculations,before.hashes.smartCalculations);
      for(const k of Object.keys(before.hashes).filter(k=>k!=='smartCalculations'))assert.equal(after.hashes[k],before.hashes[k],k);
-     await calculate();await page.getByText(/Transfert indisponible/).waitFor();assert.deepEqual(await read(),updated);
+     await calculate();
+     assert.ok(await btn('Préparer le devis QA').isDisabled(),'La version modifiée non revue ne doit pas être transférable');
+     await sealed.getByLabel('Confirmer la revue du devis fictif',{exact:true}).check();actions++;
+     await click(oldButton('Créer le devis QA depuis cette revue'));
+     const refusal=sealed.getByRole('alert');await refusal.waitFor();
+     assert.equal(await refusal.innerText(),'Revue périmée : aucun devis créé.');
+     assert.equal(await sealed.locator('[data-pes-reviewed-revision]').innerText(),String(sim.revision));
+     assert.deepEqual(await raw(old),after);assert.deepEqual(await raw(),after);
+     assert.deepEqual(await read(),updated);assert.deepEqual(await db(),baseline);
      row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
-     row.observed={validatedVersionPreserved:true,newDraftPrice:260,originalPrice:250,allOtherStoresUnchanged:true,noQuoteOrReceiptWrite:true,originOutageProved:true,offlineMode,offlineError,transferUnavailable:true,staleTransferDirectlyTested:false};
-     await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PARTIAL';continue;
-    }finally{await context.setOffline(false);originUnavailable=false;}
+     const file=id+'-r'+repeat+'-stale.png',bytes=await old.screenshot({path:join(out,file),fullPage:true,animations:'disabled'});row.extraProof={file,sha256:sha(bytes)};
+     row.observed={validatedVersionPreserved:true,newDraftPrice:260,originalPrice:250,allOtherStoresUnchanged:true,noQuoteOrReceiptWrite:true,originOutageProved:true,offlineMode,offlineError,exactOldRevisionReviewed:true,unvalidatedNewRevisionBlocked:true,staleTransferDirectlyTested:true};
+     await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';continue;
+    }finally{await context.setOffline(false);originUnavailable=false;await old.close();}
    }else if(id==='PES-03.01'||id==='PES-03.02'){
     const adverse=id==='PES-03.02';
     const before=await raw();actions=0;start=performance.now();

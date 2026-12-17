@@ -1,3 +1,4 @@
+import {qaStaleQuote} from '../data/qaStaleQuote.ts';
 import {OsIntelligencePanel} from './OsIntelligencePanel.tsx';
 import {parseOsSummaryCommand,type SummaryPeriod} from '../domain/osBusinessSummary.ts';
 import {OsBusinessLabRepository} from '../data/osBusinessLabRepository.ts';
@@ -45,7 +46,7 @@ export function StandaloneSmartCalculator({repo,onBack,initialSimulation}:{repo:
  const {integratedDemo,durableDemo,available}=smartCalculatorCapability(repo);
  const persistence=useCalculatorPersistence(repo,durableDemo);
  if(!available)return <div role="alert"><p>Smart Calculator indisponible sur cette origine.</p><button onClick={onBack}>Retour</button></div>;
- return <SmartCalculatorLab integratedDemo={integratedDemo} persistence={persistence} onBack={onBack} backLabel="Retour à FACTEA" initialSimulation={initialSimulation}/>;
+ return <SmartCalculatorLab integratedDemo={integratedDemo} persistence={persistence} onBack={onBack} backLabel="Retour à FACTEA" initialSimulation={initialSimulation} qaQuote={qaStaleQuote(repo)}/>;
 }
 export function SmartAssistant({repo,onBack,onOpenDocument,onDraft,initialCalculator=false,onOsAgenda,onOsFinance}:{repo:Repository;onBack:()=>void;onOpenDocument:(d:CommercialDocument)=>void;onDraft:(d:CommercialDocument)=>void;initialCalculator?:boolean;onOsAgenda?:()=>void;onOsFinance?:()=>void}){
  const [command,setCommand]=useState(''),[snapshot,setSnapshot]=useState<AssistantSnapshot|null>(null),[result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);const lock=useRef(false);
