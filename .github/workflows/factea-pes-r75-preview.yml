@@ -1,0 +1,55 @@
+name: FACTEA-PES R75 private preview preflight (no deploy)
+on:
+  push:
+    branches: [qa/r10-pes-r75-iphone]
+permissions:
+  contents: read
+concurrency:
+  group: factea-pes-r75-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Validate QA-only candidate and regression
+        run: |
+          test "$(git rev-parse HEAD^)" = c8986482c5d5f4f75eefa194ad32d87614a99d51
+          node -e "require('node:assert/strict').equal(require('./vercel.json').git.deploymentEnabled['qa/r10-pes-r75-iphone'], false)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          node scripts/verify-vendor.mjs
+          npm test
+      - name: Compile candidate with explicit pin
+        env:
+          VITE_FACTEA_PES_IPHONE: '1'
+          VITE_FACTEA_PES_IPHONE_ORIGIN: 'https://factea-osqa-pes-r75-c8986482.vercel.app'
+        run: node scripts/build-pes-iphone-preview.mjs
+      - name: Rebuild R74 exact SHA (local only)
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/r74" c8986482c5d5f4f75eefa194ad32d87614a99d51
+          cd "$RUNNER_TEMP/r74"
+          npm ci --ignore-scripts --no-audit --no-fund
+          VITE_FACTEA_OS_QUAL_ORIGIN=http://127.0.0.1:4193 VITE_FACTEA_PES_IMPORT=1 VITE_FACTEA_PES_CREDIT=1 VITE_FACTEA_PES_STALE_QUOTE=1 node scripts/build-os17-release.mjs
+      - name: Exact HTTPS origin, local browser parity and cache integrity
+        run: |
+          npm install --prefix "$RUNNER_TEMP/r75-pw" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/r75-pw/node_modules/.bin/playwright" install --with-deps chromium
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 -subj /CN=factea-osqa-pes-r75-c8986482.vercel.app -addext subjectAltName=DNS:factea-osqa-pes-r75-c8986482.vercel.app,DNS:factea-r75-refused.invalid -keyout "$RUNNER_TEMP/r75-key.pem" -out "$RUNNER_TEMP/r75-cert.pem"
+          PW_PACKAGE="$RUNNER_TEMP/r75-pw/package.json" node labs/factea-pes/r75-preview-parity.mjs "$RUNNER_TEMP/r74/dist" "$PWD/dist" "$RUNNER_TEMP/r75-key.pem" "$RUNNER_TEMP/r75-cert.pem" "$PWD/r75-proof"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r75-preflight-proof
+          path: |
+            r75-proof/
+            dist/precache.json
+            dist/sw.js
+          if-no-files-found: warn

@@ -394,3 +394,8 @@ R73 : R72 a stoppé la recette des rôles dès le contrôle du schéma. Le banc 
 ### R74 · Refus d’un transfert à partir d’une revue périmée
 
 PES-03.06 réutilise le vrai moteur de revue et de création de devis du candidat OS17 via un point d’entrée QA réservé à la boucle locale, avec un unique client fictif épinglé. Deux onglets reprennent la même simulation : une revue de devis à 250 DH/kg est préparée, puis la simulation est rouverte hors ligne et sauvegardée à 260 DH/kg dans l’autre onglet. L’ancienne revue est soumise au moteur et doit être explicitement refusée ; aucun devis ni reçu ajouté, autres stores inchangés, version validée initiale conservée et version modifiée non validée intransférable. Les critères de temps et d’actions restent 120 s et 24 actions en médiane. Le contrôle utilise Chromium hors ligne et WebKit avec contrôle de panne d’origine seulement si l’erreur d’émulation connue est reproduite. Aucun transfert commercial activé ni déploiement.
+
+
+### R75 · Recette iPhone privée (candidat distinct)
+
+Objectif : PES-05.01, iPhone physique uniquement. R74 c8986482, 46/48 et zéro FAIL restent la base de qualification. Mode opt-in pes-iphone-preview ; origine exacte https://factea-osqa-pes-r75-c8986482.vercel.app, DB17 fictive distincte, amorçage par fixture V16 locale, aucun import utilisateur, aucune finalisation, aucun paiement. Les modes existants et les origines R74 restent inchangés. Préflight CI distinct : régression, comparaison du vrai brouillon et du cache à R74 exact, refus autre origine, screenshots 390×844 et 430×932. Aucun déploiement avant preuves préflight, aucun alias prod ni modification SSO. Aucun PASS supplémentaire sans recette physique. PES-06.01 demeure trois essais novices indépendants.
