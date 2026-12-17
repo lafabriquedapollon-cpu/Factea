@@ -179,3 +179,20 @@ main.view-launcher .os-sidebar>small{border-top:1px solid #e4ebe4;margin-top:5px
 }
 @media(max-width:360px){main.view-launcher .os-welcome h1{font-size:18px}main.view-launcher .os-summary{padding:4px}main.view-launcher .os-grid>.os-tile:last-child:nth-child(odd) .os-tile-copy{grid-template-columns:1fr}main.view-launcher .os-grid>.os-tile:last-child:nth-child(odd) .os-tile-copy small{text-align:left}}
 @media(prefers-reduced-motion:reduce){main.view-launcher .os-home .os-tile{transition:none}}
+
+/* V4 visual rehearsal, confined to the opted-in loopback launcher. */
+body:has(.os-home-v4){background:#faf7f2}
+main.view-launcher:has(.os-home-v4){max-width:1040px;padding:clamp(16px,4vw,36px) 16px 32px}
+main.view-launcher:has(.os-home-v4) .bottom-nav.emerald-nav{display:none}
+main.view-launcher .os-home-v4{gap:24px}
+.os-v4-heading{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center}
+.os-v4-heading h1{grid-column:2;text-align:center;margin:0;color:#075a46;font-size:clamp(27px,7vw,35px);font-weight:800;letter-spacing:-.02em}
+.os-home-v4 .os-v4-settings{grid-column:3;display:grid;place-items:center;min-width:48px;min-height:48px;border:0;border-radius:12px;color:#0b4638;background:transparent}
+.os-v4-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;width:min(100%,410px);margin-inline:auto}
+.os-home-v4 .os-v4-grid button{display:grid;align-content:start;justify-items:center;gap:8px;width:100%;min-width:0;min-height:44px;padding:4px;border:0;border-radius:16px;background:transparent;color:#142c25;text-align:center;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.os-v4-icon{display:grid;place-items:center;width:min(100%,112px);aspect-ratio:1;border-radius:25%;background:linear-gradient(145deg,#167a60,#034332);color:#fff}
+.os-v4-icon svg{width:52%;height:52%}
+.os-v4-options{display:grid;gap:6px;max-width:480px;width:100%;margin-inline:auto!important;background:#fff;border:1px solid var(--os-line);border-radius:16px;padding:12px}
+.os-v4-options button:not(.os-switch-trigger){width:100%;border:0;border-radius:8px;background:#edf5ef;color:#174635;margin:2px 0}
+.os-v4-options summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}
+@media(min-width:900px){.os-v4-grid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,760px)}}
