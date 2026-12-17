@@ -351,7 +351,11 @@ try{
      await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));
      await headRx('Historique').waitFor();
      await entry('Rechercher un document',invoice.number);
-     const target=page.locator('.history-row').filter({hasText:invoice.number});assert.equal(await target.count(),1);await click(target);
+     const target=page.locator('.history-row').filter({hasText:invoice.number});
+     await target.waitFor({state:'visible'});
+     assert.equal(await page.locator('.history-row').count(),1);assert.equal(await target.count(),1);
+     assert.ok((await target.locator('small').first().innerText()).startsWith(invoice.number+' · '));
+     await click(target);
      await headRx('Facture · '+invoice.number).waitFor();
     };
     const openCredit=async()=>{await click(btn('Ouvrir l’avoir QA'));await headRx('Avoir de recette QA').waitFor();};
@@ -619,7 +623,14 @@ try{
     const target=stored.documents.find(d=>d.id===volumeData.id);assert.ok(target);assert.equal(target.number,volumeData.number);assert.equal(target.status,'FINALIZED');
     // Create a genuine archived PDF of an existing synthetic invoice, not fabricated PDF bytes.
     await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));await headRx('Historique').waitFor();await entry('Rechercher un document',target.number);
-    const hit=page.locator('.history-row').filter({hasText:target.number});await hit.waitFor();assert.equal(await hit.count(),1);await click(hit);await headRx('Facture · '+target.number).waitFor();await click(btn('PDF / Partager'));await headRx('PDF · V1').waitFor();await page.locator('canvas[data-ready="true"]').waitFor();await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();
+    const hit=page.locator('.history-row').filter({hasText:target.number});await hit.waitFor();assert.equal(await hit.count(),1);await click(hit);await headRx('Facture · '+target.number).waitFor();// Setup retains a real input and a valid archived PDF. It has a separate deadline
+    // and is not part of the unchanged 120s export-to-restored-home target.
+    const setupStarted=performance.now(),pdfButton=btn('PDF / Partager');
+    actions++;await pdfButton.click({timeout:90000});
+    await headRx('PDF · V1').waitFor({timeout:90000});
+    await page.locator('canvas[data-ready="true"]').waitFor({timeout:90000});
+    await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor({timeout:90000});
+    row.pdfSetupSeconds=Number(((performance.now()-setupStarted)/1000).toFixed(3));
     const archiveDownload=page.waitForEvent('download');await page.getByRole('link',{name:'Télécharger PDF',exact:true}).click();const pdf=await archiveDownload,pdfFile=id+'-r'+repeat+'.pdf';await pdf.saveAs(join(out,pdfFile));const pdfBytes=await readFile(join(out,pdfFile)),pdfSha=sha(pdfBytes);assert.equal(pdfBytes.subarray(0,5).toString(),'%PDF-');row.pdf={file:pdfFile,sha256:pdfSha};
     await page.reload();await home.waitFor();await page.waitForFunction(()=>!document.body.textContent.includes('Chargement de votre espace'));
     assert.deepEqual(await db(),baseline);const original=await raw();assert.equal(original.version,17);
