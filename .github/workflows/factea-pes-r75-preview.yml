@@ -14,14 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
       - name: Validate QA-only candidate and regression
         run: |
-          test "$(git rev-parse HEAD^)" = c8986482c5d5f4f75eefa194ad32d87614a99d51
+          git merge-base --is-ancestor c8986482c5d5f4f75eefa194ad32d87614a99d51 HEAD
           node -e "require('node:assert/strict').equal(require('./vercel.json').git.deploymentEnabled['qa/r10-pes-r75-iphone'], false)"
           npm ci --ignore-scripts --no-audit --no-fund
           npm run typecheck

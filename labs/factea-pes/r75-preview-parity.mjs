@@ -32,8 +32,8 @@ async function run(kind,width,height){
  const snapshot=()=>p.evaluate(async dbName=>{const d=await new Promise((ok,bad)=>{const q=indexedDB.open(dbName);q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});try{return await new Promise((ok,bad)=>{const names=Array.from(d.objectStoreNames).sort(),t=d.transaction(names,'readonly'),r={};for(const n of names){const s=t.objectStore(n).getAll();s.onsuccess=()=>{r[n]=s.result}}t.oncomplete=()=>ok(r);t.onerror=()=>bad(t.error)})}finally{d.close()}},name);
  try{
   await p.goto(origin+'/');
-  if(!candidate){await p.locator('input[type=file]').first().setInputFiles(join(candidateRoot,'pes-fixture.factea'));await fill('Phrase secrète de la copie','PES donnees fictives seulement');await btn('Vérifier la copie V16').click();await p.getByRole('checkbox').check();await fill('Phrase secrète de la copie','PES donnees fictives seulement');await btn('Récupérer et ouvrir FACTEA').click();}
-  await home.waitFor();await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');await p.reload();await home.waitFor();
+  if(!candidate){await p.locator('input[type=file]').first().setInputFiles(join(candidateRoot,'pes-fixture.factea'));await fill('Phrase secrète de la copie','PES donnees fictives seulement');await btn('Vérifier la copie V16').click();await p.getByText(/Copie V16 authentifiée :/).waitFor();await p.getByRole('checkbox').check();await fill('Phrase secrète de la copie','PES donnees fictives seulement');await btn('Récupérer et ouvrir FACTEA').click();}
+  const alert=p.locator('.os-admission [role=alert]');await home.or(alert).first().waitFor();if(await alert.isVisible())throw Error('ADMISSION: '+await alert.innerText());await home.waitFor();await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');await p.reload();await home.waitFor();
   assert.equal(await p.evaluate(()=>navigator.serviceWorker.controller?.state),'activated');
   const manifest=JSON.parse(await readFile(join(root,'precache.json'),'utf8'));
   const count=await p.evaluate(async m=>{const c=await caches.open(m.cache);for(const f of m.manifest){const r=await c.match(f.url);if(!r)throw Error('Missing '+f.url);const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');if(h!==f.sha256)throw Error('Bad '+f.url)}return m.manifest.length},manifest);assert.equal(count,manifest.manifest.length);
@@ -58,7 +58,7 @@ async function run(kind,width,height){
   denied=false;await c.setOffline(false);await p.reload();await home.waitFor();assert.deepEqual(await snapshot(),edited);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
   const result={kind,width,height,cacheFiles:count,cache:manifest.cache,manifestSha256:hash(await readFile(join(root,'precache.json'))),screenshot:hash(await readFile(shot)),observed:{status:doc.status,number:doc.number,client:doc.client,object:doc.object,quantity:doc.lines[0].quantity,unitPrice:doc.lines[0].unitPriceHT,vat:doc.lines[0].vatRate,total,otherStoresUnchanged:true,noDuplicate:true,offlineReload:true,external:0}};
   report.results.push(result);console.log(JSON.stringify(result));return result.observed;
- }finally{denied=false;await c.setOffline(false);await c.close()}
+ }catch(e){console.log(JSON.stringify({kind,width,height,body:await p.locator('body').innerText().catch(()=>''),errors,external}));await p.screenshot({path:join(out,kind+'-'+width+'-error.png')}).catch(()=>{});throw e;}finally{denied=false;await c.setOffline(false);await c.close()}
 }
 try{
  for(const [w,h] of [[390,844],[430,932]]){const before=await run('R74',w,h),after=await run('R75',w,h);assert.deepEqual(after,before);}
