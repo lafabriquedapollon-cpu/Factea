@@ -1,3 +1,4 @@
+import {creditFixture} from './credit-fixture.mjs';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {createServer as createViteServer} from 'vite';
@@ -56,6 +57,12 @@ try{
   catalog.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
   assert.ok(catalog.every((c,i)=>i===0||catalog[i-1].id<c.id));for(const c of catalog)assert.deepEqual(c,originalById.get(c.id));
   const wire=await parseOsBackup({version:16,core:{...core,archive:await archiveBackupWire(base,archives)},reminders:emptyReminderRegistry()});const stored=parseDocumentVersionBackup(wire.core.archive.base).base.catalog;assert.equal(stored.length,1000);assert.deepEqual(stored,catalog);assert.deepEqual(stored.find(x=>x.id===articleTarget.id),articleTarget);articleExpected=structuredClone(stored);articleBytes=await encryptOsBackup(wire,phrase);evidence.articleFixtureSha256=sha(articleBytes);}return articleBytes;};
+ const creditCases=['PES-01.05','PES-01.06'],creditData={},creditBytes={};
+ const prepareCredit=async id=>{if(!creditBytes[id]){
+  creditData[id]=await creditFixture(core,emptyReminderRegistry(),id==='PES-01.06');
+  creditBytes[id]=await encryptOsBackup(creditData[id].wire,phrase);
+  (evidence.creditFixtures??={})[id]=sha(creditBytes[id]);
+ }return creditBytes[id];};
  const stockCases=['PES-02.02','PES-02.03','PES-02.04'];
  const prepareStock=async()=>{if(!stockBytes){const wire=await restorationFixture(core,emptyReminderRegistry(),true);stockBytes=await encryptOsBackup(wire,phrase);evidence.stockFixtureSha256=sha(stockBytes);}return stockBytes;};
  let importBytes;
@@ -102,7 +109,7 @@ try{
  const headers=Object.fromEntries(config.headers[0].headers.map(h=>[h.key,h.value]));
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(4193,'127.0.0.1',ok);});
  const origin='http://127.0.0.1:'+server.address().port;
- execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin,VITE_FACTEA_PES_IMPORT:'1'}});
+ execFileSync(process.execPath,['scripts/build-os17-release.mjs',root],{stdio:'inherit',env:{...process.env,VITE_FACTEA_OS_QUAL_ORIGIN:origin,VITE_FACTEA_PES_IMPORT:'1',VITE_FACTEA_PES_CREDIT:'1'}});
  const oldHead='c0e7c109df81e4c0b1b7ee5bf515c3dd02f2953a';
  const oldSource=join(dir,'previous-source'),oldRoot=join(dir,'factea-os17-app-previous');
  try{execFileSync('git',['cat-file','-e',oldHead+'^{commit}']);}
@@ -172,7 +179,7 @@ try{
   finally{originUnavailable=false;await c.setOffline(false);await c.close();console.log('PES_OFFLINE_CONTROL '+JSON.stringify({engine,...result}));}
  }
 
- const attempts=[['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-05.04',null,null],['PES-03.05',null,null],['PES-03.04',90,14],['PES-03.06',120,24],['PES-08.06',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.01',null,null],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
+ const attempts=[['PES-01.05',null,null],['PES-01.06',null,null],['PES-01.01',120,24],['PES-01.04',90,18],['PES-02.01',null,null],['PES-01.03',null,null],['PES-05.01',null,null],['PES-07.02',1,null],['PES-05.03',null,null],['PES-05.04',null,null],['PES-03.05',null,null],['PES-03.04',90,14],['PES-03.06',120,24],['PES-08.06',null,null],['PES-08.01',null,null],['PES-01.02',90,16],['PES-05.02',null,null],['PES-05.05',null,null],['PES-03.01',null,null],['PES-03.02',null,null],['PES-03.03',null,null],['PES-08.03',null,null],['PES-07.01',3,null],['PES-07.05',5,null],['PES-06.02',20,5],['PES-02.02',120,24],['PES-02.03',null,null],['PES-02.04',null,null],['PES-06.03',25,6],['PES-04.04',120,24],['PES-08.02',null,null],['PES-02.06',25,5],['PES-08.04',null,null],['PES-04.03',90,16],['PES-04.01',null,null],['PES-04.02',45,8],['PES-07.04',5,null],['PES-02.05',null,null],['PES-04.06',null,null],['PES-04.05',null,null],['PES-08.05',null,null],['PES-07.03',1,null],['PES-07.06',120,null],['PES-06.06',null,null],['PES-06.04',null,null],['PES-06.05',null,null]];
  for(const [id,budget,actionBudget] of attempts)for(let repeat=1;repeat<=3;repeat++){
   const row={id,repeat,status:'FAIL',errors:[],external:[],reentries:0,observed:{}};
   evidence.runs.push(row);
@@ -318,7 +325,7 @@ try{
     row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;row.observed={...proof,reloadExact};
     await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';continue;
    }
-   const chosen=id==='PES-02.01'?await prepareImport():id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():(id==='PES-07.03'||id==='PES-07.06')?await prepareVolume():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
+   const chosen=creditCases.includes(id)?await prepareCredit(id):id==='PES-02.01'?await prepareImport():id==='PES-05.02'?await prepareRestore():id==='PES-06.02'?await prepareSearch():(id==='PES-07.03'||id==='PES-07.06')?await prepareVolume():id==='PES-06.03'?await prepareClient():id==='PES-02.06'?await prepareArticles():id==='PES-07.04'?await preparePdfVolume():id==='PES-02.05'?await prepareStockRefusal():(stockCases.includes(id)||id==='PES-04.04')?await prepareStock():fixture;
    row.fixtureSha256=sha(chosen);
    if(id==='PES-08.06')servedRoot=oldRoot;
    await page.goto(origin);await headRx('Récupérer votre historique').waitFor();
@@ -332,6 +339,69 @@ try{
    function newRecord(snap){
     assert.deepEqual(snap.documents.filter(d=>prior.has(d.id)), baseline.documents);
     const added=snap.documents.filter(d=>!prior.has(d.id));assert.equal(added.length,1);return added[0];
+   }
+   if(creditCases.includes(id)){
+    row.scope='integrated-credit-return-qa-only';
+    const full=id==='PES-01.06',fixtureCredit=creditData[id],invoice=fixtureCredit.invoice,articleId='pes-restore-stock-01';
+    const details=()=>page.evaluate(async()=>{
+     const db=await new Promise((ok,bad)=>{const req=indexedDB.open('facture-pwa-production-r9');req.onupgradeneeded=()=>req.transaction.abort();req.onsuccess=()=>ok(req.result);req.onerror=()=>bad(req.error)});
+     try{return await new Promise((ok,bad)=>{const tx=db.transaction(['settings','pdfArchives'],'readonly'),st=tx.objectStore('settings'),k=st.getAllKeys(),v=st.getAll(),p=tx.objectStore('pdfArchives').getAllKeys();tx.oncomplete=()=>ok({settings:Object.fromEntries(k.result.map((key,i)=>[key,v.result[i]])),pdfKeys:p.result});tx.onabort=()=>bad(tx.error);});}finally{db.close();}
+    });
+    const openInvoice=async()=>{
+     await click(page.getByRole('navigation',{name:'Navigation principale'}).getByRole('button',{name:'Documents',exact:true}));
+     await headRx('Historique').waitFor();
+     await entry('Rechercher un document',invoice.number);
+     const target=page.locator('.history-row').filter({hasText:invoice.number});assert.equal(await target.count(),1);await click(target);
+     await headRx('Facture · '+invoice.number).waitFor();
+    };
+    const openCredit=async()=>{await click(btn('Ouvrir l’avoir QA'));await headRx('Avoir de recette QA').waitFor();};
+    const fillReturn=async(q)=>{await entry('Quantité physiquement retournée',q);actions++;await page.getByLabel('Je confirme le retour fictif').check();};
+    const submit=()=>click(btn('Enregistrer l’avoir QA'));
+    await openInvoice();
+    await click(btn('PDF / Partager'));await page.getByRole('heading',{name:'PDF · V1',exact:true}).waitFor();
+    await page.locator('canvas[data-ready="true"]').waitFor();
+    await page.getByText('PDF archivé · empreinte SHA-256 vérifiée.',{exact:false}).waitFor();
+    await click(btn('Retour aux versions'));await click(btn('Retour'));await headRx('Facture · '+invoice.number).waitFor();
+    const creditCatalog=(await memoryState()).catalog;
+    const before=await raw(),original=await details(),business=original.settings['r16-business-state-v1'];
+    assert.ok(original.pdfKeys.includes(JSON.stringify([invoice.id,1])));assert.equal(original.settings['pes-qa-credit-returns-v1'],undefined);
+    assert.deepEqual(baseline.documents.find(x=>x.id===invoice.id).payments,invoice.payments);
+    assert.equal(stockValuationReport(business,creditCatalog,baseline.documents).items.find(x=>x.articleId===articleId).quantityMilli,80000);
+    actions=0;start=performance.now();
+    await openCredit();await fillReturn('21');await submit();
+    await page.getByRole('alert').filter({hasText:/Quantité de retour supérieure/}).waitFor();
+    assert.deepEqual(await raw(),before);
+    await fillReturn(full?'20':'2');assert.deepEqual(await raw(),before);
+    await submit();const visible=page.locator('[data-qa-credit]');await visible.waitFor();
+    const after=await raw(),saved=await details(),[note]=saved.settings['pes-qa-credit-returns-v1'],s=saved.settings['r16-business-state-v1'];
+    assert.equal(saved.settings['pes-qa-credit-returns-v1'].length,1);
+    assert.deepEqual({...after.hashes,settings:before.hashes.settings},before.hashes);
+    assert.notEqual(after.hashes.settings,before.hashes.settings);
+    const omit=(o)=>Object.fromEntries(Object.entries(o).filter(([k])=>!['r16-business-state-v1','pes-qa-credit-returns-v1'].includes(k)));
+    assert.deepEqual(omit(saved.settings),omit(original.settings));assert.deepEqual(await db(),baseline);
+    assert.deepEqual(s.profile,business.profile);
+    assert.deepEqual(s.stock.movements.slice(0,-1),business.stock.movements);
+    assert.deepEqual(s.valuation.register.records.slice(0,-1),business.valuation.register.records);
+    const movement=s.stock.movements.at(-1),proof=s.valuation.register.records.at(-1);
+    assert.deepEqual([movement.id,movement.kind,movement.articleId,movement.quantityMilli],[note.returnId,'IN',articleId,full?20000:2000]);
+    assert.deepEqual([proof.movementId,proof.proof.goods.reference,proof.proof.goods.amountCents],[note.returnId,'pes-r69-delivery',full?184000:18400]);
+    assert.equal(note.kind,'QA_NON_FISCAL_CREDIT');assert.equal(note.invoiceId,invoice.id);assert.equal(note.invoiceNumber,invoice.number);assert.equal(note.issueId,'pes-r69-delivery');
+    const balance=stockValuationReport(s,creditCatalog,baseline.documents).items.find(x=>x.articleId===articleId);
+    const amounts=[note.htCents,note.vatCents,note.ttcCents,note.receivableCents,note.clientCreditCents,note.paidCents,note.returnedCostCents,note.refundCents,balance.quantityMilli,balance.valueCents];
+    assert.deepEqual(amounts,full?[300000,60000,360000,0,360000,360000,184000,0,100000,920000]:[30000,6000,36000,204000,0,120000,18400,0,82000,754400]);
+    async function screenAmounts(){
+     const expected=[['ttc',note.ttcCents],['receivable',note.receivableCents],['client',note.clientCreditCents],['returned',note.returnedCostCents]];
+     for(const [key,cents] of expected)assert.equal(await visible.locator('[data-qa-credit-field="'+key+'"]').textContent(),(cents/100).toFixed(2)+' DH');
+    }
+    await screenAmounts();
+    await page.reload({waitUntil:'domcontentloaded'});actions++;await home.waitFor();
+    await openInvoice();await openCredit();await visible.waitFor();await screenAmounts();
+    assert.deepEqual(await raw(),after);
+    await fillReturn(full?'20':'2');await submit();await page.getByRole('alert').filter({hasText:/aucun doublon/}).waitFor();
+    assert.deepEqual(await raw(),after);
+    row.seconds=Number(((performance.now()-start)/1000).toFixed(3));row.actions=actions;
+    row.observed={amounts,overReturnNoWrite:true,oneCreditOneStockReturn:true,originalInvoiceAndPaymentsUnchanged:true,originalPdfUnchanged:true,unrelatedStateUnchanged:true,duplicateRefusedAfterReload:true};
+    await shot();assert.deepEqual(row.errors,[]);assert.deepEqual(row.external,[]);row.status='PASS';continue;
    }
    if(id==='PES-02.01'){
     row.scope='integrated-import-receipt-qa-only';
