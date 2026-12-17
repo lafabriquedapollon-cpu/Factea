@@ -224,9 +224,53 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  db18-roles:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/verify-vendor.mjs
+          # Only Ubuntu-signed system packages are needed on this ephemeral runner.
+          test -f /etc/apt/sources.list.d/ubuntu.sources
+          printf '%s\n' 'Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";' 'Dir::Etc::sourceparts "-";' | sudo tee /etc/apt/apt.conf.d/99factea-pes-ubuntu-only >/dev/null
+          trap 'sudo rm -f /etc/apt/apt.conf.d/99factea-pes-ubuntu-only' EXIT
+          if ! command -v pdftotext; then
+            sudo apt-get -o Acquire::Retries=2 update -qq
+            sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends poppler-utils
+          fi
+          pdftotext -v
+          npm install --prefix "$RUNNER_TEMP/pes-playwright" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.57.0
+          "$RUNNER_TEMP/pes-playwright/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+        env:
+          ENGINE: ${{ matrix.engine }}
+      - run: node --experimental-strip-types labs/factea-pes/roles-browser.mjs "$ENGINE"
+        env:
+          ENGINE: ${{ matrix.engine }}
+          SC_PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/pes-playwright/package.json
+          PES_ROLES_EVIDENCE: ${{ runner.temp }}/pes-roles-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: db18-roles-${{ matrix.engine }}
+          path: ${{ runner.temp }}/pes-roles-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
   qualification:
     if: always() && needs.guard.result == 'success'
-    needs: [guard, regression, navigateur, legacy-writer-diagnostic]
+    needs: [guard, regression, navigateur, legacy-writer-diagnostic, db18-roles]
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -248,7 +292,14 @@ jobs:
         with:
           pattern: historical-writer-*
           path: pes-evidence
+      - uses: actions/download-artifact@v4
+        if: needs.db18-roles.result == 'success'
+        continue-on-error: true
+        with:
+          pattern: db18-roles-*
+          path: pes-evidence
       - env:
+          PES_DB18_ROLES_PROOF: ${{ needs.db18-roles.result == 'success' && '1' || '0' }}
           PES_ARCHIVE_PROOF: ${{ needs.legacy-writer-diagnostic.result == 'success' && '1' || '0' }}
         run: |
           mkdir -p pes-evidence

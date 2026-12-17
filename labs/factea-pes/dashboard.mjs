@@ -187,6 +187,30 @@ for(const item of cases){
  }
 
 }
+// PES-05.06 is an isolated DB18 runtime, not the unrestricted commercial App.
+const roleCase=cases.find(c=>c.id==='PES-05.06');
+if(process.env.PES_DB18_ROLES_PROOF==='1'){
+ try{
+  const proof=await Promise.all(engines.map(async engine=>{
+   const folder=join(out,'db18-roles-'+engine),d=JSON.parse(await readFile(join(folder,'report.json'),'utf8'));
+   assert.equal(d.head,head);assert.equal(d.engine,engine);assert.equal(d.scope,'os18-qa-only-role-projection');assert.equal(d.status,'PASS');assert.ok(d.browserVersion);
+   assert.deepEqual(d.rows.map(r=>r.repeat),[1,2,3]);
+   for(const r of d.rows){
+    assert.equal(r.status,'PASS');assert.deepEqual(r.errors,[]);assert.deepEqual(r.external,[]);
+    assert.ok(Number.isFinite(r.seconds)&&r.seconds>=0&&Number.isSafeInteger(r.actions)&&r.actions>0);
+    assert.deepEqual(r.observed,{db18:true,companies:2,profiles:2,unrestrictedAppNotMounted:true,ownerReadWriteA:true,readerReadB:true,readerWriteDenied:true,ownerBReadDenied:true,readerAReadDenied:true,onlyExpectedContactStoreChanged:true,denialsPreservedAllStores:true,reloadExact:true});
+    for(const [key,suffix] of [['writeProof','allowed'],['roleProof','write-denied'],['scopeProof','company-denied']]){
+     const f=r[key];assert.equal(f.file,'roles-'+r.repeat+'-'+suffix+'.png');
+     const bytes=await readFile(join(folder,f.file));assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(createHash('sha256').update(bytes).digest('hex'),f.sha256);
+    }
+   }
+   return {engine,browserVersion:d.browserVersion,scope:d.scope,repetitions:3,seconds:median(d.rows.map(r=>r.seconds)),actions:median(d.rows.map(r=>r.actions)),status:'PASS'};
+  }));
+  roleCase.evidence=proof;roleCase.status='PASS';
+ }catch(error){roleCase.status='BLOCKED_SETUP';console.warn('PES-05.06: current-run DB18 proof missing or invalid ('+error.name+').');}
+}else if(process.env.PES_DB18_ROLES_PROOF==='0'){
+ roleCase.status='BLOCKED_SETUP';
+}
 const summary={head,verdict:cases.every(c=>c.status==='PASS')?'VERIFIED':'PARTIAL',score:null,iqp:null,engineeringNote:'LAB_PASS = scénario calculé en isolé, non intégré au parcours FACTEA ; distinct de PASS. BLOCKED_ENVIRONMENT = parcours sous panne origine complet, mais émulation bloquée indépendamment ; pas de PASS strict. Qualification intégrale et score non acquis.',cases};
 await mkdir(out,{recursive:true});await writeFile(join(out,'dashboard.json'),JSON.stringify(summary,null,2)+'\n');
 const md=['# FACTEA PES — tableau des preuves','','SHA : '+head,'Verdict : '+summary.verdict+' · PES/IQP non calculés','','| Cas | Périmètre | Statut | Temps/Actions médianes |','|---|---|---|---|',...cases.map(c=>'| '+c.id+' '+c.title+' | '+c.scope+' | '+c.status+' | '+(c.evidence.map(e=>e.engine+': '+(e.seconds??'—')+' s / '+(e.actions??'—')).join('; ')||'aucune preuve')+' |')].join('\n');
