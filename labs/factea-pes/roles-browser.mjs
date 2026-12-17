@@ -13,6 +13,8 @@ await mkdir(out,{recursive:true});
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),content={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 const pw=createRequire(process.env.SC_PLAYWRIGHT_PACKAGE)('playwright'),sha=b=>createHash('sha256').update(b).digest('hex');
 const names=['factea-docu-lab-os18-company-7a111111-1111-4111-8111-111111111111','factea-docu-lab-os18-company-7b222222-2222-4222-8222-222222222222','factea-local-company-catalog-v1'];
+// The two company databases are DB18; the independent company catalog is DB1.
+const schema=Object.fromEntries(names.map((name,index)=>[name,index===2?1:18]));
 const results={head,engine,scope:'os18-qa-only-role-projection',status:'FAIL',rows:[]};
 let server,browser;
 try{
@@ -29,12 +31,12 @@ try{
   const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const page=await ctx.newPage();
   page.on('pageerror',e=>row.errors.push(String(e)));
   await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():(row.external.push(new URL(r.request().url()).origin),r.abort()));
-  const snapshot=()=>page.evaluate(async ns=>{
+  const snapshot=()=>page.evaluate(async ({ns,schema})=>{
    const data={};
    for(const n of ns){
     const db=await new Promise((ok,fail)=>{const q=indexedDB.open(n);q.onupgradeneeded=()=>q.transaction.abort();q.onsuccess=()=>ok(q.result);q.onerror=()=>fail(q.error)});
     try{
-     if(n.includes('-company-')&&db.version!==18)throw Error('DB18 réel requis');
+     if(db.version!==schema[n])throw Error('Schéma recette différent pour '+n+': '+db.version+' au lieu de '+schema[n]);
      const stores=Array.from(db.objectStoreNames).sort(),rows=await new Promise((ok,fail)=>{const tx=db.transaction(stores,'readonly'),v={};tx.oncomplete=()=>ok(v);tx.onabort=()=>fail(tx.error);
       for(const k of stores){const s=tx.objectStore(k),a=s.getAllKeys(),b=s.getAll();b.onsuccess=()=>{v[k]=a.result.map((x,i)=>[x,b.result[i]])};}
      });
@@ -42,7 +44,7 @@ try{
      for(const k of stores){const json=JSON.stringify(rows[k],(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(json));data[n][k]=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');}
     }finally{db.close()}
    }return data;
-  },names);
+  },{ns:names,schema});
   const btn=n=>page.getByRole('button',{name:n,exact:true}),click=async n=>{row.actions++;await btn(n).click()};
   const folder=n=>page.getByRole('heading',{name:'Contacts · Atelier '+n+' fictif',exact:true}),deny=()=>page.getByRole('alert').filter({hasText:'Accès QA refusé.'}).waitFor();
   const photo=async label=>{const file='roles-'+repeat+'-'+label+'.png',bytes=await page.screenshot({path:join(out,file),fullPage:true,animations:'disabled'});return {file,sha256:sha(bytes)}};
