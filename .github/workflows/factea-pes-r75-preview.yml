@@ -53,3 +53,10 @@ jobs:
             dist/precache.json
             dist/sw.js
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: r75-preview-build
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

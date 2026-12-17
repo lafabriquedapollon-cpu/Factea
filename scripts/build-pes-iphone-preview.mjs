@@ -8,7 +8,7 @@ if(process.env.VERCEL_ENV&&process.env.VERCEL_ENV!=='preview')throw Error('Previ
 for(const key of ['VITE_FACTEA_OS_QUAL_ORIGIN','VITE_FACTEA_PES_IMPORT','VITE_FACTEA_PES_CREDIT','VITE_FACTEA_PES_STALE_QUOTE','VITE_FACTEA_PES_ROLES'])if(process.env[key])throw Error('Incompatible QA or release flag: '+key);
 await build({mode:'pes-iphone-preview',build:{rollupOptions:{input:resolve('pes-iphone-preview.html')}}});
 await rename('dist/pes-iphone-preview.html','dist/index.html');
-execFileSync(process.execPath,['--experimental-strip-types','labs/factea-pes/fixture.mjs','dist/pes-fixture.factea'],{stdio:'inherit'});
+execFileSync(process.execPath,['--experimental-strip-types','labs/factea-pes/r75-fixture.mjs','dist/pes-fixture.factea'],{stdio:'inherit'});
 const m=JSON.parse(await readFile('dist/manifest.webmanifest','utf8'));m.name='FACTEA PES R75 · FICTIF';m.short_name='PES R75';await writeFile('dist/manifest.webmanifest',JSON.stringify(m,null,2));
 execFileSync(process.execPath,['scripts/build-sw.mjs'],{stdio:'inherit'});
 const worker=await readFile('dist/sw.js','utf8');await writeFile('dist/sw.js',`if(self.location.origin!==${JSON.stringify(pin)})throw Error('R75 origin refused');\n`+worker);
