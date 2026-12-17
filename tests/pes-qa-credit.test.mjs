@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {newDocument} from '../src/domain/documents.ts';
-import {emptyBusinessState} from '../src/data/businessState.ts';
+import {emptyBusinessState,parseBusinessState,restoredBusinessState} from '../src/data/businessState.ts';
 import {applyBusinessCommand} from '../src/domain/businessProfile.ts';
 import {proposeDelivery} from '../src/domain/stockDelivery.ts';
 import {emptyStockValueRegister,proposeStockValue} from '../src/domain/stockValueCommands.ts';
@@ -31,4 +31,13 @@ test('aucun avoir QA sur retour excédentaire, origine ambiguë ou facture non f
  assert.throws(()=>proposeQaCreditReturn(w,'21',today),/supérieure/);
  assert.throws(()=>proposeQaCreditReturn({...w,documents:[...w.documents,{...w.invoice,id:'un-autre'}]},'2',today),/ambiguë/);
  assert.throws(()=>proposeQaCreditReturn({...w,invoice:{...w.invoice,id:'production'}},'2',today),/fictive/);
+});
+
+test('registre QA intégré : état décodé, falsification et restauration refusées',()=>{
+ const {w,today}=setup(false),a=proposeQaCreditReturn(w,'2',today);
+ const state={version:1,profile:w.profile,stock:a.stock,valuation:{version:1,baseStockRevision:0,register:a.register},qaCredits:[a.credit]};
+ assert.deepEqual(parseBusinessState(state,w.catalog).qaCredits,[a.credit]);
+ assert.throws(()=>parseBusinessState({...state,qaCredits:[{...a.credit,returnedCostCents:0}]},w.catalog),/retour valorisé/);
+ assert.throws(()=>parseBusinessState({...state,qaCredits:[a.credit,a.credit]},w.catalog),/incohérent/);
+ assert.throws(()=>restoredBusinessState(undefined,state,w.catalog),/restauration interdite/);
 });

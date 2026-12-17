@@ -9,9 +9,21 @@ import type {StockValueRegister} from './stockValueCommands.ts';
 import type {BusinessProfile} from './businessProfile.ts';
 import type {CommercialDocument,CatalogItem} from './types.ts';
 
-export const QA_CREDITS_KEY='pes-qa-credit-returns-v1';
 export type QaCreditReturn={kind:'QA_NON_FISCAL_CREDIT';id:string;invoiceId:string;invoiceNumber:string;issueId:string;returnId:string;date:string;quantityMilli:number;htCents:number;vatCents:number;ttcCents:number;receivableCents:number;clientCreditCents:number;paidCents:number;returnedCostCents:number;refundCents:0};
 const fail=(message:string):never=>{throw Error(message)};
+
+/** Validate QA-only values when decoding guarded snapshots. A receipt alone is not an avoir. */
+export function readQaCredits(raw:unknown,stock:StockLedger,register:StockValueRegister):QaCreditReturn[]{
+ if(!Array.isArray(raw)||raw.length>stock.movements.length||raw.length===0)return fail('Registre des avoirs QA invalide.');
+ const shape=['kind','id','invoiceId','invoiceNumber','issueId','returnId','date','quantityMilli','htCents','vatCents','ttcCents','receivableCents','clientCreditCents','paidCents','returnedCostCents','refundCents'] as const;
+ const moves=new Map(stock.movements.map(m=>[m.id,m])),records=new Map(register.records.map(r=>[r.id,r])),seen=new Set<string>(),issues=new Set<string>();
+ return raw.map((x:QaCreditReturn)=>{
+  if(!x||Object.keys(x).length!==shape.length||!shape.every(k=>Object.hasOwn(x,k))||x.kind!=='QA_NON_FISCAL_CREDIT'||typeof x.invoiceId!=='string'||!x.invoiceId.startsWith('pes-r69-')||typeof x.invoiceNumber!=='string'||!x.invoiceNumber.trim()||x.id!=='qa-credit:'+x.invoiceId||x.returnId!==x.id+':stock'||seen.has(x.invoiceId)||issues.has(x.issueId)||x.refundCents!==0||![x.quantityMilli,x.htCents,x.vatCents,x.ttcCents,x.receivableCents,x.clientCreditCents,x.paidCents,x.returnedCostCents].every(n=>Number.isSafeInteger(n)&&n>=0)||x.quantityMilli<=0||x.htCents<=0||x.ttcCents!==x.htCents+x.vatCents||x.receivableCents>0&&x.clientCreditCents>0)return fail('Avoir QA incohérent.');
+  const m=moves.get(x.returnId),source=moves.get(x.issueId),p=records.get(x.returnId),dl=records.get(x.issueId);
+  if(!m||m.kind!=='IN'||!source||source.kind!=='OUT'||source.quantityMilli<x.quantityMilli||m.articleId!==source.articleId||m.quantityMilli!==x.quantityMilli||m.date!==x.date||source.date>m.date||dl?.kind!=='DELIVERY'||p?.kind!=='RECEIPT'||p.proof.kind!=='KNOWN'||p.proof.goods.reference!==x.issueId||p.proof.goods.amountCents!==x.returnedCostCents||p.proof.direct.length!==0||p.proof.goods.certainty!=='CONFIRMED')return fail('Avoir QA sans retour valorisé correspondant.');
+  seen.add(x.invoiceId);issues.add(x.issueId);return structuredClone(x);
+ });
+}
 
 /** Narrow QA profile: one invoice line, one proven full delivery, one return/credit per invoice.
  * Derive financial values from invoice quantity and return valuation from original stock OUT. */

@@ -1,3 +1,4 @@
+import {readQaCredits,type QaCreditReturn} from '../domain/qaCreditReturn.ts';
 import {proposeImportReceipt,type ImportReceipt} from '../domain/importReceipt.ts';
 import {deliveryCoverage,proposeDelivery} from '../domain/stockDelivery.ts';
 import type {DeliveryCommand} from '../domain/stockDelivery.ts';
@@ -13,15 +14,20 @@ import type {BusinessProfile,BusinessCommand} from '../domain/businessProfile.ts
 import {emptyStock,parseStock,restoredStock} from '../domain/stock.ts';
 import type {StockLedger,StockCommand} from '../domain/stock.ts';
 export const BUSINESS_KEY='r16-business-state-v1';
-export type BusinessState={version:1;profile:BusinessProfile;stock:StockLedger;valuation?:StockValueState};
+export type BusinessState={version:1;profile:BusinessProfile;stock:StockLedger;valuation?:StockValueState;qaCredits?:QaCreditReturn[]};
 export const emptyBusinessState=():BusinessState=>({version:1,profile:emptyBusinessProfile(),stock:emptyStock()});
 export function parseBusinessState(raw:unknown,catalog:readonly CatalogItem[]):BusinessState{
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||(raw as BusinessState).version!==1)throw Error('État métier invalide.');
- const v=raw as BusinessState,profile=parseBusinessProfile(v.profile),stock=parseStock(v.stock);validateBusinessStock(profile,stock,catalog);return{version:1,profile,stock,...(v.valuation===undefined?{}:{valuation:readStockValueState(stock,v.valuation)})}
+ const v=raw as BusinessState,profile=parseBusinessProfile(v.profile),stock=parseStock(v.stock);
+ validateBusinessStock(profile,stock,catalog);
+ const valuation=v.valuation===undefined?undefined:readStockValueState(stock,v.valuation);
+ if(v.qaCredits!==undefined&&!valuation)throw Error('Avoirs QA sans valorisation.');
+ return {version:1,profile,stock,...(valuation?{valuation}:{}),...(v.qaCredits===undefined?{}:{qaCredits:readQaCredits(v.qaCredits,stock,valuation!.register)})};
 }
 export function storedBusinessState(raw:unknown,catalog:readonly CatalogItem[]):BusinessState{return raw===undefined?emptyBusinessState():parseBusinessState(raw,catalog)}
 /** Historical state is append-only; older copies cannot silently remove settings or stock. */
 export function restoredBusinessState(current:unknown,incoming:BusinessState|undefined,catalog:readonly CatalogItem[]):BusinessState|undefined{
+ if(incoming?.qaCredits!==undefined||(current as BusinessState|undefined)?.qaCredits!==undefined)throw Error('Registre d’avoirs fictifs : restauration interdite, repartir d’une fixture vierge.');
  if(current===undefined)return incoming===undefined?undefined:parseBusinessState(incoming,catalog);
  // Incoming catalog may differ; validate preserved state against the proposed catalog when keeping it.
  const raw=current as BusinessState;

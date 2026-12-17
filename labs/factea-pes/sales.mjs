@@ -364,7 +364,7 @@ try{
     await click(btn('Retour aux versions'));await click(btn('Retour'));await headRx('Facture · '+invoice.number).waitFor();
     const creditCatalog=(await memoryState()).catalog;
     const before=await raw(),original=await details(),business=original.settings['r16-business-state-v1'];
-    assert.ok(original.pdfKeys.includes(JSON.stringify([invoice.id,1])));assert.equal(original.settings['pes-qa-credit-returns-v1'],undefined);
+    assert.ok(original.pdfKeys.includes(JSON.stringify([invoice.id,1])));assert.equal(business.qaCredits,undefined);
     assert.deepEqual(baseline.documents.find(x=>x.id===invoice.id).payments,invoice.payments);
     assert.equal(stockValuationReport(business,creditCatalog,baseline.documents).items.find(x=>x.articleId===articleId).quantityMilli,80000);
     actions=0;start=performance.now();
@@ -372,12 +372,15 @@ try{
     await page.getByRole('alert').filter({hasText:/Quantité de retour supérieure/}).waitFor();
     assert.deepEqual(await raw(),before);
     await fillReturn(full?'20':'2');assert.deepEqual(await raw(),before);
-    await submit();const visible=page.locator('[data-qa-credit]');await visible.waitFor();
-    const after=await raw(),saved=await details(),[note]=saved.settings['pes-qa-credit-returns-v1'],s=saved.settings['r16-business-state-v1'];
-    assert.equal(saved.settings['pes-qa-credit-returns-v1'].length,1);
+    await submit();const visible=page.locator('[data-qa-credit]'),issueError=page.getByRole('alert');
+    await visible.or(issueError).first().waitFor();
+    if(await issueError.isVisible())throw Error('QA_CREDIT_COMMIT_REFUSED: '+await issueError.innerText());
+    await visible.waitFor();
+    const after=await raw(),saved=await details(),s=saved.settings['r16-business-state-v1'],[note]=s.qaCredits;
+    assert.equal(s.qaCredits.length,1);
     assert.deepEqual({...after.hashes,settings:before.hashes.settings},before.hashes);
     assert.notEqual(after.hashes.settings,before.hashes.settings);
-    const omit=(o)=>Object.fromEntries(Object.entries(o).filter(([k])=>!['r16-business-state-v1','pes-qa-credit-returns-v1'].includes(k)));
+    const omit=(o)=>Object.fromEntries(Object.entries(o).filter(([k])=>k!=='r16-business-state-v1'));
     assert.deepEqual(omit(saved.settings),omit(original.settings));assert.deepEqual(await db(),baseline);
     assert.deepEqual(s.profile,business.profile);
     assert.deepEqual(s.stock.movements.slice(0,-1),business.stock.movements);
